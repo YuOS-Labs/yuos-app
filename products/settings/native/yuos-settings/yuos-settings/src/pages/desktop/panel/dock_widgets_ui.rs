@@ -470,14 +470,14 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         "cpu_sparkline" => {
                             card_col = card_col.push(segmented_control([
                                 ("CPU", bar.dock_sys_metric != "ram", inner::Message::DockSysMetric("cpu")),
-                                (&d[ram_label], bar.dock_sys_metric == "ram", inner::Message::DockSysMetric("ram")),
+                                (d[ram_label].as_str(), bar.dock_sys_metric == "ram", inner::Message::DockSysMetric("ram")),
                             ]));
                         }
                         "dot_progress" => {
                             card_col = card_col.push(segmented_control([
-                                (&d[year_label], bar.dock_progress_mode == "year", inner::Message::DockProgressMode("year")),
-                                (&d[month_label], bar.dock_progress_mode == "month", inner::Message::DockProgressMode("month")),
-                                (&d[day_label], bar.dock_progress_mode == "day", inner::Message::DockProgressMode("day")),
+                                (d[year_label].as_str(), bar.dock_progress_mode == "year", inner::Message::DockProgressMode("year")),
+                                (d[month_label].as_str(), bar.dock_progress_mode == "month", inner::Message::DockProgressMode("month")),
+                                (d[day_label].as_str(), bar.dock_progress_mode == "day", inner::Message::DockProgressMode("day")),
                             ]));
                         }
                         "pomodoro" => {
