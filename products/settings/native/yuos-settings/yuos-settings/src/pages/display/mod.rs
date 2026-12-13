@@ -1093,6 +1093,7 @@ impl Page {
             Randr::Transform(new_transform) => transform = new_transform,
         }
 
+        let scale = clean_scale(scale, width, height);
         let rule = if request == Randr::Toggle(false) {
             format!("{name},disable")
         } else {
@@ -1113,6 +1114,33 @@ impl Page {
         }));
         Task::batch(tasks)
     }
+}
+
+/// Snaps `scale` to the nearest 1/120 step that divides the mode evenly, matching
+/// Hyprland's scale check so it never rejects the value with an error overlay.
+fn clean_scale(scale: f64, width: u32, height: u32) -> f64 {
+    if width == 0 || height == 0 {
+        return scale;
+    }
+    let base = (scale * 120.0).round();
+    let clean = |steps: f64| {
+        let s = steps / 120.0;
+        let (w, h) = (f64::from(width) / s, f64::from(height) / s);
+        s > 0.0 && w == w.round() && h == h.round()
+    };
+    if clean(base) {
+        return base / 120.0;
+    }
+    for i in 1..90 {
+        let i = f64::from(i);
+        if clean(base + i) {
+            return (base + i) / 120.0;
+        }
+        if clean(base - i) {
+            return (base - i) / 120.0;
+        }
+    }
+    scale
 }
 
 /// View for the display arrangement section.
