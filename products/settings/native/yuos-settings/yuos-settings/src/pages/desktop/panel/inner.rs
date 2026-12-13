@@ -429,6 +429,13 @@ pub enum Message {
     PanelGenie(bool),
     DockWidgets(bool),
     ToggleDockWidget(&'static str, bool),
+    MoveDockWidget(&'static str, isize),
+    DockWeatherUnit(&'static str),
+    DockWeatherLocationInput(String),
+    DockWeatherLocationApply,
+    DockSysMetric(&'static str),
+    DockProgressMode(&'static str),
+    DockPomodoroMinutes(u32),
     PanelAlignment(usize),
     PanelHeight(u32),
     PanelIconSize(usize),
@@ -641,6 +648,13 @@ impl PageInner {
             | Message::PanelGenie(_)
             | Message::DockWidgets(_)
             | Message::ToggleDockWidget(_, _)
+            | Message::MoveDockWidget(_, _)
+            | Message::DockWeatherUnit(_)
+            | Message::DockWeatherLocationInput(_)
+            | Message::DockWeatherLocationApply
+            | Message::DockSysMetric(_)
+            | Message::DockProgressMode(_)
+            | Message::DockPomodoroMinutes(_)
             | Message::PanelAlignment(_)
             | Message::PanelHeight(_)
             | Message::PanelIconSize(_)

@@ -80,7 +80,12 @@ pub async fn list() -> Result<cosmic_randr_shell::List, String> {
     let mut randr = cosmic_randr_shell::List::default();
     for monitor in monitors.as_array().into_iter().flatten() {
         let number = |key: &str| monitor[key].as_f64().unwrap_or_default();
-        let size = (number("width") as u32, number("height") as u32);
+        let transform = number("transform") as u8;
+        let size = if transform % 2 == 1 {
+            (number("height") as u32, number("width") as u32)
+        } else {
+            (number("width") as u32, number("height") as u32)
+        };
         let refresh_rate = (number("refreshRate") * 1000.0).round() as u32;
         let mut modes = Vec::new();
         let mut current = None;
@@ -93,7 +98,7 @@ pub async fn list() -> Result<cosmic_randr_shell::List, String> {
                 refresh_rate: rate,
                 preferred: modes.is_empty(),
             });
-            if mode_size == size && rate.abs_diff(refresh_rate) < 500 {
+            if mode_size == size && rate.abs_diff(refresh_rate) <= 1 {
                 current = Some(key);
             }
             modes.push(key);
@@ -118,10 +123,13 @@ pub async fn list() -> Result<cosmic_randr_shell::List, String> {
                 .as_str()
                 .filter(|name| *name != "none")
                 .map(str::to_owned),
-            physical: (0, 0),
+            physical: (
+                number("physicalWidth") as u32,
+                number("physicalHeight") as u32,
+            ),
             position: (number("x") as i32, number("y") as i32),
             scale: monitor["scale"].as_f64().unwrap_or(1.0),
-            transform: Some(transform_from_hyprland(number("transform") as u8)),
+            transform: Some(transform_from_hyprland(transform)),
             modes,
             current,
             adaptive_sync: Some(if monitor["vrr"] == true {
@@ -196,9 +204,9 @@ pub fn hypr_eval(code: &str) -> Result<(), String> {
     }
 }
 
-/// Applies a Hyprland monitor rule (`/keyword monitor <rule>`).
-pub async fn apply_monitor_rule(rule: String) -> std::io::Result<()> {
-    let response = hypr_ipc(format!("/keyword monitor {rule}")).await?;
+/// Applies monitor settings through Hyprland's Lua IPC.
+pub async fn apply_monitor_config(config: serde_json::Value) -> std::io::Result<()> {
+    let response = hypr_ipc(format!("eval {}", monitor_script(&config))).await?;
     let trimmed = response.trim();
     if trimmed == "ok" {
         return Ok(());
@@ -208,6 +216,141 @@ pub async fn apply_monitor_rule(rule: String) -> std::io::Result<()> {
     } else {
         trimmed.to_string()
     }))
+}
+
+fn monitor_script(config: &serde_json::Value) -> String {
+    let fields = config
+        .as_object()
+        .expect("monitor settings object")
+        .iter()
+        .map(|(key, value)| format!("{key} = {value}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!("hl.monitor({{ {fields} }})\n")
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LayoutOutput {
+    pub name: String,
+    pub position: (i32, i32),
+    mode: String,
+    scale: f64,
+    transform: u8,
+}
+
+pub fn layout(list: &cosmic_randr_shell::List) -> Vec<LayoutOutput> {
+    let mut outputs: Vec<_> = list
+        .outputs
+        .values()
+        .filter_map(|output| {
+            if !output.enabled || output.mirroring.is_some() {
+                return None;
+            }
+            let mode = list.modes.get(output.current?)?;
+            Some(LayoutOutput {
+                name: output.name.clone(),
+                position: output.position,
+                mode: format!(
+                    "{}x{}@{}.{:03}",
+                    mode.size.0,
+                    mode.size.1,
+                    mode.refresh_rate / 1000,
+                    mode.refresh_rate % 1000
+                ),
+                scale: output.scale,
+                transform: transform_to_hyprland(
+                    output
+                        .transform
+                        .unwrap_or(cosmic_randr_shell::Transform::Normal),
+                ),
+            })
+        })
+        .collect();
+    outputs.sort_by(|a, b| a.name.cmp(&b.name));
+    outputs
+}
+
+fn layout_script(outputs: &[LayoutOutput]) -> String {
+    outputs
+        .iter()
+        .map(|output| {
+            monitor_script(&serde_json::json!({
+                "output": output.name,
+                "mode": output.mode,
+                "position": format!("{}x{}", output.position.0, output.position.1),
+                "scale": output.scale.to_string(),
+                "transform": output.transform,
+            }))
+        })
+        .collect()
+}
+
+pub async fn set_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
+    let response = hypr_ipc(format!("eval {}", layout_script(outputs)))
+        .await
+        .map_err(|e| e.to_string())?;
+    if response.trim() != "ok" {
+        return Err(format!("Hyprland: {}", response.trim()));
+    }
+    // IPC acknowledges the rules before the compositor commits its next frame.
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        let actual = layout(&list().await?);
+        if outputs
+            .iter()
+            .all(|expected| actual.iter().any(|a| a == expected))
+        {
+            return Ok(());
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return Err("Hyprland did not apply the requested display layout".into());
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+}
+
+pub async fn apply_layout(before: &[LayoutOutput], after: &[LayoutOutput]) -> Result<(), String> {
+    if layout(&list().await?) != before {
+        return Err("Display configuration changed; discard the preview and try again".into());
+    }
+    if let Err(error) = set_layout(after).await {
+        return match set_layout(before).await {
+            Ok(()) => Err(error),
+            Err(revert) => Err(format!(
+                "{error}; could not restore the previous layout: {revert}"
+            )),
+        };
+    }
+    Ok(())
+}
+
+pub fn save_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
+    let dir = dirs::config_dir()
+        .ok_or("User configuration directory not found")?
+        .join("hypr");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let config = dir.join("hyprland.lua");
+    let mut source = match std::fs::read_to_string(&config) {
+        Ok(source) => source,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e.to_string()),
+    };
+    let script = dir.join("yuos-monitors.lua");
+    let temporary = dir.join("yuos-monitors.lua.tmp");
+    std::fs::write(&temporary, layout_script(outputs)).map_err(|e| e.to_string())?;
+    std::fs::rename(&temporary, &script).map_err(|e| e.to_string())?;
+    const MARKER: &str = "-- yuos-display-layout";
+    if !source.lines().any(|line| line.ends_with(MARKER)) {
+        if !source.is_empty() && !source.ends_with('\n') {
+            source.push('\n');
+        }
+        source.push_str(&format!(
+            "dofile({}) {MARKER}\n",
+            serde_json::to_string(&script.to_string_lossy()).map_err(|e| e.to_string())?,
+        ));
+        std::fs::write(&config, source).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 pub fn owner_home() -> Option<PathBuf> {
@@ -306,7 +449,8 @@ pub fn set_wallpaper_file(path: &std::path::Path) -> color_eyre::Result<()> {
     let format = image::guess_format(&bytes)?;
     image::load_from_memory_with_format(&bytes, format)?;
 
-    let home = owner_home().ok_or_else(|| color_eyre::eyre::eyre!("Home directory is unavailable"))?;
+    let home =
+        owner_home().ok_or_else(|| color_eyre::eyre::eyre!("Home directory is unavailable"))?;
     let directory = home.join(".local/share/yuos/wallpapers");
     std::fs::create_dir_all(&directory)?;
     let mut hash = DefaultHasher::new();
@@ -323,10 +467,15 @@ pub fn set_wallpaper_file(path: &std::path::Path) -> color_eyre::Result<()> {
     let images_config = crate::owner_config::Config::new("com.yuos.Settings.Wallpaper", 1)?;
     let mut images: Vec<PathBuf> = match images_config.get("custom-images") {
         Ok(images) => images,
-        Err(cosmic::cosmic_config::Error::NotFound
-            | cosmic::cosmic_config::Error::NoConfigDirectory) => Vec::new(),
+        Err(
+            cosmic::cosmic_config::Error::NotFound
+            | cosmic::cosmic_config::Error::NoConfigDirectory,
+        ) => Vec::new(),
         Err(cosmic::cosmic_config::Error::GetKey(_, cause))
-            if cause.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            if cause.kind() == std::io::ErrorKind::NotFound =>
+        {
+            Vec::new()
+        }
         Err(error) => return Err(error.into()),
     };
     if !images.contains(&saved) {
@@ -365,7 +514,10 @@ fn shell_wallpaper_path(home: &std::path::Path, selected_path: &std::path::Path)
 
 pub async fn sync_wallpaper_path(selected_path: PathBuf) -> std::io::Result<()> {
     let home = owner_home().ok_or_else(|| {
-        std::io::Error::new(std::io::ErrorKind::NotFound, "Home directory is unavailable")
+        std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            "Home directory is unavailable",
+        )
     })?;
     let target_in_shell = shell_wallpaper_path(&home, &selected_path);
     if selected_path.is_file() && selected_path != target_in_shell {
@@ -480,6 +632,11 @@ pub struct PanelSettings {
     pub genie: bool,
     pub dock_widgets: bool,
     pub dock_widget_items: Vec<String>,
+    pub dock_weather_unit: String,
+    pub dock_weather_location: String,
+    pub dock_sys_metric: String,
+    pub dock_progress_mode: String,
+    pub dock_pomodoro_minutes: u32,
     pub alignment: String,
     pub height: u32,
     pub icon_size: String,
@@ -507,6 +664,11 @@ impl Default for PanelSettings {
             genie: true,
             dock_widgets: true,
             dock_widget_items: ALL_DOCK_WIDGETS.iter().map(|s| (*s).to_string()).collect(),
+            dock_weather_unit: "c".into(),
+            dock_weather_location: String::new(),
+            dock_sys_metric: "cpu".into(),
+            dock_progress_mode: "year".into(),
+            dock_pomodoro_minutes: 25,
             alignment: "left".into(),
             height: 48,
             icon_size: "medium".into(),
@@ -659,6 +821,32 @@ pub fn read_panel_settings_sync() -> PanelSettings {
         }
         out.dock_widget_items = items;
     }
+    if let Some(u) = val.get("dockWeatherUnit").and_then(|v| v.as_str()) {
+        out.dock_weather_unit = if u.eq_ignore_ascii_case("f") {
+            "f".into()
+        } else {
+            "c".into()
+        };
+    }
+    if let Some(loc) = val.get("dockWeatherLocation").and_then(|v| v.as_str()) {
+        out.dock_weather_location = loc.trim().to_string();
+    }
+    if let Some(m) = val.get("dockSysMetric").and_then(|v| v.as_str()) {
+        out.dock_sys_metric = if m.eq_ignore_ascii_case("ram") {
+            "ram".into()
+        } else {
+            "cpu".into()
+        };
+    }
+    if let Some(pm) = val.get("dockProgressMode").and_then(|v| v.as_str()) {
+        let lower = pm.to_lowercase();
+        if matches!(lower.as_str(), "year" | "month" | "day") {
+            out.dock_progress_mode = lower;
+        }
+    }
+    if let Some(mins) = val.get("dockPomodoroMinutes").and_then(|v| v.as_u64()) {
+        out.dock_pomodoro_minutes = (mins as u32).clamp(1, 180);
+    }
     if let Some(align) = val.get("barAlignment").and_then(|v| v.as_str()) {
         if align.eq_ignore_ascii_case("center") {
             out.alignment = "center".into();
@@ -778,6 +966,26 @@ pub async fn sync_panel_settings(settings: PanelSettings) {
                     .map(serde_json::Value::String)
                     .collect(),
             ),
+        );
+        obj.insert(
+            "dockWeatherUnit".into(),
+            serde_json::Value::String(settings.dock_weather_unit.clone()),
+        );
+        obj.insert(
+            "dockWeatherLocation".into(),
+            serde_json::Value::String(settings.dock_weather_location.trim().to_string()),
+        );
+        obj.insert(
+            "dockSysMetric".into(),
+            serde_json::Value::String(settings.dock_sys_metric.clone()),
+        );
+        obj.insert(
+            "dockProgressMode".into(),
+            serde_json::Value::String(settings.dock_progress_mode.clone()),
+        );
+        obj.insert(
+            "dockPomodoroMinutes".into(),
+            serde_json::Value::from(settings.dock_pomodoro_minutes.clamp(1, 180)),
         );
         obj.insert(
             "barAlignment".into(),

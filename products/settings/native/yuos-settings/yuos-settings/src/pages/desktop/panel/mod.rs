@@ -18,12 +18,14 @@ use crate::widget::text;
 use self::inner::{PageInner, PanelPage};
 
 pub mod applets_inner;
+mod dock_widgets_ui;
 pub mod inner;
 
 pub struct Page {
     inner: PageInner,
     bar: PanelSettings,
     opacity_pending: bool,
+    weather_loc_pending: bool,
     styles: Vec<String>,
     positions: Vec<String>,
     alignments: Vec<String>,
@@ -98,6 +100,54 @@ impl Page {
                 } else {
                     self.bar.dock_widget_items.retain(|x| x != id);
                 }
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::MoveDockWidget(id, delta) => {
+                if let Some(idx) = self.bar.dock_widget_items.iter().position(|x| x == id) {
+                    let next = idx as isize + delta;
+                    if next >= 0 && (next as usize) < self.bar.dock_widget_items.len() {
+                        self.bar.dock_widget_items.swap(idx, next as usize);
+                        return sync_bar_task(self.bar.clone(), false);
+                    }
+                }
+                Task::none()
+            }
+            inner::Message::DockWeatherUnit(unit) => {
+                self.bar.dock_weather_unit = unit.to_string();
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::DockWeatherLocationInput(loc) => {
+                let clear_now = loc.is_empty() && !self.bar.dock_weather_location.is_empty();
+                self.bar.dock_weather_location = loc;
+                if clear_now {
+                    self.weather_loc_pending = false;
+                    return sync_bar_task(self.bar.clone(), false);
+                }
+                if self.weather_loc_pending {
+                    return Task::none();
+                }
+                self.weather_loc_pending = true;
+                Task::future(async move {
+                    tokio::time::sleep(Duration::from_millis(450)).await;
+                    crate::app::Message::PageMessage(crate::pages::Message::Panel(Message(
+                        inner::Message::DockWeatherLocationApply,
+                    )))
+                })
+            }
+            inner::Message::DockWeatherLocationApply => {
+                self.weather_loc_pending = false;
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::DockSysMetric(metric) => {
+                self.bar.dock_sys_metric = metric.to_string();
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::DockProgressMode(mode) => {
+                self.bar.dock_progress_mode = mode.to_string();
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::DockPomodoroMinutes(mins) => {
+                self.bar.dock_pomodoro_minutes = mins.clamp(1, 180);
                 sync_bar_task(self.bar.clone(), false)
             }
             inner::Message::PanelAlignment(i) => {
@@ -242,6 +292,7 @@ impl Default for Page {
             },
             bar,
             opacity_pending: false,
+            weather_loc_pending: false,
             styles: vec![
                 fl!("panel-layout", "floating-dock"),
                 fl!("panel-layout", "full-width"),
@@ -489,72 +540,6 @@ fn size_and_appearance_section() -> Section<crate::pages::Message> {
         })
 }
 
-fn dock_widgets_section() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        enable = fl!("panel-dock-widgets", "enable");
-        weather = fl!("panel-dock-widgets", "weather");
-        cpu = fl!("panel-dock-widgets", "cpu");
-        network = fl!("panel-dock-widgets", "network");
-        progress = fl!("panel-dock-widgets", "progress");
-        now_playing = fl!("panel-dock-widgets", "now-playing");
-        pomodoro = fl!("panel-dock-widgets", "pomodoro");
-        quick_actions = fl!("panel-dock-widgets", "quick-actions");
-    });
-
-    Section::default()
-        .title(fl!("panel-dock-widgets"))
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, page, section| {
-            let d = &section.descriptions;
-            let mut sec = crate::widget::yuos_section()
-                .title(&section.title)
-                .add(
-                    settings::item::builder(&d[enable])
-                        .toggler(page.bar.dock_widgets, inner::Message::DockWidgets),
-                );
-            if page.bar.dock_widgets {
-                let has = |id: &str| page.bar.dock_widget_items.iter().any(|x| x == id);
-                sec = sec
-                    .add(
-                        settings::item::builder(&d[weather])
-                            .toggler(has("weather"), |v| inner::Message::ToggleDockWidget("weather", v)),
-                    )
-                    .add(
-                        settings::item::builder(&d[cpu]).toggler(has("cpu_sparkline"), |v| {
-                            inner::Message::ToggleDockWidget("cpu_sparkline", v)
-                        }),
-                    )
-                    .add(
-                        settings::item::builder(&d[network]).toggler(has("net_sparkline"), |v| {
-                            inner::Message::ToggleDockWidget("net_sparkline", v)
-                        }),
-                    )
-                    .add(
-                        settings::item::builder(&d[progress]).toggler(has("dot_progress"), |v| {
-                            inner::Message::ToggleDockWidget("dot_progress", v)
-                        }),
-                    )
-                    .add(
-                        settings::item::builder(&d[now_playing]).toggler(has("now_playing"), |v| {
-                            inner::Message::ToggleDockWidget("now_playing", v)
-                        }),
-                    )
-                    .add(
-                        settings::item::builder(&d[pomodoro])
-                            .toggler(has("pomodoro"), |v| inner::Message::ToggleDockWidget("pomodoro", v)),
-                    )
-                    .add(
-                        settings::item::builder(&d[quick_actions]).toggler(
-                            has("quick_actions"),
-                            |v| inner::Message::ToggleDockWidget("quick_actions", v),
-                        ),
-                    );
-            }
-            sec.apply(Element::from)
-                .map(|m| crate::pages::Message::Panel(Message(m)))
-        })
-}
-
 fn items_section() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         show_agent = fl!("panel-items", "agent");
@@ -629,7 +614,7 @@ impl page::Page<crate::pages::Message> for Page {
         Some(vec![
             sections.insert(behavior_section()),
             sections.insert(size_and_appearance_section()),
-            sections.insert(dock_widgets_section()),
+            sections.insert(dock_widgets_ui::section()),
             sections.insert(items_section()),
             sections.insert(reset_section()),
         ])
