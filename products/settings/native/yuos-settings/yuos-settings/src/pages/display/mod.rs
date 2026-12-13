@@ -1068,16 +1068,19 @@ impl Page {
         let (mut x, mut y) = output.position;
         let mut scale = output.scale;
         let mut transform = output.transform.unwrap_or(Transform::Normal);
-        let mut extra = String::new();
+        let mut settings = serde_json::json!({ "output": name });
 
         match request {
             Randr::Mirror(from_id) => {
                 let Some(from_output) = self.list.outputs.get(from_id) else {
                     return Task::none();
                 };
-                extra = format!(",mirror,{}", from_output.name);
+                settings["mirror"] = from_output.name.clone().into();
             }
-            Randr::Position(new_x, new_y) => (x, y) = (new_x, new_y),
+            Randr::Position(new_x, new_y) => {
+                (x, y) = (new_x, new_y);
+                settings["position"] = format!("{x}x{y}").into();
+            }
             Randr::RefreshRate(rate) => refresh = rate,
             Randr::VariableRefreshRate(mode) => {
                 let vrr = match mode {
@@ -1085,31 +1088,35 @@ impl Page {
                     AdaptiveSyncState::Always => 1,
                     AdaptiveSyncState::Auto => 2,
                 };
-                extra = format!(",vrr,{vrr}");
+                settings["vrr"] = vrr.into();
             }
             Randr::Resolution(new_width, new_height) => (width, height) = (new_width, new_height),
             Randr::Scale(new_scale) => scale = f64::from(new_scale) / 100.0,
-            Randr::Toggle(_) => {}
+            Randr::Toggle(enable) => {
+                settings["disabled"] = (!enable).into();
+                if enable {
+                    settings["mirror"] = String::new().into();
+                }
+            }
             Randr::Transform(new_transform) => transform = new_transform,
         }
 
         let scale = clean_scale(scale, width, height);
-        let rule = if request == Randr::Toggle(false) {
-            format!("{name},disable")
-        } else {
+        if request != Randr::Toggle(false) {
             let mode = if width == 0 {
                 "preferred".to_owned()
             } else {
                 format!("{width}x{height}@{}.{:03}", refresh / 1000, refresh % 1000)
             };
-            format!(
-                "{name},{mode},{x}x{y},{scale},transform,{}{extra}",
-                crate::display_settings::transform_to_hyprland(transform)
-            )
-        };
+            settings["mode"] = mode.into();
+            settings["position"] = format!("{x}x{y}").into();
+            settings["scale"] = scale.to_string().into();
+            settings["transform"] =
+                crate::display_settings::transform_to_hyprland(transform).into();
+        }
 
         tasks.push(cosmic::task::future(async move {
-            let result = crate::display_settings::apply_monitor_rule(rule).await;
+            let result = crate::display_settings::apply_monitor_config(settings).await;
             app::Message::from(Message::RandrResult(Arc::new(result)))
         }));
         Task::batch(tasks)
