@@ -1,0 +1,7 @@
+{
+  "apps": ["apps/yuos-monitor"],
+  "tests": [],
+  "native": {"yuos-monitor": "native/yuos-monitor"},
+  "native_kind": "binary",
+  "native_payload": {"app": "yuos-monitor", "program": "yuos-monitor"}
+}

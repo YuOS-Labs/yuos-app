@@ -1,0 +1,21 @@
+{
+  "id": "yuos-monitor",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Activity Monitor",
+    "zh-CN": "活动监视器"
+  },
+  "summary": {
+    "en": "Monitor CPU, memory, energy, disk, and network activity and manage running processes.",
+    "zh-CN": "实时监控 CPU、内存、能耗、磁盘和网络活动，并管理运行中的进程。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-monitor",
+  "permissions": [
+    "background"
+  ],
+  "desktop": {
+    "exec": "--gui"
+  }
+}

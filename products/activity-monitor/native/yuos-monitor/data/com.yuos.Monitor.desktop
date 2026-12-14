@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Activity Monitor
+Name[zh_CN]=活动监视器
+GenericName=Process Manager
+GenericName[zh_CN]=进程管理器
+Comment=View running processes and monitor CPU, memory, energy, disk, and network activity
+Comment[zh_CN]=查看当前进程并监控 CPU、内存、能耗、磁盘与网络活动
+Exec=yuos-monitor
+Icon=com.yuos.Monitor
+Terminal=false
+Categories=YuOS;System;Monitor;
+Keywords=Activity;Monitor;Task;Manager;Process;CPU;Memory;RAM;Kill;Disk;Network;活动监视器;进程;任务管理器;内存;性能;结束进程;
+StartupWMClass=com.yuos.Monitor
+StartupNotify=true

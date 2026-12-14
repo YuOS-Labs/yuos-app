@@ -15,6 +15,7 @@
   "headless_set": "yuos-apps-agent",
   "retired_store_apps": ["widget-rail", "panel-calendar", "panel-clipboard", "pkg"],
   "dependencies": {
+    "activity-monitor": [],
     "browser": ["helium-bin (>= 0.22.1.1-1)"],
     "capture": ["xdg-desktop-portal"],
     "files": ["coreutils", "ripgrep", "recollcmd", "python3-fitz", "python3-docx", "python3-openpyxl", "python3-lxml", "python3-pil", "python3-xlsxwriter", "python3-typing-extensions (>= 4.9)"],
