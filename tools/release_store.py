@@ -378,14 +378,17 @@ def compose(directories, output, provenance, signing, *, packages, previous=None
                 ):
                     raise ValueError("Snapshot bytes differ from the final authenticated Debian App")
                 display = selected["display"]
+                kind = record["control"].get("X-YuOS-Source-Kind")
+                name = record["control"].get("X-YuOS-Product")
                 if "web_ui" not in selected:
-                    display["source_kind"] = record["control"].get("X-YuOS-Source-Kind")
-                    display["source_name"] = record["control"].get("X-YuOS-Product")
-                    selected["release_tag"] = record_tag(selected)
-                if record["control"].get("X-YuOS-Product") != display["source_name"] or (
-                    record["control"].get("X-YuOS-Source-Kind") != display["source_kind"]
+                    display.update(source_kind=kind, source_name=name)
+                if kind not in ("product", "capability") or (
+                    record["package"] != f"yuos-{'app' if kind == 'product' else 'cap'}-{name}"
+                    or (name, kind) != (display["source_name"], display["source_kind"])
                 ):
                     raise ValueError("App snapshot and Debian package source ownership disagree")
+                if "web_ui" not in selected:
+                    selected["release_tag"] = record_tag(selected)
                 selected["delivery"] = {"kind": "apt", "package_sha256": record["sha256"]}
                 bound.add(app_key)
     if bound != set(additions):
