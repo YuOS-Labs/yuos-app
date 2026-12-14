@@ -1,3 +1,25 @@
+Package: yuos-app-activity-monitor
+Version: 0.1.0.dev2026121401
+Architecture: amd64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libxkbcommon0 (>= 0.5.0), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - activity-monitor (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/xiaoyu-work/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-monitor
+X-YuOS-Product: activity-monitor
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 7d46b340df1cbede8fcc599df769c30cfce45fc1
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-activity-monitor/yuos-app-activity-monitor_0.1.0.dev2026121401_amd64.deb
+Size: 7234012
+SHA256: f4d1c0da4b50dceffbdadeab24791a369af0887cb7588acedabf408c7924aa02
+SHA512: cd12ce7bd09662b9109e907a0b6ccb44bfcd99d75c201733b725cfa06b7008b78e48f0cff42d9753f8e911259e2fead2173fae4fc989af96adb23dca8d6d146b
+
 Package: yuos-app-backup-recovery
 Version: 0.1.0.dev2026121104
 Architecture: all
@@ -548,6 +570,28 @@ Size: 5762724
 SHA256: eb0a3c74fee13b54f4f23c68cb6123ecbeb60048785b0aa6417e577689c28534
 SHA512: c5bf19cb97fc58848e3ab0a16618f0ded0acb31808c942169075f38fd11cf1b314bce829824fa261e234a5c770b68801f0f15fc6a408a5737bc46e6753d4a9b0
 
+Package: yuos-app-notifications
+Version: 0.1.0.dev2026121401
+Architecture: amd64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libxkbcommon0 (>= 0.5.0), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - notifications (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/xiaoyu-work/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-notifications, notify
+X-YuOS-Product: notifications
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 7d46b340df1cbede8fcc599df769c30cfce45fc1
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-notifications/yuos-app-notifications_0.1.0.dev2026121401_amd64.deb
+Size: 5763572
+SHA256: 87b41095d9c155bb38e6f4317e9c21f40376fb9b7102eb33d172b03f84240f66
+SHA512: 8b36ae7914ac8195a43f07adb2ccadd622f9ed8166d50a2a1bf8f1fa6989b3901cf1619d574b38ed8ec7009acf631e7c9c8c44428b6881e8be99acea152507c8
+
 Package: yuos-app-security
 Version: 0.1.0.dev2026121104
 Architecture: all
@@ -635,6 +679,28 @@ Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026121301_amd6
 Size: 13685448
 SHA256: a07f6ca5c9aa8633805dac0cb7066ff9747febbf36b1cb193e91dc6832d0e3c8
 SHA512: af11538455a580c9a2c9ebe5ece3b12a70721a4a4adbba7ee67d9445dc3223ed13719374eecc15784d98cc8513ded11000c1c2a0556e10101f6004ac12c9c06f
+
+Package: yuos-app-settings
+Version: 0.1.0.dev2026121401
+Architecture: amd64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - settings (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/xiaoyu-work/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: accessibility-manager, audio-manager, bluetooth-manager, camera-manager, display-manager, desktop-manager, location-manager, network-manager, power-manager, printer-manager, user-manager, yuos-settings
+X-YuOS-Product: settings
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 7d46b340df1cbede8fcc599df769c30cfce45fc1
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026121401_amd64.deb
+Size: 13714816
+SHA256: c271103c3767d1a1ffca3f352d6e97a58d325b8071b4ad6d1c766224d521d9d8
+SHA512: 3d8e177697c4c63189d6e1e23a72b0f8119a17b6c90d58130795e80560e02e2e6d725c849e2b7eb8d801f07497d9441af888e27a76e6780f634b2d351f5cf7d9
 
 Package: yuos-app-storage
 Version: 0.1.0.dev2026121104
