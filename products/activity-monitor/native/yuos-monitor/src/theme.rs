@@ -88,6 +88,49 @@ pub fn table_header(t: &Theme) -> container::Style {
     )
 }
 
+pub fn section_header(t: &Theme) -> container::Style {
+    surface(
+        if is_dark(t) {
+            Color::from_rgb8(0x25, 0x25, 0x29)
+        } else {
+            Color::from_rgb8(0xf2, 0xf2, 0xf5)
+        },
+        secondary(t),
+    )
+}
+
+pub fn disclosure_button(selected: bool) -> theme::Button {
+    theme::Button::Custom {
+        active: Box::new(move |_, t| {
+            let mut style = button::Style::new();
+            style.text_color = Some(if selected { Color::WHITE } else { secondary(t) });
+            style
+        }),
+        hovered: Box::new(move |_, t| {
+            let mut style = button::Style::new();
+            style.border_radius = 4.0.into();
+            style.background = Some(Background::Color(if selected {
+                Color::from_rgba(1.0, 1.0, 1.0, 0.16)
+            } else {
+                wash(t, 0.08)
+            }));
+            style.text_color = Some(if selected { Color::WHITE } else { fg(t) });
+            style
+        }),
+        pressed: Box::new(move |_, t| {
+            let mut style = button::Style::new();
+            style.border_radius = 4.0.into();
+            style.text_color = Some(if selected { Color::WHITE } else { fg(t) });
+            style
+        }),
+        disabled: Box::new(move |t| {
+            let mut style = button::Style::new();
+            style.text_color = Some(tertiary(t));
+            style
+        }),
+    }
+}
+
 pub fn table_body(t: &Theme) -> container::Style {
     surface(
         if is_dark(t) {
