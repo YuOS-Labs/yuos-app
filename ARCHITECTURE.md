@@ -31,8 +31,8 @@ Applications call one another only through the OS Gateway's mutually declared
 without duplicating its account state or inheriting a union of grants.
 
 The checked-in Python, Rust and wire SDK contract is synchronized from the
-published SDK `0.1.0.dev2026120501`, Yu-OS commit
-`82fee0dc5dfbd0008e31f03913fa92d0f1b6b3b4`. The exact source artifact and
+published SDK `0.1.0.dev2026121401`, Yu-OS commit
+`e13939151df7338392dee703c049834aec636566`. The exact source artifact and
 development wheel are pinned in [release metadata](docs/releases.md#platform-publication-status).
 App publication does not restamp or republish the OS-owned SDK.
 Callers declare exact `<app-id>/<tool>` entries in top-level `app_calls` and

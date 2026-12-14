@@ -137,9 +137,11 @@ principal to the call/trace correlation, owner, task/session, and
 deadline. This context is descriptive, not authority; the App Host retains
 the transient target capability grant.
 
-Caller kinds are `system-agent`, `cli`, `app` and `widget`. External agents, caller
+Caller kinds are `system-agent`, `cli`, `widget` and `app`. A `widget`
+principal is minted only by the authenticated desktop widget broker after it
+matches the requested provider/action to a verified App manifest. External agents, caller
 `app_id`, `parent_call_id`, and `depth` are rejected, not translated. An
-`app` caller exists only for a controlled App→App call: the caller declares
+`app` caller normally comes from a controlled App→App call: the caller declares
 the exact `<app-id>/<tool>` in `app_calls`, the target tool lists it (or
 `"*"`) in `app_access.callers`, and `caller.id` is the signed caller App id.
 Only `app` callers may carry `assertions`, bounded caller-supplied strings
@@ -147,13 +149,10 @@ whose names the target lists in `app_access.assertions`. The target is
 authorized only from its own `needs[]`. See ARCHITECTURE.md. The legacy `access.system_agent: false` keeps
 the service CLI-only, and `access.external_agents` has no effect.
 
-## Desktop widgets
-
-Apps may declare widgets in `app.json`; each provider and action names a tool
-from the same MCP service. The authenticated desktop shell invokes only those
-declared tools through the OS Gateway with caller kind `widget`. Providers
-return a structured object conforming to `widget_snapshot.schema.json`; it
-contains bounded text and action data, never UI code or markup.
+The [local Calendar invitation API](../../../docs/app-development.md#local-calendar-invitation-writes)
+is a narrower OS provider. It reserves the Calendar importer and supplies
+the verified Email principal only for a confirmed, exact write; Email cannot
+select the target or obtain the provider's raw tool result.
 
 The Python runtime exposes that value through `yuos_sdk.mcp.current_context()`
 and supports MCP progress tokens plus cooperative
@@ -175,6 +174,24 @@ all four SDKs use [one canonical URI contract](object-references.md), with
 shared byte limits and golden vectors. App manifests can optionally declare
 `objects` with ordinary operation/MCP command resolvers. References carry no owner, grant,
 data payload, or nested `wire_version`.
+
+## Desktop widget declarations
+
+Optional `widgets` metadata identifies up to 16 widget types within an App.
+IDs match `[a-z][a-z0-9_-]*` and are at most 64 bytes. Every type supplies a
+nonblank English `label` (up to 32 translations, each at most 240 UTF-8 bytes
+and without control characters) and one to three distinct `sizes` drawn from
+`small`, `medium`, and `large`. Each widget names a `provider` MCP tool from
+the same App; optional actions map stable action IDs to that App's MCP tools.
+The same format applies to all Apps.
+Omission and an empty map both mean no declarations.
+
+The desktop broker resolves provider/action IDs from the verified App
+manifest, then invokes only those tools through the existing App Host and
+capability checks. Provider output uses
+[`widget_snapshot.schema.json`](widget_snapshot.schema.json): plain bounded
+text and list data, never QML, HTML, or executable content. Widget metadata
+does not grant capabilities or create an App desktop entry.
 
 ## App-reported file change plans
 

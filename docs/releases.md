@@ -13,19 +13,19 @@ trust-root override.
 
 ## Platform publication status
 
-The adopted SDK is **`0.1.0.dev2026120501`**, with runtime ABI 1 and
-Rust SemVer `0.1.0-dev.2026120501`. Its
-[OS-owned release](https://github.com/xiaoyu-work/Yu-OS/releases/tag/yuos-sdk-v0.1.0.dev2026120501)
-resolves to source commit `82fee0dc5dfbd0008e31f03913fa92d0f1b6b3b4`.
+The adopted SDK is **`0.1.0.dev2026121401`**, with runtime ABI 1 and
+Rust SemVer `0.1.0-dev.2026121401`. Its
+[OS-owned release](https://github.com/xiaoyu-work/Yu-OS/releases/tag/yuos-sdk-v0.1.0.dev2026121401)
+resolves to source commit `e13939151df7338392dee703c049834aec636566`.
 The checked-in `yuos-sdk/python`, `yuos-sdk/rust` and `yuos-sdk/wire`
 are synchronized byte-for-byte from that release's
-`yuos-sdk-0.1.0.dev2026120501-source.tar.gz`, SHA256
-`cdb62d4fe4cc715e1bff3a28e1257b5a9b0ddc6ab9b229e2af60f61fdbe209fe`.
+`yuos-sdk-0.1.0.dev2026121401-source.tar.gz`, SHA256
+`d775a35e7e738fca11690d86e32e30b2402934c17fc68615a3ae39e246956962`.
 `requirements-dev.txt` pins its published Python wheel, SHA256
-`0b8d20d4b2ea2e6e7949e1ffc96c951e84f6a11cd8c701fafc75d814ece22be2`,
+`63c8605c4d1442d58277e98f013ef715e82f56b4f7856d3917a390d3ea2bdfaa`,
 rather than installing mutable OS main.
 
-Source builds use these bindings and `shared/rust/toolkit`; all ten native
+Source builds use these bindings and `shared/rust/toolkit`; all twelve native
 Rust SDK consumers retain matching checked-in locks. There are no Node or Go
 SDK consumers in this repository. App releases keep the adopted SDK version
 independent of App package versions and never publish SDK artifacts.
