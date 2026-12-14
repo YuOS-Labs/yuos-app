@@ -3325,14 +3325,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-6bd2f4e7898b3566e612bb1934eb2849fcb72d1d94933811dbe3b3ff47bef961.tar.gz",
+        "file": "yuos-app-snapshot-d3abe059fa8c2878c608900dc1fb9315ee1063d5593e0e54255ccbf923eda2bf.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "6bd2f4e7898b3566e612bb1934eb2849fcb72d1d94933811dbe3b3ff47bef961",
-        "size": 11149075
+        "sha256": "d3abe059fa8c2878c608900dc1fb9315ee1063d5593e0e54255ccbf923eda2bf",
+        "size": 11167545
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "f4d1c0da4b50dceffbdadeab24791a369af0887cb7588acedabf408c7924aa02"
+        "package_sha256": "c4cfa7ecf2a6f33cdc43890a1755ae251a6b90fecab1012f48a98d572d797591"
       },
       "display": {
         "description": "Monitor CPU, memory, energy, disk, and network activity and manage running processes.",
@@ -3347,27 +3347,27 @@
         "size": 511
       },
       "provenance": {
-        "content_digest": "sha256:659bbe5ca6c8f2a50cfdb7f5e4a126f829ed8dbc59749ee7eba4340467525a9a",
+        "content_digest": "sha256:4dd45fd665399c1cce4fb90fcd23b8216847220399beabfd98944eb7036aed40",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "84c93dc581bfab45ef713a523f5ac79d13c6c5e0dfa2fa9f466619b13f422319"
+        "sha256": "6ae61719e0af254de849f0b6d32e9e207e1d40e9394db194f2a4aac60ea379d9"
       },
-      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401"
+      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121402",
+      "release_version": "0.1.0.dev2026121402"
     },
     {
       "app_id": "yuos-monitor",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-172e558704c5f3a6e41a12abe81c5a78801c149629ff4481dbf7b8b5df0333fd.tar.gz",
+        "file": "yuos-app-snapshot-cc970cd2411d05df402c51b97025eb78ef1b19db0a2ce058fc63b0bcb56f03f2.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "172e558704c5f3a6e41a12abe81c5a78801c149629ff4481dbf7b8b5df0333fd",
-        "size": 10662202
+        "sha256": "cc970cd2411d05df402c51b97025eb78ef1b19db0a2ce058fc63b0bcb56f03f2",
+        "size": 10676863
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "07384c260439a5063415e365f40b0310aebe66fff140816143d022f9aaa09e6e"
+        "package_sha256": "875ef021042c1a307f333d316147cb30cd587856e3461922f04c852b6de37fe4"
       },
       "display": {
         "description": "Monitor CPU, memory, energy, disk, and network activity and manage running processes.",
@@ -3382,13 +3382,13 @@
         "size": 511
       },
       "provenance": {
-        "content_digest": "sha256:0158aacb5269ff8f2eea79324ad15d6495e6278d6881bb2ed010e0536357f553",
+        "content_digest": "sha256:2ff9c8ce2c6c3b091ac5d1ea88ff9fad8ab496ca6c724e0371fbf27413388f8e",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "1f76010e34269c138cb97b874ae2fca5cc9141083885972a6b54c6b0cc440f27"
+        "sha256": "4e5bcc870991bfd9c7c3a47d34943c45040b6074e0ddf5491be83f13e511fe68"
       },
-      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401"
+      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121402",
+      "release_version": "0.1.0.dev2026121402"
     },
     {
       "app_id": "yuos-notifications",
@@ -3871,9 +3871,9 @@
       }
     }
   ],
-  "expires_at": "2026-12-28T18:17:49Z",
-  "generation": "1797272269",
-  "issued_at": "2026-12-14T18:17:49Z",
+  "expires_at": "2026-12-28T23:11:01Z",
+  "generation": "1797289861",
+  "issued_at": "2026-12-14T23:11:01Z",
   "packages": [
     {
       "apps": [
@@ -3894,6 +3894,26 @@
       "sha256": "07384c260439a5063415e365f40b0310aebe66fff140816143d022f9aaa09e6e",
       "size": 6523940,
       "version": "0.1.0.dev2026121401"
+    },
+    {
+      "apps": [
+        "yuos-monitor"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-activity-monitor",
+      "sha256": "c4cfa7ecf2a6f33cdc43890a1755ae251a6b90fecab1012f48a98d572d797591",
+      "size": 7249232,
+      "version": "0.1.0.dev2026121402"
+    },
+    {
+      "apps": [
+        "yuos-monitor"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-activity-monitor",
+      "sha256": "875ef021042c1a307f333d316147cb30cd587856e3461922f04c852b6de37fe4",
+      "size": 6536384,
+      "version": "0.1.0.dev2026121402"
     },
     {
       "apps": [
@@ -4253,28 +4273,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-notifications",
-      "sha256": "eb0a3c74fee13b54f4f23c68cb6123ecbeb60048785b0aa6417e577689c28534",
-      "size": 5762724,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "notify",
-        "yuos-notifications"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-notifications",
-      "sha256": "b46198a44dd6d72d62fb104f913347b437709ee27d31b89198d22c5e2f03b624",
-      "size": 5104172,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "notify",
-        "yuos-notifications"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-notifications",
       "sha256": "87b41095d9c155bb38e6f4317e9c21f40376fb9b7102eb33d172b03f84240f66",
       "size": 5763572,
       "version": "0.1.0.dev2026121401"
@@ -4321,90 +4319,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "84d86ae4ff179143e48a591588a0ff9b6c021c603917f48c6d214eba7b93418e",
-      "size": 13688644,
-      "version": "0.1.0.dev2026121203"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "90e633121cf102a83de96062741c012dfcac3dafc878482f2b8e17e160c00596",
-      "size": 12286520,
-      "version": "0.1.0.dev2026121203"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "a07f6ca5c9aa8633805dac0cb7066ff9747febbf36b1cb193e91dc6832d0e3c8",
-      "size": 13685448,
-      "version": "0.1.0.dev2026121301"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "e9ad710ecdd144322e92c052e548fbd974f5db3c8cd810afad6745b4fe52d9ea",
-      "size": 12291388,
-      "version": "0.1.0.dev2026121301"
     },
     {
       "apps": [
@@ -4577,6 +4491,14 @@
       "sha256": "51a3ad649df0f7f56dfa06831b980181149f85c5df46d18418964947c8c267e0",
       "size": 5264,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "apps": [],
+      "architecture": "all",
+      "package": "yuos-apps-agent",
+      "sha256": "36274a98bbda2ee2c56c03a677f5322fee189f9231f2b78177811dce07a50d56",
+      "size": 5280,
+      "version": "0.1.0.dev2026121402"
     },
     {
       "apps": [
