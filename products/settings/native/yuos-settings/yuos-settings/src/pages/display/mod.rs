@@ -4,20 +4,16 @@
 pub mod arrangement;
 pub mod night_light;
 
+use crate::widget::text;
 use crate::{app, pages};
 use arrangement::Arrangement;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
-use cosmic::iced::widget::scrollable::RelativeOffset;
 use cosmic::iced::{Alignment, Length, stream, time};
-use crate::widget::text;
-use cosmic::widget::{
-    self, column, container, dropdown, segmented_button, tab_bar,
-};
+use cosmic::widget::{self, column, container, dropdown, segmented_button, tab_bar};
 use cosmic::{Apply, Element, Task, surface};
 use cosmic_randr_shell::{
     AdaptiveSyncAvailability, AdaptiveSyncState, List, Output, OutputKey, Transform,
 };
-use yuos_settings_page::{self as page, Section, section};
 use futures::SinkExt;
 use indexmap::Equivalent;
 use slotmap::{Key, SecondaryMap, SlotMap};
@@ -25,6 +21,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock};
 use tokio::sync::oneshot;
+use yuos_settings_page::{self as page, Section, section};
 
 static DPI_SCALES: &[u32] = &[50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300];
 
@@ -66,7 +63,14 @@ pub enum Mirroring {
 #[derive(Clone, Debug)]
 pub enum Message {
     /// Change placement of display
-    Position(OutputKey, i32, i32),
+    Position(String, i32, i32),
+    ArrangementDragging(bool),
+    ApplyArrangement,
+    DiscardArrangement,
+    ArrangementResult {
+        result: Arc<Result<(), String>>,
+        reverting: bool,
+    },
     /// Changes the active display being configured.
     Display(segmented_button::Entity),
     /// Set the color depth of a display.
@@ -89,8 +93,6 @@ pub enum Message {
     // NightLightContext,
     /// Set the orientation of a display.
     Orientation(Transform),
-    /// Pan the displays view
-    Pan(arrangement::Pan),
     /// Status of an applied display change.
     RandrResult(Arc<std::io::Result<()>>),
     /// Set the refresh rate of a display.
@@ -121,7 +123,7 @@ impl From<Message> for app::Message {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Randr {
     Mirror(OutputKey),
-    Position(i32, i32),
+    Arrangement,
     RefreshRate(u32),
     VariableRefreshRate(AdaptiveSyncState),
     Resolution(u32, u32),
@@ -144,9 +146,10 @@ pub struct Page {
     config: Config,
     cache: ViewCache,
     // context: Option<ContextDrawer>,
-    display_arrangement_scrollable: widget::Id,
-    /// Tracks the last pan status.
-    last_pan: f32,
+    committed_layout: Vec<crate::display_settings::LayoutOutput>,
+    arrangement_restore: Option<Vec<crate::display_settings::LayoutOutput>>,
+    arrangement_dragging: bool,
+    arrangement_busy: bool,
     /// The setting to revert to if the next dialog page is cancelled.
     dialog: Option<Randr>,
     /// the instant the setting was changed.
@@ -170,8 +173,10 @@ impl Default for Page {
             config: Config::default(),
             cache: ViewCache::default(),
             // context: None,
-            display_arrangement_scrollable: widget::Id::unique(),
-            last_pan: 0.5,
+            committed_layout: Vec::new(),
+            arrangement_restore: None,
+            arrangement_dragging: false,
+            arrangement_busy: false,
             dialog: None,
             dialog_countdown: 0,
             show_display_options: true,
@@ -207,9 +212,7 @@ struct ViewCache {
 }
 
 impl page::AutoBind<crate::pages::Message> for Page {
-    fn sub_pages(
-        page: page::Insert<crate::pages::Message>,
-    ) -> page::Insert<crate::pages::Message> {
+    fn sub_pages(page: page::Insert<crate::pages::Message>) -> page::Insert<crate::pages::Message> {
         page.sub_page::<night_light::Page>()
     }
 }
@@ -294,6 +297,18 @@ impl page::Page<crate::pages::Message> for Page {
             handle.abort();
         }
 
+        self.arrangement_dragging = false;
+        if let Some(restore) = self.arrangement_restore.take() {
+            self.dialog = None;
+            self.arrangement_busy = true;
+            return cosmic::task::future(async move {
+                pages::Message::Displays(Message::ArrangementResult {
+                    result: Arc::new(crate::display_settings::set_layout(&restore).await),
+                    reverting: true,
+                })
+            });
+        }
+        self.discard_arrangement();
         Task::none()
     }
 
@@ -387,11 +402,92 @@ impl page::Page<crate::pages::Message> for Page {
 }
 
 impl Page {
+    fn arrangement_dirty(&self) -> bool {
+        crate::display_settings::layout(&self.list) != self.committed_layout
+    }
+
+    fn discard_arrangement(&mut self) {
+        for output in self.list.outputs.values_mut() {
+            if let Some(saved) = self
+                .committed_layout
+                .iter()
+                .find(|saved| saved.name == output.name)
+            {
+                output.position = saved.position;
+            }
+        }
+    }
+
     pub fn update(&mut self, message: Message) -> Task<app::Message> {
+        if (self.arrangement_dirty() || self.arrangement_busy)
+            && matches!(
+                &message,
+                Message::DisplayToggle(_)
+                    | Message::Mirroring(_)
+                    | Message::Orientation(_)
+                    | Message::RefreshRate(_)
+                    | Message::VariableRefreshRate(_)
+                    | Message::Resolution(_)
+                    | Message::Scale(_)
+                    | Message::AdjustScale(_)
+            )
+        {
+            self.error = Some(fl!("display", "layout-pending"));
+            return Task::none();
+        }
         match message {
+            Message::ArrangementDragging(dragging) => {
+                self.arrangement_dragging = dragging;
+            }
+            Message::DiscardArrangement => {
+                if !self.arrangement_busy && self.dialog.is_none() {
+                    self.discard_arrangement();
+                    self.error = None;
+                }
+            }
+            Message::ApplyArrangement => {
+                if self.arrangement_busy || self.dialog.is_some() || !self.arrangement_dirty() {
+                    return Task::none();
+                }
+                if !arrangement::connected(&self.list) {
+                    self.error = Some(fl!("display", "layout-invalid"));
+                    return Task::none();
+                }
+                let before = self.committed_layout.clone();
+                let after = crate::display_settings::layout(&self.list);
+                self.arrangement_restore = Some(before.clone());
+                self.arrangement_busy = true;
+                self.error = None;
+                return cosmic::task::future(async move {
+                    Message::ArrangementResult {
+                        result: Arc::new(
+                            crate::display_settings::apply_layout(&before, &after).await,
+                        ),
+                        reverting: false,
+                    }
+                });
+            }
+            Message::ArrangementResult { result, reverting } => {
+                self.arrangement_busy = false;
+                match &*result {
+                    Ok(()) if !reverting => {
+                        return self.start_dialog(Randr::Arrangement);
+                    }
+                    Ok(()) => self.discard_arrangement(),
+                    Err(error) => {
+                        tracing::error!(%error, "display arrangement failed");
+                        self.error = Some(error.clone());
+                        self.discard_arrangement();
+                    }
+                }
+                self.arrangement_restore = None;
+            }
             Message::RandrResult(result) => {
                 if let Some(Err(why)) = Arc::into_inner(result) {
-                    tracing::error!(why = why.to_string(), "hyprctl error");
+                    tracing::error!(
+                        why = why.to_string(),
+                        "Hyprland display configuration failed"
+                    );
                     self.error = Some(why.to_string());
                     // Cancel the revert dialog if resolution or refresh rate did not change.
                     // RandR may revert those changes in certain circumstances so showing the
@@ -430,6 +526,20 @@ impl Page {
             Message::DialogCancel => {
                 let revert = self.dialog.take();
                 self.dialog_countdown = 0;
+                if revert == Some(Randr::Arrangement) {
+                    if let Some(restore) = self.arrangement_restore.take() {
+                        self.arrangement_busy = true;
+                        return cosmic::task::future(async move {
+                            Message::ArrangementResult {
+                                result: Arc::new(
+                                    crate::display_settings::set_layout(&restore).await,
+                                ),
+                                reverting: true,
+                            }
+                        });
+                    }
+                    return Task::none();
+                }
                 if let Some((canceller, handle)) = self.randr_handle.take() {
                     _ = canceller.send(());
                     handle.abort();
@@ -483,16 +593,25 @@ impl Page {
                     }
                     _ => {}
                 }
-                if let (Some(revert_request), Some(output)) = (
-                    revert,
-                    self.list.outputs.get(self.active_display).cloned(),
-                ) {
+                if let (Some(revert_request), Some(output)) =
+                    (revert, self.list.outputs.get(self.active_display).cloned())
+                {
                     return self.exec_randr(&output, revert_request);
                 }
                 return page::Page::on_enter(self).map(app::Message::PageMessage);
             }
 
             Message::DialogComplete => {
+                if self.dialog == Some(Randr::Arrangement) {
+                    let outputs = crate::display_settings::layout(&self.list);
+                    if let Err(error) = crate::display_settings::save_layout(&outputs) {
+                        tracing::error!(%error, "saving display arrangement failed");
+                        self.error = Some(error);
+                        return self.update(Message::DialogCancel);
+                    }
+                    self.committed_layout = outputs;
+                    self.arrangement_restore = None;
+                }
                 self.dialog = None;
                 self.dialog_countdown = 0;
             }
@@ -567,22 +686,7 @@ impl Page {
             // }
             Message::Orientation(orientation) => return self.set_orientation(orientation),
 
-            Message::Pan(pan) => {
-                match pan {
-                    arrangement::Pan::Left => self.last_pan = 0.0f32.max(self.last_pan - 0.01),
-                    arrangement::Pan::Right => self.last_pan = 1.0f32.min(self.last_pan + 0.01),
-                }
-
-                return cosmic::iced::widget::scrollable::snap_to(
-                    self.display_arrangement_scrollable.clone(),
-                    RelativeOffset {
-                        x: Some(self.last_pan),
-                        y: None,
-                    },
-                );
-            }
-
-            Message::Position(display, x, y) => return self.set_position(display, x, y),
+            Message::Position(display, x, y) => return self.set_position(&display, x, y),
 
             Message::RefreshRate(rate) => return self.set_refresh_rate(rate),
 
@@ -606,12 +710,30 @@ impl Page {
             }
 
             Message::Update { randr } => {
-                if self.dialog.is_some() {
+                if self.dialog.is_some() || self.arrangement_dragging || self.arrangement_busy {
                     return Task::none();
                 }
                 match Arc::into_inner(randr) {
                     Some(Ok(outputs)) => {
-                        self.error = None;
+                        if !self.arrangement_dirty() && same_displays(&self.list, &outputs) {
+                            return Task::none();
+                        }
+                        if self.arrangement_dirty() {
+                            let mut actual = crate::display_settings::layout(&outputs);
+                            for output in &mut actual {
+                                if let Some(saved) = self
+                                    .committed_layout
+                                    .iter()
+                                    .find(|saved| saved.name == output.name)
+                                {
+                                    output.position = saved.position;
+                                }
+                            }
+                            if actual == self.committed_layout {
+                                return Task::none();
+                            }
+                            self.error = Some(fl!("display", "layout-changed"));
+                        }
                         self.update_displays(outputs);
                     }
 
@@ -631,14 +753,7 @@ impl Page {
             }
         }
 
-        self.last_pan = 0.5;
-        cosmic::iced::widget::scrollable::snap_to(
-            self.display_arrangement_scrollable.clone(),
-            RelativeOffset {
-                x: Some(0.5),
-                y: Some(0.5),
-            },
-        )
+        Task::none()
     }
 
     // /// Displays the night light context drawer.
@@ -649,21 +764,23 @@ impl Page {
     /// Reloads the display list, and all information relevant to the active display.
     pub fn update_displays(&mut self, list: List) {
         let active_display_name = self
-            .display_tabs
-            .text_remove(self.display_tabs.active())
-            .unwrap_or_default();
+            .list
+            .outputs
+            .get(self.active_display)
+            .map(|output| output.name.clone());
         let mut active_tab_pos: u16 = 0;
 
         self.active_display = OutputKey::null();
         self.display_tabs = Default::default();
         self.mirror_map = SecondaryMap::new();
         self.list = list;
+        self.committed_layout = crate::display_settings::layout(&self.list);
 
         let sorted_outputs = self
             .list
             .outputs
             .iter()
-            .map(|(key, output)| (&*output.name, key))
+            .map(|(key, output)| ((!is_internal(&output.name), &*output.name), key))
             .collect::<BTreeMap<_, _>>();
 
         for (pos, (_name, id)) in sorted_outputs.into_iter().enumerate() {
@@ -680,9 +797,13 @@ impl Page {
                 }
             }
 
-            let text = crate::utils::display_name(&output.name, output.physical);
+            let text = format!(
+                "{} · {}",
+                pos + 1,
+                crate::utils::display_name(&output.name, &output.model)
+            );
 
-            if text == active_display_name {
+            if Some(&output.name) == active_display_name.as_ref() {
                 active_tab_pos = pos as u16;
             }
 
@@ -701,6 +822,10 @@ impl Page {
         if revert_request == *current_request {
             return Task::none();
         }
+        self.start_dialog(revert_request)
+    }
+
+    fn start_dialog(&mut self, revert_request: Randr) -> Task<app::Message> {
         self.dialog = Some(revert_request);
         self.dialog_countdown = 10;
         cosmic::task::future(async {
@@ -782,6 +907,10 @@ impl Page {
             }
         }
 
+        self.cache.resolution_selected = self
+            .cache.modes.keys().rev()
+            .position(|&resolution| Some(resolution) == self.config.resolution);
+
         for (&resolution, rates) in self.cache.modes.iter().rev() {
             self.cache
                 .resolutions
@@ -830,8 +959,9 @@ impl Page {
                 .iter()
                 .filter(|&(other_id, _)| other_id != output_id)
                 .map(|(other_id, other_output)| {
+                    let display = crate::utils::display_name(&other_output.name, &other_output.model);
                     (
-                        fl!("mirroring", "project", display = other_output.name.as_str()),
+                        fl!("mirroring", "project", display = display.as_str()),
                         Mirroring::Project(other_id),
                     )
                 })
@@ -845,8 +975,9 @@ impl Page {
                 .iter()
                 .filter(|&(other_id, _)| other_id != output_id)
                 .map(|(other_id, other_output)| {
+                    let display = crate::utils::display_name(&other_output.name, &other_output.model);
                     (
-                        fl!("mirroring", "mirror", display = other_output.name.as_str()),
+                        fl!("mirroring", "mirror", display = display.as_str()),
                         Mirroring::Mirror(other_id),
                     )
                 })
@@ -883,8 +1014,8 @@ impl Page {
             Some(orientation) => self.set_dialog(
                 Randr::Transform(match orientation {
                     1 => Transform::Rotate90,
-                    2 => Transform::Flipped180,
-                    3 => Transform::Flipped270,
+                    2 => Transform::Rotate180,
+                    3 => Transform::Rotate270,
                     _ => Transform::Normal,
                 }),
                 &request,
@@ -909,20 +1040,22 @@ impl Page {
     }
 
     /// Changes the position of the display.
-    pub fn set_position(&mut self, display: OutputKey, x: i32, y: i32) -> Task<app::Message> {
-        let Some(output) = self.list.outputs.get_mut(display) else {
+    pub fn set_position(&mut self, display: &str, x: i32, y: i32) -> Task<app::Message> {
+        let Some(output) = self
+            .list
+            .outputs
+            .values_mut()
+            .find(|output| output.name == display)
+        else {
+            self.error = Some(fl!("display", "layout-changed"));
             return Task::none();
         };
 
-        output.position = (x, y);
-
-        if cfg!(feature = "test") {
-            tracing::debug!("set position {x},{y}");
-            return Task::none();
+        if !self.arrangement_busy && self.dialog.is_none() {
+            output.position = (x, y);
+            self.error = None;
         }
-
-        let output = &self.list.outputs[display];
-        self.exec_randr(output, Randr::Position(x, y))
+        Task::none()
     }
 
     /// Changes the refresh rate of the active display.
@@ -1063,9 +1196,10 @@ impl Page {
 
         let name = &*output.name;
         let current = output.current.and_then(|id| self.list.modes.get(id));
-        let (mut width, mut height, mut refresh) =
-            current.map_or((0, 0, 0), |mode| (mode.size.0, mode.size.1, mode.refresh_rate));
-        let (mut x, mut y) = output.position;
+        let (mut width, mut height, mut refresh) = current.map_or((0, 0, 0), |mode| {
+            (mode.size.0, mode.size.1, mode.refresh_rate)
+        });
+        let (x, y) = output.position;
         let mut scale = output.scale;
         let mut transform = output.transform.unwrap_or(Transform::Normal);
         let mut settings = serde_json::json!({ "output": name });
@@ -1077,10 +1211,7 @@ impl Page {
                 };
                 settings["mirror"] = from_output.name.clone().into();
             }
-            Randr::Position(new_x, new_y) => {
-                (x, y) = (new_x, new_y);
-                settings["position"] = format!("{x}x{y}").into();
-            }
+            Randr::Arrangement => return Task::none(),
             Randr::RefreshRate(rate) => refresh = rate,
             Randr::VariableRefreshRate(mode) => {
                 let vrr = match mode {
@@ -1168,7 +1299,7 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
                 space_xxs, space_m, ..
             } = cosmic::theme::spacing();
 
-            column::with_capacity(2)
+            column::with_capacity(3)
                 .push(
                     text::body(&descriptions[display_arrangement_desc])
                         .apply(container)
@@ -1177,16 +1308,39 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
                 .push({
                     Arrangement::new(&page.list, &page.display_tabs)
                         .on_select(|id| pages::Message::Displays(Message::Display(id)))
-                        .on_pan(|pan| pages::Message::Displays(Message::Pan(pan)))
-                        .on_placement(|id, x, y| {
-                            pages::Message::Displays(Message::Position(id, x, y))
+                        .on_drag(|dragging| {
+                            pages::Message::Displays(Message::ArrangementDragging(dragging))
                         })
-                        .apply(widget::scrollable::horizontal)
-                        .id(page.display_arrangement_scrollable.clone())
-                        .width(Length::Shrink)
+                        .interactive(!page.arrangement_busy && page.dialog.is_none())
+                        .on_placement(|name, x, y| {
+                            pages::Message::Displays(Message::Position(name, x, y))
+                        })
                         .apply(container)
                         .center_x(Length::Fill)
                 })
+                .push(
+                    widget::row::with_capacity(3)
+                        .push(widget::space().width(Length::Fill))
+                        .push(
+                            widget::button::standard(fl!("display", "discard")).on_press_maybe(
+                                (page.arrangement_dirty()
+                                    && !page.arrangement_busy
+                                    && page.dialog.is_none())
+                                .then_some(pages::Message::Displays(Message::DiscardArrangement)),
+                            ),
+                        )
+                        .push(
+                            widget::button::suggested(fl!("display", "apply")).on_press_maybe(
+                                (page.arrangement_dirty()
+                                    && !page.arrangement_busy
+                                    && page.dialog.is_none())
+                                .then_some(pages::Message::Displays(Message::ApplyArrangement)),
+                            ),
+                        )
+                        .spacing(space_m)
+                        .apply(container)
+                        .padding(space_m),
+                )
                 .apply(container)
                 .class(crate::theme::section_card())
                 .width(Length::Fill)
@@ -1382,6 +1536,40 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                 .push_maybe(page.error.as_deref().map(text::body))
                 .apply(Element::from)
                 .map(pages::Message::Displays)
+        })
+}
+
+fn is_internal(name: &str) -> bool {
+    ["eDP-", "LVDS-", "DSI-"]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+}
+
+fn same_displays(before: &List, after: &List) -> bool {
+    let modes = |list: &List, output: &Output| {
+        output
+            .modes
+            .iter()
+            .filter_map(|key| list.modes.get(*key))
+            .map(|mode| (mode.size, mode.refresh_rate, mode.preferred))
+            .collect::<Vec<_>>()
+    };
+    before.outputs.len() == after.outputs.len()
+        && before.outputs.values().all(|a| {
+            after.outputs.values().any(|b| {
+                a.name == b.name
+                    && a.enabled == b.enabled
+                    && a.model == b.model
+                    && a.make == b.make
+                    && a.physical == b.physical
+                    && a.mirroring == b.mirroring
+                    && a.position == b.position
+                    && a.scale == b.scale
+                    && a.transform == b.transform
+                    && a.adaptive_sync == b.adaptive_sync
+                    && a.current == b.current
+                    && modes(before, a) == modes(after, b)
+            })
         })
 }
 

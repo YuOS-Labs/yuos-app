@@ -31,9 +31,14 @@ time zone and NTP use
 timedated; locale and the login keyboard layout use localed; the per-user
 language uses AccountsService; the hostname uses hostnamed. Users use
 AccountsService with the `org.freedesktop.accounts.user-administration` polkit
-action. Displays read `hyprctl -j monitors all` and apply `hyprctl keyword
-monitor` rules (runtime only); the scale/resolution confirmation dialog reverts
-with the previous rule. Automatic theme switching uses the location portal.
+action. Displays read Hyprland's JSON monitor IPC and apply monitor tables through
+Lua IPC, preserving exact refresh rates. Arrangement dragging edits a fitted
+preview only; Apply commits the layout in one IPC request, with timed confirmation
+and rollback. Confirmed arrangements are saved in `~/.config/hypr/yuos-monitors.lua`
+and loaded by the user's `hyprland.lua` at login. Layouts must be non-overlapping
+and edge-connected so the pointer can reach every screen. Built-in displays and
+external model/connector names use stable matching numbers. Scale/resolution
+confirmation still restores the previous settings. Automatic theme switching uses the location portal.
 File choosers use the xdg-desktop-portal; selected files are read and written
 with ordinary file APIs. Errors show the service's own D-Bus/CLI error text.
 

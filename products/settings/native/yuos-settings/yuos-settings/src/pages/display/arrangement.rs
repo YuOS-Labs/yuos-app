@@ -5,27 +5,14 @@ use cosmic::Renderer;
 use cosmic::iced::core::renderer::Quad;
 use cosmic::iced::core::widget::{Tree, tree};
 use cosmic::iced::core::{
-    self as core, Border, Clipboard, Element, Layout, Length, Rectangle, Renderer as IcedRenderer,
-    Shell, Size, Widget,
+    self, Border, Clipboard, Element, Layout, Length, Point, Rectangle, Renderer as IcedRenderer,
+    Shell, Size, Widget, alignment, layout, mouse, renderer, text, touch,
 };
-use cosmic::iced::core::{Point, layout, mouse, renderer, touch};
-use cosmic::iced::core::{alignment, text};
 use cosmic::widget::segmented_button::{self, SingleSelectModel};
-use cosmic_randr_shell::{self as randr, OutputKey};
-use randr::Transform;
+use cosmic_randr_shell::{self as randr, OutputKey, Transform};
 
-const UNIT_PIXELS: f32 = 12.0;
-const VERTICAL_OVERHEAD: f32 = 1.5;
-const VERTICAL_DISPLAY_OVERHEAD: f32 = 4.0;
-
-pub type OnPlacementFunc<Message> = Box<dyn Fn(OutputKey, i32, i32) -> Message>;
+pub type OnPlacementFunc<Message> = Box<dyn Fn(String, i32, i32) -> Message>;
 pub type OnSelectFunc<Message> = Box<dyn Fn(segmented_button::Entity) -> Message>;
-
-#[derive(Copy, Clone, Debug, PartialEq)]
-pub enum Pan {
-    Left,
-    Right,
-}
 
 #[must_use]
 #[derive(derive_setters::Setters)]
@@ -35,13 +22,12 @@ pub struct Arrangement<'a, Message> {
     #[setters(skip)]
     tab_model: &'a SingleSelectModel,
     #[setters(skip)]
-    on_pan: Option<Box<dyn Fn(Pan) -> Message>>,
-    #[setters(skip)]
     on_placement: Option<OnPlacementFunc<Message>>,
     #[setters(skip)]
     on_select: Option<OnSelectFunc<Message>>,
-    width: Length,
-    height: Length,
+    #[setters(skip)]
+    on_drag: Option<Box<dyn Fn(bool) -> Message>>,
+    interactive: bool,
 }
 
 impl<'a, Message> Arrangement<'a, Message> {
@@ -49,34 +35,85 @@ impl<'a, Message> Arrangement<'a, Message> {
         Self {
             list,
             tab_model,
-            on_pan: None,
             on_placement: None,
             on_select: None,
-            width: Length::Shrink,
-            height: Length::Shrink,
+            on_drag: None,
+            interactive: true,
         }
-    }
-
-    pub fn on_pan(mut self, on_pan: impl Fn(Pan) -> Message + 'static) -> Self {
-        self.on_pan = Some(Box::new(on_pan));
-        self
     }
 
     pub fn on_placement(
         mut self,
-        on_placement: impl Fn(OutputKey, i32, i32) -> Message + 'static,
+        callback: impl Fn(String, i32, i32) -> Message + 'static,
     ) -> Self {
-        self.on_placement = Some(Box::new(on_placement));
+        self.on_placement = Some(Box::new(callback));
         self
     }
 
     pub fn on_select(
         mut self,
-        on_select: impl Fn(segmented_button::Entity) -> Message + 'static,
+        callback: impl Fn(segmented_button::Entity) -> Message + 'static,
     ) -> Self {
-        self.on_select = Some(Box::new(on_select));
+        self.on_select = Some(Box::new(callback));
         self
     }
+
+    pub fn on_drag(mut self, callback: impl Fn(bool) -> Message + 'static) -> Self {
+        self.on_drag = Some(Box::new(callback));
+        self
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct View {
+    scale: f32,
+    origin: Point,
+}
+
+impl View {
+    fn project(self, region: Rectangle, bounds: Rectangle) -> Rectangle {
+        Rectangle {
+            x: bounds.x + self.origin.x + region.x * self.scale,
+            y: bounds.y + self.origin.y + region.y * self.scale,
+            width: region.width * self.scale,
+            height: region.height * self.scale,
+        }
+    }
+
+    fn unproject(self, point: Point, bounds: Rectangle) -> Point {
+        Point::new(
+            (point.x - bounds.x - self.origin.x) / self.scale,
+            (point.y - bounds.y - self.origin.y) / self.scale,
+        )
+    }
+}
+
+#[derive(Default)]
+struct State {
+    view: View,
+    dragging: Option<(String, Rectangle)>,
+    offset: Point,
+}
+
+pub fn logical_region(list: &randr::List, key: OutputKey) -> Option<Rectangle> {
+    let output = list.outputs.get(key)?;
+    if !output.enabled || output.mirroring.is_some() {
+        return None;
+    }
+    let mode = list.modes.get(output.current?)?;
+    let (width, height) = match output.transform.unwrap_or(Transform::Normal) {
+        Transform::Rotate90
+        | Transform::Rotate270
+        | Transform::Flipped90
+        | Transform::Flipped270 => (mode.size.1, mode.size.0),
+        _ => mode.size,
+    };
+    Some(Rectangle {
+        x: output.position.0 as f32,
+        y: output.position.1 as f32,
+        width: (f64::from(width) / output.scale).round() as f32,
+        height: (f64::from(height) / output.scale).round() as f32,
+    })
 }
 
 impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_, Message> {
@@ -89,10 +126,7 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
     }
 
     fn size(&self) -> Size<Length> {
-        Size {
-            width: self.width,
-            height: self.height,
-        }
+        Size::new(Length::Fill, Length::Fixed(280.0))
     }
 
     fn layout(
@@ -101,59 +135,29 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
         _renderer: &Renderer,
         limits: &layout::Limits,
     ) -> layout::Node {
-        // Determine the max display dimensions, and the total display area utilized.
-        let mut total_height = 0;
-        let mut max_dimensions = (0, 0);
-        let mut display_area = (0, 0);
-
-        for output in self.list.outputs.values() {
-            if !output.enabled {
-                continue;
-            }
-
-            let Some(mode_key) = output.current else {
-                continue;
-            };
-
-            let Some(mode) = self.list.modes.get(mode_key) else {
-                continue;
-            };
-
-            let (mut width, mut height) = if output.transform.is_none_or(is_landscape) {
-                (mode.size.0, mode.size.1)
-            } else {
-                (mode.size.1, mode.size.0)
-            };
-
-            // Scale dimensions of the display with the output scale.
-            width = (width as f64 / output.scale) as u32;
-            height = (height as f64 / output.scale) as u32;
-
-            max_dimensions.0 = max_dimensions.0.max(width);
-            max_dimensions.1 = max_dimensions.1.max(height);
-
-            display_area.0 = display_area.0.max(width as i32 + output.position.0);
-            display_area.1 = display_area.1.max(height as i32 + output.position.1);
-
-            total_height = total_height.max(height as i32 + output.position.1);
-        }
-
+        let size = limits.resolve(Length::Fill, Length::Fixed(280.0), Size::new(700.0, 280.0));
         let state = tree.state.downcast_mut::<State>();
-
-        state.max_dimensions = (
-            max_dimensions.0 as f32 / UNIT_PIXELS,
-            total_height as f32 / UNIT_PIXELS,
-        );
-
-        let width = ((max_dimensions.0 as f32 * 2.0) as i32 + display_area.0) as f32 / UNIT_PIXELS;
-        let height = total_height as f32 * VERTICAL_OVERHEAD / UNIT_PIXELS;
-
-        let limits = limits
-            .width(Length::Fixed(width))
-            .height(Length::Fixed(height));
-
-        let size = limits.resolve(width, height, Size::ZERO);
-
+        // Keep the coordinate system fixed for the entire pointer gesture.
+        if state.dragging.is_none() {
+            let regions: Vec<_> = self
+                .list
+                .outputs
+                .keys()
+                .filter_map(|key| logical_region(self.list, key))
+                .collect();
+            if let Some(first) = regions.first() {
+                let area = regions.iter().skip(1).fold(*first, |area, r| area.union(r));
+                let scale = ((size.width - 80.0).max(1.0) / area.width.max(1.0))
+                    .min((size.height - 80.0).max(1.0) / area.height.max(1.0));
+                state.view = View {
+                    scale,
+                    origin: Point::new(
+                        (size.width - area.width * scale) / 2.0 - area.x * scale,
+                        (size.height - area.height * scale) / 2.0 - area.y * scale,
+                    ),
+                };
+            }
+        }
         layout::Node::new(size)
     }
 
@@ -169,96 +173,117 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
         viewport: &Rectangle,
     ) {
         let bounds = layout.bounds();
-
+        let state = tree.state.downcast_mut::<State>();
+        if !self.interactive || state.view.scale <= 0.0 {
+            return;
+        }
         match event {
-            core::Event::Mouse(mouse::Event::CursorMoved { position, .. })
-            | core::Event::Touch(touch::Event::FingerMoved { position, .. }) => {
-                let state = tree.state.downcast_mut::<State>();
-
-                if let Some((output_key, region)) = state.dragging.as_mut() {
-                    if let Some(ref mut on_pan) = self.on_pan {
-                        if bounds.x + viewport.width - 150.0 < position.x {
-                            shell.publish(on_pan(Pan::Right));
-                        } else if bounds.x + 150.0 > position.x {
-                            shell.publish(on_pan(Pan::Left));
-                        }
-                    }
-
-                    if let Some(inner_position) = cursor.position() {
-                        update_dragged_region(
-                            self.tab_model,
-                            self.list,
-                            &bounds,
-                            *output_key,
-                            region,
-                            state.max_dimensions,
-                            (
-                                inner_position.x - state.offset.0,
-                                inner_position.y - state.offset.1,
-                            ),
-                        );
-
-                        shell.capture_event();
-                    }
-                }
-            }
-
             core::Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))
             | core::Event::Touch(touch::Event::FingerPressed { .. }) => {
-                if let Some(position) = cursor.position() {
-                    let state = tree.state.downcast_mut::<State>();
-                    if let Some((output_key, output_region)) = display_region_hovers(
-                        self.tab_model,
-                        self.list,
-                        &bounds,
-                        state.max_dimensions,
-                        position,
-                    ) {
-                        state.drag_from = position;
-                        state.offset = (position.x - output_region.x, position.y - output_region.y);
-                        state.dragging = Some((output_key, output_region));
+                let position = match event {
+                    core::Event::Touch(touch::Event::FingerPressed { position, .. }) => {
+                        Some(*position)
+                    }
+                    _ => cursor.position(),
+                };
+                let Some(position) =
+                    position.filter(|p| bounds.contains(*p) && viewport.contains(*p))
+                else {
+                    return;
+                };
+                let logical = state.view.unproject(position, bounds);
+                for id in self.tab_model.iter() {
+                    let Some(&key) = self.tab_model.data::<OutputKey>(id) else {
+                        continue;
+                    };
+                    let Some(region) = logical_region(self.list, key) else {
+                        continue;
+                    };
+                    if region.contains(logical) {
+                        let Some(output) = self.list.outputs.get(key) else {
+                            continue;
+                        };
+                        state.offset = Point::new(logical.x - region.x, logical.y - region.y);
+                        state.dragging = Some((output.name.clone(), region));
+                        if let Some(select) = &self.on_select {
+                            shell.publish(select(id));
+                        }
+                        if let Some(drag) = &self.on_drag {
+                            shell.publish(drag(true));
+                        }
                         shell.capture_event();
+                        shell.request_redraw();
+                        break;
                     }
                 }
             }
-
+            core::Event::Mouse(mouse::Event::CursorMoved { position, .. })
+            | core::Event::Touch(touch::Event::FingerMoved { position, .. }) => {
+                let view = state.view;
+                if let Some((_, region)) = &mut state.dragging {
+                    let logical = view.unproject(*position, bounds);
+                    let start = view.unproject(Point::new(bounds.x, bounds.y), bounds);
+                    let end = view.unproject(
+                        Point::new(bounds.x + bounds.width, bounds.y + bounds.height),
+                        bounds,
+                    );
+                    let visible = 24.0 / view.scale;
+                    let min_x = start.x - region.width + visible;
+                    let max_x = end.x - visible;
+                    let min_y = start.y - region.height + visible;
+                    let max_y = end.y - visible;
+                    region.x =
+                        (logical.x - state.offset.x).clamp(min_x.min(max_x), min_x.max(max_x));
+                    region.y =
+                        (logical.y - state.offset.y).clamp(min_y.min(max_y), min_y.max(max_y));
+                    shell.capture_event();
+                    shell.request_redraw();
+                }
+            }
             core::Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
             | core::Event::Touch(touch::Event::FingerLifted { .. }) => {
-                let state = tree.state.downcast_mut::<State>();
-                if let Some((output_key, region)) = state.dragging.take() {
-                    if let Some(position) = cursor.position()
-                        && position.distance(state.drag_from) < 4.0
-                    {
-                        if let Some(ref on_select) = self.on_select {
-                            for id in self.tab_model.iter() {
-                                if let Some(&key) = self.tab_model.data::<OutputKey>(id)
-                                    && key == output_key
-                                {
-                                    shell.publish(on_select(id));
-                                }
-                            }
+                if let Some((name, region)) = state.dragging.take() {
+                    let key = self.list.outputs.iter().find_map(|(key, output)| {
+                        (output.name.as_str() == name.as_str()).then_some(key)
+                    });
+                    let original = key.and_then(|key| logical_region(self.list, key));
+                    let moved = original.is_some_and(|r| {
+                        Point::new(r.x, r.y).distance(Point::new(region.x, region.y))
+                            * state.view.scale
+                            >= 4.0
+                    });
+                    if moved && let Some(key) = key {
+                        if let Some(region) =
+                            snap_region(self.list, key, region, 8.0 / state.view.scale)
+                            && let Some(place) = &self.on_placement
+                        {
+                            shell.publish(place(
+                                name.clone(),
+                                region.x.round() as i32,
+                                region.y.round() as i32,
+                            ));
                         }
-
-                        shell.capture_event();
-                        return;
                     }
-
-                    if let Some(ref on_placement) = self.on_placement {
-                        shell.publish(on_placement(
-                            output_key,
-                            ((region.x - state.max_dimensions.0 - bounds.x) * UNIT_PIXELS) as i32,
-                            ((region.y
-                                - (state.max_dimensions.1 / VERTICAL_DISPLAY_OVERHEAD)
-                                - bounds.y)
-                                * UNIT_PIXELS) as i32,
-                        ));
+                    if let Some(drag) = &self.on_drag {
+                        shell.publish(drag(false));
                     }
-
                     shell.capture_event();
+                    shell.request_redraw();
+                    shell.invalidate_layout();
                 }
             }
-
-            _ => (),
+            core::Event::Touch(touch::Event::FingerLost { .. })
+            | core::Event::Window(cosmic::iced::window::Event::Unfocused) => {
+                if state.dragging.take().is_some() {
+                    if let Some(drag) = &self.on_drag {
+                        shell.publish(drag(false));
+                    }
+                    shell.capture_event();
+                    shell.request_redraw();
+                    shell.invalidate_layout();
+                }
+            }
+            _ => {}
         }
     }
 
@@ -267,115 +292,109 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
         tree: &Tree,
         layout: Layout<'_>,
         cursor: mouse::Cursor,
-        _viewport: &Rectangle,
+        viewport: &Rectangle,
         _renderer: &Renderer,
     ) -> mouse::Interaction {
-        let state = tree.state.downcast_ref::<State>();
-        let bounds = layout.bounds();
-
-        for (_output_key, region) in
-            display_regions(self.tab_model, self.list, &bounds, state.max_dimensions)
-        {
-            if cursor.is_over(region) {
-                return mouse::Interaction::Grab;
-            }
+        if !self.interactive {
+            return mouse::Interaction::Idle;
         }
-
-        mouse::Interaction::Idle
+        let state = tree.state.downcast_ref::<State>();
+        if state.dragging.is_some() {
+            return mouse::Interaction::Grabbing;
+        }
+        if cursor.position().is_some_and(|p| viewport.contains(p))
+            && self
+                .list
+                .outputs
+                .keys()
+                .filter_map(|key| logical_region(self.list, key))
+                .any(|r| cursor.is_over(state.view.project(r, layout.bounds())))
+        {
+            mouse::Interaction::Grab
+        } else {
+            mouse::Interaction::Idle
+        }
     }
 
     fn draw(
         &self,
         tree: &Tree,
         renderer: &mut Renderer,
-        _theme: &cosmic::Theme,
+        theme: &cosmic::Theme,
         _style: &renderer::Style,
         layout: Layout<'_>,
         _cursor: mouse::Cursor,
         viewport: &Rectangle,
     ) {
         let state = tree.state.downcast_ref::<State>();
-
-        let bounds = layout.bounds();
-        let theme = cosmic::theme::active();
-        let cosmic_theme = theme.cosmic();
-
-        let border_color = cosmic_theme.palette.neutral_7;
-
-        let active_key = self.tab_model.active_data::<OutputKey>();
-
-        for (id, (output_key, mut region)) in
-            display_regions(self.tab_model, self.list, &bounds, state.max_dimensions).enumerate()
-        {
-            // If the output is being dragged, show its dragged position instead.
-            if let Some((dragged_key, dragged_region)) = state.dragging
-                && dragged_key == output_key
+        let theme = theme.cosmic();
+        let active = self.tab_model.active_data::<OutputKey>();
+        let mut regions: Vec<_> = self
+            .tab_model
+            .iter()
+            .enumerate()
+            .filter_map(|(index, id)| {
+                let &key = self.tab_model.data::<OutputKey>(id)?;
+                let region = logical_region(self.list, key)?;
+                Some((index + 1, key, region))
+            })
+            .collect();
+        regions.sort_by_key(|(_, key, _)| {
+            state.dragging.as_ref().is_some_and(|(dragged, _)| {
+                self.list
+                    .outputs
+                    .get(*key)
+                    .is_some_and(|output| output.name.as_str() == dragged.as_str())
+            })
+        });
+        for (number, key, mut region) in regions {
+            if let Some((dragged, preview)) = state.dragging.as_ref()
+                && self
+                    .list
+                    .outputs
+                    .get(key)
+                    .is_some_and(|output| output.name.as_str() == dragged.as_str())
             {
-                region = dragged_region;
+                region = *preview;
             }
-
-            let (background, border_color) = if Some(&output_key) == active_key {
-                let mut border_color = border_color;
-                border_color.alpha = 0.4;
-
-                (cosmic_theme.accent_color(), border_color)
-            } else {
-                (cosmic_theme.palette.neutral_4, border_color)
-            };
-
+            let region = state.view.project(region, layout.bounds());
             renderer.fill_quad(
                 Quad {
                     bounds: region,
                     border: Border {
-                        color: border_color.into(),
-                        radius: 4.0.into(),
-                        width: 3.0,
+                        color: theme.palette.neutral_7.into(),
+                        radius: 8.0.into(),
+                        width: 2.0,
                     },
                     shadow: Default::default(),
                     snap: true,
                 },
-                core::Background::Color(background.into()),
+                core::Background::Color(if Some(&key) == active {
+                    theme.accent_color().into()
+                } else {
+                    theme.palette.neutral_4.into()
+                }),
             );
-
-            let id_bounds = Rectangle {
-                x: region.x + (region.width / 2.0 - 36.0),
-                y: region.y + (region.height / 2.0 - 23.0),
-                width: 72.0,
-                height: 46.0,
-            };
-
-            renderer.fill_quad(
-                Quad {
-                    bounds: id_bounds,
-                    border: Border {
-                        radius: 30.0.into(),
-                        ..Default::default()
-                    },
-                    shadow: Default::default(),
-                    snap: true,
-                },
-                core::Background::Color(cosmic_theme.palette.neutral_1.into()),
-            );
-
             core::text::Renderer::fill_text(
                 renderer,
                 core::Text {
-                    content: itoa::Buffer::new().format(id + 1).to_string(),
-                    size: core::Pixels(24.0),
+                    content: number.to_string(),
+                    size: core::Pixels(24.0_f32.min(region.height * 0.4)),
                     line_height: core::text::LineHeight::Relative(1.2),
                     font: cosmic::font::bold(),
-                    bounds: id_bounds.size(),
+                    bounds: region.size(),
                     align_x: text::Alignment::Center,
                     align_y: alignment::Vertical::Center,
                     shaping: text::Shaping::Basic,
-                    wrapping: text::Wrapping::Word,
+                    wrapping: text::Wrapping::None,
                     ellipsize: text::Ellipsize::None,
                 },
-                core::Point {
-                    x: id_bounds.center_x(),
-                    y: id_bounds.center_y(),
+                region.center(),
+                if Some(&key) == active {
+                    theme.on_accent_color().into()
+                } else {
+                    theme.palette.neutral_10.into()
                 },
-                cosmic_theme.palette.neutral_10.into(),
                 *viewport,
             );
         }
@@ -383,250 +402,147 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
 }
 
 impl<'a, Message: 'static + Clone> From<Arrangement<'a, Message>> for cosmic::Element<'a, Message> {
-    fn from(display_positioner: Arrangement<'a, Message>) -> Self {
-        Element::new(display_positioner)
+    fn from(arrangement: Arrangement<'a, Message>) -> Self {
+        Element::new(arrangement)
     }
 }
 
-#[derive(Default)]
-struct State {
-    drag_from: Point,
-    dragging: Option<(OutputKey, Rectangle)>,
-    offset: (f32, f32),
-    max_dimensions: (f32, f32),
+fn overlaps(a: Rectangle, b: Rectangle) -> bool {
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
-/// Iteratively calculate display regions for each display output in the list.
-fn display_regions<'a>(
-    model: &'a SingleSelectModel,
-    list: &'a randr::List,
-    bounds: &'a Rectangle,
-    max_dimensions: (f32, f32),
-) -> impl Iterator<Item = (OutputKey, Rectangle)> + 'a {
-    model
-        .iter()
-        .filter_map(move |id| model.data::<OutputKey>(id))
-        .filter_map(move |&key| {
-            let output = list.outputs.get(key)?;
+fn touches(a: Rectangle, b: Rectangle) -> bool {
+    let vertical = (a.y + a.height).min(b.y + b.height) - a.y.max(b.y);
+    let horizontal = (a.x + a.width).min(b.x + b.width) - a.x.max(b.x);
+    ((a.x + a.width == b.x || b.x + b.width == a.x) && vertical > 0.0)
+        || ((a.y + a.height == b.y || b.y + b.height == a.y) && horizontal > 0.0)
+}
 
-            if !output.enabled {
-                return None;
+// Snap only on release; every accepted position keeps the layout connected.
+pub(super) fn snap_region(
+    list: &randr::List,
+    key: OutputKey,
+    dragged: Rectangle,
+    threshold: f32,
+) -> Option<Rectangle> {
+    let others: Vec<_> = list
+        .outputs
+        .keys()
+        .filter(|other| *other != key)
+        .filter_map(|other| logical_region(list, other))
+        .collect();
+    let mut candidates = Vec::new();
+    for other in &others {
+        let mut x = dragged
+            .x
+            .clamp(other.x - dragged.width + 32.0, other.x + other.width - 32.0);
+        let mut y = dragged.y.clamp(
+            other.y - dragged.height + 32.0,
+            other.y + other.height - 32.0,
+        );
+        for target in [
+            other.x,
+            other.x + other.width - dragged.width,
+            other.center_x() - dragged.width / 2.0,
+        ] {
+            if (x - target).abs() <= threshold {
+                x = target;
+                break;
             }
-
-            let mode_key = output.current?;
-
-            let mode = list.modes.get(mode_key)?;
-
-            let (mut width, mut height) = (
-                (mode.size.0 as f32 / output.scale as f32) / UNIT_PIXELS,
-                (mode.size.1 as f32 / output.scale as f32) / UNIT_PIXELS,
-            );
-
-            (width, height) = if output.transform.is_none_or(is_landscape) {
-                (width, height)
-            } else {
-                (height, width)
-            };
-
-            Some((
-                key,
-                Rectangle {
-                    width,
-                    height,
-                    x: max_dimensions.0 + bounds.x + (output.position.0 as f32) / UNIT_PIXELS,
-                    y: (max_dimensions.1 / VERTICAL_DISPLAY_OVERHEAD)
-                        + bounds.y
-                        + (output.position.1 as f32) / UNIT_PIXELS,
-                },
-            ))
+        }
+        for target in [
+            other.y,
+            other.y + other.height - dragged.height,
+            other.center_y() - dragged.height / 2.0,
+        ] {
+            if (y - target).abs() <= threshold {
+                y = target;
+                break;
+            }
+        }
+        candidates.extend([
+            Rectangle {
+                x: other.x - dragged.width,
+                y: y.round(),
+                ..dragged
+            },
+            Rectangle {
+                x: other.x + other.width,
+                y: y.round(),
+                ..dragged
+            },
+            Rectangle {
+                x: x.round(),
+                y: other.y - dragged.height,
+                ..dragged
+            },
+            Rectangle {
+                x: x.round(),
+                y: other.y + other.height,
+                ..dragged
+            },
+        ]);
+    }
+    candidates
+        .into_iter()
+        .filter(|candidate| {
+            !others.iter().any(|other| overlaps(*candidate, *other))
+                && connected_at(list, key, *candidate)
+        })
+        .min_by(|a, b| {
+            let distance = |r: &Rectangle| (r.x - dragged.x).powi(2) + (r.y - dragged.y).powi(2);
+            distance(a).total_cmp(&distance(b))
         })
 }
 
-fn display_region_hovers(
-    model: &SingleSelectModel,
-    list: &randr::List,
-    bounds: &Rectangle,
-    max_dimensions: (f32, f32),
-    point: Point,
-) -> Option<(OutputKey, Rectangle)> {
-    for (output_key, region) in display_regions(model, list, bounds, max_dimensions) {
-        if region.contains(point) {
-            return Some((output_key, region));
-        }
-    }
-
-    None
+fn connected_at(list: &randr::List, key: OutputKey, placement: Rectangle) -> bool {
+    let regions: Vec<_> = list
+        .outputs
+        .keys()
+        .filter_map(|other| {
+            let mut region = logical_region(list, other)?;
+            if other == key {
+                region.x = placement.x;
+                region.y = placement.y;
+            }
+            Some(region)
+        })
+        .collect();
+    connected_regions(&regions)
 }
 
-/// Updates a display's region, preventing coordinates from overlapping with existing displays.
-fn update_dragged_region(
-    model: &SingleSelectModel,
-    list: &randr::List,
-    bounds: &Rectangle,
-    output: OutputKey,
-    region: &mut Rectangle,
-    max_dimensions: (f32, f32),
-    (x, y): (f32, f32),
-) {
-    let mut dragged_region = Rectangle { x, y, ..*region };
-
-    let mut nearest = f32::MAX;
-    let mut nearest_region = Rectangle::default();
-    let mut nearest_side = NearestSide::East;
-
-    // Find the nearest adjacent display to the dragged display.
-    for (other_output, other_region) in display_regions(model, list, bounds, max_dimensions) {
-        if other_output == output {
-            continue;
-        }
-
-        let center = dragged_region.center();
-
-        let eastward = distance(east_point(&other_region), center) * 1.25;
-        let westward = distance(west_point(&other_region), center) * 1.25;
-        let northward = distance(north_point(&other_region), center);
-        let southward = distance(south_point(&other_region), center);
-
-        let mut nearer = false;
-
-        if nearest > eastward {
-            (nearest, nearest_side, nearer) = (eastward, NearestSide::East, true);
-        }
-
-        if nearest > westward {
-            (nearest, nearest_side, nearer) = (westward, NearestSide::West, true);
-        }
-
-        if nearest > northward {
-            (nearest, nearest_side, nearer) = (northward, NearestSide::North, true);
-        }
-
-        if nearest > southward {
-            (nearest, nearest_side, nearer) = (southward, NearestSide::South, true);
-        }
-
-        if nearer {
-            nearest_region = other_region;
-        }
+fn connected_regions(regions: &[Rectangle]) -> bool {
+    if regions.is_empty() {
+        return false;
     }
-
-    // Attach dragged display to nearest adjacent display.
-    match nearest_side {
-        NearestSide::East => {
-            dragged_region.x = nearest_region.x - dragged_region.width;
-            dragged_region.y = dragged_region
-                .y
-                .max(nearest_region.y - dragged_region.height + 8.0)
-                .min(nearest_region.y + nearest_region.height - 8.0);
+    let mut reached = vec![false; regions.len()];
+    reached[0] = true;
+    loop {
+        let mut changed = false;
+        for (i, a) in regions.iter().enumerate() {
+            for (j, b) in regions.iter().enumerate().skip(i + 1) {
+                if overlaps(*a, *b) {
+                    return false;
+                }
+                if reached[i] != reached[j] && touches(*a, *b) {
+                    reached[i] = true;
+                    reached[j] = true;
+                    changed = true;
+                }
+            }
         }
 
-        NearestSide::North => {
-            dragged_region.y = nearest_region.y - dragged_region.height;
-            dragged_region.x = dragged_region
-                .x
-                .max(nearest_region.x - dragged_region.width + 8.0)
-                .min(nearest_region.x + nearest_region.width - 8.0);
+        if !changed {
+            return reached.into_iter().all(|value| value);
         }
-
-        NearestSide::West => {
-            dragged_region.x = nearest_region.x + nearest_region.width;
-            dragged_region.y = dragged_region
-                .y
-                .max(nearest_region.y - dragged_region.height + 8.0)
-                .min(nearest_region.y + nearest_region.height - 8.0);
-        }
-
-        NearestSide::South => {
-            dragged_region.y = nearest_region.y + nearest_region.height;
-            dragged_region.x = dragged_region
-                .x
-                .max(nearest_region.x - dragged_region.width + 8.0)
-                .min(nearest_region.x + nearest_region.width - 8.0);
-        }
-    }
-
-    // Snap-align on x-axis when alignment is near.
-    if (dragged_region.x - nearest_region.x).abs() <= 8.0 {
-        dragged_region.x = nearest_region.x;
-    }
-
-    // Snap-align on x-axis when alignment is near bottom edge.
-    if ((dragged_region.x + dragged_region.width) - (nearest_region.x + nearest_region.width)).abs()
-        <= 8.0
-    {
-        dragged_region.x = nearest_region.x + nearest_region.width - dragged_region.width;
-    }
-
-    // Snap-align on y-axis when alignment is near.
-    if (dragged_region.y - nearest_region.y).abs() <= 8.0 {
-        dragged_region.y = nearest_region.y;
-    }
-
-    // Snap-align on y-axis when alignment is near bottom edge.
-    if ((dragged_region.y + dragged_region.height) - (nearest_region.y + nearest_region.height))
-        .abs()
-        <= 8.0
-    {
-        dragged_region.y = nearest_region.y + nearest_region.height - dragged_region.height;
-    }
-
-    // Prevent display from overlapping with other displays.
-    for (other_output, other_region) in display_regions(model, list, bounds, max_dimensions) {
-        if other_output == output {
-            continue;
-        }
-
-        if other_region.intersects(&dragged_region) {
-            return;
-        }
-    }
-
-    *region = dragged_region;
-}
-
-fn is_landscape(transform: Transform) -> bool {
-    matches!(
-        transform,
-        Transform::Normal | Transform::Rotate180 | Transform::Flipped | Transform::Flipped180
-    )
-}
-
-#[derive(Debug)]
-enum NearestSide {
-    East,
-    North,
-    South,
-    West,
-}
-
-fn distance(a: Point, b: Point) -> f32 {
-    ((b.x - a.x).powf(2.0) + (b.y - a.y).powf(2.0)).sqrt()
-}
-
-fn east_point(r: &Rectangle) -> Point {
-    Point {
-        x: r.x,
-        y: r.center_y(),
     }
 }
 
-fn north_point(r: &Rectangle) -> Point {
-    Point {
-        x: r.center_x(),
-        y: r.y,
-    }
-}
-
-fn west_point(r: &Rectangle) -> Point {
-    Point {
-        x: r.x + r.width,
-        y: r.center_y(),
-    }
-}
-
-fn south_point(r: &Rectangle) -> Point {
-    Point {
-        x: r.center_x(),
-        y: r.y + r.height,
-    }
+pub fn connected(list: &randr::List) -> bool {
+    let regions: Vec<_> = list
+        .outputs
+        .keys()
+        .filter_map(|key| logical_region(list, key))
+        .collect();
+    connected_regions(&regions)
 }

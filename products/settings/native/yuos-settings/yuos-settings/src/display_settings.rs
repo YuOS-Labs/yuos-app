@@ -69,7 +69,11 @@ pub async fn list() -> Result<cosmic_randr_shell::List, String> {
     let raw = hypr_ipc("j/monitors all".to_string())
         .await
         .map_err(|why| format!("hyprland ipc: {why}"))?;
-    let monitors: serde_json::Value = serde_json::from_str(&raw).map_err(|why| {
+    parse_monitors(&raw)
+}
+
+pub(crate) fn parse_monitors(raw: &str) -> Result<cosmic_randr_shell::List, String> {
+    let monitors: serde_json::Value = serde_json::from_str(raw).map_err(|why| {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             format!("hyprland ipc: {why}")
@@ -90,15 +94,25 @@ pub async fn list() -> Result<cosmic_randr_shell::List, String> {
         let mut modes = Vec::new();
         let mut current = None;
         for mode in monitor["availableModes"].as_array().into_iter().flatten() {
-            let Some((mode_size, rate)) = mode.as_str().and_then(parse_mode) else {
+            let Some((mode_size, mut rate)) = mode.as_str().and_then(parse_mode) else {
                 continue;
             };
+            // Advertised labels have only two decimal places; keep the measured rate.
+            if mode_size == size && rate.abs_diff(refresh_rate) <= 5 {
+                rate = refresh_rate;
+            }
+            if modes.iter().any(|key| {
+                let mode: &cosmic_randr_shell::Mode = &randr.modes[*key];
+                mode.size == mode_size && mode.refresh_rate == rate
+            }) {
+                continue;
+            }
             let key = randr.modes.insert(cosmic_randr_shell::Mode {
                 size: mode_size,
                 refresh_rate: rate,
                 preferred: modes.is_empty(),
             });
-            if mode_size == size && rate.abs_diff(refresh_rate) <= 1 {
+            if mode_size == size && rate == refresh_rate {
                 current = Some(key);
             }
             modes.push(key);
@@ -348,7 +362,9 @@ pub fn save_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
             "dofile({}) {MARKER}\n",
             serde_json::to_string(&script.to_string_lossy()).map_err(|e| e.to_string())?,
         ));
-        std::fs::write(&config, source).map_err(|e| e.to_string())?;
+        let temporary = dir.join("hyprland.lua.tmp");
+        std::fs::write(&temporary, source).map_err(|e| e.to_string())?;
+        std::fs::rename(&temporary, &config).map_err(|e| e.to_string())?;
     }
     Ok(())
 }
