@@ -146,7 +146,7 @@ def validate_index(index, *, now=None, allow_expired=False):
     packages, owners, latest = validate_packages(index["packages"])
     identities = set()
     for record in index["apps"]:
-        if not isinstance(record, dict) or set(record) != RECORD_FIELDS:
+        if not isinstance(record, dict) or set(record) | {"web_ui"} != RECORD_FIELDS:
             raise ValueError("Invalid App Store record")
         identity = record["app_id"], record["architecture"]
         if not app_id(identity[0]) or (
@@ -166,7 +166,7 @@ def validate_index(index, *, now=None, allow_expired=False):
         checksum = snapshots.sha256_value(artifact["sha256"])
         if artifact["file"] != f"yuos-app-snapshot-{checksum}.tar.gz":
             raise ValueError("App Store downloads must be immutable SHA256-named snapshots")
-        display, web = record["display"], record["web_ui"]
+        display, web = record["display"], record.get("web_ui")
         if not isinstance(display, dict) or set(display) - {"desktop"} != {
             "name", "description", "source_kind", "source_name",
         } or type(display.get("desktop", False)) is not bool or (
@@ -180,11 +180,12 @@ def validate_index(index, *, now=None, allow_expired=False):
             raise ValueError("Invalid App Store presentation metadata")
         if record["release_tag"] != record_tag(record):
             raise ValueError("App Store artifact must belong to its owning source's official release")
-        if not isinstance(web, dict) or set(web) != {"path", "sha256", "entry"} or (
-            web["path"] != DESCRIPTOR or web["entry"] != "web/index.html"
-        ):
-            raise ValueError("App Store entries require signed, package-local product Web interfaces")
-        snapshots.sha256_value(web["sha256"])
+        if "web_ui" in record:
+            if not isinstance(web, dict) or set(web) != {"path", "sha256", "entry"} or (
+                web["path"] != DESCRIPTOR or web["entry"] != "web/index.html"
+            ):
+                raise ValueError("Invalid signed, package-local product Web interface")
+            snapshots.sha256_value(web["sha256"])
         manifest, provenance = record["manifest"], record["provenance"]
         if not isinstance(manifest, dict) or set(manifest) != {"path", "size", "sha256"} or (
             manifest["path"] != "app.json" or type(manifest["size"]) is not int
@@ -248,20 +249,23 @@ def snapshot_records(directory, provenance, signing, *, inventories=None):
             snapshots.extract_archive(directory / record["artifact"]["file"], root)
             manifest = snapshots.read_metadata(root / "app.json")
             descriptor = read_descriptor(root, manifest)
-            if descriptor is None:
-                raise ValueError(f"Released App {record['app_id']} has no product-owned Web interface")
             published = {
                 **record, "release_version": catalog["release_version"],
                 "display": {
-                    "name": label(descriptor["title"], record["app_id"]),
-                    "description": label(descriptor["description"], ""),
-                    "source_kind": descriptor["source_kind"], "source_name": descriptor["source_name"],
+                    "name": label(manifest.get("name"), record["app_id"]),
+                    "description": label(manifest.get("summary"), ""),
                     "desktop": "desktop" in manifest,
                 },
-                "web_ui": {"path": DESCRIPTOR, "sha256": digest(root / DESCRIPTOR),
-                           "entry": descriptor["entry"]},
             }
-            published["release_tag"] = record_tag(published)
+            if descriptor is not None:
+                published["display"].update(
+                    name=label(descriptor["title"], record["app_id"]),
+                    description=label(descriptor["description"], ""),
+                    source_kind=descriptor["source_kind"], source_name=descriptor["source_name"],
+                )
+                published["web_ui"] = {"path": DESCRIPTOR, "sha256": digest(root / DESCRIPTOR),
+                                       "entry": descriptor["entry"]}
+                published["release_tag"] = record_tag(published)
             if inventories is not None:
                 identity = record["app_id"], record["architecture"]
                 if identity in inventories:
@@ -374,6 +378,10 @@ def compose(directories, output, provenance, signing, *, packages, previous=None
                 ):
                     raise ValueError("Snapshot bytes differ from the final authenticated Debian App")
                 display = selected["display"]
+                if "web_ui" not in selected:
+                    display["source_kind"] = record["control"].get("X-YuOS-Source-Kind")
+                    display["source_name"] = record["control"].get("X-YuOS-Product")
+                    selected["release_tag"] = record_tag(selected)
                 if record["control"].get("X-YuOS-Product") != display["source_name"] or (
                     record["control"].get("X-YuOS-Source-Kind") != display["source_kind"]
                 ):
@@ -486,7 +494,7 @@ def prepare_release_snapshots(plan, packages, output, provenance, signing, key):
                         raise ValueError("App release requires the pinned public provenance signer and signing key")
                     manifest = snapshots.read_metadata(path / "app.json")
                     entrypoints = [selected for _, selected in snapshots.manifest_entries(manifest)]
-                    resources = [DESCRIPTOR, "web/index.html"]
+                    resources = [DESCRIPTOR, "web/index.html"] if (path / DESCRIPTOR).is_file() else []
                     for desktop in sorted((path / "resources/usr/share/applications").glob("*.desktop")):
                         if desktop.is_symlink() or not desktop.is_file() or not re.fullmatch(
                             r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,254}", desktop.stem,
