@@ -71,6 +71,8 @@ pub struct Page {
     button_on_battery: usize,
     backend: Option<backend::PowerBackendEnum>,
     current_power_profile: Option<PowerProfile>,
+    charge_status: battery::ChargeStatus,
+    charge_labels: Vec<String>,
     error: Option<String>,
 }
 
@@ -119,6 +121,8 @@ impl Default for Page {
             button_on_battery,
             backend: None,
             current_power_profile: None,
+            charge_status: battery::ChargeStatus::default(),
+            charge_labels: Vec::new(),
             error: None,
         }
     }
@@ -241,6 +245,9 @@ impl page::Page<crate::pages::Message> for Page {
                 Message::UpdateBattery(battery)
             }),
             cosmic::Task::future(async move {
+                Message::ChargeStatusUpdate(battery::charge_status_async().await.unwrap_or_default())
+            }),
+            cosmic::Task::future(async move {
                 let devices = ConnectedDevice::update_connected_devices().await;
                 Message::UpdateConnectedDevices(devices)
             }),
@@ -349,6 +356,8 @@ pub enum Message {
     PowerButtonOnBatteryChange(usize),
     BackendAvailabilityCheck(Option<backend::PowerBackendEnum>),
     CurrentPowerProfileUpdate(PowerProfile),
+    ChargeStatusUpdate(battery::ChargeStatus),
+    ChargeModeChange(usize),
     Surface(surface::Action),
 }
 
@@ -477,6 +486,26 @@ impl Page {
             Message::CurrentPowerProfileUpdate(profile) => {
                 self.current_power_profile = Some(profile);
             }
+            Message::ChargeStatusUpdate(status) => {
+                self.charge_labels = status.available_modes.iter().map(|m| m.label()).collect();
+                self.charge_status = status;
+            }
+            Message::ChargeModeChange(index) => {
+                if let Some(&mode) = self.charge_status.available_modes.get(index) {
+                    self.charge_status.mode = Some(mode);
+                    self.error = None;
+                    return cosmic::Task::future(async move {
+                        match battery::set_charge_mode_async(mode).await {
+                            Ok(status) => crate::app::Message::PageMessage(
+                                crate::pages::Message::Power(Message::ChargeStatusUpdate(status)),
+                            ),
+                            Err(why) => crate::app::Message::PageMessage(
+                                crate::pages::Message::Power(Message::Error(why)),
+                            ),
+                        }
+                    });
+                }
+            }
         };
         Task::none()
     }
@@ -498,14 +527,37 @@ fn battery_info() -> Section<crate::pages::Message> {
                 format!("{:.0}% ({})", page.battery.percent, remaining_time)
             });
 
-            widget::column::with_capacity(2)
-                .push(text::heading(&section.title))
-                .push(
+            let mut content = crate::widget::yuos_section()
+                .title(&section.title)
+                .add(
                     row!(battery_icon, battery_label)
                         .align_y(Alignment::Center)
                         .spacing(cosmic::theme::active().cosmic().space_xxxs()),
-                )
-                .into()
+                );
+
+            if page.charge_status.supported && !page.charge_status.available_modes.is_empty() {
+                let selected = page.charge_status.mode.and_then(|mode| {
+                    page.charge_status
+                        .available_modes
+                        .iter()
+                        .position(|&m| m == mode)
+                });
+                content = content.add(settings::item(
+                    fl!("battery-charge-limit"),
+                    widget::dropdown::popup_dropdown(
+                        &page.charge_labels,
+                        selected,
+                        Message::ChargeModeChange,
+                        cosmic::iced::window::Id::RESERVED,
+                        Message::Surface,
+                        |a| crate::app::Message::PageMessage(crate::pages::Message::Power(a)),
+                    ),
+                ));
+            }
+
+            content
+                .apply(cosmic::Element::from)
+                .map(crate::pages::Message::Power)
         })
 }
 

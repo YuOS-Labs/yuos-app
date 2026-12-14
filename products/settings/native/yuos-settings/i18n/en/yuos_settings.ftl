@@ -1378,6 +1378,10 @@ battery-none = No battery detected.
 battery-warning = Low battery warning
 battery-warning-off = Off
 battery-charger-toasts = Notify when charger is connected or removed
+battery-charge-limit = Charge limit
+battery-charge-full = 100%
+battery-charge-adaptive = Smart Charging
+battery-charge-limit-80 = 80%
 
 ## Lock screen
 lock-screen-page = Lock Screen

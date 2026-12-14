@@ -77,7 +77,9 @@ It exits after applying, without opening Settings. The saved copy is independent
 of the original file and duplicate imports reuse the same content-based name.
 
 **Power & battery → Battery** shows capacity health, cycle count and status
-from `/sys/class/power_supply`, and sets the shell's low-battery warning level
+from `/sys/class/power_supply`, controls hardware charge limits (`100%`,
+Surface `Smart Charging`, `80%`) on both Power and Battery pages through
+`yu __system-settings`, and sets the shell's low-battery warning level
 and charger toasts.
 
 **System → Lock Screen** shows the idle lock time, toggles lock before sleep

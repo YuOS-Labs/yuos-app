@@ -1211,6 +1211,10 @@ battery-none = 未检测到电池。
 battery-warning = 低电量提醒
 battery-warning-off = 关闭
 battery-charger-toasts = 接入或拔出充电器时提示
+battery-charge-limit = 充电上限
+battery-charge-full = 100%
+battery-charge-adaptive = 智能充电
+battery-charge-limit-80 = 80%
 
 ## Lock screen
 lock-screen-page = 锁屏

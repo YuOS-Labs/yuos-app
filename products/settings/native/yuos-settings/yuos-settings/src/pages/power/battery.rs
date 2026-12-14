@@ -1,8 +1,81 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::pages::extra::{Row, Spec};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ChargeMode {
+    Full,
+    Adaptive,
+    Limit80,
+}
+
+impl ChargeMode {
+    pub fn label(self) -> String {
+        match self {
+            Self::Full => fl!("battery-charge-full"),
+            Self::Adaptive => fl!("battery-charge-adaptive"),
+            Self::Limit80 => fl!("battery-charge-limit-80"),
+        }
+    }
+
+    fn action(self) -> &'static str {
+        match self {
+            Self::Full => "battery-charge-full",
+            Self::Adaptive => "battery-charge-adaptive",
+            Self::Limit80 => "battery-charge-limit-80",
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct ChargeStatus {
+    pub supported: bool,
+    pub mode: Option<ChargeMode>,
+    pub available_modes: Vec<ChargeMode>,
+}
+
+fn call_charge_sync(action: &str) -> Result<ChargeStatus, String> {
+    let value = yuos_sdk::yu_call_json_with_binary(
+        "/usr/local/bin/yu",
+        "settings",
+        "system",
+        ["__system-settings", action],
+    )
+    .map_err(|why| why.to_string())?;
+    serde_json::from_value(value).map_err(|why| why.to_string())
+}
+
+async fn call_charge_async(action: &str) -> Result<ChargeStatus, String> {
+    let value = yuos_sdk::yu_call_json_async_with_binary(
+        "/usr/local/bin/yu",
+        "settings",
+        "system",
+        ["__system-settings", action],
+    )
+    .await
+    .map_err(|why| why.to_string())?;
+    serde_json::from_value(value).map_err(|why| why.to_string())
+}
+
+pub fn charge_status_sync() -> Result<ChargeStatus, String> {
+    call_charge_sync("battery-charge-status")
+}
+
+pub fn set_charge_mode_sync(mode: ChargeMode) -> Result<ChargeStatus, String> {
+    call_charge_sync(mode.action())
+}
+
+pub async fn charge_status_async() -> Result<ChargeStatus, String> {
+    call_charge_async("battery-charge-status").await
+}
+
+pub async fn set_charge_mode_async(mode: ChargeMode) -> Result<ChargeStatus, String> {
+    call_charge_async(mode.action()).await
+}
 
 pub struct Battery;
 
@@ -68,6 +141,22 @@ impl Spec for Battery {
                 .join(" · ");
             if !model.is_empty() {
                 rows.push(Row::info(fl!("battery-model"), model));
+            }
+            if let Ok(charge) = charge_status_sync()
+                && charge.supported
+                && !charge.available_modes.is_empty()
+            {
+                let modes = charge.available_modes;
+                let selected = charge
+                    .mode
+                    .and_then(|mode| modes.iter().position(|&m| m == mode));
+                let labels = modes.iter().map(|m| m.label()).collect();
+                rows.push(Row::choice(
+                    fl!("battery-charge-limit"),
+                    labels,
+                    selected,
+                    move |index| set_charge_mode_sync(modes[index]).map(|_| ()),
+                ));
             }
         } else {
             rows.push(Row::Note(fl!("battery-none")));
