@@ -29,8 +29,6 @@ const WINDOW_CLOSE_SVG: &[u8] = include_bytes!("../res/icons/window-close-symbol
 // macOS Activity Monitor toolbar symbolic icons
 const ICON_STOP: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>"#;
 const ICON_INFO: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>"#;
-const ICON_PAUSE: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>"#;
-const ICON_PLAY: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>"#;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
@@ -72,34 +70,6 @@ impl Tab {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScopeFilter {
-    All,
-    My,
-    Apps,
-    YuOs,
-}
-
-impl ScopeFilter {
-    fn next(self) -> Self {
-        match self {
-            Self::All => Self::My,
-            Self::My => Self::Apps,
-            Self::Apps => Self::YuOs,
-            Self::YuOs => Self::All,
-        }
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Self::All => "All Processes",
-            Self::My => "My Processes",
-            Self::Apps => "Apps",
-            Self::YuOs => "Yu OS",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SortKey {
     Name,
     Cpu,
@@ -115,10 +85,8 @@ pub enum SortKey {
     DiskReadRate,
     DiskWriteRate,
     Fds,
-    State,
     Pid,
     User,
-    Kind,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,8 +106,6 @@ pub enum Message {
     Tick,
     SnapshotLoaded(Result<ProcessSnapshot, String>),
     SelectTab(Tab),
-    CycleScope,
-    TogglePause,
     SearchChanged(String),
     SortBy(SortKey),
     SelectPid(u32),
@@ -156,8 +122,6 @@ pub enum Message {
 pub struct MonitorApp {
     core: Core,
     tab: Tab,
-    scope: ScopeFilter,
-    paused: bool,
     search: String,
     sort_key: SortKey,
     sort_desc: bool,
@@ -169,7 +133,6 @@ pub struct MonitorApp {
     inspector_tab: InspectorTab,
     inspector_detail: Option<ProcessDetail>,
     notice: Option<String>,
-    current_user: String,
     cpu_history: VecDeque<(f32, f32)>,
     mem_history: VecDeque<f32>,
     energy_history: VecDeque<f32>,
@@ -216,12 +179,6 @@ impl MonitorApp {
             .snapshot
             .processes
             .iter()
-            .filter(|p| match self.scope {
-                ScopeFilter::All => true,
-                ScopeFilter::My => p.user == self.current_user,
-                ScopeFilter::Apps => p.is_gui || p.kind == "App" || p.kind == "YuOS",
-                ScopeFilter::YuOs => p.kind == "YuOS" || p.yuos_app_id.is_some(),
-            })
             .filter(|p| {
                 if q.is_empty() {
                     return true;
@@ -250,10 +207,8 @@ impl MonitorApp {
                 SortKey::DiskReadRate => a.io_read_bps.cmp(&b.io_read_bps),
                 SortKey::DiskWriteRate => a.io_write_bps.cmp(&b.io_write_bps),
                 SortKey::Fds => a.fds.cmp(&b.fds),
-                SortKey::State => a.state.cmp(&b.state),
                 SortKey::Pid => a.pid.cmp(&b.pid),
                 SortKey::User => a.user.cmp(&b.user),
-                SortKey::Kind => a.kind.cmp(&b.kind),
             };
             let ord = if self.sort_desc { ord.reverse() } else { ord };
             ord.then_with(|| a.pid.cmp(&b.pid))
@@ -297,7 +252,19 @@ impl MonitorApp {
     fn toolbar_view(&self) -> Element<'_, Message> {
         let has_sel = self.selected_process().is_some();
 
+        let title = mouse_area(
+            container(
+                text::body("Activity Monitor")
+                    .size(13.5)
+                    .font(font::semibold()),
+            )
+            .padding([0, 10, 0, 2]),
+        )
+        .on_drag(Message::WindowDrag)
+        .on_double_click(Message::WindowToggleMaximize);
+
         let left = row![
+            title,
             button::custom(sym_icon(ICON_STOP, 16))
                 .padding([6, 8])
                 .class(ui::stop_button())
@@ -306,20 +273,6 @@ impl MonitorApp {
                 .padding([6, 8])
                 .class(ui::tool_button())
                 .on_press_maybe(has_sel.then_some(Message::OpenInspector)),
-            container(ui::v_hairline())
-                .height(Length::Fixed(18.0))
-                .padding([0, 4]),
-            button::custom(text::caption(self.scope.label()).size(12.0))
-                .padding([5, 10])
-                .class(ui::secondary_button())
-                .on_press(Message::CycleScope),
-            button::custom(sym_icon(
-                if self.paused { ICON_PLAY } else { ICON_PAUSE },
-                14,
-            ))
-            .padding([6, 7])
-            .class(ui::tool_button())
-            .on_press(Message::TogglePause),
         ]
         .spacing(4)
         .align_y(Alignment::Center);
@@ -423,12 +376,11 @@ impl MonitorApp {
         let r = match self.tab {
             Tab::Cpu => row![
                 self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(86.0), Horizontal::Right),
-                self.header_cell("CPU Time", SortKey::CpuTime, Length::Fixed(94.0), Horizontal::Right),
-                self.header_cell("Threads", SortKey::Threads, Length::Fixed(74.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(74.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(104.0), Horizontal::Left),
-                self.header_cell("Kind", SortKey::Kind, Length::Fixed(82.0), Horizontal::Left),
+                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell("CPU Time", SortKey::CpuTime, Length::Fixed(100.0), Horizontal::Right),
+                self.header_cell("Threads", SortKey::Threads, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
             Tab::Memory => row![
                 self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
@@ -436,17 +388,16 @@ impl MonitorApp {
                 self.header_cell("Private", SortKey::PrivateMem, Length::Fixed(96.0), Horizontal::Right),
                 self.header_cell("Shared", SortKey::SharedMem, Length::Fixed(96.0), Horizontal::Right),
                 self.header_cell("Swap", SortKey::Swap, Length::Fixed(82.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(74.0), Horizontal::Right),
+                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
                 self.header_cell("User", SortKey::User, Length::Fixed(104.0), Horizontal::Left),
             ],
             Tab::Energy => row![
                 self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Energy Impact", SortKey::Energy, Length::Fixed(116.0), Horizontal::Right),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(88.0), Horizontal::Right),
-                self.header_cell("Disk I/O", SortKey::DiskWriteRate, Length::Fixed(104.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(104.0), Horizontal::Left),
-                self.header_cell("Kind", SortKey::Kind, Length::Fixed(82.0), Horizontal::Left),
+                self.header_cell("Energy Impact", SortKey::Energy, Length::Fixed(120.0), Horizontal::Right),
+                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell("Disk I/O", SortKey::DiskWriteRate, Length::Fixed(110.0), Horizontal::Right),
+                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
             Tab::Disk => row![
                 self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
@@ -454,17 +405,16 @@ impl MonitorApp {
                 self.header_cell("Bytes Read", SortKey::DiskRead, Length::Fixed(108.0), Horizontal::Right),
                 self.header_cell("Write /s", SortKey::DiskWriteRate, Length::Fixed(96.0), Horizontal::Right),
                 self.header_cell("Read /s", SortKey::DiskReadRate, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(74.0), Horizontal::Right),
+                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
                 self.header_cell("User", SortKey::User, Length::Fixed(100.0), Horizontal::Left),
             ],
             Tab::Network => row![
                 self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Open FDs", SortKey::Fds, Length::Fixed(92.0), Horizontal::Right),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(88.0), Horizontal::Right),
-                self.header_cell("Memory", SortKey::Memory, Length::Fixed(104.0), Horizontal::Right),
-                self.header_cell("State", SortKey::State, Length::Fixed(74.0), Horizontal::Center),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(104.0), Horizontal::Left),
+                self.header_cell("Open FDs", SortKey::Fds, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell("Memory", SortKey::Memory, Length::Fixed(108.0), Horizontal::Right),
+                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
         };
 
@@ -483,50 +433,15 @@ impl MonitorApp {
         let selected = self.selected_pid == Some(p.pid);
         let zebra = idx % 2 == 1;
 
-        let dot_color = if selected {
-            Color::WHITE
-        } else if p.kind == "YuOS" {
-            ui::APPLE_PURPLE
-        } else if p.is_gui || p.kind == "App" {
-            ui::APPLE_BLUE
-        } else if p.cpu_pct >= 25.0 {
-            ui::APPLE_YELLOW
-        } else {
-            Color::from_rgba(0.55, 0.55, 0.58, 0.65)
-        };
-
-        let name_txt = {
-            let mut t = text::body(p.name.as_str())
-                .size(12.5)
-                .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
-            if p.is_gui || p.kind == "YuOS" {
-                t = t.font(font::semibold());
-            }
-            if selected {
-                t = t.class(ui::white_text());
-            }
-            t
-        };
-
-        let mut name_row = row![
-            container(horizontal_space().width(Length::Fixed(7.0)))
-                .width(Length::Fixed(7.0))
-                .height(Length::Fixed(7.0))
-                .class(theme::Container::custom(ui::dot(dot_color))),
-            name_txt,
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center)
-        .width(Length::FillPortion(4))
-        .padding([0, 10]);
-
-        if p.yuos_app_id.is_some() {
-            name_row = name_row.push(
-                container(text::caption("Yu OS").size(10.0))
-                    .padding([1, 5])
-                    .class(theme::Container::custom(ui::yuos_pill(selected))),
-            );
+        let mut name_txt = text::body(p.name.as_str())
+            .size(12.5)
+            .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
+        if selected {
+            name_txt = name_txt.class(ui::white_text());
         }
+        let name_cell = container(name_txt)
+            .width(Length::FillPortion(4))
+            .padding([0, 10]);
 
         let cell = |val: String, width: f32, align: Horizontal, muted: bool| -> Element<'a, Message> {
             let mut t = text::body(val)
@@ -544,56 +459,53 @@ impl MonitorApp {
 
         let line = match self.tab {
             Tab::Cpu => row![
-                name_row,
-                cell(format!("{:.1}", p.cpu_pct), 86.0, Horizontal::Right, false),
-                cell(fmt_cpu_time(p.cpu_time_secs), 94.0, Horizontal::Right, true),
-                cell(p.threads.to_string(), 74.0, Horizontal::Right, true),
-                cell(p.pid.to_string(), 74.0, Horizontal::Right, true),
-                cell(p.user.clone(), 104.0, Horizontal::Left, true),
-                cell(p.kind.clone(), 82.0, Horizontal::Left, true),
+                name_cell,
+                cell(format!("{:.1}", p.cpu_pct), 90.0, Horizontal::Right, false),
+                cell(fmt_cpu_time(p.cpu_time_secs), 100.0, Horizontal::Right, true),
+                cell(p.threads.to_string(), 80.0, Horizontal::Right, true),
+                cell(p.pid.to_string(), 80.0, Horizontal::Right, true),
+                cell(p.user.clone(), 110.0, Horizontal::Left, true),
             ],
             Tab::Memory => row![
-                name_row,
+                name_cell,
                 cell(fmt_bytes(p.rss_bytes), 104.0, Horizontal::Right, false),
                 cell(fmt_bytes(p.private_bytes), 96.0, Horizontal::Right, true),
                 cell(fmt_bytes(p.shared_bytes), 96.0, Horizontal::Right, true),
                 cell(fmt_bytes(p.swap_bytes), 82.0, Horizontal::Right, true),
-                cell(p.pid.to_string(), 74.0, Horizontal::Right, true),
+                cell(p.pid.to_string(), 76.0, Horizontal::Right, true),
                 cell(p.user.clone(), 104.0, Horizontal::Left, true),
             ],
             Tab::Energy => row![
-                name_row,
-                cell(format!("{:.1}", p.energy_impact), 116.0, Horizontal::Right, false),
-                cell(format!("{:.1}%", p.cpu_pct), 88.0, Horizontal::Right, true),
-                cell(fmt_rate(p.io_read_bps.saturating_add(p.io_write_bps)), 104.0, Horizontal::Right, true),
-                cell(p.pid.to_string(), 76.0, Horizontal::Right, true),
-                cell(p.user.clone(), 104.0, Horizontal::Left, true),
-                cell(p.kind.clone(), 82.0, Horizontal::Left, true),
+                name_cell,
+                cell(format!("{:.1}", p.energy_impact), 120.0, Horizontal::Right, false),
+                cell(format!("{:.1}%", p.cpu_pct), 90.0, Horizontal::Right, true),
+                cell(fmt_rate(p.io_read_bps.saturating_add(p.io_write_bps)), 110.0, Horizontal::Right, true),
+                cell(p.pid.to_string(), 80.0, Horizontal::Right, true),
+                cell(p.user.clone(), 110.0, Horizontal::Left, true),
             ],
             Tab::Disk => row![
-                name_row,
+                name_cell,
                 cell(fmt_bytes(p.io_write_bytes), 112.0, Horizontal::Right, false),
                 cell(fmt_bytes(p.io_read_bytes), 108.0, Horizontal::Right, true),
                 cell(fmt_rate(p.io_write_bps), 96.0, Horizontal::Right, true),
                 cell(fmt_rate(p.io_read_bps), 96.0, Horizontal::Right, true),
-                cell(p.pid.to_string(), 74.0, Horizontal::Right, true),
+                cell(p.pid.to_string(), 76.0, Horizontal::Right, true),
                 cell(p.user.clone(), 100.0, Horizontal::Left, true),
             ],
             Tab::Network => row![
-                name_row,
-                cell(p.fds.to_string(), 92.0, Horizontal::Right, false),
-                cell(format!("{:.1}%", p.cpu_pct), 88.0, Horizontal::Right, true),
-                cell(fmt_bytes(p.rss_bytes), 104.0, Horizontal::Right, true),
-                cell(p.state.clone(), 74.0, Horizontal::Center, true),
-                cell(p.pid.to_string(), 76.0, Horizontal::Right, true),
-                cell(p.user.clone(), 104.0, Horizontal::Left, true),
+                name_cell,
+                cell(p.fds.to_string(), 96.0, Horizontal::Right, false),
+                cell(format!("{:.1}%", p.cpu_pct), 90.0, Horizontal::Right, true),
+                cell(fmt_bytes(p.rss_bytes), 108.0, Horizontal::Right, true),
+                cell(p.pid.to_string(), 80.0, Horizontal::Right, true),
+                cell(p.user.clone(), 110.0, Horizontal::Left, true),
             ],
         };
 
         mouse_area(
             container(line.align_y(Alignment::Center))
                 .width(Length::Fill)
-                .height(Length::Fixed(27.0))
+                .height(Length::Fixed(26.0))
                 .padding([0, 6])
                 .class(theme::Container::custom(ui::row_style(selected, zebra))),
         )
@@ -1163,13 +1075,9 @@ impl Application for MonitorApp {
         core.window.content_container = false;
         core.window.show_window_menu = false;
 
-        let current_user = std::env::var("USER").unwrap_or_else(|_| "ucm".into());
-
         let mut app = Self {
             core,
             tab: Tab::Cpu,
-            scope: ScopeFilter::All,
-            paused: false,
             search: String::new(),
             sort_key: SortKey::Cpu,
             sort_desc: true,
@@ -1181,7 +1089,6 @@ impl Application for MonitorApp {
             inspector_tab: InspectorTab::Memory,
             inspector_detail: None,
             notice: None,
-            current_user,
             cpu_history: VecDeque::with_capacity(HISTORY_LEN),
             mem_history: VecDeque::with_capacity(HISTORY_LEN),
             energy_history: VecDeque::with_capacity(HISTORY_LEN),
@@ -1241,9 +1148,7 @@ impl Application for MonitorApp {
                 }
             }
             Message::Tick => {
-                if !self.paused {
-                    return self.trigger_refresh();
-                }
+                return self.trigger_refresh();
             }
             Message::SnapshotLoaded(Ok(mut snap)) => {
                 self.notice = None;
@@ -1262,17 +1167,16 @@ impl Application for MonitorApp {
                     &mut self.net_history,
                     (snap.network.rx_bytes_per_sec as f32, snap.network.tx_bytes_per_sec as f32),
                 );
-                // Keep contiguous slice for canvas charts
                 self.cpu_history.make_contiguous();
                 self.mem_history.make_contiguous();
                 self.energy_history.make_contiguous();
                 self.disk_history.make_contiguous();
                 self.net_history.make_contiguous();
 
-                if let Some(pid) = self.selected_pid {
-                    if !snap.processes.iter().any(|p| p.pid == pid) {
-                        self.selected_pid = None;
-                    }
+                if let Some(pid) = self.selected_pid
+                    && !snap.processes.iter().any(|p| p.pid == pid)
+                {
+                    self.selected_pid = None;
                 }
                 self.snapshot = snap;
             }
@@ -1284,15 +1188,6 @@ impl Application for MonitorApp {
                 self.sort_key = tab.default_sort();
                 self.sort_desc = true;
             }
-            Message::CycleScope => {
-                self.scope = self.scope.next();
-            }
-            Message::TogglePause => {
-                self.paused = !self.paused;
-                if !self.paused {
-                    return self.trigger_refresh();
-                }
-            }
             Message::SearchChanged(q) => {
                 self.search = q;
             }
@@ -1301,7 +1196,7 @@ impl Application for MonitorApp {
                     self.sort_desc = !self.sort_desc;
                 } else {
                     self.sort_key = key;
-                    self.sort_desc = !matches!(key, SortKey::Name | SortKey::User | SortKey::Kind);
+                    self.sort_desc = !matches!(key, SortKey::Name | SortKey::User);
                 }
             }
             Message::SelectPid(pid) => {

@@ -11,7 +11,6 @@ pub const APPLE_BLUE: Color = Color::from_rgb(0x00 as f32 / 255.0, 0x7a as f32 /
 pub const APPLE_RED: Color = Color::from_rgb(0xff as f32 / 255.0, 0x3b as f32 / 255.0, 0x30 as f32 / 255.0);
 pub const APPLE_GREEN: Color = Color::from_rgb(0x30 as f32 / 255.0, 0xd1 as f32 / 255.0, 0x58 as f32 / 255.0);
 pub const APPLE_YELLOW: Color = Color::from_rgb(0xff as f32 / 255.0, 0x9f as f32 / 255.0, 0x0a as f32 / 255.0);
-pub const APPLE_PURPLE: Color = Color::from_rgb(0xaf as f32 / 255.0, 0x52 as f32 / 255.0, 0xde as f32 / 255.0);
 
 pub fn is_dark(t: &Theme) -> bool {
     t.cosmic().is_dark
@@ -149,29 +148,6 @@ pub fn swatch(color: Color) -> impl Fn(&Theme) -> container::Style {
     move |_| {
         let mut style = surface(color, color);
         style.border.radius = 2.5.into();
-        style
-    }
-}
-
-pub fn dot(color: Color) -> impl Fn(&Theme) -> container::Style {
-    move |_| {
-        let mut style = surface(color, color);
-        style.border.radius = 999.0.into();
-        style
-    }
-}
-
-pub fn yuos_pill(selected: bool) -> impl Fn(&Theme) -> container::Style {
-    move |t| {
-        let (bg, txt) = if selected {
-            (Color::from_rgba(1.0, 1.0, 1.0, 0.22), Color::WHITE)
-        } else if is_dark(t) {
-            (Color { a: 0.20, ..APPLE_PURPLE }, Color::from_rgb8(0xd8, 0xa8, 0xff))
-        } else {
-            (Color { a: 0.12, ..APPLE_PURPLE }, Color::from_rgb8(0x7c, 0x2d, 0xb8))
-        };
-        let mut style = surface(bg, txt);
-        style.border.radius = 4.0.into();
         style
     }
 }
