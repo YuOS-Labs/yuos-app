@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        product: [mail, calendar, files, workspace, browser, terminal, containers, backup-recovery, store, diagnostics, storage, settings, security, maintenance, events-audit, launcher, clipboard, messaging-channels, notification-delivery, home-integration, editor, capture, media-player, notifications, wordcraft, gridcraft, deckcraft]
+        product: [activity-monitor, mail, calendar, files, workspace, browser, terminal, containers, backup-recovery, store, diagnostics, storage, settings, security, maintenance, events-audit, launcher, clipboard, messaging-channels, notification-delivery, home-integration, editor, capture, media-player, notifications, wordcraft, gridcraft, deckcraft]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        product: [launcher, editor, files, mail, calendar, terminal, store, settings, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, workspace]
+        product: [activity-monitor, launcher, editor, files, mail, calendar, terminal, store, settings, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, workspace]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
