@@ -1220,6 +1220,9 @@ yuos-update-available = Yu OS updates are available.
 yuos-update-current = Your installed Yu OS packages are up to date.
 yuos-update-ready = Updates will install before sign-in at the next restart.
 yuos-update-save-work = Save your work before restarting. Your apps will close during the update.
+yuos-update-rollback = Roll back to previous version
+yuos-update-rollback-ready = Previous version is staged to restore on next restart.
+yuos-update-rollback-restart = Restart and roll back
 
 ## System: About
 

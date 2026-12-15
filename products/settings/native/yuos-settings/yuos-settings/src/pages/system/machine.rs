@@ -26,6 +26,9 @@ pub enum Action {
     CheckUpdates,
     PrepareUpdates,
     RestartForUpdates,
+    RollbackUpdates,
+    RestartForRollback,
+    CancelRollback,
     EnableAutomaticUpdates,
     DisableAutomaticUpdates,
     EnableAutomaticRestart,
@@ -39,6 +42,8 @@ pub struct State {
     /// PackageKit package IDs with available updates; `None` until checked.
     updates: Option<Vec<String>>,
     prepared: bool,
+    rollback_ready: bool,
+    rollback_versions: Vec<(String, String)>,
     automatic_updates: bool,
     automatic_restart: bool,
 }
@@ -200,6 +205,15 @@ async fn request<const LOGIN: bool>(action: Action, mut state: State) -> Result<
         Action::DisableAutomaticRestart => {
             policy = Some(system_settings("disable-automatic-restart").await?)
         }
+        Action::RollbackUpdates => {
+            policy = Some(system_settings("rollback-updates").await?)
+        }
+        Action::CancelRollback => {
+            policy = Some(system_settings("cancel-updates").await?)
+        }
+        Action::RestartForRollback => {
+            policy = Some(system_settings("restart-for-updates").await?)
+        }
     }
 
     state.prepared = offline(&conn)
@@ -214,6 +228,16 @@ async fn request<const LOGIN: bool>(action: Action, mut state: State) -> Result<
     };
     state.automatic_updates = policy["updates"]["automatic_updates"] == true;
     state.automatic_restart = policy["updates"]["automatic_restart"] == true;
+    state.rollback_ready =
+        policy["updates"]["ready"] == true && policy["updates"]["rollback_pending"] == true;
+    state.rollback_versions = policy["updates"]["rollback"]["packages"]
+        .as_object()
+        .map(|map| {
+            map.iter()
+                .filter_map(|(k, v)| v.as_str().map(|s| (k.clone(), s.to_owned())))
+                .collect()
+        })
+        .unwrap_or_default();
     Ok(state)
 }
 
@@ -422,6 +446,32 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     settings::item::builder(title)
                         .description(help)
                         .flex_control(self.button(label, action, enabled && available)),
+                );
+            }
+            if state.rollback_ready {
+                content = content
+                    .add(text::body(fl!("yuos-update-rollback-ready")))
+                    .add(self.button(
+                        fl!("yuos-update-rollback-restart"),
+                        Action::RestartForRollback,
+                        enabled,
+                    ))
+                    .add(self.button(fl!("cancel"), Action::CancelRollback, enabled));
+            } else if !state.rollback_versions.is_empty() {
+                let summary = state
+                    .rollback_versions
+                    .iter()
+                    .map(|(pkg, ver)| format!("{pkg} {ver}"))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                content = content.add(
+                    settings::item::builder(fl!("yuos-update-rollback"))
+                        .description(summary)
+                        .flex_control(self.button(
+                            fl!("yuos-update-rollback"),
+                            Action::RollbackUpdates,
+                            enabled && !state.prepared,
+                        )),
                 );
             }
         }

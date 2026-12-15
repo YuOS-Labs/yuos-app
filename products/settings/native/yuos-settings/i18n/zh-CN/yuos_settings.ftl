@@ -1009,6 +1009,9 @@ yuos-update-available = 有可用的 Yu OS 更新。
 yuos-update-current = 已安装的 Yu OS 软件包是最新版本。
 yuos-update-ready = 更新将在下次重启时、登录之前安装。
 yuos-update-save-work = 重启前请保存工作。更新期间会关闭应用。
+yuos-update-rollback = 回退到上一版本
+yuos-update-rollback-ready = 上一版本已就绪，将在下次重启时恢复。
+yuos-update-rollback-restart = 重启并回退
 
 ## System: About
 
