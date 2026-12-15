@@ -97,6 +97,7 @@ pub enum Message {
     Passwords(passwords::Message),
     #[cfg(feature = "page-power")]
     Power(power::Message),
+    Privacy(system::privacy::Message),
     #[cfg(feature = "page-region")]
     Region(time::region::Message),
     #[cfg(feature = "page-sound")]

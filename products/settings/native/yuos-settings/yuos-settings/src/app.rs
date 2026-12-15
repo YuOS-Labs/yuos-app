@@ -865,6 +865,13 @@ impl cosmic::Application for SettingsApp {
                             .map(|message| Message::PageMessage(message).into());
                     }
                 }
+                crate::pages::Message::Privacy(message) => {
+                    if let Some(page) = self.pages.page_mut::<system::privacy::Page>() {
+                        return page
+                            .update(message)
+                            .map(|message| Message::PageMessage(message).into());
+                    }
+                }
                 #[cfg(feature = "page-users")]
                 crate::pages::Message::MachineSettings(login, message) => {
                     let task = if login {
@@ -1663,7 +1670,6 @@ impl SettingsApp {
         route!(accessibility::motion::Motion, accessibility::text_size::TextSize);
         route!(sound::system_sounds::SystemSounds);
         route!(system::backup::Backup);
-        route!(system::privacy::Privacy);
         route!(system::sharing::Sharing);
         route!(system::online_accounts::OnlineAccounts);
         route!(system::firewall::Firewall);

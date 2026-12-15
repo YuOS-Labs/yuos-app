@@ -1498,7 +1498,19 @@ online-accounts-note = Signing in opens a terminal that completes the Google or 
 
 ## Privacy page
 privacy = Privacy
-privacy-description = File history and cached previews.
+privacy-description = Location, camera, microphone, screen recording, and app access.
+privacy-cat-location = Location Services
+privacy-cat-camera = Camera
+privacy-cat-microphone = Microphone
+privacy-cat-screen = Screen Recording
+privacy-cat-files = Files & Folders
+privacy-cat-accessibility = Accessibility
+privacy-cat-notifications = Notifications
+privacy-cat-background = Background Apps
+privacy-back = All Categories
+privacy-empty-category = No apps have requested this permission.
+privacy-history = File History
+privacy-clear-action = Clear
 privacy-recent = Remember recently used files
 privacy-recent-age = Keep history for
 privacy-day = 1 day

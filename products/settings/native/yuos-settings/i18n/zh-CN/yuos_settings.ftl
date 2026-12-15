@@ -1330,8 +1330,20 @@ online-accounts-mail-open = 打开邮件
 online-accounts-note = 登录时会打开终端完成 Google 或 Microsoft 授权。日历等应用会使用这些账户。
 
 ## Privacy page
-privacy = 隐私
-privacy-description = 文件历史和缓存的预览图。
+privacy = 隐私与安全
+privacy-description = 按类别管理定位、摄像头、麦克风、录屏及文件等应用权限。
+privacy-cat-location = 定位服务
+privacy-cat-camera = 摄像头
+privacy-cat-microphone = 麦克风
+privacy-cat-screen = 屏幕录制
+privacy-cat-files = 文件与文件夹
+privacy-cat-accessibility = 辅助功能
+privacy-cat-notifications = 通知
+privacy-cat-background = 后台运行
+privacy-back = 返回全部类别
+privacy-empty-category = 暂无应用请求此权限。
+privacy-history = 使用记录
+privacy-clear-action = 清除
 privacy-recent = 记住最近使用的文件
 privacy-recent-age = 历史保留时间
 privacy-day = 1 天

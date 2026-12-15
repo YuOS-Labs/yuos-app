@@ -85,7 +85,7 @@ const PAGES: &[(&str, &str, &str)] = &[
     ("text-size", "Text size", "Scale desktop and app text."),
     ("system-sounds", "System sounds", "Desktop event sounds and the startup sound."),
     ("backup", "Backup", "Back up the home folder to an external drive, daily or now."),
-    ("privacy", "Privacy", "File history and clearing recent files and thumbnails."),
+    ("privacy", "Privacy", "Location, camera, microphone, screen recording, files, accessibility, notifications, and file history."),
     ("sharing", "Sharing", "Remote login (SSH) and how to connect."),
     ("online-accounts", "Online Accounts", "Google and Microsoft sign-in and mail accounts."),
     ("firewall", "Firewall", "Block incoming connections; allow SSH or AirDrop."),
