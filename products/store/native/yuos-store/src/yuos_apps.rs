@@ -23,11 +23,34 @@ pub(crate) struct Release {
     pub released: String,
     pub installed: Option<String>,
     pub update: bool,
+    #[serde(skip)]
+    pub icon: Option<std::path::PathBuf>,
 }
 
 pub(crate) fn load() -> Result<Catalog, String> {
     let value = crate::product::query("store", json!({})).map_err(|error| error.to_string())?;
-    serde_json::from_value(value).map_err(|error| error.to_string())
+    let mut catalog: Catalog = serde_json::from_value(value).map_err(|error| error.to_string())?;
+    for app in &mut catalog.apps {
+        app.icon = installed_icon(&app.id);
+    }
+    Ok(catalog)
+}
+
+/// The icon an installed Yu App ships for its launcher.
+fn installed_icon(id: &str) -> Option<std::path::PathBuf> {
+    let share = std::path::Path::new("/usr/lib/yuos/apps").join(id).join("resources/usr/share");
+    let mut entries: Vec<_> = std::fs::read_dir(share.join("applications")).ok()?
+        .flatten().map(|entry| entry.path()).collect();
+    entries.sort_by_key(|path| path.as_os_str().len());
+    let name = entries.iter().find_map(|path| {
+        std::fs::read_to_string(path).ok()?.lines()
+            .find_map(|line| line.strip_prefix("Icon=").map(str::to_owned))
+    })?;
+    let icons = share.join("icons/hicolor");
+    ["scalable/apps/{}.svg", "256x256/apps/{}.png", "128x128/apps/{}.png", "64x64/apps/{}.png"]
+        .iter()
+        .map(|pattern| icons.join(pattern.replace("{}", &name)))
+        .find(|path| path.is_file())
 }
 
 /// Refresh APT indexes and the Yu App catalog through Root, then reload.
@@ -136,8 +159,11 @@ impl App {
                             .spacing(14)
                             .padding([18, 0])
                             .align_y(cosmic::iced::Alignment::Center);
-                        row = row.push(
-                            widget::container(
+                        row = row.push(match &app.icon {
+                            Some(path) => Element::from(
+                                widget::icon(widget::icon::from_path(path.clone())).size(56),
+                            ),
+                            None => widget::container(
                                 widget::text::body(
                                     app.name.chars().next().unwrap_or(' ').to_uppercase().to_string(),
                                 )
@@ -145,8 +171,9 @@ impl App {
                             )
                             .center_x(56)
                             .center_y(56)
-                            .class(cosmic::theme::Container::custom(crate::glass::ask_tile)),
-                        );
+                            .class(cosmic::theme::Container::custom(crate::glass::ask_tile))
+                            .into(),
+                        });
                         row = row.push(
                             widget::column::with_capacity(3)
                                 .spacing(2)
