@@ -647,7 +647,7 @@ def test_selected_apps_stay_separate_and_existing_output_is_immutable(tmp_path, 
 def test_complete_browser_and_mail_resources_remain_inside_signed_snapshots(tmp_path, runtime, signing):
     _, sign = runtime
     roots, expected = [], {}
-    for product, app_id in (("browser", "browser-attached"), ("mail", "email")):
+    for product, app_id in (("browser", "yuos-browser"), ("mail", "yuos-mail")):
         staged = tmp_path / f"{product}-stage"
         stage.stage(product, staged, [app_id])
         root = tmp_path / f"{product}-snapshot"
@@ -657,13 +657,15 @@ def test_complete_browser_and_mail_resources_remain_inside_signed_snapshots(tmp_
         if product == "browser":
             shutil.copytree(staged / "usr/share/yuos/extensions/yuos-agent-browser", resources / "extension")
         else:
-            shutil.copy2(staged / "usr/lib/yuos/apps/email/web/index.html",
+            shutil.copy2(staged / "usr/lib/yuos/apps/yuos-mail/web/index.html",
                          resources / "index.html")
+            (root / "bin").mkdir(exist_ok=True)
+            (root / "bin/yuos-mail").write_bytes(b"#!/bin/sh\n")
         for node in [root, *root.rglob("*")]:
             if node.is_dir() and not node.is_symlink():
                 node.chmod(0o755)
             elif node.is_file() and not node.is_symlink():
-                node.chmod(0o644)
+                node.chmod(0o755 if node.parent.name == "bin" else 0o644)
         entries = tuple(sorted({
             entry for _, entry in snapshots.manifest_entries(snapshots.read_metadata(root / "app.json"))
         }))
@@ -675,12 +677,12 @@ def test_complete_browser_and_mail_resources_remain_inside_signed_snapshots(tmp_
         extracted = tmp_path / f"extracted-{record['app_id']}"
         snapshots.extract_archive(tmp_path / "output" / record["artifact"]["file"], extracted)
         assert snapshots.tree_inventory(extracted, "all") == expected[record["app_id"]]
-    browser = tmp_path / "extracted-browser-attached"
+    browser = tmp_path / "extracted-yuos-browser"
     assert (browser / "native_host.py").is_file()
     assert {path.name for path in (browser / "assets/extension").iterdir()} >= {
         "manifest.json", "background.js", "content.js", "popup.html", "popup.js", "README.md",
     }
-    assert (tmp_path / "extracted-email/assets/index.html").is_file()
+    assert (tmp_path / "extracted-yuos-mail/assets/index.html").is_file()
     shutil.copy2(signing.public_key, tmp_path / "archive-key.asc")
 
 
