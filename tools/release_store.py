@@ -176,9 +176,11 @@ def validate_index(index, *, now=None, allow_expired=False):
             or not any(icon.startswith(f"data:{kind};base64,") for kind in ICON_TYPES.values())
         ):
             raise ValueError("Invalid App Store icon")
-        if not isinstance(display, dict) or set(display) - {"desktop", "icon"} != {
+        if not isinstance(display, dict) or set(display) - {"desktop", "system", "icon"} != {
             "name", "description", "source_kind", "source_name",
         } or type(display.get("desktop", False)) is not bool or (
+            type(display.get("system", False)) is not bool
+        ) or (
             display["source_kind"] not in ("product", "capability")
         ) or (
             not isinstance(display["source_name"], str)
@@ -411,6 +413,8 @@ def compose(directories, output, provenance, signing, *, packages, previous=None
                 name = record["control"].get("X-YuOS-Product")
                 if "web_ui" not in selected:
                     display.update(source_kind=kind, source_name=name)
+                if kind == "product" and name in set(config().get("system_products", [])):
+                    display["system"] = True
                 if kind not in ("product", "capability") or (
                     record["package"] != f"yuos-{'app' if kind == 'product' else 'cap'}-{name}"
                     or (name, kind) != (display["source_name"], display["source_kind"])

@@ -131,11 +131,18 @@ def dependencies(entry, release_version):
     settings = config()
     selection = entry["selection"]
     if selection == "sets":
-        other = [
-            item["package"]
-            for selected in selections("all") if selected != "sets"
-            for item in packages_for(selected)
-        ]
+        system_products = set(settings.get("system_products", []))
+        other = []
+        for selected in selections("all"):
+            if selected == "sets":
+                continue
+            kind, name = source_selection(selected)
+            if kind == "product" and name not in system_products:
+                _, pkg = stage.load_package(name, kind)
+                if pkg.get("native"):
+                    continue
+            for item in packages_for(selected):
+                other.append(item["package"])
         return sorted(set(other))
     result = [settings["runtime_dependency"], "python3 (>= 3.11)"]
     kind, name = source_selection(selection)
