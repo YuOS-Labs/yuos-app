@@ -1,166 +1,6 @@
 {
   "apps": [
     {
-      "app_id": "accessibility-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-32aa9813d212bec6ee4fc0d683dd3c1d597ee306ddefdab59bfa095fc461b9df.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "32aa9813d212bec6ee4fc0d683dd3c1d597ee306ddefdab59bfa095fc461b9df",
-        "size": 25101
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Control COSMIC magnifier, screen filters, inversion, and AT-SPI screen-reader state",
-        "desktop": false,
-        "name": "Accessibility Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8d8c740b798eda1db52c0f0c3e73d93496a47f1652aaa7b596a1c02faa0615c1",
-        "size": 3185
-      },
-      "provenance": {
-        "content_digest": "sha256:d185c7a8f8bf9976da88da59d5d4726d7af9e92c9390aec0a05f47f801cebccd",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "096862df303a97bef7669f29014ed9346cba8692b57f9a88fd09f30b48c2105a"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c2328f4b1ade03f558ad680f5663683c7b884026fff1a6969865de1e198d7426"
-      }
-    },
-    {
-      "app_id": "accessibility-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-32aa9813d212bec6ee4fc0d683dd3c1d597ee306ddefdab59bfa095fc461b9df.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "32aa9813d212bec6ee4fc0d683dd3c1d597ee306ddefdab59bfa095fc461b9df",
-        "size": 25101
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Control COSMIC magnifier, screen filters, inversion, and AT-SPI screen-reader state",
-        "desktop": false,
-        "name": "Accessibility Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8d8c740b798eda1db52c0f0c3e73d93496a47f1652aaa7b596a1c02faa0615c1",
-        "size": 3185
-      },
-      "provenance": {
-        "content_digest": "sha256:d185c7a8f8bf9976da88da59d5d4726d7af9e92c9390aec0a05f47f801cebccd",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "096862df303a97bef7669f29014ed9346cba8692b57f9a88fd09f30b48c2105a"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c2328f4b1ade03f558ad680f5663683c7b884026fff1a6969865de1e198d7426"
-      }
-    },
-    {
-      "app_id": "audio-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-27bea0ad1045addfdf71c4197005c8c2bf000e42ae444e75b5ccd6927e119151.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "27bea0ad1045addfdf71c4197005c8c2bf000e42ae444e75b5ccd6927e119151",
-        "size": 25607
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Control PipeWire and WirePlumber volume, mute, defaults, routes, and profiles",
-        "desktop": false,
-        "name": "Audio Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "0dcc2b8d2a9fe9be88bd3efdf8c51236dfc31bfd83ac7089945aa6dd01f84b66",
-        "size": 6541
-      },
-      "provenance": {
-        "content_digest": "sha256:4dba830fc7744efd0da28b8f3501f421c71ac16dc079366d60cb625e90ae5530",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e2d50d0ae3523f7d51661ada23fe3fb57776194c8da319c6c6477bca26aa7cbe"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "2dc29855957d2e86717ad5ca3affe4a9d4d331bc2f3ed5e6d6129d2111e36049"
-      }
-    },
-    {
-      "app_id": "audio-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-27bea0ad1045addfdf71c4197005c8c2bf000e42ae444e75b5ccd6927e119151.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "27bea0ad1045addfdf71c4197005c8c2bf000e42ae444e75b5ccd6927e119151",
-        "size": 25607
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Control PipeWire and WirePlumber volume, mute, defaults, routes, and profiles",
-        "desktop": false,
-        "name": "Audio Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "0dcc2b8d2a9fe9be88bd3efdf8c51236dfc31bfd83ac7089945aa6dd01f84b66",
-        "size": 6541
-      },
-      "provenance": {
-        "content_digest": "sha256:4dba830fc7744efd0da28b8f3501f421c71ac16dc079366d60cb625e90ae5530",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e2d50d0ae3523f7d51661ada23fe3fb57776194c8da319c6c6477bca26aa7cbe"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "2dc29855957d2e86717ad5ca3affe4a9d4d331bc2f3ed5e6d6129d2111e36049"
-      }
-    },
-    {
       "app_id": "backup-center",
       "app_version": "0.1.0",
       "architecture": "all",
@@ -198,126 +38,6 @@
         "entry": "web/index.html",
         "path": "web-ui.json",
         "sha256": "8b3251cc5b8607f6f05b91400c4c90b412b43ff7e163e7020a03c8affdbc1ce6"
-      }
-    },
-    {
-      "app_id": "bluetooth-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c28628567c0461e00377df2bae298d551c97d08a4845bdc1ed714e3b2ccb5863.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c28628567c0461e00377df2bae298d551c97d08a4845bdc1ed714e3b2ccb5863",
-        "size": 25764
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Discover, pair, connect, trust, forget, and power BlueZ devices",
-        "desktop": false,
-        "name": "Bluetooth Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "08fe038a179ac200d93c19cb6d6c05621bf42f47572329ecaba39cdad4903770",
-        "size": 8485
-      },
-      "provenance": {
-        "content_digest": "sha256:5235ff941ff0f4b680dfb00921f39f70b61e2549b95226cb414d183f7f5fbdb8",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "aae57c1eee0a6c1de56d1927d78a2cc643182ef882bfd0b3eadc27a660ac06f8"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "a5ee0e5f983ce7c4c32bdbc45836160e0443d52b9daca8d711fb7745ee61f77c"
-      }
-    },
-    {
-      "app_id": "bluetooth-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c28628567c0461e00377df2bae298d551c97d08a4845bdc1ed714e3b2ccb5863.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c28628567c0461e00377df2bae298d551c97d08a4845bdc1ed714e3b2ccb5863",
-        "size": 25764
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Discover, pair, connect, trust, forget, and power BlueZ devices",
-        "desktop": false,
-        "name": "Bluetooth Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "08fe038a179ac200d93c19cb6d6c05621bf42f47572329ecaba39cdad4903770",
-        "size": 8485
-      },
-      "provenance": {
-        "content_digest": "sha256:5235ff941ff0f4b680dfb00921f39f70b61e2549b95226cb414d183f7f5fbdb8",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "aae57c1eee0a6c1de56d1927d78a2cc643182ef882bfd0b3eadc27a660ac06f8"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "a5ee0e5f983ce7c4c32bdbc45836160e0443d52b9daca8d711fb7745ee61f77c"
-      }
-    },
-    {
-      "app_id": "browser-attached",
-      "app_version": "0.1.0",
-      "architecture": "all",
-      "artifact": {
-        "file": "yuos-app-snapshot-8d216a73d064818c9f9b084b5a956d99d241d7ff342c77b03de78f7de05df6f0.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "8d216a73d064818c9f9b084b5a956d99d241d7ff342c77b03de78f7de05df6f0",
-        "size": 18673
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "33d229e8a515f599a17d973903d3713ddaab87c0fae63e59b78bae966b750949"
-      },
-      "display": {
-        "description": "Operate the user's signed-in Helium tabs through the authorized Native Messaging bridge",
-        "desktop": false,
-        "name": "Browser (attached)",
-        "source_kind": "product",
-        "source_name": "browser"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "eafe03eff6b97f61bbd93a0af3dc706a29e82ea85baaeaa6821a5a8ae230331e",
-        "size": 10042
-      },
-      "provenance": {
-        "content_digest": "sha256:2a8401a0a94b19bbed0b04736f066c94f9dc5709c671baaae1896e71f1af4741",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e7e50c5bfc75d2fd2252c95fd7aeb820359b616632e3598215a6cd73031cade2"
-      },
-      "release_tag": "yuos-app-browser-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "7ac5863696abf469849ef535bf0282b5a6d88e2dbe2e50c182c55027e19d1035"
       }
     },
     {
@@ -398,86 +118,6 @@
         "entry": "web/index.html",
         "path": "web-ui.json",
         "sha256": "a5a9ba0b3a4e2f72d454568797200ad247cd0ed853e7db72e6eefc873488835f"
-      }
-    },
-    {
-      "app_id": "camera-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-582e14ba57fc367e1d9af3e5f8e31402a231c5b302e52afb705e5cc6125194f0.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "582e14ba57fc367e1d9af3e5f8e31402a231c5b302e52afb705e5cc6125194f0",
-        "size": 24255
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Discover PipeWire cameras and capture bounded PNG/JPEG still images",
-        "desktop": false,
-        "name": "Camera Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "f53ecfccd8a1588e03cf4d17b3a2a1fa0ec6a07fdcdd3a2372daf3a48ac14ffe",
-        "size": 2145
-      },
-      "provenance": {
-        "content_digest": "sha256:67418228ce20226bd5dc9908e24c5b6ba5f6ee0676bbe786576f73e39677b531",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "1841a6a46a11560a09ecae860ec7da8c1b0673cb959c19e33039db07d56ea45c"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "0eae2d10df4771f4713273edd61cad2a81e9e07b910f9d257463cff9126a9dbf"
-      }
-    },
-    {
-      "app_id": "camera-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-582e14ba57fc367e1d9af3e5f8e31402a231c5b302e52afb705e5cc6125194f0.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "582e14ba57fc367e1d9af3e5f8e31402a231c5b302e52afb705e5cc6125194f0",
-        "size": 24255
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Discover PipeWire cameras and capture bounded PNG/JPEG still images",
-        "desktop": false,
-        "name": "Camera Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "f53ecfccd8a1588e03cf4d17b3a2a1fa0ec6a07fdcdd3a2372daf3a48ac14ffe",
-        "size": 2145
-      },
-      "provenance": {
-        "content_digest": "sha256:67418228ce20226bd5dc9908e24c5b6ba5f6ee0676bbe786576f73e39677b531",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "1841a6a46a11560a09ecae860ec7da8c1b0673cb959c19e33039db07d56ea45c"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "0eae2d10df4771f4713273edd61cad2a81e9e07b910f9d257463cff9126a9dbf"
       }
     },
     {
@@ -761,166 +401,6 @@
       }
     },
     {
-      "app_id": "desktop-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-a55d762a112f87cd25824f746bd318539d3fec66b2f8d3f1dddee9f96d5f477c.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "a55d762a112f87cd25824f746bd318539d3fec66b2f8d3f1dddee9f96d5f477c",
-        "size": 24497
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Discover, focus, close, and restart COSMIC Wayland windows",
-        "desktop": false,
-        "name": "Desktop Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8b3130f279380646506924e78ee3ac50d6eb944be140aca637052896bc2603e4",
-        "size": 2338
-      },
-      "provenance": {
-        "content_digest": "sha256:58bd8167deb9f1d6b4574178ceba57ffd4f770c04c487b23482a8c21ddd41992",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "b216f405515b01b345e1ecb6e1726b4bf063c2f55de80b185ef72f7872acb06d"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "49e62d5a28a0a80d8c252730d70fddb0b8427bae7bc8841a6483de6e642de26e"
-      }
-    },
-    {
-      "app_id": "desktop-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-a55d762a112f87cd25824f746bd318539d3fec66b2f8d3f1dddee9f96d5f477c.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "a55d762a112f87cd25824f746bd318539d3fec66b2f8d3f1dddee9f96d5f477c",
-        "size": 24497
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Discover, focus, close, and restart COSMIC Wayland windows",
-        "desktop": false,
-        "name": "Desktop Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8b3130f279380646506924e78ee3ac50d6eb944be140aca637052896bc2603e4",
-        "size": 2338
-      },
-      "provenance": {
-        "content_digest": "sha256:58bd8167deb9f1d6b4574178ceba57ffd4f770c04c487b23482a8c21ddd41992",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "b216f405515b01b345e1ecb6e1726b4bf063c2f55de80b185ef72f7872acb06d"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "49e62d5a28a0a80d8c252730d70fddb0b8427bae7bc8841a6483de6e642de26e"
-      }
-    },
-    {
-      "app_id": "display-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-28cb5b766c14b242edd2d01260e5337c880a6742304a5edd401e62b36c9d3785.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "28cb5b766c14b242edd2d01260e5337c880a6742304a5edd401e62b36c9d3785",
-        "size": 25865
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Control COSMIC output layout, modes, scale, mirroring, rotation, and backlight",
-        "desktop": false,
-        "name": "Display Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8796d1546d2cfe7ffa1d15a6e8b2780aef35484b8f816d921b872ee865280057",
-        "size": 7778
-      },
-      "provenance": {
-        "content_digest": "sha256:c199fbc441e93b776ddc6b213d50e6a5da165e5f967a0c96c6258a9871ef8f5d",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "9dcae3ecac2b95bed22dadd84f4a60b55c33ddc401437a74e427f5b5b62376a2"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "69d3c5697b20b589c7fab3f6cc300277c6635781f8cb9afe943ccca39746d83c"
-      }
-    },
-    {
-      "app_id": "display-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-28cb5b766c14b242edd2d01260e5337c880a6742304a5edd401e62b36c9d3785.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "28cb5b766c14b242edd2d01260e5337c880a6742304a5edd401e62b36c9d3785",
-        "size": 25865
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Control COSMIC output layout, modes, scale, mirroring, rotation, and backlight",
-        "desktop": false,
-        "name": "Display Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "8796d1546d2cfe7ffa1d15a6e8b2780aef35484b8f816d921b872ee865280057",
-        "size": 7778
-      },
-      "provenance": {
-        "content_digest": "sha256:c199fbc441e93b776ddc6b213d50e6a5da165e5f967a0c96c6258a9871ef8f5d",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "9dcae3ecac2b95bed22dadd84f4a60b55c33ddc401437a74e427f5b5b62376a2"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "69d3c5697b20b589c7fab3f6cc300277c6635781f8cb9afe943ccca39746d83c"
-      }
-    },
-    {
       "app_id": "doc",
       "app_version": "0.1.0",
       "architecture": "all",
@@ -958,166 +438,6 @@
         "entry": "web/index.html",
         "path": "web-ui.json",
         "sha256": "3d2c6cbb107c20e04b1d6d2aa6f08009ad2a775cbe36fbc58317adac7a983940"
-      }
-    },
-    {
-      "app_id": "docs",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-8acd6f38a6f7db58355e1e9a7d852c14d9c12dc9797b781cd1d16b824a6b2c75.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "8acd6f38a6f7db58355e1e9a7d852c14d9c12dc9797b781cd1d16b824a6b2c75",
-        "size": 14691
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "f29a53ce74eeecd021f1f1ce50a0ecebd238f1474e65a86930d94902f0590872"
-      },
-      "display": {
-        "description": "Local document full-text search across your files (PDF, Office, mail, source code, ...) using Recoll / Xapian.",
-        "desktop": false,
-        "name": "Documents",
-        "source_kind": "product",
-        "source_name": "files"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "ddb68c53bc325469e4c3f42794c21adf216e5befb6f513a6c2c50b41f5050364",
-        "size": 3662
-      },
-      "provenance": {
-        "content_digest": "sha256:9b517704966befa913811ca443cb1eabd54f7bdfb1d9cbcba36cdd1e27f5a653",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "cdfc17681994d93f745b58cd094691f4803498515cf2b2829cb4bdaafca505ad"
-      },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "fa6891b0d8e7206682ec9c67a0e3ff53e7393bf114531f4f99466915f2b7429d"
-      }
-    },
-    {
-      "app_id": "docs",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-8acd6f38a6f7db58355e1e9a7d852c14d9c12dc9797b781cd1d16b824a6b2c75.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "8acd6f38a6f7db58355e1e9a7d852c14d9c12dc9797b781cd1d16b824a6b2c75",
-        "size": 14691
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "dfad0ed768032a28a36abbce354eb193febb8ee121c07cb6a50e990f9f925b62"
-      },
-      "display": {
-        "description": "Local document full-text search across your files (PDF, Office, mail, source code, ...) using Recoll / Xapian.",
-        "desktop": false,
-        "name": "Documents",
-        "source_kind": "product",
-        "source_name": "files"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "ddb68c53bc325469e4c3f42794c21adf216e5befb6f513a6c2c50b41f5050364",
-        "size": 3662
-      },
-      "provenance": {
-        "content_digest": "sha256:9b517704966befa913811ca443cb1eabd54f7bdfb1d9cbcba36cdd1e27f5a653",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "cdfc17681994d93f745b58cd094691f4803498515cf2b2829cb4bdaafca505ad"
-      },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "fa6891b0d8e7206682ec9c67a0e3ff53e7393bf114531f4f99466915f2b7429d"
-      }
-    },
-    {
-      "app_id": "email",
-      "app_version": "0.3.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-309eb0a0441a0e430ee8dc2b82defc90cf65396bbf88744ac9483c827d27432b.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "309eb0a0441a0e430ee8dc2b82defc90cf65396bbf88744ac9483c827d27432b",
-        "size": 51974
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "13b2af86af9fa0755cc98c4de48647ba7e683ad7de281b5889c163e37e95dcbd"
-      },
-      "display": {
-        "description": "Standalone headless-capable Email engine with Web UI, CLI, MCP, and AI tools.",
-        "desktop": false,
-        "name": "Email",
-        "source_kind": "product",
-        "source_name": "mail"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "d50ef0ba717449c3c17aefbcdebe79361e786ad2b8fbd2bc160134db2e35bcfb",
-        "size": 41668
-      },
-      "provenance": {
-        "content_digest": "sha256:e2bc18f5dd506a6568d2ca245369e9c02a16545b4449aa23d83867983e77c47b",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e39dbadec8660b97d80aca3c9cde52aa0674df1ea99c9bd8724525285c023549"
-      },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026121201",
-      "release_version": "0.1.0.dev2026121201",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "2d4ee44799f69320b6706cd84545e415a2e4d071d6f6d5aaf02992712e05bc20"
-      }
-    },
-    {
-      "app_id": "email",
-      "app_version": "0.3.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-309eb0a0441a0e430ee8dc2b82defc90cf65396bbf88744ac9483c827d27432b.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "309eb0a0441a0e430ee8dc2b82defc90cf65396bbf88744ac9483c827d27432b",
-        "size": 51974
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "43b3ad0ce218e44394deb24bbc68127c88807c3eb28a44f01eb8bd8adcad693e"
-      },
-      "display": {
-        "description": "Standalone headless-capable Email engine with Web UI, CLI, MCP, and AI tools.",
-        "desktop": false,
-        "name": "Email",
-        "source_kind": "product",
-        "source_name": "mail"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "d50ef0ba717449c3c17aefbcdebe79361e786ad2b8fbd2bc160134db2e35bcfb",
-        "size": 41668
-      },
-      "provenance": {
-        "content_digest": "sha256:e2bc18f5dd506a6568d2ca245369e9c02a16545b4449aa23d83867983e77c47b",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e39dbadec8660b97d80aca3c9cde52aa0674df1ea99c9bd8724525285c023549"
-      },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026121201",
-      "release_version": "0.1.0.dev2026121201",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "2d4ee44799f69320b6706cd84545e415a2e4d071d6f6d5aaf02992712e05bc20"
       }
     },
     {
@@ -1161,86 +481,6 @@
       }
     },
     {
-      "app_id": "exec",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-dd935d864efcf838f46c893e22f7214638de07627c139b8e20202955fdc896d1.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "dd935d864efcf838f46c893e22f7214638de07627c139b8e20202955fdc896d1",
-        "size": 26262
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "c9f00bcd3e711b7122d84101a4ac89049f050d90f80152520d4dac8238737e1f"
-      },
-      "display": {
-        "description": "Command execution and process management",
-        "desktop": false,
-        "name": "Shell",
-        "source_kind": "product",
-        "source_name": "terminal"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "81ee2f3af364f8392561694d4438740453b5e1b638abc1186358c618ef843b7b",
-        "size": 8035
-      },
-      "provenance": {
-        "content_digest": "sha256:9bf776c8fa57227253563cd22a1d94e38a34a3360453117c364058ef8e722635",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ee0df7d0342aa7d54d54a41fc38be9bbde2260355cd2ecdba70bd8544b292af8"
-      },
-      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121202",
-      "release_version": "0.1.0.dev2026121202",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "9c7ea0743698adbe1a87fa863128aaac29f940a3423291ccb929aea41fad2d04"
-      }
-    },
-    {
-      "app_id": "exec",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-dd935d864efcf838f46c893e22f7214638de07627c139b8e20202955fdc896d1.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "dd935d864efcf838f46c893e22f7214638de07627c139b8e20202955fdc896d1",
-        "size": 26262
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "df1f6469c7b487b8a9f567d1b9e5ba707d55c196313d6972031136a1476c0496"
-      },
-      "display": {
-        "description": "Command execution and process management",
-        "desktop": false,
-        "name": "Shell",
-        "source_kind": "product",
-        "source_name": "terminal"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "81ee2f3af364f8392561694d4438740453b5e1b638abc1186358c618ef843b7b",
-        "size": 8035
-      },
-      "provenance": {
-        "content_digest": "sha256:9bf776c8fa57227253563cd22a1d94e38a34a3360453117c364058ef8e722635",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ee0df7d0342aa7d54d54a41fc38be9bbde2260355cd2ecdba70bd8544b292af8"
-      },
-      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121202",
-      "release_version": "0.1.0.dev2026121202",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "9c7ea0743698adbe1a87fa863128aaac29f940a3423291ccb929aea41fad2d04"
-      }
-    },
-    {
       "app_id": "firewall-manager",
       "app_version": "0.1.0",
       "architecture": "all",
@@ -1278,86 +518,6 @@
         "entry": "web/index.html",
         "path": "web-ui.json",
         "sha256": "0370b19ad65c2602c005f4bf84b24feb243e184ae9ed0e49559bff99b2a6fe29"
-      }
-    },
-    {
-      "app_id": "fs",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-cb87d36a16ca87f78f03dd32150e36d539dbf46e186d1ebb0ca0dde077c4ed8d.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "cb87d36a16ca87f78f03dd32150e36d539dbf46e186d1ebb0ca0dde077c4ed8d",
-        "size": 23878
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "f29a53ce74eeecd021f1f1ce50a0ecebd238f1474e65a86930d94902f0590872"
-      },
-      "display": {
-        "description": "Agent-native file system with metadata and search.",
-        "desktop": false,
-        "name": "Files",
-        "source_kind": "product",
-        "source_name": "files"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "db9de2dbfaaa653b4b8b0a0237176d867e4d333e57585c5b0a6c0f9b81c6a8e7",
-        "size": 17141
-      },
-      "provenance": {
-        "content_digest": "sha256:6f64594fa01f491c2de3910b95c76312375955f230ba6229045c0117a4705c3e",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e0c201e0dd949f0ad411cc8589fe90cecfd15962c637775da10dacbb28a258e1"
-      },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "587d28c44e55c2119b55051624592111b4c633d733fad15cfc8c7e0a6a40e53f"
-      }
-    },
-    {
-      "app_id": "fs",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-cb87d36a16ca87f78f03dd32150e36d539dbf46e186d1ebb0ca0dde077c4ed8d.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "cb87d36a16ca87f78f03dd32150e36d539dbf46e186d1ebb0ca0dde077c4ed8d",
-        "size": 23878
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "dfad0ed768032a28a36abbce354eb193febb8ee121c07cb6a50e990f9f925b62"
-      },
-      "display": {
-        "description": "Agent-native file system with metadata and search.",
-        "desktop": false,
-        "name": "Files",
-        "source_kind": "product",
-        "source_name": "files"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "db9de2dbfaaa653b4b8b0a0237176d867e4d333e57585c5b0a6c0f9b81c6a8e7",
-        "size": 17141
-      },
-      "provenance": {
-        "content_digest": "sha256:6f64594fa01f491c2de3910b95c76312375955f230ba6229045c0117a4705c3e",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e0c201e0dd949f0ad411cc8589fe90cecfd15962c637775da10dacbb28a258e1"
-      },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "587d28c44e55c2119b55051624592111b4c633d733fad15cfc8c7e0a6a40e53f"
       }
     },
     {
@@ -1841,166 +1001,6 @@
       }
     },
     {
-      "app_id": "launcher",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-7d37e00446aee7e607cfd800cb280db68622560fcce504c6b85a56a85f8d150c.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "7d37e00446aee7e607cfd800cb280db68622560fcce504c6b85a56a85f8d150c",
-        "size": 28859
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "85a4faf8e47fe64f923655b929714ef2fc973389dd711956120e4521d3933166"
-      },
-      "display": {
-        "description": "Find and launch installed desktop (GUI) applications by name or AppID.",
-        "desktop": false,
-        "name": "Launcher",
-        "source_kind": "product",
-        "source_name": "launcher"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "4b7ab5dfbc40f1704709c718571d13467c9f9e4909c9d8921fe41a9d49788348",
-        "size": 5250
-      },
-      "provenance": {
-        "content_digest": "sha256:d43c6968d2870eb2cfb2c90cd7c962960ab466e157ce3fbe225b5e734ead04c2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "0ded0e82511875727be841d7f6599ab9c9b5a8c243580cd656b668af49af7ff1"
-      },
-      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c4dbcdec79443c14d89c8a5803c06d987d5581d4553549d3079f0c9b952e3303"
-      }
-    },
-    {
-      "app_id": "launcher",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-7d37e00446aee7e607cfd800cb280db68622560fcce504c6b85a56a85f8d150c.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "7d37e00446aee7e607cfd800cb280db68622560fcce504c6b85a56a85f8d150c",
-        "size": 28859
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "9619d89d7027edebd8758079851912676c0d07b054944bf50bbebde1249f5524"
-      },
-      "display": {
-        "description": "Find and launch installed desktop (GUI) applications by name or AppID.",
-        "desktop": false,
-        "name": "Launcher",
-        "source_kind": "product",
-        "source_name": "launcher"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "4b7ab5dfbc40f1704709c718571d13467c9f9e4909c9d8921fe41a9d49788348",
-        "size": 5250
-      },
-      "provenance": {
-        "content_digest": "sha256:d43c6968d2870eb2cfb2c90cd7c962960ab466e157ce3fbe225b5e734ead04c2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "0ded0e82511875727be841d7f6599ab9c9b5a8c243580cd656b668af49af7ff1"
-      },
-      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c4dbcdec79443c14d89c8a5803c06d987d5581d4553549d3079f0c9b952e3303"
-      }
-    },
-    {
-      "app_id": "location-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c49e19e845d84d854aa0ac8bf2d02b072f406b2320c7dcfdb683a80a8cba1e52.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c49e19e845d84d854aa0ac8bf2d02b072f406b2320c7dcfdb683a80a8cba1e52",
-        "size": 24608
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Request GeoClue location fixes and offline timezone suggestions",
-        "desktop": false,
-        "name": "Location Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "7e894fbbe71c4a1fff1850035bb1f693a60a432df62bba13809c868b0a33edd2",
-        "size": 1769
-      },
-      "provenance": {
-        "content_digest": "sha256:effa02b38aa0d12b398e9790febc4372ea80d9c06158b160d9870b71312887b2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e10341b3245364260c05c67a3734ad1159f8996f4b8b7a284561b0f5ee77630c"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "4df47364f80eb424f8d6e99e2b0c77b83bfd8d47369b2a8d5045d3a7e7e82b52"
-      }
-    },
-    {
-      "app_id": "location-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c49e19e845d84d854aa0ac8bf2d02b072f406b2320c7dcfdb683a80a8cba1e52.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c49e19e845d84d854aa0ac8bf2d02b072f406b2320c7dcfdb683a80a8cba1e52",
-        "size": 24608
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Request GeoClue location fixes and offline timezone suggestions",
-        "desktop": false,
-        "name": "Location Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "7e894fbbe71c4a1fff1850035bb1f693a60a432df62bba13809c868b0a33edd2",
-        "size": 1769
-      },
-      "provenance": {
-        "content_digest": "sha256:effa02b38aa0d12b398e9790febc4372ea80d9c06158b160d9870b71312887b2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e10341b3245364260c05c67a3734ad1159f8996f4b8b7a284561b0f5ee77630c"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "4df47364f80eb424f8d6e99e2b0c77b83bfd8d47369b2a8d5045d3a7e7e82b52"
-      }
-    },
-    {
       "app_id": "log",
       "app_version": "0.1.0",
       "architecture": "all",
@@ -2118,366 +1118,6 @@
         "entry": "web/index.html",
         "path": "web-ui.json",
         "sha256": "8af06fa621251c0f4f07010b7b83627a2cf98457b8743507fb3a718abc5929cc"
-      }
-    },
-    {
-      "app_id": "network-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-51c42aedcf27a451523127cbee2c16ffe613faa4340a411c029d81d9d124c785.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "51c42aedcf27a451523127cbee2c16ffe613faa4340a411c029d81d9d124c785",
-        "size": 25511
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Control Wi-Fi, VPN profiles, and network radio state through NetworkManager",
-        "desktop": false,
-        "name": "Network Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "31a4a345ce9085b9b58487341d069296ee4efd2340a910b29d98895a3cc69cff",
-        "size": 6366
-      },
-      "provenance": {
-        "content_digest": "sha256:05ea971b0749bb9acadef5dad5030b99313cb275560ed855b7f24df9801148e2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "23e97fb075d8d745e3adaa9bf6c0a26af3f6516e2567e759cebb4f8a09b6a8fe"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "339fe6ae8094cb63bc52422f1ffeaf382de57d3de25afefe611318071bbbb288"
-      }
-    },
-    {
-      "app_id": "network-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-51c42aedcf27a451523127cbee2c16ffe613faa4340a411c029d81d9d124c785.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "51c42aedcf27a451523127cbee2c16ffe613faa4340a411c029d81d9d124c785",
-        "size": 25511
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Control Wi-Fi, VPN profiles, and network radio state through NetworkManager",
-        "desktop": false,
-        "name": "Network Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "31a4a345ce9085b9b58487341d069296ee4efd2340a910b29d98895a3cc69cff",
-        "size": 6366
-      },
-      "provenance": {
-        "content_digest": "sha256:05ea971b0749bb9acadef5dad5030b99313cb275560ed855b7f24df9801148e2",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "23e97fb075d8d745e3adaa9bf6c0a26af3f6516e2567e759cebb4f8a09b6a8fe"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "339fe6ae8094cb63bc52422f1ffeaf382de57d3de25afefe611318071bbbb288"
-      }
-    },
-    {
-      "app_id": "notify",
-      "app_version": "0.2.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-9bbf04c9fcccb4e38213479833e8a87057f6bc739e0787a2b5a2fd138de8de12.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "9bbf04c9fcccb4e38213479833e8a87057f6bc739e0787a2b5a2fd138de8de12",
-        "size": 21836
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "87b41095d9c155bb38e6f4317e9c21f40376fb9b7102eb33d172b03f84240f66"
-      },
-      "display": {
-        "description": "Send and list your new OS notifications; historical JSON is preserved but not imported",
-        "desktop": false,
-        "name": "Notifications",
-        "source_kind": "product",
-        "source_name": "notifications"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "cc4e3ae462dfe3931f26c85f2a6ff16f95be845b4e91f3480897737d4e7bb173",
-        "size": 2525
-      },
-      "provenance": {
-        "content_digest": "sha256:f33335c743ad18b2b1c059aecf647e60ea38c566af73501f96419c99711e9519",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "faa1d1cd5db3b55f80c03bdaf50acf3483acf8e829d24b242e08c7e8d9a39200"
-      },
-      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "21d0f76b320085bef3a94fc73b864066d0033a493fd38462e29db81d61d802e5"
-      }
-    },
-    {
-      "app_id": "notify",
-      "app_version": "0.2.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-9bbf04c9fcccb4e38213479833e8a87057f6bc739e0787a2b5a2fd138de8de12.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "9bbf04c9fcccb4e38213479833e8a87057f6bc739e0787a2b5a2fd138de8de12",
-        "size": 21836
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "9c81c833bb1909c4df012a675810e7e5a940182829f80bb37e7ec6c62b903ced"
-      },
-      "display": {
-        "description": "Send and list your new OS notifications; historical JSON is preserved but not imported",
-        "desktop": false,
-        "name": "Notifications",
-        "source_kind": "product",
-        "source_name": "notifications"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "cc4e3ae462dfe3931f26c85f2a6ff16f95be845b4e91f3480897737d4e7bb173",
-        "size": 2525
-      },
-      "provenance": {
-        "content_digest": "sha256:f33335c743ad18b2b1c059aecf647e60ea38c566af73501f96419c99711e9519",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "faa1d1cd5db3b55f80c03bdaf50acf3483acf8e829d24b242e08c7e8d9a39200"
-      },
-      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "21d0f76b320085bef3a94fc73b864066d0033a493fd38462e29db81d61d802e5"
-      }
-    },
-    {
-      "app_id": "power-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-21a05b433f287333c6c4379cb8efe0b6011e364098813afd88ae21b17147e78b.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "21a05b433f287333c6c4379cb8efe0b6011e364098813afd88ae21b17147e78b",
-        "size": 24530
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Inspect UPower state and request logind sleep, hibernate, reboot, or shutdown",
-        "desktop": false,
-        "name": "Power Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "d379293245aaa8a97b443b51dcac4f36a29a8a819f784d55186b4e1a575ddb4a",
-        "size": 5003
-      },
-      "provenance": {
-        "content_digest": "sha256:54bf159b2689ee2353635e2bd4886c950512ecffe85c8d6430ae822485a7f9ae",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "3ace626f0948ed2de112cb8c0442f83d7fde6d02b307227f8decb34828d6f180"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c51b899940551578f304f1265f989617a986de96696c827ed3712b5415c6f79f"
-      }
-    },
-    {
-      "app_id": "power-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-21a05b433f287333c6c4379cb8efe0b6011e364098813afd88ae21b17147e78b.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "21a05b433f287333c6c4379cb8efe0b6011e364098813afd88ae21b17147e78b",
-        "size": 24530
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Inspect UPower state and request logind sleep, hibernate, reboot, or shutdown",
-        "desktop": false,
-        "name": "Power Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "d379293245aaa8a97b443b51dcac4f36a29a8a819f784d55186b4e1a575ddb4a",
-        "size": 5003
-      },
-      "provenance": {
-        "content_digest": "sha256:54bf159b2689ee2353635e2bd4886c950512ecffe85c8d6430ae822485a7f9ae",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "3ace626f0948ed2de112cb8c0442f83d7fde6d02b307227f8decb34828d6f180"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "c51b899940551578f304f1265f989617a986de96696c827ed3712b5415c6f79f"
-      }
-    },
-    {
-      "app_id": "printer-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c879d99fcb25e351f967fd9e56567d589162f63b96b9c4a56ab4c7a211fdc801.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c879d99fcb25e351f967fd9e56567d589162f63b96b9c4a56ab4c7a211fdc801",
-        "size": 24675
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Discover CUPS printers, inspect capabilities/queues, print files, and cancel owned jobs",
-        "desktop": false,
-        "name": "Printer Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "778f52fce049d93246e8e81d9ed546ed7be6c2a8fed86110165cbe13c9a45fe9",
-        "size": 3843
-      },
-      "provenance": {
-        "content_digest": "sha256:96c0ddec785a1ae171e9c5195a2a962f417af0af0560633311ded99f9ae3fabc",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "bc33c58ffcb746f0f743a89d49ce6c957365d013c278aeea2c4d0b7127f75ba3"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "b956f63066506aeb8d7272de6290df6d503e90afd9260a4674e25a5022975163"
-      }
-    },
-    {
-      "app_id": "printer-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-c879d99fcb25e351f967fd9e56567d589162f63b96b9c4a56ab4c7a211fdc801.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "c879d99fcb25e351f967fd9e56567d589162f63b96b9c4a56ab4c7a211fdc801",
-        "size": 24675
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Discover CUPS printers, inspect capabilities/queues, print files, and cancel owned jobs",
-        "desktop": false,
-        "name": "Printer Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "778f52fce049d93246e8e81d9ed546ed7be6c2a8fed86110165cbe13c9a45fe9",
-        "size": 3843
-      },
-      "provenance": {
-        "content_digest": "sha256:96c0ddec785a1ae171e9c5195a2a962f417af0af0560633311ded99f9ae3fabc",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "bc33c58ffcb746f0f743a89d49ce6c957365d013c278aeea2c4d0b7127f75ba3"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "b956f63066506aeb8d7272de6290df6d503e90afd9260a4674e25a5022975163"
-      }
-    },
-    {
-      "app_id": "search",
-      "app_version": "0.1.0",
-      "architecture": "all",
-      "artifact": {
-        "file": "yuos-app-snapshot-e73187658e3f0e48724602332a4ad5c4b7eb2625469fdfb67dede3454db46039.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "e73187658e3f0e48724602332a4ad5c4b7eb2625469fdfb67dede3454db46039",
-        "size": 14123
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "33d229e8a515f599a17d973903d3713ddaab87c0fae63e59b78bae966b750949"
-      },
-      "display": {
-        "description": "Search the internet for current web pages, documentation, news, and images using the OS headless browser (Google default, no API key required)",
-        "desktop": false,
-        "name": "Web Search",
-        "source_kind": "product",
-        "source_name": "browser"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "2e196c7565a513c51ea06e639d3c20098c5e4fccd911b660f296a491c43003c9",
-        "size": 2828
-      },
-      "provenance": {
-        "content_digest": "sha256:ad80430d0ba7c8adedf529a9bc66222cf40817ac56d7e1eef84ab5c5fcb29875",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "3d5e6739ea6104b03cc0e954667c1d5d7189975f75c4eee3de558672479a4ec2"
-      },
-      "release_tag": "yuos-app-browser-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "de80e9d6a8fdd58a31b8fe94552cb01e271a0e937dd940b5782c9c2c59edf0da"
       }
     },
     {
@@ -2721,126 +1361,6 @@
       }
     },
     {
-      "app_id": "user-manager",
-      "app_version": "0.1.0",
-      "architecture": "amd64",
-      "artifact": {
-        "file": "yuos-app-snapshot-1b456167351309cc39235dec340ca8b3b1cdefffcb4fb5086552a900542b4624.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "1b456167351309cc39235dec340ca8b3b1cdefffcb4fb5086552a900542b4624",
-        "size": 25557
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
-      },
-      "display": {
-        "description": "Manage regular local users, groups, passwords, shells, and memberships with rollback",
-        "desktop": false,
-        "name": "User Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "05e321d81965e7518b3d3ad2b7ab209626812a6243a48aa35029851ea53aec99",
-        "size": 7780
-      },
-      "provenance": {
-        "content_digest": "sha256:636d637ff6a1d35bb78316f22f799b0fcf0821557c42068fd587d868d3dc2a57",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "b693dbf9261fdb213589952094eda3b5eb3ef7af059a2ffadf90c4762b9c734e"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "5bae6d582236e6e20b082abba5f154a0dc32465fdfa9dbad102efa11e36e2741"
-      }
-    },
-    {
-      "app_id": "user-manager",
-      "app_version": "0.1.0",
-      "architecture": "arm64",
-      "artifact": {
-        "file": "yuos-app-snapshot-1b456167351309cc39235dec340ca8b3b1cdefffcb4fb5086552a900542b4624.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "1b456167351309cc39235dec340ca8b3b1cdefffcb4fb5086552a900542b4624",
-        "size": 25557
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
-      },
-      "display": {
-        "description": "Manage regular local users, groups, passwords, shells, and memberships with rollback",
-        "desktop": false,
-        "name": "User Manager",
-        "source_kind": "product",
-        "source_name": "settings"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "05e321d81965e7518b3d3ad2b7ab209626812a6243a48aa35029851ea53aec99",
-        "size": 7780
-      },
-      "provenance": {
-        "content_digest": "sha256:636d637ff6a1d35bb78316f22f799b0fcf0821557c42068fd587d868d3dc2a57",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "b693dbf9261fdb213589952094eda3b5eb3ef7af059a2ffadf90c4762b9c734e"
-      },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "5bae6d582236e6e20b082abba5f154a0dc32465fdfa9dbad102efa11e36e2741"
-      }
-    },
-    {
-      "app_id": "web",
-      "app_version": "0.2.0",
-      "architecture": "all",
-      "artifact": {
-        "file": "yuos-app-snapshot-9a16d3b7da006d6575b3d3ac22b98111984a80d8341f68284f7994905708dd2b.tar.gz",
-        "media_type": "application/gzip",
-        "sha256": "9a16d3b7da006d6575b3d3ac22b98111984a80d8341f68284f7994905708dd2b",
-        "size": 19106
-      },
-      "delivery": {
-        "kind": "apt",
-        "package_sha256": "33d229e8a515f599a17d973903d3713ddaab87c0fae63e59b78bae966b750949"
-      },
-      "display": {
-        "description": "Isolated Helium page rendering through the Yu OS broker",
-        "desktop": false,
-        "name": "Browser",
-        "source_kind": "product",
-        "source_name": "browser"
-      },
-      "manifest": {
-        "path": "app.json",
-        "sha256": "5e538d19e6ad6777846af3ed370a48885bff7d1ccee88495e45e0a23c1be4a6f",
-        "size": 11637
-      },
-      "provenance": {
-        "content_digest": "sha256:b9774b0485213642d98723c0452286bf303722a39b06497bc4dc15ad21cc034f",
-        "path": ".provenance.json",
-        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ff5c494d09f116987e4a988b2a15cc19ce5246d1ca41681c454c1b9d457977e5"
-      },
-      "release_tag": "yuos-app-browser-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
-      "web_ui": {
-        "entry": "web/index.html",
-        "path": "web-ui.json",
-        "sha256": "b6fe32c19133d02c87f5aee7d9f3bb5451243eaae605011f4456ee78394110c1"
-      }
-    },
-    {
       "app_id": "wordcraft",
       "app_version": "0.1.0",
       "architecture": "amd64",
@@ -2925,35 +1445,36 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-e9a940db705dde6355deec91756d7d82ed2a0aa6d506bc410a089c3d3e160880.tar.gz",
+        "file": "yuos-app-snapshot-975dfb261160a90f7f01422163cfa0fdf02696486bb314592839bb6f96cfaafd.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e9a940db705dde6355deec91756d7d82ed2a0aa6d506bc410a089c3d3e160880",
-        "size": 105134
+        "sha256": "975dfb261160a90f7f01422163cfa0fdf02696486bb314592839bb6f96cfaafd",
+        "size": 105158
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "ec6b18584a9a8c13f339eebf6b58eb6090c5490145f13071185114d69ef141d4"
+        "package_sha256": "6675fd129205cf01122bc6f1bc43906a7d0e19bb8498bc5fd6cc1f2ed15de95f"
       },
       "display": {
         "description": "Project canvas for files, deliverables, mail, events and scoped AI actions.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndzX3NsYXRlIiB4MT0iMzQiIHkxPSIzOCIgeDI9IjE0OCIgeTI9IjIxOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzMzQxNTUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMUUyOTNCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIzNCIgeT0iMzgiIHdpZHRoPSIxMTQiIGhlaWdodD0iMTgwIiByeD0iMzIiIGZpbGw9InVybCgjd3Nfc2xhdGUpIi8+CiAgPHJlY3QgeD0iMTEyIiB5PSIzOCIgd2lkdGg9IjExMCIgaGVpZ2h0PSIxMDYiIHJ4PSIzMiIgZmlsbD0iIzAwNUNGRSIvPgogIDxjaXJjbGUgY3g9IjE5MCIgY3k9IjE4OCIgcj0iMzAiIGZpbGw9IiNGNTlFMEIiLz4KPC9zdmc+Cg==",
         "name": "Workspace",
         "source_kind": "product",
         "source_name": "workspace"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "9ff2b939f1b7edefd427969d69460e079007ee6421253a97c57c55cc92f56dc1",
-        "size": 14850
+        "sha256": "fd190eb7c9be4c5e1034fbbb08f622ec0713fdd664daeb8ce0ade8df8e0aa793",
+        "size": 14918
       },
       "provenance": {
-        "content_digest": "sha256:eb7a52ce64e3132c2dd4f5992c514994cbf6c6fae54e1a1ff5063fee6b6f0617",
+        "content_digest": "sha256:5e0c0fdd69a133b3e46ea2d8eb868679136cf0c2ca144d63dc0b8c6817940f09",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "944fa0585a7d379f5aff2400cc5f70b0cca6b2ebffd78599e4b9381377ef7f01"
+        "sha256": "408e618e6490bee18817f5bb9f577268ff898cb28ea1f28b0b80f7f34e956e9b"
       },
-      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
+      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2965,35 +1486,36 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-822881208f1c298371bc586a81df9130b0f4171e731971b939bd079360d26883.tar.gz",
+        "file": "yuos-app-snapshot-3060fe2b7a9c7a9ed8b1f3a8481aaaea6bdf9cebcbbd12420d37aca895e94a78.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "822881208f1c298371bc586a81df9130b0f4171e731971b939bd079360d26883",
-        "size": 103743
+        "sha256": "3060fe2b7a9c7a9ed8b1f3a8481aaaea6bdf9cebcbbd12420d37aca895e94a78",
+        "size": 103768
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "49d5a145770ad6391bcbbf0823a3a419a509e2269f4d35fa62f76de8af2218fa"
+        "package_sha256": "3f3f6be9b1644bb0db1778b0c775d8fe7dec347d33f28b8c4dd3e1cb0bfc7ee2"
       },
       "display": {
         "description": "Project canvas for files, deliverables, mail, events and scoped AI actions.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9IndzX3NsYXRlIiB4MT0iMzQiIHkxPSIzOCIgeDI9IjE0OCIgeTI9IjIxOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzMzQxNTUiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMUUyOTNCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIzNCIgeT0iMzgiIHdpZHRoPSIxMTQiIGhlaWdodD0iMTgwIiByeD0iMzIiIGZpbGw9InVybCgjd3Nfc2xhdGUpIi8+CiAgPHJlY3QgeD0iMTEyIiB5PSIzOCIgd2lkdGg9IjExMCIgaGVpZ2h0PSIxMDYiIHJ4PSIzMiIgZmlsbD0iIzAwNUNGRSIvPgogIDxjaXJjbGUgY3g9IjE5MCIgY3k9IjE4OCIgcj0iMzAiIGZpbGw9IiNGNTlFMEIiLz4KPC9zdmc+Cg==",
         "name": "Workspace",
         "source_kind": "product",
         "source_name": "workspace"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "9ff2b939f1b7edefd427969d69460e079007ee6421253a97c57c55cc92f56dc1",
-        "size": 14850
+        "sha256": "fd190eb7c9be4c5e1034fbbb08f622ec0713fdd664daeb8ce0ade8df8e0aa793",
+        "size": 14918
       },
       "provenance": {
-        "content_digest": "sha256:1660aefb29a4596974b56c305d2fd5ed50f88456737da7d435b2d2429f8f7ccc",
+        "content_digest": "sha256:7d32250d80a874c595a542916e553c23eeaaa5c1a9c3e6d415c9272f9b959aa2",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "34650d748efe8cbc9e30bfcb1782d180617da225dbb2aa55eb1a4d5209f9b742"
+        "sha256": "70fde2af00f2b53f045c00427ba1be457d61400ad68e032d30a79d120586555b"
       },
-      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
+      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3001,18 +1523,59 @@
       }
     },
     {
+      "app_id": "yuos-browser",
+      "app_version": "0.1.0",
+      "architecture": "all",
+      "artifact": {
+        "file": "yuos-app-snapshot-022c8fa9e4cdd45f7e5d783b9891fc874701ddec401a86e7e22115f5acc92a82.tar.gz",
+        "media_type": "application/gzip",
+        "sha256": "022c8fa9e4cdd45f7e5d783b9891fc874701ddec401a86e7e22115f5acc92a82",
+        "size": 25830
+      },
+      "delivery": {
+        "kind": "apt",
+        "package_sha256": "0a00464e5f2dcb646b40868e9b6c25514c091886339769aece55303e5fb4de8d"
+      },
+      "display": {
+        "description": "Helium desktop browser, attached tab automation, headless web reads, and web search",
+        "desktop": true,
+        "name": "Browser",
+        "source_kind": "product",
+        "source_name": "browser",
+        "system": true
+      },
+      "manifest": {
+        "path": "app.json",
+        "sha256": "19e6c3e0c98d78001924244ebccd0be63bb3306d213899fc8fd45c54dbf0fc56",
+        "size": 19154
+      },
+      "provenance": {
+        "content_digest": "sha256:189b0c95ce46440db15af6141181937fb31c3901de9c218bcd22e76ab7eb7ad0",
+        "path": ".provenance.json",
+        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
+        "sha256": "9fbb64460f0467053877ce3d9dc14768e08612a742c55d134d3f619457771799"
+      },
+      "release_tag": "yuos-app-browser-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
+      "web_ui": {
+        "entry": "web/index.html",
+        "path": "web-ui.json",
+        "sha256": "276548ab36a02da6c4b31307708dfc2422b486b3ec8e49af57d54bd6f84d9610"
+      }
+    },
+    {
       "app_id": "yuos-clock",
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-f2657745ad5debf7ff9464fd4381213e68e818945662cf8ece6306bd99630465.tar.gz",
+        "file": "yuos-app-snapshot-8e945dcc313c4c481a519f5eacf3211feecd5f3e67f04baf5f87ffc6382ff810.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "f2657745ad5debf7ff9464fd4381213e68e818945662cf8ece6306bd99630465",
-        "size": 10399059
+        "sha256": "8e945dcc313c4c481a519f5eacf3211feecd5f3e67f04baf5f87ffc6382ff810",
+        "size": 11364225
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "ea4c914c58527bd794ce0df0f4f72ee54450546df0926da72cb550d72993d1b6"
+        "package_sha256": "bcee2fd8c330741693565b39e4f5bbd61a7b7f25ac2fca238660ac306f35ee2a"
       },
       "display": {
         "description": "World clock, alarms, countdown timer, and stopwatch.",
@@ -3024,31 +1587,31 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "634647d0096c8ea212c9d5c76eb1fb989e5acd432db5fabbac10b6c2008b5741",
-        "size": 408
+        "sha256": "4654b8c6aba8add1bc969faacbdddce7558a1542ff4504cfd15e37f60dd36248",
+        "size": 2441
       },
       "provenance": {
-        "content_digest": "sha256:3b0cfe09b5ea3b17165dca646e6c9dab871508f5c6b2c3c5b9fb4df07fc32200",
+        "content_digest": "sha256:98835acfa00d98b334658b990854202b600ad8efccc5f79306dd994316e1a7fc",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "88076edca869984a0a3cb33180bc304dcc1ec366f6e1c9fae1c49c31a9172ba1"
+        "sha256": "4abe5449016ac3d02f5f8c729f25a7cd7a80523937719ace16adc0c577f11a83"
       },
-      "release_tag": "yuos-app-clock-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-clock-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-clock",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-53cebf517524209932b3c30edb054b5d4868b81c901a9c9b31ab9aa4ba238f4c.tar.gz",
+        "file": "yuos-app-snapshot-f037b639780bce4212cf85298f1a9ad1d3dc78a637d2cd0e3cd498a71382e226.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "53cebf517524209932b3c30edb054b5d4868b81c901a9c9b31ab9aa4ba238f4c",
-        "size": 9982013
+        "sha256": "f037b639780bce4212cf85298f1a9ad1d3dc78a637d2cd0e3cd498a71382e226",
+        "size": 10870164
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "3cc7a6efc5dac1174a77e0bb30d8f3f26f2f8dfc9b9ae5e77ec8d52cf7604c0d"
+        "package_sha256": "34bb4af63df1d097795fe6a2063c23f961f54e74e0e19973091a37155e003c75"
       },
       "display": {
         "description": "World clock, alarms, countdown timer, and stopwatch.",
@@ -3060,17 +1623,17 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "634647d0096c8ea212c9d5c76eb1fb989e5acd432db5fabbac10b6c2008b5741",
-        "size": 408
+        "sha256": "4654b8c6aba8add1bc969faacbdddce7558a1542ff4504cfd15e37f60dd36248",
+        "size": 2441
       },
       "provenance": {
-        "content_digest": "sha256:5b5658e974b4c58121263c10030de5bb244398d91be63426e9697880f111204b",
+        "content_digest": "sha256:a7bb6e8be16fa7af2045ea3f3ccef04b42e1c6efcb3f2f136e31f8c99979a391",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "36075e52fc5aed4717df44c0ce4e14524a4991abd885ec10e8cace00fc745a1d"
+        "sha256": "bd6754b96cbc5c5adcf542621e2b2c45b12650fafe82fc25570bba26c5f92fe6"
       },
-      "release_tag": "yuos-app-clock-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-clock-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-edit",
@@ -3157,35 +1720,37 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-2d7d17170f6f33498d53271af9343ae5603f703af4bf8f71bf1230b932989f82.tar.gz",
+        "file": "yuos-app-snapshot-1bd4321e7e4c5f397e88a81899b90609c7cad99bc45ff2ab87ae628585310583.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "2d7d17170f6f33498d53271af9343ae5603f703af4bf8f71bf1230b932989f82",
-        "size": 33050244
+        "sha256": "1bd4321e7e4c5f397e88a81899b90609c7cad99bc45ff2ab87ae628585310583",
+        "size": 33092010
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "f29a53ce74eeecd021f1f1ce50a0ecebd238f1474e65a86930d94902f0590872"
+        "package_sha256": "15922deea3553af7db812e117a406b70d06731e8f68616d76b0243f8fef89ef8"
       },
       "display": {
         "description": "Inspect, search, reveal, and understand files through the native file manager.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InlmX2Zyb250IiB4MT0iMjQiIHkxPSI4MiIgeDI9IjIzMiIgeTI9IjIxNCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzOEJERjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjU2M0VCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8IS0tIERlZXAgY29iYWx0IGJhY2sgZm9sZGVyIC0tPgogIDxwYXRoIGQ9Ik0yNCA2NEMyNCA1MC43NDUgMzQuNzQ1IDQwIDQ4IDQwSDk2TDExOCA2MkgyMDhDMjIxLjI1NSA2MiAyMzIgNzIuNzQ1IDIzMiA4NlYxODhDMjMyIDIwMS4yNTUgMjIxLjI1NSAyMTIgMjA4IDIxMkg0OEMzNC43NDUgMjEyIDI0IDIwMS4yNTUgMjQgMTg4VjY0WiIgZmlsbD0iIzFENEVEOCIvPgogIDwhLS0gV2FybSBhbWJlci1nb2xkIHRhYiBjYXJkIHBlZWtpbmcgZnJvbSB0b3AtcmlnaHQgLS0+CiAgPHJlY3QgeD0iMTE2IiB5PSI1MCIgd2lkdGg9IjkyIiBoZWlnaHQ9IjUyIiByeD0iMTQiIGZpbGw9IiNGQkJGMjQiLz4KICA8IS0tIFNreS10by1yb3lhbCBibHVlIGRpYWdvbmFsLWN1dCBmcm9udCBwb2NrZXQgLS0+CiAgPHBhdGggZD0iTTI0IDEwMkMyNCA4OS44NSAzMy44NSA4MCA0NiA4MEgxMjJMMTQ2IDY2SDIxMEMyMjIuMTUgNjYgMjMyIDc1Ljg1IDIzMiA4OFYxOTBDMjMyIDIwMi4xNSAyMjIuMTUgMjEyIDIxMCAyMTJINDZDMzMuODUgMjEyIDI0IDIwMi4xNSAyNCAxOTBWMTAyWiIgZmlsbD0idXJsKCN5Zl9mcm9udCkiLz4KICA8cmVjdCB4PSI1MiIgeT0iMTc2IiB3aWR0aD0iNTYiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjRTBGMkZFIiBvcGFjaXR5PSIwLjg1Ii8+Cjwvc3ZnPgo=",
         "name": "Files",
         "source_kind": "product",
-        "source_name": "files"
+        "source_name": "files",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "13b7d360691a800e54a3aa597ef6b522c88288c71817f6c120d744075945c19a",
-        "size": 6784
+        "sha256": "c3b6af10d14dcda7785a5cb18e265aff89f860cae47b76f650b061914ed2daae",
+        "size": 26513
       },
       "provenance": {
-        "content_digest": "sha256:04cce0b20e3f0e8d804e5ec4c1ec6bff0b30ed117c819006ad681d7030b149d8",
+        "content_digest": "sha256:ffb514ae8459bf908e7ff31f60eaa27afb8f020e30ece920302d77ea6bd0a5c3",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "fe4aa65a9f16e60f11135b3f0b18378fc39d015a97616f21ed4e121195e55411"
+        "sha256": "915372f554cb93f85ca505edee7d6cccfdfb416cb61ed1395eba8f1242331cd5"
       },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
+      "release_tag": "yuos-app-files-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3197,35 +1762,37 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-6b2522770f7e0ffc7b4bcfd1f85d3f600a8d349326b5c3eec6af626e4b869e2d.tar.gz",
+        "file": "yuos-app-snapshot-fec0c604d2aa08b1ea8f3ae247f112e181eae8ac252a949b2b47216a2e0d2da9.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "6b2522770f7e0ffc7b4bcfd1f85d3f600a8d349326b5c3eec6af626e4b869e2d",
-        "size": 31071306
+        "sha256": "fec0c604d2aa08b1ea8f3ae247f112e181eae8ac252a949b2b47216a2e0d2da9",
+        "size": 31096247
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "dfad0ed768032a28a36abbce354eb193febb8ee121c07cb6a50e990f9f925b62"
+        "package_sha256": "7d1f30890c4014aeff44e2448827f82cb4d05d8707be33406e32d597ee3f3b98"
       },
       "display": {
         "description": "Inspect, search, reveal, and understand files through the native file manager.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InlmX2Zyb250IiB4MT0iMjQiIHkxPSI4MiIgeDI9IjIzMiIgeTI9IjIxNCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMzOEJERjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMjU2M0VCIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8IS0tIERlZXAgY29iYWx0IGJhY2sgZm9sZGVyIC0tPgogIDxwYXRoIGQ9Ik0yNCA2NEMyNCA1MC43NDUgMzQuNzQ1IDQwIDQ4IDQwSDk2TDExOCA2MkgyMDhDMjIxLjI1NSA2MiAyMzIgNzIuNzQ1IDIzMiA4NlYxODhDMjMyIDIwMS4yNTUgMjIxLjI1NSAyMTIgMjA4IDIxMkg0OEMzNC43NDUgMjEyIDI0IDIwMS4yNTUgMjQgMTg4VjY0WiIgZmlsbD0iIzFENEVEOCIvPgogIDwhLS0gV2FybSBhbWJlci1nb2xkIHRhYiBjYXJkIHBlZWtpbmcgZnJvbSB0b3AtcmlnaHQgLS0+CiAgPHJlY3QgeD0iMTE2IiB5PSI1MCIgd2lkdGg9IjkyIiBoZWlnaHQ9IjUyIiByeD0iMTQiIGZpbGw9IiNGQkJGMjQiLz4KICA8IS0tIFNreS10by1yb3lhbCBibHVlIGRpYWdvbmFsLWN1dCBmcm9udCBwb2NrZXQgLS0+CiAgPHBhdGggZD0iTTI0IDEwMkMyNCA4OS44NSAzMy44NSA4MCA0NiA4MEgxMjJMMTQ2IDY2SDIxMEMyMjIuMTUgNjYgMjMyIDc1Ljg1IDIzMiA4OFYxOTBDMjMyIDIwMi4xNSAyMjIuMTUgMjEyIDIxMCAyMTJINDZDMzMuODUgMjEyIDI0IDIwMi4xNSAyNCAxOTBWMTAyWiIgZmlsbD0idXJsKCN5Zl9mcm9udCkiLz4KICA8cmVjdCB4PSI1MiIgeT0iMTc2IiB3aWR0aD0iNTYiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjRTBGMkZFIiBvcGFjaXR5PSIwLjg1Ii8+Cjwvc3ZnPgo=",
         "name": "Files",
         "source_kind": "product",
-        "source_name": "files"
+        "source_name": "files",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "13b7d360691a800e54a3aa597ef6b522c88288c71817f6c120d744075945c19a",
-        "size": 6784
+        "sha256": "c3b6af10d14dcda7785a5cb18e265aff89f860cae47b76f650b061914ed2daae",
+        "size": 26513
       },
       "provenance": {
-        "content_digest": "sha256:404ef039b1e0e242c0af9c549daaedf38d2aa9362235af06f58d8ca2926fba3a",
+        "content_digest": "sha256:d62b31c51f9d5725baec6f07c485f8df58a77f6aea514451d16465afdec5f6c9",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ee9ee03fd7b214ac6ed79bc040d9b0a21e44b02ef3166bef7abe50bff4db6213"
+        "sha256": "ba08da4d1c63fa26c1f4197f07f4b92c881d0e14f9b8bca278fac29da792b1d9"
       },
-      "release_tag": "yuos-app-files-v0.1.0.dev2026121204",
-      "release_version": "0.1.0.dev2026121204",
+      "release_tag": "yuos-app-files-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3237,35 +1804,37 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-e8f3cc02fcf5bb7fc4dfd8a504f1c02360b967c06ec99e80a8044caefd7c43ab.tar.gz",
+        "file": "yuos-app-snapshot-9011847084896a3df589576480f9c62bee50d1f9cb7bbac4bdbc82ea5e18b5fb.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e8f3cc02fcf5bb7fc4dfd8a504f1c02360b967c06ec99e80a8044caefd7c43ab",
-        "size": 10731034
+        "sha256": "9011847084896a3df589576480f9c62bee50d1f9cb7bbac4bdbc82ea5e18b5fb",
+        "size": 10739933
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "85a4faf8e47fe64f923655b929714ef2fc973389dd711956120e4521d3933166"
+        "package_sha256": "507282088586fd5147c99f9de872be7ea6de6155ed58d781cb1876e4713e9ecd"
       },
       "display": {
         "description": "Search and launch installed desktop applications through the native launcher.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGNpcmNsZSBjeD0iNzYiIGN5PSI3NiIgcj0iNDIiIGZpbGw9IiMzOEJERjgiLz4KICA8cmVjdCB4PSIxMzQiIHk9IjM0IiB3aWR0aD0iODgiIGhlaWdodD0iODQiIHJ4PSIyOCIgZmlsbD0iIzRGNDZFNSIvPgogIDxyZWN0IHg9IjM0IiB5PSIxMzgiIHdpZHRoPSI4OCIgaGVpZ2h0PSI4NCIgcng9IjI4IiBmaWxsPSIjMTBCOTgxIi8+CiAgPGNpcmNsZSBjeD0iMTgwIiBjeT0iMTgwIiByPSI0MiIgZmlsbD0iI0Y1OUUwQiIvPgo8L3N2Zz4K",
         "name": "Yu Launcher",
         "source_kind": "product",
-        "source_name": "launcher"
+        "source_name": "launcher",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "5e94562c085356bc58a28dc455ca8a45fcd3140ceadb09bd72f12468d4a8f653",
-        "size": 3861
+        "sha256": "c21dd0db2c16435f1ca149248354b78db3f61fad33e31575c96f88b1e56e85c5",
+        "size": 5245
       },
       "provenance": {
-        "content_digest": "sha256:3fb14d2c98cc4d5cb820a59caed045c2ce29fc89f9d691e251a13571ed86287b",
+        "content_digest": "sha256:b0e0c00b8e945b0d027679c0a26f97717f542da32a14dd518ea92f5678d28665",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "75ce33c45e96fe37d4896c07a1c08abe50f34a0e977c16b2a92a1084483aac5e"
+        "sha256": "2e975a88adb575540f122b0068bcaa68ba5473889de918bf8b4e3095a60473cc"
       },
-      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3277,35 +1846,37 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-b68bcdfbcc8377c49fcaf4316dd68753bd78b2bf87c4daef5f9a584057b34167.tar.gz",
+        "file": "yuos-app-snapshot-1bbf875cf82aff82d2c0015336104e4c42f9d73d60b7bb090f6ed6a30cdad12c.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "b68bcdfbcc8377c49fcaf4316dd68753bd78b2bf87c4daef5f9a584057b34167",
-        "size": 10088866
+        "sha256": "1bbf875cf82aff82d2c0015336104e4c42f9d73d60b7bb090f6ed6a30cdad12c",
+        "size": 10097283
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "9619d89d7027edebd8758079851912676c0d07b054944bf50bbebde1249f5524"
+        "package_sha256": "ede654960ea7164baab00013839edf185bdf415cbac7f8f8dd75e245492c3a39"
       },
       "display": {
         "description": "Search and launch installed desktop applications through the native launcher.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGNpcmNsZSBjeD0iNzYiIGN5PSI3NiIgcj0iNDIiIGZpbGw9IiMzOEJERjgiLz4KICA8cmVjdCB4PSIxMzQiIHk9IjM0IiB3aWR0aD0iODgiIGhlaWdodD0iODQiIHJ4PSIyOCIgZmlsbD0iIzRGNDZFNSIvPgogIDxyZWN0IHg9IjM0IiB5PSIxMzgiIHdpZHRoPSI4OCIgaGVpZ2h0PSI4NCIgcng9IjI4IiBmaWxsPSIjMTBCOTgxIi8+CiAgPGNpcmNsZSBjeD0iMTgwIiBjeT0iMTgwIiByPSI0MiIgZmlsbD0iI0Y1OUUwQiIvPgo8L3N2Zz4K",
         "name": "Yu Launcher",
         "source_kind": "product",
-        "source_name": "launcher"
+        "source_name": "launcher",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "5e94562c085356bc58a28dc455ca8a45fcd3140ceadb09bd72f12468d4a8f653",
-        "size": 3861
+        "sha256": "c21dd0db2c16435f1ca149248354b78db3f61fad33e31575c96f88b1e56e85c5",
+        "size": 5245
       },
       "provenance": {
-        "content_digest": "sha256:03e6906e55459c2973325949dd2385b46a77f663be481504791206a567e5bedb",
+        "content_digest": "sha256:9087305bade004a60d2972fc09e2349ba681ce9b233708fd7ebe8623fd45e057",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "2c319283c17602c98ca77189d567ad3cc35acaf30d27020a6a48e256e1351805"
+        "sha256": "d88ae88527d5918ad781d963123a844d4190f36a099a994ff780f7a44a01ff47"
       },
-      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-app-launcher-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3314,38 +1885,39 @@
     },
     {
       "app_id": "yuos-mail",
-      "app_version": "0.1.0",
+      "app_version": "0.3.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-9df36aa182800b9116a3591af4e5488422948f3ac7308f061ecbcdfa6ea909a6.tar.gz",
+        "file": "yuos-app-snapshot-b8512fcb0fcaa4b6e454a7539ab92a041c0519ddedae7e1abb6a26143921e7ab.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "9df36aa182800b9116a3591af4e5488422948f3ac7308f061ecbcdfa6ea909a6",
-        "size": 10568363
+        "sha256": "b8512fcb0fcaa4b6e454a7539ab92a041c0519ddedae7e1abb6a26143921e7ab",
+        "size": 10607657
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "13b2af86af9fa0755cc98c4de48647ba7e683ad7de281b5889c163e37e95dcbd"
+        "package_sha256": "4e0fbd1aac2790bcadf9d637c5e0cb75baa3c4c8ed17fe30d8bd318cea6b06bb"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0NDOEZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41MiIgc3RvcC1jb2xvcj0iIzFFODhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDVDRkUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JvZHkiIHgxPSIxMjgiIHkxPSI3NCIgeDI9IjEyOCIgeTI9IjE4NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUFGM0ZGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ5bV9mbGFwIiB4MT0iMTI4IiB5MT0iNzQiIHgyPSIxMjgiIHkyPSIxNDIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y1RjlGRiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0ieW1fZW52X2NsaXAiPgogICAgICA8cmVjdCB4PSI1MCIgeT0iNzQiIHdpZHRoPSIxNTYiIGhlaWdodD0iMTEwIiByeD0iMTgiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIHJ4PSI1MiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS41IiB5PSIyNS41IiB3aWR0aD0iMjA1IiBoZWlnaHQ9IjIwNSIgcng9IjUwLjUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuMjIiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxyZWN0IHg9IjUwIiB5PSI3OCIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxMTAiIHJ4PSIxOCIgZmlsbD0iIzAwMzU5OSIgb3BhY2l0eT0iMC4yMiIvPgogIDxnIGNsaXAtcGF0aD0idXJsKCN5bV9lbnZfY2xpcCkiPgogICAgPHJlY3QgeD0iNTAiIHk9Ijc0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjExMCIgcng9IjE4IiBmaWxsPSJ1cmwoI3ltX2JvZHkpIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBIMTQ4TDIwNiAxODRINTBaIiBmaWxsPSIjRENFQkZGIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBNMjA2IDE4NEwxNDggMTMwIiBzdHJva2U9IiNCREQ3RkEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJNNDggNzlMMTIxIDE0MkMxMjUgMTQ1LjUgMTMxIDE0NS41IDEzNSAxNDJMMjA4IDc5Vjc0SDQ4Vjc5WiIgZmlsbD0iIzBBNENDMiIgb3BhY2l0eT0iMC4xNCIvPgogICAgPHBhdGggZD0iTTQ4IDc0TDEyMSAxMzZDMTI1IDEzOS40IDEzMSAxMzkuNCAxMzUgMTM2TDIwOCA3NEg0OFoiIGZpbGw9InVybCgjeW1fZmxhcCkiLz4KICAgIDxwYXRoIGQ9Ik01MiA3NkwxMjEgMTM0LjhDMTI1IDEzOC4yIDEzMSAxMzguMiAxMzUgMTM0LjhMMjA0IDc2IiBzdHJva2U9IiNDNkRGRkMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8L2c+Cjwvc3ZnPgo=",
         "name": "Email",
         "source_kind": "product",
         "source_name": "mail"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "0f9b28a25a6e5ff7dd266ce8d70df5196c46a1ee22e8319dfa01427109f2961b",
-        "size": 489
+        "sha256": "496a52555694b83ed2148a7b0a1651ba8323aec3969c2ae6b0320d609f86d5f5",
+        "size": 41737
       },
       "provenance": {
-        "content_digest": "sha256:dc72e256deda6c6481a982a85a06dcaab19a88e913fee2bd4f13be84537b279e",
+        "content_digest": "sha256:cba11a29d977b0f3426008a429029a87985781c4f6f349a501aa18df030f259d",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "778cf145ca9d3df5786073b44a9382872bc50422ab0a2f8d25b4da01ccf27306"
+        "sha256": "a7d450125bed58d10f33ec9e7bedd523c5095bcabedff101cdb2d6e96ccf59a3"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026121201",
-      "release_version": "0.1.0.dev2026121201",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3354,38 +1926,39 @@
     },
     {
       "app_id": "yuos-mail",
-      "app_version": "0.1.0",
+      "app_version": "0.3.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-e48ad8b195f78f416d52e67fe54abd7daf5584055bf6372b3e486501adaa9da5.tar.gz",
+        "file": "yuos-app-snapshot-6faf26c03a0f8578101a6ffa92dbbc9ebdf9c8ac982d8cb6b6ac7a17215cb29d.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e48ad8b195f78f416d52e67fe54abd7daf5584055bf6372b3e486501adaa9da5",
-        "size": 9919224
+        "sha256": "6faf26c03a0f8578101a6ffa92dbbc9ebdf9c8ac982d8cb6b6ac7a17215cb29d",
+        "size": 9944563
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "43b3ad0ce218e44394deb24bbc68127c88807c3eb28a44f01eb8bd8adcad693e"
+        "package_sha256": "40a905da1fe58d35cec194954d23df7040846ab1c0728f47d2d9b1b9752c920f"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0NDOEZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41MiIgc3RvcC1jb2xvcj0iIzFFODhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDVDRkUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JvZHkiIHgxPSIxMjgiIHkxPSI3NCIgeDI9IjEyOCIgeTI9IjE4NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUFGM0ZGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ5bV9mbGFwIiB4MT0iMTI4IiB5MT0iNzQiIHgyPSIxMjgiIHkyPSIxNDIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y1RjlGRiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0ieW1fZW52X2NsaXAiPgogICAgICA8cmVjdCB4PSI1MCIgeT0iNzQiIHdpZHRoPSIxNTYiIGhlaWdodD0iMTEwIiByeD0iMTgiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIHJ4PSI1MiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS41IiB5PSIyNS41IiB3aWR0aD0iMjA1IiBoZWlnaHQ9IjIwNSIgcng9IjUwLjUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuMjIiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxyZWN0IHg9IjUwIiB5PSI3OCIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxMTAiIHJ4PSIxOCIgZmlsbD0iIzAwMzU5OSIgb3BhY2l0eT0iMC4yMiIvPgogIDxnIGNsaXAtcGF0aD0idXJsKCN5bV9lbnZfY2xpcCkiPgogICAgPHJlY3QgeD0iNTAiIHk9Ijc0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjExMCIgcng9IjE4IiBmaWxsPSJ1cmwoI3ltX2JvZHkpIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBIMTQ4TDIwNiAxODRINTBaIiBmaWxsPSIjRENFQkZGIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBNMjA2IDE4NEwxNDggMTMwIiBzdHJva2U9IiNCREQ3RkEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJNNDggNzlMMTIxIDE0MkMxMjUgMTQ1LjUgMTMxIDE0NS41IDEzNSAxNDJMMjA4IDc5Vjc0SDQ4Vjc5WiIgZmlsbD0iIzBBNENDMiIgb3BhY2l0eT0iMC4xNCIvPgogICAgPHBhdGggZD0iTTQ4IDc0TDEyMSAxMzZDMTI1IDEzOS40IDEzMSAxMzkuNCAxMzUgMTM2TDIwOCA3NEg0OFoiIGZpbGw9InVybCgjeW1fZmxhcCkiLz4KICAgIDxwYXRoIGQ9Ik01MiA3NkwxMjEgMTM0LjhDMTI1IDEzOC4yIDEzMSAxMzguMiAxMzUgMTM0LjhMMjA0IDc2IiBzdHJva2U9IiNDNkRGRkMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8L2c+Cjwvc3ZnPgo=",
         "name": "Email",
         "source_kind": "product",
         "source_name": "mail"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "0f9b28a25a6e5ff7dd266ce8d70df5196c46a1ee22e8319dfa01427109f2961b",
-        "size": 489
+        "sha256": "496a52555694b83ed2148a7b0a1651ba8323aec3969c2ae6b0320d609f86d5f5",
+        "size": 41737
       },
       "provenance": {
-        "content_digest": "sha256:5f1f9dcfc9b0c24568e975b2a302fd545c7c4c5c469ca9ece2e35f8e0c521b03",
+        "content_digest": "sha256:13b754d55fc46077d7f93ada9fec1148ff973e86b51e24876834b62c8f14fe40",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "cc0f2312593ce01fbf76edefd5219c5a91a0aede9a92969da9549adaca309a49"
+        "sha256": "85ef5d6d3e42a25fe45098b3f5e446b17e2b36b681117dd83387f38a7624997d"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026121201",
-      "release_version": "0.1.0.dev2026121201",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3397,84 +1970,88 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-d3abe059fa8c2878c608900dc1fb9315ee1063d5593e0e54255ccbf923eda2bf.tar.gz",
+        "file": "yuos-app-snapshot-7ac16747ea36598e0bb2f7d5cf6cf6232d7e1a501fe4f53deb420f0065ab4204.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "d3abe059fa8c2878c608900dc1fb9315ee1063d5593e0e54255ccbf923eda2bf",
-        "size": 11167545
+        "sha256": "7ac16747ea36598e0bb2f7d5cf6cf6232d7e1a501fe4f53deb420f0065ab4204",
+        "size": 11512596
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "c4cfa7ecf2a6f33cdc43890a1755ae251a6b90fecab1012f48a98d572d797591"
+        "package_sha256": "dd13678a4fde159836a16507cbb37bd927b69173407a662ae5d66dd7c3aa5fca"
       },
       "display": {
         "description": "Monitor CPU, memory, energy, disk, and network activity and manage running processes.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzMyMzMzOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxNDE1MTciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJvcmRlciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjNTg1YTYyIiBzdG9wLW9wYWNpdHk9IjAuNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZDBlMTAiIHN0b3Atb3BhY2l0eT0iMC45Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iNTIlIiByPSI0NCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4IiBzdG9wLW9wYWNpdHk9IjAuMjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InB1bHNlIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyOGNkNDEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiM0NWYwNmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iNTgiIGhlaWdodD0iNTgiIHJ4PSIxNCIgZmlsbD0idXJsKCNiZykiIHN0cm9rZT0idXJsKCNib3JkZXIpIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjYiIHk9IjYiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgcng9IjExIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utb3BhY2l0eT0iMC4wNjUiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8bGluZSB4MT0iNiIgeTE9IjE5IiB4Mj0iNTgiIHkyPSIxOSIvPgogICAgPGxpbmUgeDE9IjYiIHkxPSIzMiIgeDI9IjU4IiB5Mj0iMzIiLz4KICAgIDxsaW5lIHgxPSI2IiB5MT0iNDUiIHgyPSI1OCIgeTI9IjQ1Ii8+CiAgICA8bGluZSB4MT0iMTkiIHkxPSI2IiB4Mj0iMTkiIHkyPSI1OCIvPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iNiIgeDI9IjMyIiB5Mj0iNTgiLz4KICAgIDxsaW5lIHgxPSI0NSIgeTE9IjYiIHgyPSI0NSIgeTI9IjU4Ii8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0gOCAzNCBIIDE5IEwgMjMuNSAyNC41IEwgMjguNSA0NiBMIDM0LjUgMTYuNSBMIDM5LjUgMzkgTCA0My41IDM0IEggNTYiCiAgICAgICAgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzBkMTU4IiBzdHJva2Utb3BhY2l0eT0iMC4zMiIgc3Ryb2tlLXdpZHRoPSI1LjUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTSA4IDM0IEggMTkgTCAyMy41IDI0LjUgTCAyOC41IDQ2IEwgMzQuNSAxNi41IEwgMzkuNSAzOSBMIDQzLjUgMzQgSCA1NiIKICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcHVsc2UpIiBzdHJva2Utd2lkdGg9IjIuNzUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
         "name": "Activity Monitor",
         "source_kind": "product",
-        "source_name": "activity-monitor"
+        "source_name": "activity-monitor",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "bc66207a8e4dacd5903d165070726c693d5af01e2af7781d50e5448578885377",
-        "size": 511
+        "sha256": "8d4c4f523e7bebf0af930d174a1edd98a5e368cc4fa0de1e2c0acaa805c77c88",
+        "size": 2040
       },
       "provenance": {
-        "content_digest": "sha256:4dd45fd665399c1cce4fb90fcd23b8216847220399beabfd98944eb7036aed40",
+        "content_digest": "sha256:fdff6210254bda01b1e28da3076cbcced078d3b5e0b88b8c50ffb8410345ec48",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "6ae61719e0af254de849f0b6d32e9e207e1d40e9394db194f2a4aac60ea379d9"
+        "sha256": "415a44289f611b976d9529af9b2949ffa53e453f7e44f72b2cc9d57de04f745e"
       },
-      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121402",
-      "release_version": "0.1.0.dev2026121402"
+      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-monitor",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-cc970cd2411d05df402c51b97025eb78ef1b19db0a2ce058fc63b0bcb56f03f2.tar.gz",
+        "file": "yuos-app-snapshot-49936625110e530a35df9fc0710063e7f6064b257d0d5c12bf9375046d7adff8.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "cc970cd2411d05df402c51b97025eb78ef1b19db0a2ce058fc63b0bcb56f03f2",
-        "size": 10676863
+        "sha256": "49936625110e530a35df9fc0710063e7f6064b257d0d5c12bf9375046d7adff8",
+        "size": 11013737
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "875ef021042c1a307f333d316147cb30cd587856e3461922f04c852b6de37fe4"
+        "package_sha256": "d3927b676f1cdab6f46eddf64e05dd8e50ac5bf0ec1b90d677708023c3a63068"
       },
       "display": {
         "description": "Monitor CPU, memory, energy, disk, and network activity and manage running processes.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDY0IDY0Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmciIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzMyMzMzOCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMxNDE1MTciLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJvcmRlciIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjNTg1YTYyIiBzdG9wLW9wYWNpdHk9IjAuNyIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwZDBlMTAiIHN0b3Atb3BhY2l0eT0iMC45Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJnbG93IiBjeD0iNTAlIiBjeT0iNTIlIiByPSI0NCUiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4IiBzdG9wLW9wYWNpdHk9IjAuMjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4IiBzdG9wLW9wYWNpdHk9IjAiLz4KICAgIDwvcmFkaWFsR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InB1bHNlIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyOGNkNDEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSI1MCUiIHN0b3AtY29sb3I9IiM0NWYwNmYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMzBkMTU4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iNTgiIGhlaWdodD0iNTgiIHJ4PSIxNCIgZmlsbD0idXJsKCNiZykiIHN0cm9rZT0idXJsKCNib3JkZXIpIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDxyZWN0IHg9IjYiIHk9IjYiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgcng9IjExIiBmaWxsPSJ1cmwoI2dsb3cpIi8+CiAgPGcgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utb3BhY2l0eT0iMC4wNjUiIHN0cm9rZS13aWR0aD0iMSI+CiAgICA8bGluZSB4MT0iNiIgeTE9IjE5IiB4Mj0iNTgiIHkyPSIxOSIvPgogICAgPGxpbmUgeDE9IjYiIHkxPSIzMiIgeDI9IjU4IiB5Mj0iMzIiLz4KICAgIDxsaW5lIHgxPSI2IiB5MT0iNDUiIHgyPSI1OCIgeTI9IjQ1Ii8+CiAgICA8bGluZSB4MT0iMTkiIHkxPSI2IiB4Mj0iMTkiIHkyPSI1OCIvPgogICAgPGxpbmUgeDE9IjMyIiB5MT0iNiIgeDI9IjMyIiB5Mj0iNTgiLz4KICAgIDxsaW5lIHgxPSI0NSIgeTE9IjYiIHgyPSI0NSIgeTI9IjU4Ii8+CiAgPC9nPgogIDxwYXRoIGQ9Ik0gOCAzNCBIIDE5IEwgMjMuNSAyNC41IEwgMjguNSA0NiBMIDM0LjUgMTYuNSBMIDM5LjUgMzkgTCA0My41IDM0IEggNTYiCiAgICAgICAgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMzBkMTU4IiBzdHJva2Utb3BhY2l0eT0iMC4zMiIgc3Ryb2tlLXdpZHRoPSI1LjUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPHBhdGggZD0iTSA4IDM0IEggMTkgTCAyMy41IDI0LjUgTCAyOC41IDQ2IEwgMzQuNSAxNi41IEwgMzkuNSAzOSBMIDQzLjUgMzQgSCA1NiIKICAgICAgICBmaWxsPSJub25lIiBzdHJva2U9InVybCgjcHVsc2UpIiBzdHJva2Utd2lkdGg9IjIuNzUiCiAgICAgICAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=",
         "name": "Activity Monitor",
         "source_kind": "product",
-        "source_name": "activity-monitor"
+        "source_name": "activity-monitor",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "bc66207a8e4dacd5903d165070726c693d5af01e2af7781d50e5448578885377",
-        "size": 511
+        "sha256": "8d4c4f523e7bebf0af930d174a1edd98a5e368cc4fa0de1e2c0acaa805c77c88",
+        "size": 2040
       },
       "provenance": {
-        "content_digest": "sha256:2ff9c8ce2c6c3b091ac5d1ea88ff9fad8ab496ca6c724e0371fbf27413388f8e",
+        "content_digest": "sha256:5a5c8c90f675c7983baacbdd8cb12e7e174a8d2134b3f92e1986e0aae25e6a12",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "4e5bcc870991bfd9c7c3a47d34943c45040b6074e0ddf5491be83f13e511fe68"
+        "sha256": "cff98eea29f79a010a2a7701490d59e97e5593268d0cd15ef01143cd9f0e478d"
       },
-      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121402",
-      "release_version": "0.1.0.dev2026121402"
+      "release_tag": "yuos-app-activity-monitor-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-notes",
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-cd328b668f262ead9147b1d7fa57d4bf4b36661dc8dcee58ca1e0ad45b5f9f8a.tar.gz",
+        "file": "yuos-app-snapshot-c900be067f8d7c63201e00e7418637f465f7dbdbf9abb628c7a3bda93424ae81.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "cd328b668f262ead9147b1d7fa57d4bf4b36661dc8dcee58ca1e0ad45b5f9f8a",
-        "size": 10380327
+        "sha256": "c900be067f8d7c63201e00e7418637f465f7dbdbf9abb628c7a3bda93424ae81",
+        "size": 11358008
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "54bc388f36c0fe030be378d7231132cdd644ac2524452b9f6fe9f9e33bd171d6"
+        "package_sha256": "0b17f97e62fc11c57f2fadb937e00186c37da4b4b79c3a10111d6341f8bfeb37"
       },
       "display": {
         "description": "Organize Markdown notes in folders with search and pop-out sticky notes.",
@@ -3486,31 +2063,31 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "f4767e28a622110678edbefc05c163d0ea5366399630d3d5148c03d446e46475",
-        "size": 474
+        "sha256": "171bcf74aa45c20f26951b8607c4919b947ce4a427014b02ed73240a7dd39d78",
+        "size": 3050
       },
       "provenance": {
-        "content_digest": "sha256:39a4099452100c4717f412b128402adb0d45607b535ac2cbf9fe4782d9599644",
+        "content_digest": "sha256:e28b243a3936d23d0be4e7d242a0e78800f04f2f0589c8638c0b47940875cefb",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ee67aa1a5bee7a43aae4d69a2c8f29560cb2df839c958e9d56343fb7fb0ddbdf"
+        "sha256": "d3249aae206494dfa6655a920c840ee175667734c739b79caf57b2ebfc54cdc3"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-notes",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-142b72e8cf6a6c22ad067efff7dd018c77d80265ef826c6877862cc543f243c6.tar.gz",
+        "file": "yuos-app-snapshot-ca8a251b59db100954911fc0985a7865975d39e753bbc224452e6a4832ab022b.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "142b72e8cf6a6c22ad067efff7dd018c77d80265ef826c6877862cc543f243c6",
-        "size": 9956943
+        "sha256": "ca8a251b59db100954911fc0985a7865975d39e753bbc224452e6a4832ab022b",
+        "size": 10859780
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "7bcde5d42bf33348455f640061d3cf24e1006acc600dd488f16122d7a4d7ab9e"
+        "package_sha256": "0355abeb09814796e201b0429073b3e362dadcf15ed8f2c9350448d28fa86d1c"
       },
       "display": {
         "description": "Organize Markdown notes in folders with search and pop-out sticky notes.",
@@ -3522,52 +2099,53 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "f4767e28a622110678edbefc05c163d0ea5366399630d3d5148c03d446e46475",
-        "size": 474
+        "sha256": "171bcf74aa45c20f26951b8607c4919b947ce4a427014b02ed73240a7dd39d78",
+        "size": 3050
       },
       "provenance": {
-        "content_digest": "sha256:91ddbb5b374f5d30f4f0c64048e7c9ee64bedaaddf631c657e21cecab8afecf2",
+        "content_digest": "sha256:f649da244551b92b9881447cb697c284f7583a269877737430f6ad67818e95cd",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "f64a411626fe11056e38ee596a3f985c2b7a2aeeb116c7a889005fe78ea1c766"
+        "sha256": "a10df05fe9833cf568d1ea4d731feb591afa1205b63f569bf78f7a5be8a307dc"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-notifications",
       "app_version": "0.2.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-61f5cf483db96339f60fe660ce23f901c46fded71384a400ac8eb7175b4ec867.tar.gz",
+        "file": "yuos-app-snapshot-2f309ae118d7b911abf73f879751d5b67bb810b2d463d489f2d7052d9ba13512.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "61f5cf483db96339f60fe660ce23f901c46fded71384a400ac8eb7175b4ec867",
-        "size": 8880634
+        "sha256": "2f309ae118d7b911abf73f879751d5b67bb810b2d463d489f2d7052d9ba13512",
+        "size": 8901313
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "87b41095d9c155bb38e6f4317e9c21f40376fb9b7102eb33d172b03f84240f66"
+        "package_sha256": "4d81fa6368cd47a11f1217d19613374fa778bf9215ca33e8f71ba1f98603b007"
       },
       "display": {
         "description": "Post durable owner-scoped notifications and dismiss this App's own records through the OS Notification Service.",
         "desktop": true,
         "name": "Notifications",
         "source_kind": "product",
-        "source_name": "notifications"
+        "source_name": "notifications",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "096b9675ebf9c19d8874296932c6688f2f3277d8c9c16ca55575a7339cfe836a",
-        "size": 3845
+        "sha256": "14dc3605491b72cdf79de86d8145b78d8a075554c0b09788714f2a592b9ada6e",
+        "size": 5944
       },
       "provenance": {
-        "content_digest": "sha256:894070790d7b02f357ed2b756c65b02d98548648f709483017f9e6569e312cb2",
+        "content_digest": "sha256:0b367e50ed368c43ee4591d121036f3c9932ac5e4ba15904297ad91aad42d637",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "d2c9376f6ec656d660c9897c8611dd2a64a55102604cbe0cf29d7bc086d69861"
+        "sha256": "9c73290ce4011216c0054b3927e2a387d4dde6833ced26a729c39725efcf9840"
       },
-      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401",
+      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3579,35 +2157,36 @@
       "app_version": "0.2.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-5f47a30034a15f804b80b5f57cb0804ddb06e9655c262d5fbd00292313d08505.tar.gz",
+        "file": "yuos-app-snapshot-e8f5f9b79ff66aa9906426dba4fccb1c5e199e459eaaab1a6f9fa0881d33939c.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "5f47a30034a15f804b80b5f57cb0804ddb06e9655c262d5fbd00292313d08505",
-        "size": 8392509
+        "sha256": "e8f5f9b79ff66aa9906426dba4fccb1c5e199e459eaaab1a6f9fa0881d33939c",
+        "size": 8402710
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "9c81c833bb1909c4df012a675810e7e5a940182829f80bb37e7ec6c62b903ced"
+        "package_sha256": "240507c6b3b905d39efec63d2564468430fad455a2dabc29bd0192444bc0b08e"
       },
       "display": {
         "description": "Post durable owner-scoped notifications and dismiss this App's own records through the OS Notification Service.",
         "desktop": true,
         "name": "Notifications",
         "source_kind": "product",
-        "source_name": "notifications"
+        "source_name": "notifications",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "096b9675ebf9c19d8874296932c6688f2f3277d8c9c16ca55575a7339cfe836a",
-        "size": 3845
+        "sha256": "14dc3605491b72cdf79de86d8145b78d8a075554c0b09788714f2a592b9ada6e",
+        "size": 5944
       },
       "provenance": {
-        "content_digest": "sha256:3bc1043c8ee96de7e63b852b37d626525039ffcc13931a164de85ffbcb89cac6",
+        "content_digest": "sha256:8de7e3882503bbaf42746b7654b250ae735b1fa78cfca3e5649bb86be14454d5",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "0fbc0f26e96635843490041642c6e61b1b142f78104c00f4711988c9e75e66a0"
+        "sha256": "5ab8d2ab0711939308719f93b1c3ca3dd9135783105e56428b5fa1a27a4c7466"
       },
-      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121401",
-      "release_version": "0.1.0.dev2026121401",
+      "release_tag": "yuos-app-notifications-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3779,14 +2358,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-ae9f075ba00df42b4f6cb21f81e3f8145c9a0236471458c2c16b92c952320693.tar.gz",
+        "file": "yuos-app-snapshot-a7d2e01b1bb48238a7e746fa7740fcae90c78e2012b955187236c203bf0a0b97.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "ae9f075ba00df42b4f6cb21f81e3f8145c9a0236471458c2c16b92c952320693",
-        "size": 22585222
+        "sha256": "a7d2e01b1bb48238a7e746fa7740fcae90c78e2012b955187236c203bf0a0b97",
+        "size": 22602863
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a"
+        "package_sha256": "7a315c5213aea0c3e7b5afbd4623dd7943b70ca7ddb0809344b751dee6f6eb2b"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -3794,21 +2373,22 @@
         "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMjgiIHk9IjI4IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgcng9IjUyIiBmaWxsPSIjMUUyOTNCIi8+CiAgPCEtLSBUb3Agc2xpZGVyOiBjeWFuIHRyYWNrICsgcmlnaHQgd2hpdGUga25vYiAtLT4KICA8cmVjdCB4PSI1OCIgeT0iNzYiIHdpZHRoPSIxNDAiIGhlaWdodD0iMzYiIHJ4PSIxOCIgZmlsbD0iIzBFQTVFOSIvPgogIDxjaXJjbGUgY3g9IjE3NiIgY3k9Ijk0IiByPSIxOCIgZmlsbD0iI0ZGRkZGRiIvPgogIDwhLS0gQm90dG9tIHNsaWRlcjogbWludCB0cmFjayArIGxlZnQgd2hpdGUga25vYiAtLT4KICA8cmVjdCB4PSI1OCIgeT0iMTQ0IiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiMxMEI5ODEiLz4KICA8Y2lyY2xlIGN4PSI4MCIgY3k9IjE2MiIgcj0iMTgiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+Cg==",
         "name": "Settings",
         "source_kind": "product",
-        "source_name": "settings"
+        "source_name": "settings",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "0ea5c075d8aa9865a4e0ef98863aa282fa8b1772fe10eeaf26d3b24fcff1c53f",
-        "size": 6504
+        "sha256": "c101e52a80e90f68d101ec6c8e31ddb3812abe690dbbba40f164bb57dde69b95",
+        "size": 57219
       },
       "provenance": {
-        "content_digest": "sha256:6e3abf5da32119993f46b89d7a1721eef22930e4a445a592aad7a3e6e4c18fd8",
+        "content_digest": "sha256:72024fbac3d4909588289c9f8c306bbae27fc504c4963e8a8e8d555d4adf9068",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ca62a87b594f7d6fd8248f0d6d27e9ff59d628a00647aabbbd33378cc3e62d99"
+        "sha256": "b275f827a6841cc9a1705e147c7ad3f2adc5ac48ff721969aa172f7d4b823dc0"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3820,14 +2400,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-bdbfd288d63f5303d815ff9241c559eb073fdc0adf94c1feb48ada302d20e42b.tar.gz",
+        "file": "yuos-app-snapshot-ff85016f249cba2a42fbf9c5c236f5ed6a6da48f75d7bf551bc4d2d8c5242b9b.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "bdbfd288d63f5303d815ff9241c559eb073fdc0adf94c1feb48ada302d20e42b",
-        "size": 21261791
+        "sha256": "ff85016f249cba2a42fbf9c5c236f5ed6a6da48f75d7bf551bc4d2d8c5242b9b",
+        "size": 21310445
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "d6f8c1dbb38c9c783f81215294fa1d478100d733a3b7972ba8fed0ed627b88d6"
+        "package_sha256": "fb912db8b7d36c7f5f7b71a834c472ca8a88c6c8087c5af4e4a84c39afae45aa"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -3835,21 +2415,22 @@
         "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPHJlY3QgeD0iMjgiIHk9IjI4IiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgcng9IjUyIiBmaWxsPSIjMUUyOTNCIi8+CiAgPCEtLSBUb3Agc2xpZGVyOiBjeWFuIHRyYWNrICsgcmlnaHQgd2hpdGUga25vYiAtLT4KICA8cmVjdCB4PSI1OCIgeT0iNzYiIHdpZHRoPSIxNDAiIGhlaWdodD0iMzYiIHJ4PSIxOCIgZmlsbD0iIzBFQTVFOSIvPgogIDxjaXJjbGUgY3g9IjE3NiIgY3k9Ijk0IiByPSIxOCIgZmlsbD0iI0ZGRkZGRiIvPgogIDwhLS0gQm90dG9tIHNsaWRlcjogbWludCB0cmFjayArIGxlZnQgd2hpdGUga25vYiAtLT4KICA8cmVjdCB4PSI1OCIgeT0iMTQ0IiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjM2IiByeD0iMTgiIGZpbGw9IiMxMEI5ODEiLz4KICA8Y2lyY2xlIGN4PSI4MCIgY3k9IjE2MiIgcj0iMTgiIGZpbGw9IiNGRkZGRkYiLz4KPC9zdmc+Cg==",
         "name": "Settings",
         "source_kind": "product",
-        "source_name": "settings"
+        "source_name": "settings",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "0ea5c075d8aa9865a4e0ef98863aa282fa8b1772fe10eeaf26d3b24fcff1c53f",
-        "size": 6504
+        "sha256": "c101e52a80e90f68d101ec6c8e31ddb3812abe690dbbba40f164bb57dde69b95",
+        "size": 57219
       },
       "provenance": {
-        "content_digest": "sha256:bf94ebd2618a953c3e5a585768b5af14313b821ac73a4177c4b776b244492173",
+        "content_digest": "sha256:3b34af2d180352aa88330fcbb55ca0c9184a9eec49ddd8f398fad3c0643ebd61",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "2f0220e982203bab4d30bb90cf689b6c7354a93e1bc62b4376c5e5b32662dcb6"
+        "sha256": "1cbde60bb239684b4023a1076847f32e2e252eacc2bd04b3961ffc59dd37b7c7"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3861,21 +2442,23 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-6c369b790ba72d1dd3955247379bad121c57d7f125706e3c07237613d35b2963.tar.gz",
+        "file": "yuos-app-snapshot-953bd72328863230cb26cc1719bb5241b53b2cd5a7fbcbb5f02eed46970203a5.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "6c369b790ba72d1dd3955247379bad121c57d7f125706e3c07237613d35b2963",
-        "size": 18042489
+        "sha256": "953bd72328863230cb26cc1719bb5241b53b2cd5a7fbcbb5f02eed46970203a5",
+        "size": 18088602
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "cdeea208e1c4b8cb24e7662b39c1d4aea9b3eefb1ea0fd638a9d38e973c66bfc"
+        "package_sha256": "98e908c08c3f95dd8845a4e47ef2fc94ab3f1c35cfa02f20eedebe3c7d08cc50"
       },
       "display": {
         "description": "Search installed and available packages and open the native Yu OS Store.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InlzX2JhZyIgeDE9IjM2IiB5MT0iNjgiIHgyPSIyMjAiIHkyPSIyMjAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkY3ODQ5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0VDNDg5OSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTkyIDc4VjY0QzkyIDQ0LjExOCAxMDguMTE4IDI4IDEyOCAyOEMxNDcuODgyIDI4IDE2NCA0NC4xMTggMTY0IDY0Vjc4IiBzdHJva2U9IiNGNDNGNUUiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik00MCA5NkM0MCA4Mi43NDUgNTAuNzQ1IDcyIDY0IDcySDE5MkMyMDUuMjU1IDcyIDIxNiA4Mi43NDUgMjE2IDk2TDIwNiAxOTJDMjA0LjggMjAzLjQgMTk1LjIgMjEyIDE4My43IDIxMkg3Mi4zQzYwLjggMjEyIDUxLjIgMjAzLjQgNTAgMTkyTDQwIDk2WiIgZmlsbD0idXJsKCN5c19iYWcpIi8+CiAgPCEtLSBDbGVhbiA0LXBvaW50IHN0YXIgc3BhcmsgaW4gY2VudGVyIC0tPgogIDxwYXRoIGQ9Ik0xMjggMTA0TDE0MCAxMzJMMTY4IDE0NEwxNDAgMTU2TDEyOCAxODRMMTE2IDE1Nkw4OCAxNDRMMTE2IDEzMkwxMjggMTA0WiIgZmlsbD0iI0ZGRkZGRiIvPgo8L3N2Zz4K",
         "name": "Yu OS Store",
         "source_kind": "product",
-        "source_name": "store"
+        "source_name": "store",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
@@ -3883,13 +2466,13 @@
         "size": 3159
       },
       "provenance": {
-        "content_digest": "sha256:03e0b0b6db44e840eda2b7885e22be7c92214ecc083353583d7be8d4a579cb35",
+        "content_digest": "sha256:b76fefeacca5f3c0b6ece36eb3079f6ff149650726c06f5dcb7f949b74892df5",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "26a534ee0d3cd8f4c927a0ab238585f618ec9ed96e6a277f83849dcd5b35cc7f"
+        "sha256": "ec7b32aa6c4bc3560d6b2c1e5b0160ab241e4ed44dc7aecae21c5ec848cbeae3"
       },
-      "release_tag": "yuos-app-store-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-app-store-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3901,21 +2484,23 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-37dd98607964989103dd519b3d14aafb9cd01a8da91afde6e078a8ddeeabda56.tar.gz",
+        "file": "yuos-app-snapshot-a858e3efebe22716cfdd4bfddcc4da6c5708f880839e563c28d6f7f5f092bfeb.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "37dd98607964989103dd519b3d14aafb9cd01a8da91afde6e078a8ddeeabda56",
-        "size": 16996624
+        "sha256": "a858e3efebe22716cfdd4bfddcc4da6c5708f880839e563c28d6f7f5f092bfeb",
+        "size": 17021014
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "5c9af6d2f24a239900622cdaf4f9e5b1996f0e681594145b7daf97ed0f7f449f"
+        "package_sha256": "a194b6b2129cbaefac8724cbbcf91a56f2058171bbcb960f83c085412d9fdfa2"
       },
       "display": {
         "description": "Search installed and available packages and open the native Yu OS Store.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InlzX2JhZyIgeDE9IjM2IiB5MT0iNjgiIHgyPSIyMjAiIHkyPSIyMjAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkY3ODQ5Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0VDNDg5OSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTkyIDc4VjY0QzkyIDQ0LjExOCAxMDguMTE4IDI4IDEyOCAyOEMxNDcuODgyIDI4IDE2NCA0NC4xMTggMTY0IDY0Vjc4IiBzdHJva2U9IiNGNDNGNUUiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogIDxwYXRoIGQ9Ik00MCA5NkM0MCA4Mi43NDUgNTAuNzQ1IDcyIDY0IDcySDE5MkMyMDUuMjU1IDcyIDIxNiA4Mi43NDUgMjE2IDk2TDIwNiAxOTJDMjA0LjggMjAzLjQgMTk1LjIgMjEyIDE4My43IDIxMkg3Mi4zQzYwLjggMjEyIDUxLjIgMjAzLjQgNTAgMTkyTDQwIDk2WiIgZmlsbD0idXJsKCN5c19iYWcpIi8+CiAgPCEtLSBDbGVhbiA0LXBvaW50IHN0YXIgc3BhcmsgaW4gY2VudGVyIC0tPgogIDxwYXRoIGQ9Ik0xMjggMTA0TDE0MCAxMzJMMTY4IDE0NEwxNDAgMTU2TDEyOCAxODRMMTE2IDE1Nkw4OCAxNDRMMTE2IDEzMkwxMjggMTA0WiIgZmlsbD0iI0ZGRkZGRiIvPgo8L3N2Zz4K",
         "name": "Yu OS Store",
         "source_kind": "product",
-        "source_name": "store"
+        "source_name": "store",
+        "system": true
       },
       "manifest": {
         "path": "app.json",
@@ -3923,13 +2508,13 @@
         "size": 3159
       },
       "provenance": {
-        "content_digest": "sha256:75a14e2bb13a271bce215415ca050a078ce20a72f84d7c28a75bd783adb47b8b",
+        "content_digest": "sha256:f322dd8d9380081273972383ff6f39afd08079a857df38dab065cdab3bc29139",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "55181e775503b58b629a1eec02775a9f27d116ee73385510e473b892862fe73f"
+        "sha256": "90ed054272318b987115b4deb5f313f9056fdb68c3601b204fa30f3f324ededf"
       },
-      "release_tag": "yuos-app-store-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-app-store-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3941,35 +2526,36 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-4708b6e822b1d265005cca38bc09b4d35991544462cfdfdc66ba57492b96b026.tar.gz",
+        "file": "yuos-app-snapshot-c5cc80e9b8acecc3dde293159942e2a28aa5696bf2c3a8e017dbef799ae57f04.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "4708b6e822b1d265005cca38bc09b4d35991544462cfdfdc66ba57492b96b026",
-        "size": 17764982
+        "sha256": "c5cc80e9b8acecc3dde293159942e2a28aa5696bf2c3a8e017dbef799ae57f04",
+        "size": 17772626
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "c9f00bcd3e711b7122d84101a4ac89049f050d90f80152520d4dac8238737e1f"
+        "package_sha256": "352bf163613f4e0907a52589d69517f1dcd052b99c5cc8a85a3e129cc1c56905"
       },
       "display": {
         "description": "Run audited commands, resolve programs, and open the native terminal.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Inl0X2JnIiB4MT0iMjgiIHkxPSIyOCIgeDI9IjIyOCIgeTI9IjIyOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxRTI5M0IiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEYxNzJBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIyNCIgeT0iMzQiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTg4IiByeD0iNDQiIGZpbGw9InVybCgjeXRfYmcpIi8+CiAgPHBhdGggZD0iTTY4IDEwMEwxMDYgMTMwTDY4IDE2MCIgc3Ryb2tlPSIjMzREMzk5IiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cmVjdCB4PSIxMjQiIHk9IjE0OCIgd2lkdGg9IjU4IiBoZWlnaHQ9IjE1IiByeD0iNy41IiBmaWxsPSIjMzhCREY4Ii8+Cjwvc3ZnPgo=",
         "name": "Terminal",
         "source_kind": "product",
         "source_name": "terminal"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "4a6d93fed52715ffc9fcf85885eb9799f3bdf2c46c2b0ccbc95fdcca0a288081",
-        "size": 3038
+        "sha256": "a3481ab4339ce0ea0aefa28dc88551c3d4beb09c66e7d6808e5eae93f71409e3",
+        "size": 6906
       },
       "provenance": {
-        "content_digest": "sha256:bf09a8c78d0402f3f389d5cb33369fd612b62569321bad214226eaaf69a76d94",
+        "content_digest": "sha256:600ea1fb73f201018956e7bd888401059f360fdcedb72ccf015266f0ea4d2b23",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "0f6a00bc3f30b0db63a2f80c95f057bda7f8135bf5fec507a71d228d86cedf3e"
+        "sha256": "14d771a09ac6ba867c4025d0b55312bb9371672615e4a671b775babf7128ca5e"
       },
-      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121202",
-      "release_version": "0.1.0.dev2026121202",
+      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3981,35 +2567,36 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-2d385c67c0678530a43f8fef3b5219d52ac7106d54947050a84b19a2a57f9597.tar.gz",
+        "file": "yuos-app-snapshot-58561e409f4d13110b96bb7f031131d7f4da77741b587a1540e3f65caa094dd6.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "2d385c67c0678530a43f8fef3b5219d52ac7106d54947050a84b19a2a57f9597",
-        "size": 16617200
+        "sha256": "58561e409f4d13110b96bb7f031131d7f4da77741b587a1540e3f65caa094dd6",
+        "size": 16624247
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "df1f6469c7b487b8a9f567d1b9e5ba707d55c196313d6972031136a1476c0496"
+        "package_sha256": "205f630f1a46bfafe4aff1edd39e469c8bc475b1c92e4f3a97f299955163902f"
       },
       "display": {
         "description": "Run audited commands, resolve programs, and open the native terminal.",
         "desktop": true,
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Inl0X2JnIiB4MT0iMjgiIHkxPSIyOCIgeDI9IjIyOCIgeTI9IjIyOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMxRTI5M0IiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMEYxNzJBIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB4PSIyNCIgeT0iMzQiIHdpZHRoPSIyMDgiIGhlaWdodD0iMTg4IiByeD0iNDQiIGZpbGw9InVybCgjeXRfYmcpIi8+CiAgPHBhdGggZD0iTTY4IDEwMEwxMDYgMTMwTDY4IDE2MCIgc3Ryb2tlPSIjMzREMzk5IiBzdHJva2Utd2lkdGg9IjE2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8cmVjdCB4PSIxMjQiIHk9IjE0OCIgd2lkdGg9IjU4IiBoZWlnaHQ9IjE1IiByeD0iNy41IiBmaWxsPSIjMzhCREY4Ii8+Cjwvc3ZnPgo=",
         "name": "Terminal",
         "source_kind": "product",
         "source_name": "terminal"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "4a6d93fed52715ffc9fcf85885eb9799f3bdf2c46c2b0ccbc95fdcca0a288081",
-        "size": 3038
+        "sha256": "a3481ab4339ce0ea0aefa28dc88551c3d4beb09c66e7d6808e5eae93f71409e3",
+        "size": 6906
       },
       "provenance": {
-        "content_digest": "sha256:048b7a2976cf450fcf7434d0d54350d09669ad332aa44bbe9ab44d2b8cfe1dbc",
+        "content_digest": "sha256:b2da1ef1d8f7832b8c761ce8524ffe29583176733689709a3876ce39c7e2c46e",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "2dcceb201c165e4081bd855bfd411c8d7b32b1c287562203d7ec960190d2e649"
+        "sha256": "9430b09917d008c99455a451cb795d32a134b990fe2cf13699be0df7498b61d9"
       },
-      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121202",
-      "release_version": "0.1.0.dev2026121202",
+      "release_tag": "yuos-app-terminal-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -4021,14 +2608,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-4cfdb41c35600c61728d64569c7be2e08f0996e2482b8b20418c58b80b7a96c0.tar.gz",
+        "file": "yuos-app-snapshot-322f83f62a147b20b17d81be791b1cc468c8bf85356452bad847058d6ad99901.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "4cfdb41c35600c61728d64569c7be2e08f0996e2482b8b20418c58b80b7a96c0",
-        "size": 10378345
+        "sha256": "322f83f62a147b20b17d81be791b1cc468c8bf85356452bad847058d6ad99901",
+        "size": 11325443
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "6d0424eb21bedee6945587c2e3db8e19d91ea70e985e31b1c4c265f431cb5449"
+        "package_sha256": "e946252ee40372369339cd786ba9c603e836582e1766a17f4a24fd75e63e6df3"
       },
       "display": {
         "description": "Record voice memos with waveform playback and offline speech-to-text transcription.",
@@ -4040,31 +2627,31 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "dec9564cdde4d1808af8447faf7af8ee6f125b36f076dbf6fdea62eea2be1477",
-        "size": 496
+        "sha256": "09e2ab503b3ca447fb0aa1cd3a1a4180bc56bb71d310f3046af5965dab45b3a9",
+        "size": 2396
       },
       "provenance": {
-        "content_digest": "sha256:e00685315951fb9e4cae440f6ae38ca131eec4834464711997387d1fe9d2fd4d",
+        "content_digest": "sha256:565f4f2b557f1471c9521abd4be119fbada662fe72ce0a7f011103e647601e89",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "786bc60166214e1cfc9c6ca3b85ce1f40e9b3f89b782c88153781a28298387aa"
+        "sha256": "6d132c06fb65cc01b1b6bfb8d7f0ceabab8cb352bf133eca3a7e5fee4c1ee13e"
       },
-      "release_tag": "yuos-app-voice-memos-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-voice-memos-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     },
     {
       "app_id": "yuos-voice-memos",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-19b9584df1b4bfe4f4888b2bb8d80d946e47d6e524fa959c3a9ce8201579d396.tar.gz",
+        "file": "yuos-app-snapshot-146a2ea8884a7901222ebd49da19929a33463a98fcd2f9b5b33c4cb47e5d5572.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "19b9584df1b4bfe4f4888b2bb8d80d946e47d6e524fa959c3a9ce8201579d396",
-        "size": 9957094
+        "sha256": "146a2ea8884a7901222ebd49da19929a33463a98fcd2f9b5b33c4cb47e5d5572",
+        "size": 10851971
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "d5fe95809d1d0d24898a85c45dfe4626b2f4775cebbf0a5c2c8425e746dc9f5f"
+        "package_sha256": "66d46bde7fd55adc09347aec846323b77889ae7a00db5822bf4f28bd19eeb258"
       },
       "display": {
         "description": "Record voice memos with waveform playback and offline speech-to-text transcription.",
@@ -4076,22 +2663,22 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "dec9564cdde4d1808af8447faf7af8ee6f125b36f076dbf6fdea62eea2be1477",
-        "size": 496
+        "sha256": "09e2ab503b3ca447fb0aa1cd3a1a4180bc56bb71d310f3046af5965dab45b3a9",
+        "size": 2396
       },
       "provenance": {
-        "content_digest": "sha256:46775d729fbf606633faf9c19b6d258eeb16490e34b532ce8ea0f41522bdaf0d",
+        "content_digest": "sha256:60ea1385784d11419ddc1030bff3f011a3ccf1aaf0ac5811c7774d2434243ce8",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "a32a2dcf5cc29d1ea10bdf3f0fe6ab26f152204a4954512e2c9f846d9827bffd"
+        "sha256": "deb59ef1c3dcc2d008e608505bd57d684d4d57425e0446bf52f76840acb0bf70"
       },
-      "release_tag": "yuos-app-voice-memos-v0.1.0.dev2026121501",
-      "release_version": "0.1.0.dev2026121501"
+      "release_tag": "yuos-app-voice-memos-v0.1.0.dev2026121502",
+      "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2026-12-29T02:18:10Z",
-  "generation": "1797301090",
-  "issued_at": "2026-12-15T02:18:10Z",
+  "expires_at": "2026-12-29T05:18:15Z",
+  "generation": "1797311895",
+  "issued_at": "2026-12-15T05:18:15Z",
   "packages": [
     {
       "apps": [
@@ -4115,6 +2702,26 @@
     },
     {
       "apps": [
+        "yuos-monitor"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-activity-monitor",
+      "sha256": "dd13678a4fde159836a16507cbb37bd927b69173407a662ae5d66dd7c3aa5fca",
+      "size": 7444588,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-monitor"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-activity-monitor",
+      "sha256": "d3927b676f1cdab6f46eddf64e05dd8e50ac5bf0ec1b90d677708023c3a63068",
+      "size": 6706140,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "backup-center",
         "system-snapshot"
       ],
@@ -4135,6 +2742,16 @@
       "sha256": "33d229e8a515f599a17d973903d3713ddaab87c0fae63e59b78bae966b750949",
       "size": 56660,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "apps": [
+        "yuos-browser"
+      ],
+      "architecture": "all",
+      "package": "yuos-app-browser",
+      "sha256": "0a00464e5f2dcb646b40868e9b6c25514c091886339769aece55303e5fb4de8d",
+      "size": 55648,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -4215,6 +2832,26 @@
       "sha256": "3cc7a6efc5dac1174a77e0bb30d8f3f26f2f8dfc9b9ae5e77ec8d52cf7604c0d",
       "size": 6117684,
       "version": "0.1.0.dev2026121501"
+    },
+    {
+      "apps": [
+        "yuos-clock"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-clock",
+      "sha256": "bcee2fd8c330741693565b39e4f5bbd61a7b7f25ac2fca238660ac306f35ee2a",
+      "size": 7349412,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-clock"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-clock",
+      "sha256": "34bb4af63df1d097795fe6a2063c23f961f54e74e0e19973091a37155e003c75",
+      "size": 6619940,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -4326,6 +2963,26 @@
     },
     {
       "apps": [
+        "yuos-files"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-files",
+      "sha256": "15922deea3553af7db812e117a406b70d06731e8f68616d76b0243f8fef89ef8",
+      "size": 15513648,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-files"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-files",
+      "sha256": "7d1f30890c4014aeff44e2448827f82cb4d05d8707be33406e32d597ee3f3b98",
+      "size": 13965700,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "gridcraft"
       ],
       "architecture": "amd64",
@@ -4388,6 +3045,26 @@
     },
     {
       "apps": [
+        "yuos-launcher"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-launcher",
+      "sha256": "507282088586fd5147c99f9de872be7ea6de6155ed58d781cb1876e4713e9ecd",
+      "size": 6693792,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-launcher"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-launcher",
+      "sha256": "ede654960ea7164baab00013839edf185bdf415cbac7f8f8dd75e245492c3a39",
+      "size": 5929116,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "email"
       ],
       "architecture": "all",
@@ -4417,6 +3094,26 @@
       "sha256": "43b3ad0ce218e44394deb24bbc68127c88807c3eb28a44f01eb8bd8adcad693e",
       "size": 6201900,
       "version": "0.1.0.dev2026121201"
+    },
+    {
+      "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-mail",
+      "sha256": "4e0fbd1aac2790bcadf9d637c5e0cb75baa3c4c8ed17fe30d8bd318cea6b06bb",
+      "size": 6987700,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-mail",
+      "sha256": "40a905da1fe58d35cec194954d23df7040846ab1c0728f47d2d9b1b9752c920f",
+      "size": 6203580,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -4484,6 +3181,26 @@
     },
     {
       "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-notes",
+      "sha256": "0b17f97e62fc11c57f2fadb937e00186c37da4b4b79c3a10111d6341f8bfeb37",
+      "size": 7336492,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-notes",
+      "sha256": "0355abeb09814796e201b0429073b3e362dadcf15ed8f2c9350448d28fa86d1c",
+      "size": 6606380,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "gateway-ntfy",
         "gateway-pushover",
         "gateway-webhook"
@@ -4525,6 +3242,26 @@
       "sha256": "9c81c833bb1909c4df012a675810e7e5a940182829f80bb37e7ec6c62b903ced",
       "size": 5110692,
       "version": "0.1.0.dev2026121401"
+    },
+    {
+      "apps": [
+        "yuos-notifications"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-notifications",
+      "sha256": "4d81fa6368cd47a11f1217d19613374fa778bf9215ca33e8f71ba1f98603b007",
+      "size": 5773564,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-notifications"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-notifications",
+      "sha256": "240507c6b3b905d39efec63d2564468430fad455a2dabc29bd0192444bc0b08e",
+      "size": 5109488,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -4602,6 +3339,26 @@
     },
     {
       "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-settings",
+      "sha256": "7a315c5213aea0c3e7b5afbd4623dd7943b70ca7ddb0809344b751dee6f6eb2b",
+      "size": 13731888,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-settings",
+      "sha256": "fb912db8b7d36c7f5f7b71a834c472ca8a88c6c8087c5af4e4a84c39afae45aa",
+      "size": 12325072,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "storage-manager"
       ],
       "architecture": "all",
@@ -4642,6 +3399,26 @@
     },
     {
       "apps": [
+        "yuos-store"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-store",
+      "sha256": "98e908c08c3f95dd8845a4e47ef2fc94ab3f1c35cfa02f20eedebe3c7d08cc50",
+      "size": 11677036,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-store"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-store",
+      "sha256": "a194b6b2129cbaefac8724cbbcf91a56f2058171bbcb960f83c085412d9fdfa2",
+      "size": 10441600,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "exec"
       ],
       "architecture": "all",
@@ -4674,6 +3451,26 @@
     },
     {
       "apps": [
+        "yuos-term"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-terminal",
+      "sha256": "352bf163613f4e0907a52589d69517f1dcd052b99c5cc8a85a3e129cc1c56905",
+      "size": 11440856,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-term"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-terminal",
+      "sha256": "205f630f1a46bfafe4aff1edd39e469c8bc475b1c92e4f3a97f299955163902f",
+      "size": 10189588,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
         "yuos-voice-memos"
       ],
       "architecture": "amd64",
@@ -4691,6 +3488,26 @@
       "sha256": "d5fe95809d1d0d24898a85c45dfe4626b2f4775cebbf0a5c2c8425e746dc9f5f",
       "size": 6094116,
       "version": "0.1.0.dev2026121501"
+    },
+    {
+      "apps": [
+        "yuos-voice-memos"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-voice-memos",
+      "sha256": "e946252ee40372369339cd786ba9c603e836582e1766a17f4a24fd75e63e6df3",
+      "size": 7309728,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "yuos-voice-memos"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-voice-memos",
+      "sha256": "66d46bde7fd55adc09347aec846323b77889ae7a00db5822bf4f28bd19eeb258",
+      "size": 6600636,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -4743,12 +3560,40 @@
       "version": "0.1.0.dev2026121204"
     },
     {
+      "apps": [
+        "workspace"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-workspace",
+      "sha256": "6675fd129205cf01122bc6f1bc43906a7d0e19bb8498bc5fd6cc1f2ed15de95f",
+      "size": 85856,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "workspace"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-workspace",
+      "sha256": "3f3f6be9b1644bb0db1778b0c775d8fe7dec347d33f28b8c4dd3e1cb0bfc7ee2",
+      "size": 83740,
+      "version": "0.1.0.dev2026121502"
+    },
+    {
       "apps": [],
       "architecture": "all",
       "package": "yuos-apps-agent",
       "sha256": "36274a98bbda2ee2c56c03a677f5322fee189f9231f2b78177811dce07a50d56",
       "size": 5280,
       "version": "0.1.0.dev2026121402"
+    },
+    {
+      "apps": [],
+      "architecture": "all",
+      "package": "yuos-apps-agent",
+      "sha256": "a71f8e8e619f96b2622cffe8435cf12ca94e194d8a03116159c4e9f9a0ea59e2",
+      "size": 5228,
+      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
