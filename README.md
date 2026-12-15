@@ -15,17 +15,7 @@ Shared-capability clients are separate from business products: [Document Engine]
 
 ## Development
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md) before making changes. Product and capability tests are scoped:
-
-```bash
-python3 tools/test.py mail calendar
-python3 tools/test.py files --capability document-engine
-python3 tools/test.py --capability storage-sdk
-python3 tools/test.py --capability http
-python3 tools/test.py --capability ai-helpers
-```
-
-See each product's README for its native build and UI requirements. For release and packaging guidance, see [docs/releases.md](docs/releases.md) and [submissions/README.md](submissions/README.md).
+See [AGENTS.md](AGENTS.md) for development, [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries, and [docs/releases.md](docs/releases.md) for packaging and releases. Third-party Store submissions are covered in [submissions/README.md](submissions/README.md).
 
 ## Craft Office licenses
 
