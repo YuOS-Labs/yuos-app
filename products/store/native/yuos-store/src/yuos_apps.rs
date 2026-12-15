@@ -23,17 +23,31 @@ pub(crate) struct Release {
     pub released: String,
     pub installed: Option<String>,
     pub update: bool,
+    pub icon: Option<String>,
     #[serde(skip)]
-    pub icon: Option<std::path::PathBuf>,
+    pub icon_handle: Option<widget::icon::Handle>,
 }
 
 pub(crate) fn load() -> Result<Catalog, String> {
     let value = crate::product::query("store", json!({})).map_err(|error| error.to_string())?;
     let mut catalog: Catalog = serde_json::from_value(value).map_err(|error| error.to_string())?;
     for app in &mut catalog.apps {
-        app.icon = installed_icon(&app.id);
+        app.icon_handle = app.icon.as_deref().and_then(catalog_icon)
+            .or_else(|| installed_icon(&app.id).map(widget::icon::from_path));
     }
     Ok(catalog)
+}
+
+/// The icon the signed catalog carries as a data URI.
+fn catalog_icon(uri: &str) -> Option<widget::icon::Handle> {
+    use base64::Engine;
+    let (kind, data) = uri.strip_prefix("data:")?.split_once(";base64,")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).ok()?;
+    match kind {
+        "image/svg+xml" => Some(widget::icon::from_svg_bytes(bytes)),
+        "image/png" => Some(widget::icon::from_raster_bytes(bytes)),
+        _ => None,
+    }
 }
 
 /// The icon an installed Yu App ships for its launcher.
@@ -159,10 +173,8 @@ impl App {
                             .spacing(14)
                             .padding([18, 0])
                             .align_y(cosmic::iced::Alignment::Center);
-                        row = row.push(match &app.icon {
-                            Some(path) => Element::from(
-                                widget::icon(widget::icon::from_path(path.clone())).size(56),
-                            ),
+                        row = row.push(match &app.icon_handle {
+                            Some(handle) => Element::from(widget::icon(handle.clone()).size(56)),
                             None => widget::container(
                                 widget::text::body(
                                     app.name.chars().next().unwrap_or(' ').to_uppercase().to_string(),
