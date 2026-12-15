@@ -1,0 +1,7 @@
+{
+  "apps": ["apps/yuos-clock"],
+  "tests": [],
+  "native": {"yuos-clock": "native/yuos-clock"},
+  "native_kind": "binary",
+  "native_payload": {"app": "yuos-clock", "program": "yuos-clock"}
+}

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Clock
+Name[zh_CN]=时钟
+GenericName=Clock
+GenericName[zh_CN]=时钟
+Comment=World clock, alarms, timer, and stopwatch
+Comment[zh_CN]=世界时钟、闹钟、计时器与秒表
+Exec=yuos-clock
+Icon=com.yuos.Clock
+Terminal=false
+Categories=YuOS;Utility;Clock;
+Keywords=Clock;Alarm;Timer;Stopwatch;World;Time;时钟;闹钟;计时器;倒计时;秒表;世界时钟;
+StartupWMClass=com.yuos.Clock
+StartupNotify=true
