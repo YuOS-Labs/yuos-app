@@ -13,17 +13,45 @@ use crate::widget::{segmented_control, text};
 
 use super::{Message, Page, inner};
 
-fn tile_svg(id: &str, bar: &PanelSettings, scale: f32, show_remove_badge: bool) -> Element<'static, inner::Message> {
+fn xml_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + 8);
+    for ch in input.chars().take(22) {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+fn tile_svg(
+    id: &str,
+    title_hint: &str,
+    sub_hint: &str,
+    bar: &PanelSettings,
+    scale: f32,
+    show_remove_badge: bool,
+) -> Element<'static, inner::Message> {
     let light = bar.appearance != "dark";
-    let (base_w, base_h): (f32, f32) = match id {
-        "weather" => (86.0, 38.0),
-        "cpu_sparkline" => (104.0, 38.0),
-        "net_sparkline" => (112.0, 38.0),
-        "dot_progress" => (100.0, 38.0),
-        "now_playing" => (154.0, 38.0),
-        "pomodoro" => (98.0, 38.0),
-        "quick_actions" => (68.0, 38.0),
-        _ => (86.0, 38.0),
+    let is_app = id.contains(':');
+    let (base_w, base_h): (f32, f32) = if is_app {
+        (146.0, 38.0)
+    } else {
+        match id {
+            "clock" => (80.0, 38.0),
+            "weather" => (86.0, 38.0),
+            "cpu_sparkline" => (104.0, 38.0),
+            "net_sparkline" => (112.0, 38.0),
+            "dot_progress" => (100.0, 38.0),
+            "now_playing" => (154.0, 38.0),
+            "pomodoro" => (98.0, 38.0),
+            "quick_actions" => (68.0, 38.0),
+            _ => (86.0, 38.0),
+        }
     };
 
     let tile_fill = if light { "rgba(255,255,255,0.88)" } else { "rgba(255,255,255,0.09)" };
@@ -32,8 +60,41 @@ fn tile_svg(id: &str, bar: &PanelSettings, scale: f32, show_remove_badge: bool) 
     let dim = if light { "#6e6e73" } else { "#98989d" };
     let subtle = if light { "rgba(0,0,0,0.08)" } else { "rgba(255,255,255,0.14)" };
 
-    let body = match id {
-        "weather" => {
+    let body = if is_app {
+        let t = xml_escape(title_hint);
+        let s = xml_escape(sub_hint);
+        let badge_col = if id.starts_with("calendar:") {
+            "#ff3b30"
+        } else if id.contains("mail") || id.starts_with("email:") {
+            "#007aff"
+        } else if id.contains("files") || id.starts_with("fs:") {
+            "#0a84ff"
+        } else if id.starts_with("workspace:") {
+            "#5e5ce6"
+        } else if id.starts_with("hardware") || id.starts_with("power") {
+            "#30d158"
+        } else {
+            "#005CFE"
+        };
+        let initial = title_hint
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_else(|| "A".into());
+        let ini_esc = xml_escape(&initial);
+        format!(
+            r##"<rect x="7" y="8" width="22" height="22" rx="6" fill="{badge_col}" fill-opacity="0.18"/>
+            <text x="18" y="23" text-anchor="middle" fill="{badge_col}" font-family="sans-serif" font-size="11" font-weight="700">{ini_esc}</text>
+            <text x="35" y="17.5" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">{t}</text>
+            <text x="35" y="28.5" fill="{dim}" font-family="sans-serif" font-size="8.4">{s}</text>"##
+        )
+    } else {
+        match id {
+            "clock" => format!(
+                r#"<text x="40" y="19" text-anchor="middle" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">09:41</text>
+                <text x="40" y="30" text-anchor="middle" fill="{dim}" font-family="sans-serif" font-size="8.4" font-weight="600">MON 14</text>"#
+            ),
+            "weather" => {
             let sun = if light { "#ea8800" } else { "#fbbf24" };
             let temp = if bar.dock_weather_unit == "f" { "70°F" } else { "21°C" };
             format!(
@@ -152,7 +213,8 @@ fn tile_svg(id: &str, bar: &PanelSettings, scale: f32, show_remove_badge: bool) 
                     <rect x="2.8" y="6.2" width="8.4" height="6.2" rx="1.4"/>
                     <path d="M4.6 6.2V4.2A2.4 2.4 0 0 1 9.4 4.2V6.2"/>
                 </g>"#
-            )
+                )
+            }
         }
     };
 
@@ -278,9 +340,17 @@ fn transparent_tile_button() -> theme::Button {
     }
 }
 
+struct UnifiedCardSpec {
+    key: String,
+    title: String,
+    sub: String,
+    sizes: Vec<String>,
+}
+
 pub(super) fn section() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         enable = fl!("panel-dock-widgets", "enable");
+        clock = fl!("panel-dock-widgets", "clock");
         weather = fl!("panel-dock-widgets", "weather");
         cpu = fl!("panel-dock-widgets", "cpu");
         network = fl!("panel-dock-widgets", "network");
@@ -288,8 +358,8 @@ pub(super) fn section() -> Section<crate::pages::Message> {
         now_playing = fl!("panel-dock-widgets", "now-playing");
         pomodoro = fl!("panel-dock-widgets", "pomodoro");
         quick_actions = fl!("panel-dock-widgets", "quick-actions");
-        add_label = fl!("panel-dock-widgets", "add");
-        remove_label = fl!("panel-dock-widgets", "remove");
+        dock_label = fl!("panel-dock-widgets", "dock");
+        desktop_label = fl!("panel-dock-widgets", "desktop");
         auto_loc_label = fl!("panel-dock-widgets", "auto-location");
         ram_label = fl!("panel-dock-widgets", "ram");
         year_label = fl!("panel-dock-widgets", "year");
@@ -310,36 +380,90 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         .toggler(bar.dock_widgets, inner::Message::DockWidgets),
                 );
 
-            if !bar.dock_widgets {
-                return Element::from(top_toggle)
-                    .map(|m| crate::pages::Message::Panel(Message(m)));
-            }
-
             let light_bar = bar.appearance != "dark";
 
-            // 1. Live Dock Capsule Strip Preview (shows active widgets in exact order, click to remove)
+            // Unified catalog: 8 System widgets + all dynamically discovered installed App widgets
+            let mut specs: Vec<UnifiedCardSpec> = vec![
+                UnifiedCardSpec {
+                    key: "weather".into(),
+                    title: d[weather].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into(), "medium".into()],
+                },
+                UnifiedCardSpec {
+                    key: "cpu_sparkline".into(),
+                    title: d[cpu].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into(), "medium".into()],
+                },
+                UnifiedCardSpec {
+                    key: "net_sparkline".into(),
+                    title: d[network].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into(), "medium".into()],
+                },
+                UnifiedCardSpec {
+                    key: "dot_progress".into(),
+                    title: d[progress].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into()],
+                },
+                UnifiedCardSpec {
+                    key: "clock".into(),
+                    title: d[clock].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into()],
+                },
+                UnifiedCardSpec {
+                    key: "now_playing".into(),
+                    title: d[now_playing].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into(), "medium".into()],
+                },
+                UnifiedCardSpec {
+                    key: "pomodoro".into(),
+                    title: d[pomodoro].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into()],
+                },
+                UnifiedCardSpec {
+                    key: "quick_actions".into(),
+                    title: d[quick_actions].clone(),
+                    sub: String::new(),
+                    sizes: vec!["small".into()],
+                },
+            ];
+
+            for app_w in &page.app_widgets {
+                specs.push(UnifiedCardSpec {
+                    key: app_w.key.clone(),
+                    title: app_w.label.clone(),
+                    sub: app_w.app_name.clone(),
+                    sizes: app_w.sizes.clone(),
+                });
+            }
+
+            // 1. Live Dock Capsule Strip Preview (shows active Dock widgets in exact order, click to remove)
             let mut root_col = column::with_capacity(6)
                 .spacing(12)
                 .width(Length::Fill)
                 .push(top_toggle);
 
-            if !bar.dock_widget_items.is_empty() {
+            if bar.dock_widgets && !bar.dock_widget_items.is_empty() {
                 let mut strip_row = row::with_capacity(bar.dock_widget_items.len() + 2)
                     .align_y(Alignment::Center)
                     .spacing(5);
 
                 for item in &bar.dock_widget_items {
-                    if let Some(&static_id) = crate::display_settings::ALL_DOCK_WIDGETS
-                        .iter()
-                        .find(|&&k| k == item.as_str())
-                    {
-                        strip_row = strip_row.push(
-                            button::custom(tile_svg(static_id, bar, 0.76, true))
-                                .padding(0)
-                                .class(transparent_tile_button())
-                                .on_press(inner::Message::ToggleDockWidget(static_id, false)),
-                        );
-                    }
+                    let found = specs.iter().find(|s| &s.key == item);
+                    let t_hint = found.map(|s| s.title.as_str()).unwrap_or(item.as_str());
+                    let s_hint = found.map(|s| s.sub.as_str()).unwrap_or("");
+                    strip_row = strip_row.push(
+                        button::custom(tile_svg(item, t_hint, s_hint, bar, 0.76, true))
+                            .padding(0)
+                            .class(transparent_tile_button())
+                            .on_press(inner::Message::ToggleDockWidget(item.clone(), false)),
+                    );
                 }
 
                 let dock_capsule = container(
@@ -359,49 +483,50 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                 root_col = root_col.push(dock_capsule);
             }
 
-            // 2. 2-Column Visual Widget Studio Cards (Preview + Add/Remove/Reorder + Inline Modify)
-            let specs: [(&'static str, &str); 7] = [
-                ("weather", &d[weather]),
-                ("cpu_sparkline", &d[cpu]),
-                ("net_sparkline", &d[network]),
-                ("dot_progress", &d[progress]),
-                ("now_playing", &d[now_playing]),
-                ("pomodoro", &d[pomodoro]),
-                ("quick_actions", &d[quick_actions]),
-            ];
-
-            let active_len = bar.dock_widget_items.len();
-            let mut grid_col = column::with_capacity(4).spacing(10).width(Length::Fill);
+            // 2. 2-Column Unified Widget Studio Cards (Preview + Desktop & Dock toggles + Sizes + Params)
+            let active_dock_len = bar.dock_widget_items.len();
+            let mut grid_col = column::with_capacity((specs.len() + 1) / 2)
+                .spacing(10)
+                .width(Length::Fill);
 
             for pair in specs.chunks(2) {
                 let mut pair_row = row::with_capacity(2).spacing(10).width(Length::Fill);
 
-                for &(wid, title) in pair {
-                    let active_idx = bar.dock_widget_items.iter().position(|x| x == wid);
-                    let added = active_idx.is_some();
+                for spec in pair {
+                    let wid = spec.key.as_str();
+                    let dock_idx = bar.dock_widget_items.iter().position(|x| x == wid);
+                    let in_dock = bar.dock_widgets && dock_idx.is_some();
+                    let desk_entry = bar.desktop_widgets.iter().find(|(k, _)| k == wid);
+                    let on_desktop = desk_entry.is_some();
+                    let current_desk_size = desk_entry
+                        .map(|(_, sz)| sz.as_str())
+                        .or_else(|| spec.sizes.first().map(String::as_str))
+                        .unwrap_or("small");
 
-                    let preview_box = container(tile_svg(wid, bar, 1.0, false))
+                    let preview_box = container(tile_svg(wid, &spec.title, &spec.sub, bar, 1.0, false))
                         .width(Length::Fill)
                         .height(Length::Fixed(52.0))
                         .center_x(Length::Fill)
                         .center_y(Length::Fixed(52.0))
                         .class(preview_well_style(light_bar));
 
-                    let mut action_row = row::with_capacity(5)
+                    // Header row: Widget Title + Dock reorder chevrons
+                    let mut title_row = row::with_capacity(4)
                         .align_y(Alignment::Center)
                         .spacing(6)
                         .width(Length::Fill)
-                        .push(text::body(title.to_string()))
+                        .push(text::body(spec.title.clone()))
                         .push(space::horizontal());
 
-                    if let Some(idx) = active_idx
-                        && active_len > 1
+                    if let Some(idx) = dock_idx
+                        && bar.dock_widgets
+                        && active_dock_len > 1
                     {
                         let left_btn = button::custom(text::caption("‹"))
                             .padding([2, 8])
                             .class(crate::theme::secondary_button());
                         let left_btn = if idx > 0 {
-                            left_btn.on_press(inner::Message::MoveDockWidget(wid, -1))
+                            left_btn.on_press(inner::Message::MoveDockWidget(spec.key.clone(), -1))
                         } else {
                             left_btn
                         };
@@ -409,35 +534,79 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         let right_btn = button::custom(text::caption("›"))
                             .padding([2, 8])
                             .class(crate::theme::secondary_button());
-                        let right_btn = if idx + 1 < active_len {
-                            right_btn.on_press(inner::Message::MoveDockWidget(wid, 1))
+                        let right_btn = if idx + 1 < active_dock_len {
+                            right_btn.on_press(inner::Message::MoveDockWidget(spec.key.clone(), 1))
                         } else {
                             right_btn
                         };
 
-                        action_row = action_row.push(left_btn).push(right_btn);
+                        title_row = title_row.push(left_btn).push(right_btn);
                     }
 
-                    let toggle_btn = if added {
-                        button::custom(text::caption(&d[remove_label]))
-                            .padding([3, 10])
-                            .class(crate::theme::danger_soft_button())
-                            .on_press(inner::Message::ToggleDockWidget(wid, false))
-                    } else {
-                        button::custom(text::caption(format!("+ {}", &d[add_label])))
-                            .padding([3, 10])
-                            .class(crate::theme::primary_button())
-                            .on_press(inner::Message::ToggleDockWidget(wid, true))
-                    };
-                    action_row = action_row.push(toggle_btn);
+                    // Dual surface placement row: Desktop (with S/M/L size selector) + Dock
+                    let mut place_row = row::with_capacity(6)
+                        .align_y(Alignment::Center)
+                        .spacing(5)
+                        .width(Length::Fill);
 
-                    let mut card_col = column::with_capacity(3)
+                    if spec.sizes.len() > 1 {
+                        let size_choices = spec.sizes.iter().map(|sz| {
+                            let tag = match sz.as_str() {
+                                "large" => "L",
+                                "medium" => "M",
+                                _ => "S",
+                            };
+                            (
+                                tag,
+                                current_desk_size == sz.as_str(),
+                                inner::Message::SetDesktopWidgetSize(spec.key.clone(), sz.clone()),
+                            )
+                        });
+                        place_row = place_row.push(segmented_control(size_choices));
+                    }
+
+                    place_row = place_row.push(space::horizontal());
+
+                    let desk_btn = if on_desktop {
+                        button::custom(text::caption(format!("✓ {}", &d[desktop_label])))
+                            .padding([3, 9])
+                            .class(crate::theme::primary_button())
+                            .on_press(inner::Message::ToggleDesktopWidget(
+                                spec.key.clone(),
+                                current_desk_size.to_string(),
+                            ))
+                    } else {
+                        button::custom(text::caption(format!("+ {}", &d[desktop_label])))
+                            .padding([3, 9])
+                            .class(crate::theme::secondary_button())
+                            .on_press(inner::Message::ToggleDesktopWidget(
+                                spec.key.clone(),
+                                current_desk_size.to_string(),
+                            ))
+                    };
+
+                    let dock_btn = if in_dock {
+                        button::custom(text::caption(format!("✓ {}", &d[dock_label])))
+                            .padding([3, 9])
+                            .class(crate::theme::primary_button())
+                            .on_press(inner::Message::ToggleDockWidget(spec.key.clone(), false))
+                    } else {
+                        button::custom(text::caption(format!("+ {}", &d[dock_label])))
+                            .padding([3, 9])
+                            .class(crate::theme::secondary_button())
+                            .on_press(inner::Message::ToggleDockWidget(spec.key.clone(), true))
+                    };
+
+                    place_row = place_row.push(desk_btn).push(dock_btn);
+
+                    let mut card_col = column::with_capacity(4)
                         .spacing(8)
                         .width(Length::Fill)
                         .push(preview_box)
-                        .push(action_row);
+                        .push(title_row)
+                        .push(place_row);
 
-                    // Inline Per-Widget Parameter Modification Controls
+                    // Shared Per-Widget Parameter Modification Controls
                     match wid {
                         "weather" => {
                             let unit_seg = segmented_control([
@@ -495,7 +664,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         container(card_col)
                             .padding(10)
                             .width(Length::FillPortion(1))
-                            .class(studio_card_style(added)),
+                            .class(studio_card_style(in_dock || on_desktop)),
                     );
                 }
 

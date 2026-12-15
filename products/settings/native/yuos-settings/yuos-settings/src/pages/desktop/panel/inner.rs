@@ -428,8 +428,10 @@ pub enum Message {
     PanelLiquidGlass(bool),
     PanelGenie(bool),
     DockWidgets(bool),
-    ToggleDockWidget(&'static str, bool),
-    MoveDockWidget(&'static str, isize),
+    ToggleDockWidget(String, bool),
+    MoveDockWidget(String, isize),
+    ToggleDesktopWidget(String, String),
+    SetDesktopWidgetSize(String, String),
     DockWeatherUnit(&'static str),
     DockWeatherLocationInput(String),
     DockWeatherLocationApply,
@@ -649,6 +651,8 @@ impl PageInner {
             | Message::DockWidgets(_)
             | Message::ToggleDockWidget(_, _)
             | Message::MoveDockWidget(_, _)
+            | Message::ToggleDesktopWidget(_, _)
+            | Message::SetDesktopWidgetSize(_, _)
             | Message::DockWeatherUnit(_)
             | Message::DockWeatherLocationInput(_)
             | Message::DockWeatherLocationApply

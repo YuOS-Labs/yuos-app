@@ -24,6 +24,7 @@ pub mod inner;
 pub struct Page {
     inner: PageInner,
     bar: PanelSettings,
+    app_widgets: Vec<crate::display_settings::InstalledAppWidget>,
     opacity_pending: bool,
     weather_loc_pending: bool,
     styles: Vec<String>,
@@ -94,16 +95,19 @@ impl Page {
             }
             inner::Message::ToggleDockWidget(id, enabled) => {
                 if enabled {
-                    if !self.bar.dock_widget_items.iter().any(|x| x == id) {
-                        self.bar.dock_widget_items.push(id.to_string());
+                    if !self.bar.dock_widgets {
+                        self.bar.dock_widgets = true;
+                    }
+                    if !self.bar.dock_widget_items.iter().any(|x| x == &id) {
+                        self.bar.dock_widget_items.push(id);
                     }
                 } else {
-                    self.bar.dock_widget_items.retain(|x| x != id);
+                    self.bar.dock_widget_items.retain(|x| x != &id);
                 }
                 sync_bar_task(self.bar.clone(), false)
             }
             inner::Message::MoveDockWidget(id, delta) => {
-                if let Some(idx) = self.bar.dock_widget_items.iter().position(|x| x == id) {
+                if let Some(idx) = self.bar.dock_widget_items.iter().position(|x| x == &id) {
                     let next = idx as isize + delta;
                     if next >= 0 && (next as usize) < self.bar.dock_widget_items.len() {
                         self.bar.dock_widget_items.swap(idx, next as usize);
@@ -111,6 +115,22 @@ impl Page {
                     }
                 }
                 Task::none()
+            }
+            inner::Message::ToggleDesktopWidget(key, default_size) => {
+                if let Some(pos) = self.bar.desktop_widgets.iter().position(|(k, _)| k == &key) {
+                    self.bar.desktop_widgets.remove(pos);
+                } else if self.bar.desktop_widgets.len() < 12 {
+                    self.bar.desktop_widgets.push((key, default_size));
+                }
+                sync_bar_task(self.bar.clone(), false)
+            }
+            inner::Message::SetDesktopWidgetSize(key, size) => {
+                if let Some((_, cur_sz)) = self.bar.desktop_widgets.iter_mut().find(|(k, _)| k == &key) {
+                    *cur_sz = size;
+                } else if self.bar.desktop_widgets.len() < 12 {
+                    self.bar.desktop_widgets.push((key, size));
+                }
+                sync_bar_task(self.bar.clone(), false)
             }
             inner::Message::DockWeatherUnit(unit) => {
                 self.bar.dock_weather_unit = unit.to_string();
@@ -283,6 +303,7 @@ impl Default for Page {
             })
             .unwrap_or_default();
         let bar = crate::display_settings::read_panel_settings_sync();
+        let app_widgets = crate::display_settings::discover_installed_app_widgets();
         Self {
             inner: PageInner {
                 config_helper,
@@ -291,6 +312,7 @@ impl Default for Page {
                 ..Default::default()
             },
             bar,
+            app_widgets,
             opacity_pending: false,
             weather_loc_pending: false,
             styles: vec![
@@ -628,6 +650,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn on_enter(&mut self) -> Task<crate::pages::Message> {
         self.bar = crate::display_settings::read_panel_settings_sync();
+        self.app_widgets = crate::display_settings::discover_installed_app_widgets();
         Task::none()
     }
 }

@@ -627,6 +627,17 @@ pub async fn sync_wallpaper_color(color: &yuos_settings_wallpaper::Color) {
     }
 }
 
+pub const SYSTEM_WIDGET_IDS: &[&str] = &[
+    "clock",
+    "weather",
+    "cpu_sparkline",
+    "net_sparkline",
+    "dot_progress",
+    "now_playing",
+    "pomodoro",
+    "quick_actions",
+];
+
 pub const ALL_DOCK_WIDGETS: &[&str] = &[
     "weather",
     "cpu_sparkline",
@@ -636,6 +647,161 @@ pub const ALL_DOCK_WIDGETS: &[&str] = &[
     "pomodoro",
     "quick_actions",
 ];
+
+pub fn normalize_widget_key(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let normalized = if trimmed == "media" {
+        "now_playing"
+    } else {
+        trimmed
+    };
+    if SYSTEM_WIDGET_IDS.contains(&normalized) {
+        return Some(normalized.to_string());
+    }
+    let (app_id, widget_id) = normalized.split_once(':')?;
+    let valid_app = !app_id.is_empty()
+        && app_id.len() <= 255
+        && app_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    let valid_widget = !widget_id.is_empty()
+        && widget_id.len() <= 64
+        && widget_id
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_lowercase())
+        && widget_id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '_' | '-'));
+    if valid_app && valid_widget {
+        Some(normalized.to_string())
+    } else {
+        None
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstalledAppWidget {
+    pub key: String,
+    pub app_id: String,
+    pub app_name: String,
+    pub widget_id: String,
+    pub label: String,
+    pub sizes: Vec<String>,
+}
+
+pub fn discover_installed_app_widgets() -> Vec<InstalledAppWidget> {
+    let zh = std::env::var("LANG")
+        .or_else(|_| std::env::var("LC_MESSAGES"))
+        .map(|v| v.starts_with("zh"))
+        .unwrap_or(false);
+    let pick_localized = |val: Option<&serde_json::Value>, fallback: &str| -> String {
+        if let Some(obj) = val.and_then(|v| v.as_object()) {
+            if zh
+                && let Some(s) = obj.get("zh-CN").and_then(|v| v.as_str())
+                && !s.trim().is_empty()
+            {
+                return s.trim().to_string();
+            }
+            if let Some(s) = obj.get("en").and_then(|v| v.as_str())
+                && !s.trim().is_empty()
+            {
+                return s.trim().to_string();
+            }
+        }
+        fallback.to_string()
+    };
+
+    let mut out = Vec::new();
+    let Ok(entries) = std::fs::read_dir("/usr/lib/yuos/apps") else {
+        return out;
+    };
+    for entry in entries.flatten() {
+        let manifest_path = entry.path().join("app.json");
+        let Ok(raw) = std::fs::read_to_string(&manifest_path) else {
+            continue;
+        };
+        let Ok(doc) = serde_json::from_str::<serde_json::Value>(&raw) else {
+            continue;
+        };
+        let Some(app_id) = doc.get("id").and_then(|v| v.as_str()).map(str::trim) else {
+            continue;
+        };
+        let Some(widgets_obj) = doc.get("widgets").and_then(|v| v.as_object()) else {
+            continue;
+        };
+        let app_name = pick_localized(doc.get("name"), app_id);
+        for (wid, wval) in widgets_obj {
+            let key = format!("{app_id}:{wid}");
+            if normalize_widget_key(&key).is_none() {
+                continue;
+            }
+            let label = pick_localized(wval.get("label"), wid);
+            let mut sizes: Vec<String> = wval
+                .get("sizes")
+                .and_then(|v| v.as_array())
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str())
+                .filter(|s| matches!(*s, "small" | "medium" | "large"))
+                .map(str::to_string)
+                .collect();
+            if sizes.is_empty() {
+                sizes.push("small".into());
+            }
+            out.push(InstalledAppWidget {
+                key,
+                app_id: app_id.to_string(),
+                app_name: app_name.clone(),
+                widget_id: wid.clone(),
+                label,
+                sizes,
+            });
+        }
+    }
+    out.sort_by(|a, b| a.app_name.cmp(&b.app_name).then_with(|| a.label.cmp(&b.label)));
+    out
+}
+
+fn detect_primary_screen_sync() -> String {
+    if let Ok(path) = hyprland_socket_path()
+        && let Ok(mut stream) = std::os::unix::net::UnixStream::connect(path)
+    {
+        use std::io::{Read, Write};
+        let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(300)));
+        let _ = stream.set_write_timeout(Some(std::time::Duration::from_millis(300)));
+        if stream.write_all(b"j/monitors").is_ok() {
+            let _ = stream.shutdown(std::net::Shutdown::Write);
+            let mut buf = String::new();
+            if stream.read_to_string(&mut buf).is_ok()
+                && let Ok(arr) = serde_json::from_str::<serde_json::Value>(&buf)
+                && let Some(name) = arr
+                    .as_array()
+                    .and_then(|a| a.first())
+                    .and_then(|m| m.get("name"))
+                    .and_then(|v| v.as_str())
+                && !name.is_empty()
+            {
+                return name.to_string();
+            }
+        }
+    }
+    "eDP-1".to_string()
+}
+
+fn desktop_entry_key(entry: &serde_json::Value) -> Option<String> {
+    let kind = entry.get("kind").and_then(|v| v.as_str())?;
+    if kind == "app" {
+        let app_id = entry.get("appId").and_then(|v| v.as_str())?;
+        let widget_id = entry.get("widgetId").and_then(|v| v.as_str())?;
+        normalize_widget_key(&format!("{app_id}:{widget_id}"))
+    } else {
+        normalize_widget_key(kind)
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PanelSettings {
@@ -648,6 +814,8 @@ pub struct PanelSettings {
     pub genie: bool,
     pub dock_widgets: bool,
     pub dock_widget_items: Vec<String>,
+    pub desktop_screen: String,
+    pub desktop_widgets: Vec<(String, String)>,
     pub dock_weather_unit: String,
     pub dock_weather_location: String,
     pub dock_sys_metric: String,
@@ -680,6 +848,8 @@ impl Default for PanelSettings {
             genie: true,
             dock_widgets: true,
             dock_widget_items: ALL_DOCK_WIDGETS.iter().map(|s| (*s).to_string()).collect(),
+            desktop_screen: "eDP-1".into(),
+            desktop_widgets: Vec::new(),
             dock_weather_unit: "c".into(),
             dock_weather_location: String::new(),
             dock_sys_metric: "cpu".into(),
@@ -828,14 +998,46 @@ pub fn read_panel_settings_sync() -> PanelSettings {
     if let Some(arr) = val.get("dockWidgets").and_then(|v| v.as_array()) {
         let mut items = Vec::new();
         for entry in arr {
-            if let Some(s) = entry.as_str() {
-                let id = s.trim();
-                if ALL_DOCK_WIDGETS.contains(&id) && !items.iter().any(|x| x == id) {
-                    items.push(id.to_string());
-                }
+            if let Some(s) = entry.as_str()
+                && let Some(key) = normalize_widget_key(s)
+                && !items.iter().any(|x| x == &key)
+            {
+                items.push(key);
             }
         }
         out.dock_widget_items = items;
+    }
+    let detected_screen = detect_primary_screen_sync();
+    if let Some(layouts) = val.get("widgetLayouts").and_then(|v| v.as_object()) {
+        let screen_key = if layouts.contains_key(&detected_screen) {
+            detected_screen
+        } else {
+            layouts
+                .keys()
+                .next()
+                .cloned()
+                .unwrap_or(detected_screen)
+        };
+        out.desktop_screen = screen_key.clone();
+        if let Some(arr) = layouts.get(&screen_key).and_then(|v| v.as_array()) {
+            let mut desk = Vec::new();
+            for item in arr {
+                if let Some(key) = desktop_entry_key(item)
+                    && !desk.iter().any(|(k, _)| k == &key)
+                {
+                    let sz = item
+                        .get("size")
+                        .and_then(|v| v.as_str())
+                        .filter(|s| matches!(*s, "small" | "medium" | "large"))
+                        .unwrap_or("small")
+                        .to_string();
+                    desk.push((key, sz));
+                }
+            }
+            out.desktop_widgets = desk;
+        }
+    } else {
+        out.desktop_screen = detected_screen;
     }
     if let Some(u) = val.get("dockWeatherUnit").and_then(|v| v.as_str()) {
         out.dock_weather_unit = if u.eq_ignore_ascii_case("f") {
@@ -1003,6 +1205,59 @@ pub async fn sync_panel_settings(settings: PanelSettings) {
             "dockPomodoroMinutes".into(),
             serde_json::Value::from(settings.dock_pomodoro_minutes.clamp(1, 180)),
         );
+        // Merge desktop_widgets into widgetLayouts[desktop_screen], preserving user x/y/id for existing cards
+        let screen_key = if settings.desktop_screen.trim().is_empty() {
+            detect_primary_screen_sync()
+        } else {
+            settings.desktop_screen.clone()
+        };
+        let mut layouts_obj = obj
+            .get("widgetLayouts")
+            .and_then(|v| v.as_object())
+            .cloned()
+            .unwrap_or_default();
+        let existing_arr = layouts_obj
+            .get(&screen_key)
+            .and_then(|v| v.as_array())
+            .cloned()
+            .unwrap_or_default();
+        let mut next_arr: Vec<serde_json::Value> = Vec::with_capacity(settings.desktop_widgets.len());
+        let mut seq = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(1_000_000);
+        for (idx, (wkey, wsize)) in settings.desktop_widgets.iter().take(12).enumerate() {
+            if let Some(mut existing) = existing_arr
+                .iter()
+                .find(|item| desktop_entry_key(item).as_deref() == Some(wkey.as_str()))
+                .and_then(|v| v.as_object().cloned())
+            {
+                existing.insert("size".into(), serde_json::Value::String(wsize.clone()));
+                next_arr.push(serde_json::Value::Object(existing));
+            } else {
+                seq += 1;
+                let col = (idx % 2) as i64;
+                let row = (idx / 2) as i64;
+                let x = 24 + col * 248;
+                let y = 84 + row * 184;
+                let mut item = serde_json::Map::new();
+                if let Some((app_id, widget_id)) = wkey.split_once(':') {
+                    item.insert("id".into(), serde_json::Value::String(format!("app-{seq:x}")));
+                    item.insert("kind".into(), serde_json::Value::String("app".into()));
+                    item.insert("appId".into(), serde_json::Value::String(app_id.to_string()));
+                    item.insert("widgetId".into(), serde_json::Value::String(widget_id.to_string()));
+                } else {
+                    item.insert("id".into(), serde_json::Value::String(format!("{wkey}-{seq:x}")));
+                    item.insert("kind".into(), serde_json::Value::String(wkey.clone()));
+                }
+                item.insert("size".into(), serde_json::Value::String(wsize.clone()));
+                item.insert("x".into(), serde_json::Value::from(x));
+                item.insert("y".into(), serde_json::Value::from(y));
+                next_arr.push(serde_json::Value::Object(item));
+            }
+        }
+        layouts_obj.insert(screen_key, serde_json::Value::Array(next_arr));
+        obj.insert("widgetLayouts".into(), serde_json::Value::Object(layouts_obj));
         obj.insert(
             "barAlignment".into(),
             serde_json::Value::String(settings.alignment.clone()),
