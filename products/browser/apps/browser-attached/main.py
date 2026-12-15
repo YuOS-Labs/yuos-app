@@ -156,6 +156,24 @@ def dom_fill(
     )
 
 
+def dom_press(
+    tab_id: int,
+    key: str,
+    page_url: str,
+    reference: str | None = None,
+) -> dict[str, object]:
+    fields: dict[str, object] = {"value": _required_text(key, "key")}
+    if reference is not None:
+        fields["reference"] = _required_text(reference, "reference")
+    return _page_action(
+        "dom.press",
+        "browser.dom.write",
+        tab_id,
+        page_url,
+        **fields,
+    )
+
+
 def dom_fill_secret(
     tab_id: int,
     reference: str,

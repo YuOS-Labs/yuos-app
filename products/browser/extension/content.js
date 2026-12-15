@@ -587,7 +587,29 @@
     },
 
     pressKey({ target, key }) {
-      const name = String(key || "Enter");
+      const raw = String(key || "Enter").trim();
+      const SPECIAL = {
+        up: ["ArrowUp", "ArrowUp", 38], arrowup: ["ArrowUp", "ArrowUp", 38],
+        down: ["ArrowDown", "ArrowDown", 40], arrowdown: ["ArrowDown", "ArrowDown", 40],
+        left: ["ArrowLeft", "ArrowLeft", 37], arrowleft: ["ArrowLeft", "ArrowLeft", 37],
+        right: ["ArrowRight", "ArrowRight", 39], arrowright: ["ArrowRight", "ArrowRight", 39],
+        enter: ["Enter", "Enter", 13], return: ["Enter", "Enter", 13],
+        esc: ["Escape", "Escape", 27], escape: ["Escape", "Escape", 27],
+        space: [" ", "Space", 32], tab: ["Tab", "Tab", 9],
+        backspace: ["Backspace", "Backspace", 8], delete: ["Delete", "Delete", 46],
+        home: ["Home", "Home", 36], end: ["End", "End", 35],
+        pageup: ["PageUp", "PageUp", 33], pagedown: ["PageDown", "PageDown", 34],
+      };
+      const spec = SPECIAL[raw.toLowerCase()];
+      let name = spec ? spec[0] : raw;
+      let code = spec ? spec[1] : raw;
+      let keyCode = spec ? spec[2] : 0;
+      if (!spec && raw.length === 1) {
+        if (raw === " ") { name = " "; code = "Space"; keyCode = 32; }
+        else if (/[a-zA-Z]/.test(raw)) { code = `Key${raw.toUpperCase()}`; keyCode = raw.toUpperCase().charCodeAt(0); }
+        else if (/[0-9]/.test(raw)) { code = `Digit${raw}`; keyCode = raw.charCodeAt(0); }
+        else { keyCode = raw.charCodeAt(0); }
+      }
       let el = document.activeElement || document.body;
       const needle = String(target || "").trim();
       if (needle) {
@@ -598,8 +620,7 @@
         if (!el) throw new Error(`element not found: ${needle}`);
         el.focus?.();
       }
-      const init = { key: name, code: name.length === 1 ? `Key${name.toUpperCase()}` : name,
-        keyCode: name === "Enter" ? 13 : 0, which: name === "Enter" ? 13 : 0, bubbles: true, cancelable: true };
+      const init = { key: name, code, keyCode, which: keyCode, bubbles: true, cancelable: true };
       const down = el.dispatchEvent(new KeyboardEvent("keydown", init));
       el.dispatchEvent(new KeyboardEvent("keypress", init));
       el.dispatchEvent(new KeyboardEvent("keyup", init));

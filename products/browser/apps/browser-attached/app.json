@@ -239,6 +239,47 @@
         ]
       },
       {
+        "name": "browser-attached.dom.press",
+        "summary": {
+          "en": "Press a keyboard key (such as ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Enter, Escape, or a character) on the declared page host."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "key",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": false,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Press a keyboard key on the declared page host."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "browser-attached.dom.fill_secret",
         "summary": {
           "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval."

@@ -32,6 +32,7 @@ immediately before acting.
 | `dom.query` | `browser.dom.read` | `page_url` host |
 | `dom.click` | `browser.dom.write` | `page_url` host |
 | `dom.fill` | `browser.dom.write` | `page_url` host |
+| `dom.press` | `browser.dom.write` | `page_url` host |
 | `dom.fill_secret` | `browser.input.secret` | `page_url` host |
 | `page.snapshot` | `browser.dom.read` | `page_url` host |
 | `page.screenshot` | `browser.dom.read` + `fs.write` | `page_url` host + new output path |

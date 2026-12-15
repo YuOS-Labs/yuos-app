@@ -265,6 +265,16 @@ const HANDLERS = {
     });
   },
 
+  "dom.press": async ({ id, ref, key, expected_origin }) => {
+    await requireExpectedOrigin(id, expected_origin);
+    return sendToContent(id, {
+      kind: "pressKey",
+      target: ref || "",
+      key,
+      expected_origin,
+    });
+  },
+
   "page.snapshot": async ({ id, kind, expected_origin }) => {
     const tab = await requireExpectedOrigin(id, expected_origin);
     if (kind === "links" && !tab.active) throw new Error("target tab is no longer active");

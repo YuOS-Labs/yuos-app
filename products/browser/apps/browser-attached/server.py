@@ -4,6 +4,7 @@ from main import (
     dom_click,
     dom_fill,
     dom_fill_secret,
+    dom_press,
     dom_query,
     follow_link,
     navigate,
@@ -68,6 +69,16 @@ def browser_dom_fill(
     page_url: str,
 ) -> dict[str, object]:
     return dom_fill(tab_id, reference, value, page_url)
+
+
+@app.tool("browser-attached.dom.press")
+def browser_dom_press(
+    tab_id: int,
+    key: str,
+    page_url: str,
+    reference: str | None = None,
+) -> dict[str, object]:
+    return dom_press(tab_id, key, page_url, reference)
 
 
 @app.tool("browser-attached.dom.fill_secret")
