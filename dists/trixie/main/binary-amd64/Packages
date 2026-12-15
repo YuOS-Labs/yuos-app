@@ -43,28 +43,6 @@ SHA256: 2a4120973c5b45ed0251b1011ec86be3abe0baf54f1e3780a2ab7ad83c0ec291
 SHA512: b9e89792ca0749d27a6ae377198ba6dd0a1aafede761d825aa5a5eaf80b7a52b2d633847600d6275beb232ec5b2485fcf686e7a32739013d91528258cc016a59
 
 Package: yuos-app-browser
-Version: 0.1.0.dev2026121503
-Architecture: all
-Depends: helium-bin (>= 0.22.1.1-1), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - browser (agent)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-browser
-X-YuOS-Product: browser
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 39b96f26606ffe8fcb6bcca17735fcdf1d801ced
-X-YuOS-Variant: agent
-Filename: pool/main/yuos-app-browser/yuos-app-browser_0.1.0.dev2026121503_all.deb
-Size: 55512
-SHA256: 44fdb9b01b79ffac81c0410890ec7cd2c53f2a7fb7b0422fff4d42fc8e4cdece
-SHA512: 30bf80370b200145bf5767dc6902856d301d814d70eadcec5e844e2b3b4c2cbba22b8f020b93d301ea36b9962ce5eefeea470752461e2a2507e74aaec6d0a8fe
-
-Package: yuos-app-browser
 Version: 0.1.0.dev2026121504
 Architecture: all
 Depends: helium-bin (>= 0.22.1.1-1), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
@@ -767,6 +745,28 @@ Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026121503_amd64.deb
 Size: 11667216
 SHA256: 53ec92964c2d300a6c9afa9339e41ce98c8c192a878bbfe16cf03639c16a3e4e
 SHA512: 5d41f68492f0744fd31b40fd2bad22164f3d82565d16cf32d6a365fa6ec9d1533b9f0ba0f6e3d591bd426461aec270154b4bac979757e5f53de32c1347e3df5e
+
+Package: yuos-app-store
+Version: 0.1.0.dev2026121505
+Architecture: amd64
+Depends: appstream, flatpak, gir1.2-flatpak-1.0, libc6 (>= 2.39), libflatpak0 (>= 1.4), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.32.0), libxkbcommon0 (>= 0.5.0), packagekit, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - store (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-store
+X-YuOS-Product: store
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 2fd59d1ffdfd265c547b3f9a81c10a140c82ce0e
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026121505_amd64.deb
+Size: 11671640
+SHA256: bd7e5718c55c04a1c56419b701b57084e9937cb730fe8b600d0cbb51d942bd5d
+SHA512: 1b657d99e500d81cd5e81de7612c80fdac28f8c342a63bef797c16fb1d1492a76d69e073e82e8eb30a6954d0b67ca37268140b084b8bb2496a76e46fd2f9efb3
 
 Package: yuos-app-terminal
 Version: 0.1.0.dev2026120105
