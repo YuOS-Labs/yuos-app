@@ -1,8 +1,22 @@
 {
-  "web_ui": {"source": "web", "apps": ["email", "yuos-mail"]},
-  "apps": ["apps/email", "apps/yuos-mail"],
-  "tests": ["apps/email/test_ai.py"],
-  "native": {"yuos-mail": "native/yuos-mail"},
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-mail"
+    ]
+  },
+  "apps": [
+    "apps/yuos-mail"
+  ],
+  "tests": [
+    "apps/yuos-mail/test_ai.py"
+  ],
+  "native": {
+    "yuos-mail": "native/yuos-mail"
+  },
   "native_kind": "binary",
-  "native_payload": {"app": "yuos-mail", "program": "yuos-mail"}
+  "native_payload": {
+    "app": "yuos-mail",
+    "program": "yuos-mail"
+  }
 }

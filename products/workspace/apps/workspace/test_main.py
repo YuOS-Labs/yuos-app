@@ -165,7 +165,7 @@ def test_mail_and_events_shared_via_os_objects_appear_and_sync(store, monkeypatc
         workspace, "_describe",
         lambda kind, ref: ("Partner update", {"id": ref, "subject": "Partner update", "from": "Maya"}),
     )
-    store.os.share_object(space, {"app_id": "email", "object_type": "mail-message", "object_id": "msg-42"})
+    store.os.share_object(space, {"app_id": "yuos-mail", "object_type": "mail-message", "object_id": "msg-42"})
 
     items = store.overview(space)["items"]
     assert len(items) == 1 and items[0]["kind"] == "mail" and items[0]["title"] == "Partner update"

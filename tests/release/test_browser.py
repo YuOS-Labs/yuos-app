@@ -18,12 +18,12 @@ from test_packages import contents
 
 EXTENSION = Path("usr/share/yuos/extensions/yuos-agent-browser")
 LAUNCHER = Path("usr/lib/yuos/yuos-browser-host")
-HOST = Path("usr/lib/yuos/apps/browser-attached/native_host.py")
+HOST = Path("usr/lib/yuos/apps/yuos-browser/native_host.py")
 RESOURCES = {
     "manifest.json", "background.js", "content.js",
     "popup.html", "popup.js", "README.md",
 }
-HOST_COMMAND = '#!/bin/sh\nexec /usr/bin/python3 -I /usr/lib/yuos/apps/browser-attached/native_host.py "$@"\n'
+HOST_COMMAND = '#!/bin/sh\nexec /usr/bin/python3 -I /usr/lib/yuos/apps/yuos-browser/native_host.py "$@"\n'
 
 
 @pytest.fixture
@@ -57,14 +57,14 @@ def test_browser_package_owns_complete_extension_and_the_single_canonical_host(t
     run(["sh", "-n", payload / LAUNCHER])
     source, declaration = release.stage.load_package("browser")
     assert [(origin.relative_to(source).as_posix(), target.as_posix())
-            for origin, target in asset_entries(source, declaration, ["browser-attached"])] == [
+            for origin, target in asset_entries(source, declaration, ["yuos-browser"])] == [
         ("extension", EXTENSION.as_posix()), ("packaging/yuos-browser-host", LAUNCHER.as_posix()),
     ]
     for resource in RESOURCES:
         assert (payload / EXTENSION / resource).read_bytes() == (source / "extension" / resource).read_bytes()
-    assert (payload / HOST).read_bytes() == (source / "apps/browser-attached/native_host.py").read_bytes()
+    assert (payload / HOST).read_bytes() == (source / "apps/yuos-browser/native_host.py").read_bytes()
     control = fields(run(["dpkg-deb", "-f", package]).stdout.decode().strip())
-    assert control["X-YuOS-App-Ids"] == "search, web, browser-attached"
+    assert control["X-YuOS-App-Ids"] == "yuos-browser"
     browser_dependencies = {value.strip() for value in control["Depends"].split(",")}
     assert {"yuos-core (>= 1:0.1.0+r20261205.03)", "helium-bin (>= 0.22.1.1-1)"} <= browser_dependencies
     assert "chromium" not in control["Depends"]
@@ -76,7 +76,7 @@ def test_browser_fixture_archive_restages_the_declared_extension_and_launcher(tm
     record = build_archive(plan, "browser", tmp_path / "archives")
     archive = tmp_path / "archives" / record["filename"]
     manifest = verify_archive(archive, record, plan)
-    assert manifest["apps"] == ["search", "web", "browser-attached"]
+    assert manifest["apps"] == ["yuos-browser"]
     assert manifest["asset_helper"] == "tools/package_assets.py"
     root = tmp_path / "fixture"
     with tarfile.open(archive) as stream:
@@ -85,22 +85,22 @@ def test_browser_fixture_archive_restages_the_declared_extension_and_launcher(tm
     projection = json.loads((root / "products/browser/package.json").read_text())
     assert projection["installed_assets"] == json.loads((ROOT / "products/browser/package.json").read_text())["installed_assets"]
     staged = tmp_path / "staged"
-    run([sys.executable, root / "tools/stage.py", "browser", "--apps", "browser-attached",
+    run([sys.executable, root / "tools/stage.py", "browser", "--apps", "yuos-browser",
          "--root", staged], cwd=root, env={"PYTHONDONTWRITEBYTECODE": "1"})
     for relative in (LAUNCHER, HOST, *(EXTENSION / resource for resource in RESOURCES)):
         assert (staged / relative).read_bytes() == (root / "payload" / relative).read_bytes()
     assert (staged / LAUNCHER).stat().st_mode & 0o777 == 0o755
     assert not (staged / EXTENSION / "test_contract.py").exists()
-    assert not (staged / "usr/lib/yuos/apps/search").exists()
+    assert (staged / "usr/lib/yuos/apps/yuos-browser/server.py").is_file()
 
 
 def test_browser_asset_cli_is_separate_from_app_and_common_library_staging(tmp_path):
     command = [sys.executable, ROOT / "tools/package_assets.py", "browser"]
     headless = tmp_path / "search-assets"
-    result = run([*command, "--apps", "search", "--root", headless])
-    assert json.loads(result.stdout) == [] and not headless.exists()
+    result = run([*command, "--apps", "yuos-browser", "--root", headless])
+    assert json.loads(result.stdout) == [EXTENSION.as_posix(), LAUNCHER.as_posix()]
     attached = tmp_path / "attached-assets"
-    result = run([*command, "--apps", "browser-attached", "--root", attached])
+    result = run([*command, "--apps", "yuos-browser", "--root", attached])
     assert json.loads(result.stdout) == [EXTENSION.as_posix(), LAUNCHER.as_posix()]
     assert (attached / LAUNCHER).read_text() == HOST_COMMAND
     assert not (attached / "usr/lib/yuos/apps").exists()
@@ -139,7 +139,7 @@ def test_real_browser_apt_upgrade_updates_extension_and_host_together_without_re
     original_host = (apt.root / HOST).read_bytes()
     original_background = (apt.root / EXTENSION / "background.js").read_bytes()
     for relative, suffix in (
-        ("apps/browser-attached/native_host.py", b"\n# Independent Browser upgrade fixture.\n"),
+        ("apps/yuos-browser/native_host.py", b"\n# Independent Browser upgrade fixture.\n"),
         ("extension/background.js", b"\n// Independent Browser upgrade fixture.\n"),
     ):
         path = browser_source / relative
@@ -155,7 +155,7 @@ def test_real_browser_apt_upgrade_updates_extension_and_host_together_without_re
     assert apt.installed("yuos-app-unrelated") == "1.0.0"
     assert (apt.root / HOST).read_bytes() != original_host
     assert (apt.root / EXTENSION / "background.js").read_bytes() != original_background
-    assert (apt.root / HOST).read_bytes() == (browser_source / "apps/browser-attached/native_host.py").read_bytes()
+    assert (apt.root / HOST).read_bytes() == (browser_source / "apps/yuos-browser/native_host.py").read_bytes()
     assert (apt.root / LAUNCHER).read_text() == HOST_COMMAND
     assert (apt.root / LAUNCHER).stat().st_mode & 0o777 == 0o755
     for relative in (LAUNCHER, HOST, *(EXTENSION / resource for resource in RESOURCES)):
@@ -168,7 +168,7 @@ def test_real_browser_apt_upgrade_updates_extension_and_host_together_without_re
         assert (path.read_bytes(), path.stat().st_mode, path.stat().st_ino) == expected
     assert not (apt.root / "usr/lib/yuos/browser-agent").exists()
     assert not (apt.root / "usr/share/yuos-app/browser").exists()
-    for app in ("search", "web", "browser-attached"):
+    for app in ("yuos-browser",):
         assert (apt.root / "usr/lib/yuos/apps" / app / "app.json").read_bytes() == (
             browser_source / "apps" / app / "app.json"
         ).read_bytes()
@@ -185,7 +185,7 @@ def test_installed_asset_declarations_refuse_escapes_and_undeclared_owners(tmp_p
     package = copy.deepcopy(package)
     package["installed_assets"][0][field] = value
     with pytest.raises(ValueError):
-        stage_assets(source, package, tmp_path / "payload", ["browser-attached"], ignore=release.stage.IGNORE)
+        stage_assets(source, package, tmp_path / "payload", ["yuos-browser"], ignore=release.stage.IGNORE)
     assert not (tmp_path / "payload").exists()
 
 
@@ -195,7 +195,7 @@ def test_installed_assets_preflight_every_target_before_copying(tmp_path):
     (root / LAUNCHER).parent.mkdir(parents=True)
     (root / LAUNCHER).write_bytes(b"an existing owner's file")
     with pytest.raises(ValueError, match="Conflicting"):
-        stage_assets(source, package, root, ["browser-attached"], ignore=release.stage.IGNORE)
+        stage_assets(source, package, root, ["yuos-browser"], ignore=release.stage.IGNORE)
     assert (root / LAUNCHER).read_bytes() == b"an existing owner's file"
     assert not (root / EXTENSION).exists()
 
@@ -206,5 +206,5 @@ def test_installed_assets_refuse_links_to_other_product_payloads(tmp_path, brows
     (browser_source / "extension/escape").symlink_to(outside)
     package = json.loads((browser_source / "package.json").read_text())
     with pytest.raises(ValueError, match="symlink"):
-        stage_assets(browser_source, package, tmp_path / "payload", ["browser-attached"], ignore=release.stage.IGNORE)
+        stage_assets(browser_source, package, tmp_path / "payload", ["yuos-browser"], ignore=release.stage.IGNORE)
     assert not (tmp_path / "payload").exists()

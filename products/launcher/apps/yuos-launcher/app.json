@@ -64,6 +64,15 @@
         },
         "args": [
           {
+            "name": "include_no_display",
+            "kind": "bool",
+            "required": false,
+            "default": false,
+            "label": {
+              "en": "Include desktop entries marked NoDisplay."
+            }
+          },
+          {
             "name": "include_hidden",
             "kind": "bool",
             "required": false,
@@ -106,6 +115,20 @@
             "label": {
               "en": "Ordered file, URI, or other text arguments passed to the desktop entry."
             }
+          },
+          {
+            "name": "uri",
+            "kind": "text",
+            "required": false,
+            "repeatable": true,
+            "default": []
+          },
+          {
+            "name": "path",
+            "kind": "path",
+            "required": false,
+            "repeatable": true,
+            "default": []
           }
         ],
         "effects": [
@@ -142,6 +165,30 @@
               "en": "Read the recent-launch journal, newest first."
             },
             "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "launcher.is-running",
+        "summary": {
+          "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running)."
+        },
+        "args": [
+          {
+            "name": "app_id",
+            "kind": "name",
+            "required": true,
+            "binding": "positional"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running)."
+            },
+            "recovery": "unknown",
+            "target_arg": "app_id"
           }
         ]
       }

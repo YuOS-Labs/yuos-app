@@ -1,14 +1,28 @@
 {
-  "web_ui": {"source": "web", "apps": ["exec", "yuos-term"]},
-  "apps": ["apps/exec", "apps/yuos-term"],
-  "tests": ["native/test_build.py"],
-  "native": {"yuos-term": "native/yuos-term"},
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-term"
+    ]
+  },
+  "apps": [
+    "apps/yuos-term"
+  ],
+  "tests": [
+    "native/test_build.py"
+  ],
+  "native": {
+    "yuos-term": "native/yuos-term"
+  },
   "native_kind": "binary",
-  "native_payload": {"app": "yuos-term", "program": "yuos-term"},
+  "native_payload": {
+    "app": "yuos-term",
+    "program": "yuos-term"
+  },
   "native_assets": {
     "yuos-term": {
       "app.json": "apps/yuos-term/app.json",
-      "exec_backend.py": "apps/exec/main.py"
+      "exec_backend.py": "apps/yuos-term/exec_backend.py"
     }
   }
 }

@@ -1,17 +1,30 @@
 {
-  "web_ui": {"source": "web", "apps": ["search", "web", "browser-attached"]},
-  "apps": ["apps/search", "apps/web", "apps/browser-attached"],
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-browser"
+    ]
+  },
+  "apps": [
+    "apps/yuos-browser"
+  ],
   "installed_assets": [
     {
       "source": "extension",
       "destination": "usr/share/yuos/extensions/yuos-agent-browser",
-      "apps": ["browser-attached"]
+      "apps": [
+        "yuos-browser"
+      ]
     },
     {
       "source": "packaging/yuos-browser-host",
       "destination": "usr/lib/yuos/yuos-browser-host",
-      "apps": ["browser-attached"]
+      "apps": [
+        "yuos-browser"
+      ]
     }
   ],
-  "tests": ["extension/test_contract.py"]
+  "tests": [
+    "extension/test_contract.py"
+  ]
 }

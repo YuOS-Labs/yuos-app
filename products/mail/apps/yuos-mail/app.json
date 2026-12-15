@@ -1,6 +1,6 @@
 {
   "id": "yuos-mail",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "schema_version": 2,
   "name": {
     "en": "Email",
@@ -10,14 +10,1742 @@
     "en": "Read, search, compose, and organize email in the native Yu OS Email client.",
     "zh-CN": "原生 Yu OS 邮件客户端，支持多邮箱账户、收发邮件与 Yu AI 辅助。"
   },
+  "icon": "✉️",
   "runtime": "binary",
   "entry": "bin/yuos-mail",
   "permissions": [
     "ai",
     "files",
-    "network"
+    "network",
+    "calendar-invitations"
   ],
   "desktop": {
     "exec": "--gui"
+  },
+  "objects": {
+    "mail-message": {
+      "label": {
+        "en": "Yu Mail message"
+      },
+      "summary": {
+        "en": "A stable account/folder/RFC Message-ID reference."
+      },
+      "resolve": {
+        "operation": "native_message",
+        "id_arg": "id"
+      }
+    },
+    "mail-draft": {
+      "label": {
+        "en": "Yu Mail draft"
+      },
+      "summary": {
+        "en": "A saved Yu Mail draft whose resolution verifies current draft state and SHA-256 fingerprint."
+      },
+      "resolve": {
+        "operation": "native_draft",
+        "id_arg": "id"
+      }
+    },
+    "attachment-file": {
+      "label": {
+        "en": "Downloaded Mail attachment"
+      },
+      "summary": {
+        "en": "Metadata for a downloaded file at an explicitly authorized absolute path; the path does not prove its mail origin."
+      },
+      "resolve": {
+        "operation": "attachment_file",
+        "id_arg": "path"
+      }
+    }
+  },
+  "ai": {
+    "safety": "strict",
+    "origins": [
+      "trusted",
+      "external-content"
+    ]
+  },
+  "widgets": {
+    "unread": {
+      "label": {
+        "en": "Unread mail"
+      },
+      "sizes": [
+        "small",
+        "medium"
+      ],
+      "provider": "email.widget_unread",
+      "desktop_id": "com.yuos.Mail",
+      "home_uri": "yuos-app://yuos-mail/inbox",
+      "actions": {
+        "compose": {
+          "label": {
+            "en": "Compose email"
+          },
+          "uri": "yuos-app://yuos-mail/compose"
+        }
+      }
+    }
+  },
+  "operations": {
+    "accounts": {
+      "label": {
+        "en": "List or configure Yu Mail accounts and sender identities"
+      },
+      "args": [
+        {
+          "name": "email",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "backend",
+          "kind": "name",
+          "required": false,
+          "choices": [
+            "local",
+            "imap",
+            "himalaya",
+            "gmail",
+            "outlook"
+          ],
+          "binding": "flag"
+        },
+        {
+          "name": "imap-endpoint",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "smtp-endpoint",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "username",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "password",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read the owner's configured Yu Mail accounts."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "update",
+          "label": {
+            "en": "Initialize the default mailbox or persist supplied account configuration."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "folders": {
+      "label": {
+        "en": "List folders in an explicitly selected Yu Mail account"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read folders in the selected mailbox."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "list": {
+      "label": {
+        "en": "List messages from the selected Yu Mail inbox or folder"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "max-results",
+          "kind": "integer",
+          "required": false,
+          "default": 10,
+          "binding": "flag"
+        },
+        {
+          "name": "unread",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read message metadata in the selected mailbox."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "search": {
+      "label": {
+        "en": "Search Yu Mail message text in one explicitly selected account"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "query",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "max-results",
+          "kind": "integer",
+          "required": false,
+          "default": 10,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Search message contents in the selected mailbox."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "read": {
+      "label": {
+        "en": "Read a stable Yu Mail message reference in its explicit account"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read the selected message and attachment metadata."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "native_message": {
+      "label": {
+        "en": "Resolve a stable Yu Mail message reference"
+      },
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Resolve the message in its referenced mailbox; the account is runtime-derived."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "native_draft": {
+      "label": {
+        "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint"
+      },
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "send": {
+      "label": {
+        "en": "Send mail through the explicitly selected Yu Mail account"
+      },
+      "args": [
+        {
+          "name": "request-id",
+          "kind": "name",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "body",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "cc",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Submit a new message and record it in Sent."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "external",
+          "label": {
+            "en": "May transmit the message through the account's configured mail server."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "draft_save": {
+      "label": {
+        "en": "Save a Yu Mail draft without sending; replacing requires its source account"
+      },
+      "args": [
+        {
+          "name": "request-id",
+          "kind": "name",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "source-account",
+          "kind": "name",
+          "required": false,
+          "required_when": {
+            "kind": "arg-present",
+            "arg": "id"
+          },
+          "binding": "flag"
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "body",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "cc",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Save a draft in the selected account's Drafts folder."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "delete",
+          "label": {
+            "en": "When replacing, remove only the source draft after saving."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "draft_send": {
+      "label": {
+        "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation"
+      },
+      "args": [
+        {
+          "name": "request-id",
+          "kind": "name",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "sender-account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "review",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "external",
+          "label": {
+            "en": "Submit the reviewed message through the selected sender account."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Remove the unchanged source draft after sending."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "move": {
+      "label": {
+        "en": "Move a message between folders or mark it read in the selected Yu Mail account"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "mark-read",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Move the message to the requested folder or mark it read."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "invite_respond": {
+      "label": {
+        "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "response",
+          "kind": "name",
+          "required": false,
+          "choices": [
+            "accept",
+            "tentative",
+            "decline"
+          ],
+          "binding": "flag"
+        },
+        {
+          "name": "approval-id",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Create, update, or remove the matching local Calendar event."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "attachment_download": {
+      "label": {
+        "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "attachment",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "output",
+          "kind": "path",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "max-bytes",
+          "kind": "integer",
+          "required": false,
+          "default": 16777216,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read only the selected message's MIME attachment."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "create",
+          "label": {
+            "en": "Persist the attachment without overwriting an existing file."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "attachment_file": {
+      "label": {
+        "en": "Resolve metadata for an explicitly authorized downloaded attachment path"
+      },
+      "args": [
+        {
+          "name": "path",
+          "kind": "path",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read file metadata; the path does not prove mail origin."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "sync": {
+      "label": {
+        "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "reset",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read the selected mailbox's bounded arrival journal."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "update",
+          "label": {
+            "en": "Advance the private mailbox continuation after publication."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "create",
+          "label": {
+            "en": "Publish reported new-message references; first sync establishes a non-replaying baseline."
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "external",
+          "label": {
+            "en": "May synchronize new inbox messages from the account's configured mail server."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "draft": {
+      "label": {
+        "en": "Generate email reply text using SDK AI; does not save or send mail"
+      },
+      "args": [
+        {
+          "name": "context",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "style",
+          "kind": "name",
+          "required": false,
+          "default": "formal",
+          "choices": [
+            "formal",
+            "casual",
+            "short"
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "external",
+          "label": {
+            "en": "May request AI-generated draft text; does not save or send it."
+          },
+          "recovery": "unknown"
+        }
+      ]
+    }
+  },
+  "mcp": {
+    "entry": "bin/yuos-mail",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "email.widget_unread",
+        "summary": {
+          "en": "Read unread inbox messages for the desktop widget"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read unread inbox messages for the desktop widget"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.accounts",
+        "summary": {
+          "en": "List or configure Yu Mail accounts and sender identities"
+        },
+        "args": [
+          {
+            "name": "email",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "name",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "backend",
+            "kind": "name",
+            "required": false,
+            "choices": [
+              "local",
+              "imap",
+              "himalaya",
+              "gmail",
+              "outlook"
+            ]
+          },
+          {
+            "name": "imap-endpoint",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "smtp-endpoint",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "username",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "password",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the owner's configured Yu Mail accounts."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "update",
+            "label": {
+              "en": "Initialize the default mailbox or persist supplied account configuration."
+            },
+            "recovery": "unknown"
+          }
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
+      },
+      {
+        "name": "email.folders",
+        "summary": {
+          "en": "List folders in an explicitly selected Yu Mail account"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read folders in the selected mailbox."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.list",
+        "summary": {
+          "en": "List messages from the selected Yu Mail inbox or folder"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "max-results",
+            "kind": "integer",
+            "required": false,
+            "default": 10
+          },
+          {
+            "name": "unread",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read message metadata in the selected mailbox."
+            },
+            "recovery": "unknown"
+          }
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
+      },
+      {
+        "name": "email.search",
+        "summary": {
+          "en": "Search Yu Mail message text in one explicitly selected account"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "max-results",
+            "kind": "integer",
+            "required": false,
+            "default": 10
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Search message contents in the selected mailbox."
+            },
+            "recovery": "unknown"
+          }
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
+      },
+      {
+        "name": "email.read",
+        "summary": {
+          "en": "Read a stable Yu Mail message reference in its explicit account"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the selected message and attachment metadata."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.native_message",
+        "summary": {
+          "en": "Resolve a stable Yu Mail message reference"
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Resolve the message in its referenced mailbox; the account is runtime-derived."
+            },
+            "recovery": "unknown"
+          }
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
+      },
+      {
+        "name": "email.native_draft",
+        "summary": {
+          "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint"
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.send",
+        "summary": {
+          "en": "Send mail through the explicitly selected Yu Mail account"
+        },
+        "args": [
+          {
+            "name": "request-id",
+            "kind": "name",
+            "required": false
+          },
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "to",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "body",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "cc",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Submit a new message and record it in Sent."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "May transmit the message through the account's configured mail server."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.draft_save",
+        "summary": {
+          "en": "Save a Yu Mail draft without sending; replacing requires its source account"
+        },
+        "args": [
+          {
+            "name": "request-id",
+            "kind": "name",
+            "required": false
+          },
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "source-account",
+            "kind": "name",
+            "required": false,
+            "required_when": {
+              "kind": "arg-present",
+              "arg": "id"
+            }
+          },
+          {
+            "name": "to",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "body",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "cc",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Save a draft in the selected account's Drafts folder."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "delete",
+            "label": {
+              "en": "When replacing, remove only the source draft after saving."
+            },
+            "recovery": "unknown"
+          }
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
+      },
+      {
+        "name": "email.draft_send",
+        "summary": {
+          "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation"
+        },
+        "args": [
+          {
+            "name": "request-id",
+            "kind": "name",
+            "required": false
+          },
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "sender-account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "review",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Submit the reviewed message through the selected sender account."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Remove the unchanged source draft after sending."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.move",
+        "summary": {
+          "en": "Move a message between folders or mark it read in the selected Yu Mail account"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "mark-read",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Move the message to the requested folder or mark it read."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.invite_respond",
+        "summary": {
+          "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "response",
+            "kind": "name",
+            "required": false,
+            "choices": [
+              "accept",
+              "tentative",
+              "decline"
+            ]
+          },
+          {
+            "name": "approval-id",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Create, update, or remove the matching local Calendar event."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.attachment_download",
+        "summary": {
+          "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "attachment",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "output",
+            "kind": "path",
+            "required": true
+          },
+          {
+            "name": "max-bytes",
+            "kind": "integer",
+            "required": false,
+            "default": 16777216
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read only the selected message's MIME attachment."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "create",
+            "label": {
+              "en": "Persist the attachment without overwriting an existing file."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.attachment_file",
+        "summary": {
+          "en": "Resolve metadata for an explicitly authorized downloaded attachment path"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read file metadata; the path does not prove mail origin."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.sync",
+        "summary": {
+          "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "reset",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the selected mailbox's bounded arrival journal."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "update",
+            "label": {
+              "en": "Advance the private mailbox continuation after publication."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "create",
+            "label": {
+              "en": "Publish reported new-message references; first sync establishes a non-replaying baseline."
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "May synchronize new inbox messages from the account's configured mail server."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.draft",
+        "summary": {
+          "en": "Generate email reply text using SDK AI; does not save or send mail"
+        },
+        "args": [
+          {
+            "name": "context",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "style",
+            "kind": "name",
+            "required": false,
+            "default": "formal",
+            "choices": [
+              "formal",
+              "casual",
+              "short"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "May request AI-generated draft text; does not save or send it."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.summarize",
+        "summary": {
+          "en": "Summarize an email body into a one-line summary, key points, and action items"
+        },
+        "args": [
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "sender",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "body",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "lang",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "en"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Summarize an email body into a one-line summary, key points, and action items"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.smart_reply",
+        "summary": {
+          "en": "Generate three reply suggestions (formal / casual / short) for an email thread"
+        },
+        "args": [
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "sender",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "thread",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "intent",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "lang",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "en"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Generate three reply suggestions (formal / casual / short) for an email thread"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.smart_compose",
+        "summary": {
+          "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')"
+        },
+        "args": [
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "recipient",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "draft",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "intent",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "style",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "formal",
+            "choices": [
+              "formal",
+              "casual",
+              "short"
+            ]
+          },
+          {
+            "name": "lang",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "en"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.translate",
+        "summary": {
+          "en": "Translate email text into a target language"
+        },
+        "args": [
+          {
+            "name": "text",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "target",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Translate email text into a target language"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.triage",
+        "summary": {
+          "en": "Classify an incoming email into a category and propose tags"
+        },
+        "args": [
+          {
+            "name": "subject",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "sender",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "snippet",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": ""
+          },
+          {
+            "name": "has_attachments",
+            "kind": "bool",
+            "required": false,
+            "binding": "flag",
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Classify an incoming email into a category and propose tags"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.chat",
+        "summary": {
+          "en": "Answer a question grounded in supplied email context"
+        },
+        "args": [
+          {
+            "name": "question",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "context_json",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "[]"
+          },
+          {
+            "name": "lang",
+            "kind": "text",
+            "required": false,
+            "binding": "flag",
+            "default": "en"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Answer a question grounded in supplied email context"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
   }
 }

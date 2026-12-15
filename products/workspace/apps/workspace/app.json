@@ -30,22 +30,22 @@
     ]
   },
   "app_calls": [
-    "email/email.accounts",
-    "email/email.list",
-    "email/email.search",
-    "email/email.native_message",
-    "email/email.draft_save",
+    "yuos-mail/email.accounts",
+    "yuos-mail/email.list",
+    "yuos-mail/email.search",
+    "yuos-mail/email.native_message",
+    "yuos-mail/email.draft_save",
     "calendar/calendar.list",
     "calendar/calendar.local_event",
     "calendar/calendar.create",
     "calendar/calendar.tasks",
     "calendar/calendar.task_create",
-    "fs/fs.ls",
-    "fs/fs.stat",
-    "fs/fs.read",
-    "fs/fs.read_bytes",
-    "fs/fs.mkdir",
-    "fs/fs.write"
+    "yuos-files/fs.ls",
+    "yuos-files/fs.stat",
+    "yuos-files/fs.read",
+    "yuos-files/fs.read_bytes",
+    "yuos-files/fs.mkdir",
+    "yuos-files/fs.write"
   ],
   "schema_version": 2,
   "widgets": {

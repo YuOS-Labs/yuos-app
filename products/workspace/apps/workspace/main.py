@@ -339,7 +339,7 @@ def _probe_file_meta(path: str, is_dir: bool, cached: dict | None = None) -> dic
         return meta
     meta["probed"] = True
     try:
-        stat = _call("fs", "fs.stat", {"path": path})
+        stat = _call("yuos-files", "fs.stat", {"path": path})
         if isinstance(stat, dict):
             is_dir = bool(stat.get("is_dir") or stat.get("directory") or is_dir)
             meta["directory"] = is_dir
@@ -361,13 +361,13 @@ def _probe_file_meta(path: str, is_dir: bool, cached: dict | None = None) -> dic
         pass
     try:
         if meta["directory"]:
-            listing = _call("fs", "fs.ls", {"path": path})
+            listing = _call("yuos-files", "fs.ls", {"path": path})
             entries = _visible_dir_entries(listing.get("files", []))
             entries.sort(key=lambda e: (not bool(e.get("is_dir") or e.get("directory")), e["name"].casefold()))
             meta["entry_count"] = len(entries)
             meta["preview"] = ", ".join(e.get("name", "") for e in entries[:5] if e.get("name"))
         elif (ext in _TEXT_READABLE_EXTS or ext == "pdf") and meta.get("size", 0) <= 1_048_576:
-            read_val = _call("fs", "fs.read", {"path": path, "limit": 1200})
+            read_val = _call("yuos-files", "fs.read", {"path": path, "limit": 1200})
             snippet = (read_val.get("content") or "").strip()
             if ext in ("csv", "tsv") and snippet:
                 delim = "\t" if ext == "tsv" else ","
@@ -376,7 +376,7 @@ def _probe_file_meta(path: str, is_dir: bool, cached: dict | None = None) -> dic
             if snippet and "\x00" not in snippet[:120]:
                 meta["preview"] = snippet[:320]
         elif ext in _IMAGE_EXTS and 0 < meta.get("size", 1) <= 380_000:
-            raw = _call("fs", "fs.read_bytes", {"path": path, "limit": 380_000})
+            raw = _call("yuos-files", "fs.read_bytes", {"path": path, "limit": 380_000})
             b64 = raw.get("data") or raw.get("content_base64") or raw.get("bytes_base64")
             if isinstance(b64, str) and b64:
                 mime = mimetypes.guess_type(path)[0] or f"image/{'svg+xml' if ext == 'svg' else ext}"
@@ -541,7 +541,7 @@ def _ensure_layout(
 def _object_kind(obj: dict) -> str | None:
     app_id = obj.get("app_id")
     otype = obj.get("object_type")
-    if app_id == "email" and otype == "mail-message":
+    if app_id in ("email", "yuos-mail") and otype == "mail-message":
         return "mail"
     if app_id == "calendar" and otype in ("local-event", "google-event", "outlook-event"):
         return "event"
@@ -550,7 +550,7 @@ def _object_kind(obj: dict) -> str | None:
 
 def _kind_to_object_ref(kind: str, ref: str) -> dict:
     if kind == "mail":
-        return {"app_id": "email", "object_type": "mail-message", "object_id": ref}
+        return {"app_id": "yuos-mail", "object_type": "mail-message", "object_id": ref}
     if kind == "event":
         return {"app_id": "calendar", "object_type": "local-event", "object_id": ref}
     raise ValueError(f"Unsupported object kind: {kind}")
@@ -709,14 +709,14 @@ def _place_if_given(
 
 def _describe(kind: str, ref: str) -> tuple[str, dict]:
     if kind == "file":
-        value = _call("fs", "fs.stat", {"path": ref})
+        value = _call("yuos-files", "fs.stat", {"path": ref})
         is_dir = bool(value.get("is_dir") or value.get("directory"))
         if not value.get("is_file") and not is_dir:
             raise ValueError("Select a valid file or folder.")
         meta = _probe_file_meta(ref, is_dir, value)
         return _basename(ref), meta
     if kind == "mail":
-        value = _call("email", "email.native_message", {"id": ref})
+        value = _call("yuos-mail", "email.native_message", {"id": ref})
         message = value.get("message", value)
         meta = {
             key: message.get(key)
@@ -905,7 +905,7 @@ def artifact_save(
 
 
 def _read_office_bytes(path: str) -> bytes:
-    raw = _call("fs", "fs.read_bytes", {"path": path, "limit": 4_194_304})
+    raw = _call("yuos-files", "fs.read_bytes", {"path": path, "limit": 4_194_304})
     b64 = raw.get("data") or raw.get("content_base64") or raw.get("bytes_base64") or ""
     return base64.b64decode(b64) if b64 else b""
 
@@ -984,7 +984,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
     subtype = _file_subtype(path, is_dir)
     title = _basename(path)
     if is_dir:
-        listing = _call("fs", "fs.ls", {"path": path})
+        listing = _call("yuos-files", "fs.ls", {"path": path})
         parent = listing.get("path", path).rstrip("/")
         visible = _visible_dir_entries(listing.get("files", []))
         entries = []
@@ -1006,7 +1006,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
         data_url = f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}" if raw else ""
         return {"viewer": "image", "title": title, "path": path, "data_url": data_url, "external_app": "files"}
     if ext in ("csv", "tsv"):
-        content = _call("fs", "fs.read", {"path": path, "limit": 256_000}).get("content", "")
+        content = _call("yuos-files", "fs.read", {"path": path, "limit": 256_000}).get("content", "")
         delim = "\t" if ext == "tsv" else ","
         parsed = list(csv.reader(io.StringIO(content), delimiter=delim))
         columns = parsed[0] if parsed else ["Column 1"]
@@ -1050,7 +1050,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
             "external_app": "gridcraft",
         }
     if ext in _TEXT_READABLE_EXTS:
-        content = _call("fs", "fs.read", {"path": path, "limit": 256_000}).get("content", "")
+        content = _call("yuos-files", "fs.read", {"path": path, "limit": 256_000}).get("content", "")
         viewer = "code" if subtype == "code" else "doc"
         ext_app = "wordcraft" if ext in ("md", "markdown", "txt") else "editor"
         return {
@@ -1059,7 +1059,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
         }
     excerpt = ""
     try:
-        excerpt = _call("fs", "fs.read", {"path": path, "limit": 64_000}).get("content", "")
+        excerpt = _call("yuos-files", "fs.read", {"path": path, "limit": 64_000}).get("content", "")
     except Exception:
         pass
     return {
@@ -1074,7 +1074,7 @@ def open_item(space: str, id: str) -> dict:
         norm = posixpath.normpath(id[5:])
         if not _path_allowed_in_space(view, norm):
             raise ValueError("Only paths shared with this Workspace can be opened here.")
-        stat = _call("fs", "fs.stat", {"path": norm})
+        stat = _call("yuos-files", "fs.stat", {"path": norm})
         is_dir = bool(stat.get("is_dir") or stat.get("directory"))
         payload = _open_file_payload(norm, is_dir)
         return {"id": f"path:{norm}", **payload}
@@ -1130,7 +1130,7 @@ def open_item(space: str, id: str) -> dict:
             item_title = item["title"]
         if item_kind == "mail":
             try:
-                raw = _call("email", "email.native_message", {"id": item_ref})
+                raw = _call("yuos-mail", "email.native_message", {"id": item_ref})
                 msg = raw.get("message", raw)
             except Exception:
                 msg = meta
@@ -1162,7 +1162,7 @@ def save_file(space: str, path: str, content: str) -> dict:
     norm = posixpath.normpath(path)
     if not _path_allowed_in_space(view, norm):
         raise ValueError("Only files shared with this Workspace can be saved here.")
-    _call("fs", "fs.write", {"path": norm, "content": content})
+    _call("yuos-files", "fs.write", {"path": norm, "content": content})
     with _db() as connection:
         row = connection.execute(
             "SELECT tags FROM items WHERE space = ? AND kind = 'file' AND ref = ?", (space, norm)
@@ -1345,7 +1345,7 @@ def candidates(kind: str, query: str = "", location: str = ".") -> dict:
     if kind == "file":
         if location == "." and owner_home():
             location = owner_home()
-        result = _call("fs", "fs.ls", {"path": location})
+        result = _call("yuos-files", "fs.ls", {"path": location})
         parent = result["path"].rstrip("/")
         files = []
         for entry in result.get("files", []):
@@ -1364,16 +1364,16 @@ def candidates(kind: str, query: str = "", location: str = ".") -> dict:
         files.sort(key=lambda e: (not e["directory"], e["name"].casefold()))
         return {"items": files, "location": parent or "/"}
     if kind == "mail":
-        accounts = _call("email", "email.accounts", {}).get("accounts", [])
+        accounts = _call("yuos-mail", "email.accounts", {}).get("accounts", [])
         found = []
         for account in accounts:
             account_id = account["id"]
             if query:
-                result = _call("email", "email.search", {
+                result = _call("yuos-mail", "email.search", {
                     "account": account_id, "query": query, "max-results": 20,
                 })
             else:
-                result = _call("email", "email.list", {
+                result = _call("yuos-mail", "email.list", {
                     "account": account_id, "max-results": 20,
                 })
             found.extend(result.get("messages", []))
@@ -1464,7 +1464,7 @@ def _item_context(item: dict) -> str:
     kind = item["kind"]
     meta = item.get("meta", {})
     if kind == "file" and meta.get("directory"):
-        listing = _call("fs", "fs.ls", {"path": item["ref"]})
+        listing = _call("yuos-files", "fs.ls", {"path": item["ref"]})
         content = "\n".join(entry["name"] for entry in listing.get("files", []))
     elif kind == "file":
         ext = item.get("ext") or _ext(item["ref"])
@@ -1486,10 +1486,10 @@ def _item_context(item: dict) -> str:
             except Exception:
                 content = meta.get("preview", "")
         else:
-            value = _call("fs", "fs.read", {"path": item["ref"], "limit": 48_000})
+            value = _call("yuos-files", "fs.read", {"path": item["ref"], "limit": 48_000})
             content = value.get("content", "")
     elif kind == "mail":
-        value = _call("email", "email.native_message", {"id": item["ref"]})
+        value = _call("yuos-mail", "email.native_message", {"id": item["ref"]})
         message = value.get("message", value)
         content = "\n".join(str(message.get(key, "")) for key in ("subject", "from", "body"))
     elif kind == "event":
@@ -1578,7 +1578,7 @@ def ask(
                     norm = posixpath.normpath(sel_id[5:])
                     if _path_allowed_in_space(view, norm, disabled):
                         try:
-                            st = _call("fs", "fs.stat", {"path": norm})
+                            st = _call("yuos-files", "fs.stat", {"path": norm})
                             is_dir = bool(st.get("is_dir") or st.get("directory"))
                         except Exception:
                             is_dir = False
@@ -1652,7 +1652,7 @@ def execute_action(space: str, action: str, payload: str) -> dict:
     if action == "email_draft":
         account = str(data.get("account", "")).strip()
         if not account:
-            accounts = _call("email", "email.accounts", {}).get("accounts", [])
+            accounts = _call("yuos-mail", "email.accounts", {}).get("accounts", [])
             if not accounts:
                 raise ValueError("Configure an account in Yu Mail before saving drafts.")
             account = accounts[0]["id"]
@@ -1664,7 +1664,7 @@ def execute_action(space: str, action: str, payload: str) -> dict:
         args = {"account": account, "to": to_addr, "subject": subject, "body": body}
         if data.get("cc"):
             args["cc"] = str(data["cc"])
-        saved = _call("email", "email.draft_save", args)
+        saved = _call("yuos-mail", "email.draft_save", args)
         return {"action": action, "saved": saved}
     if action == "calendar_event":
         title = str(data.get("title", "")).strip()
@@ -1718,8 +1718,8 @@ def save_document(space: str, title: str, body: str, path: str) -> dict:
             raise ValueError("Couldn't resolve your home directory. Enter a full save path.")
         path = home + path[1:]
     parent = path.rsplit("/", 1)[0] or "/"
-    _call("fs", "fs.mkdir", {"path": parent})
-    result = _call("fs", "fs.write", {"path": path, "content": body})
+    _call("yuos-files", "fs.mkdir", {"path": parent})
+    result = _call("yuos-files", "fs.write", {"path": path, "content": body})
     path = result.get("path", path)
     item = _share_file(
         space, path, title, ["AI Generated"],

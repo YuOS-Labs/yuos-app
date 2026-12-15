@@ -141,6 +141,31 @@ impl Tool for OpenTool {
     }
 }
 
+struct ExecTool(&'static str);
+
+#[async_trait]
+impl Tool for ExecTool {
+    fn name(&self) -> &'static str {
+        self.0
+    }
+
+    async fn handle(&self, input: Value, context: CallContext) -> ToolResult {
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        let op = self.0;
+        let res = tokio::task::spawn_blocking(move || crate::product::command(op, input)).await;
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        match res {
+            Ok(Ok(r)) => ToolResult::text(r.to_string()),
+            Ok(Err(e)) => ToolResult::error(format!("{op}: {e}")),
+            Err(e) => ToolResult::error(format!("{op} join: {e}")),
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -154,6 +179,16 @@ pub(crate) fn run() -> anyhow::Result<()> {
         app.bind(Arc::new(RunTool))?;
         app.bind(Arc::new(WhichTool))?;
         app.bind(Arc::new(OpenTool))?;
+        for name in [
+            "exec.run",
+            "exec.script",
+            "exec.which",
+            "exec.start",
+            "exec.stop",
+            "exec.ps",
+        ] {
+            app.bind(Arc::new(ExecTool(name)))?;
+        }
         app.serve_stdio().await
     })
     .map_err(|error| anyhow::anyhow!("yuos-term MCP server exited: {error}"))

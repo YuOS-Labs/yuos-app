@@ -62,7 +62,72 @@ struct Close {
     id: String,
 }
 
+async fn os_notification_service(payload: Value) -> Result<Value, String> {
+    let body = serde_json::to_vec(&payload).map_err(|e| e.to_string())?;
+    let deadline = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_millis() as u64
+        + 10_000;
+    let bin = std::env::var("YUOS_KERNEL_BIN").unwrap_or_else(|_| "/usr/local/bin/yu".into());
+    tokio::task::spawn_blocking(move || {
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let mut child = Command::new(&bin)
+            .args([
+                "__notifications",
+                "request",
+                "--request-stdin",
+                "--deadline",
+                &deadline.to_string(),
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("spawn {bin}: {e}"))?;
+        if let Some(mut stdin) = child.stdin.take() {
+            stdin.write_all(&body).map_err(|e| e.to_string())?;
+        }
+        let output = child.wait_with_output().map_err(|e| e.to_string())?;
+        let value: Value = serde_json::from_slice(&output.stdout).map_err(|e| {
+            format!(
+                "notification service decode failed: {e}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            )
+        })?;
+        if !output.status.success() || value.get("error").is_some() {
+            return Err(value
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("notification service failed")
+                .to_string());
+        }
+        Ok(value)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 async fn request(name: &str, input: Value) -> Result<Value, String> {
+    if name == "notify.send" {
+        let message = input
+            .get("message")
+            .and_then(Value::as_str)
+            .ok_or("message is required")?;
+        if message.trim().is_empty() || message.chars().count() > 4000 {
+            return Err("message must contain 1..4000 non-blank characters".into());
+        }
+        let urgent = input.get("urgent").and_then(Value::as_bool).unwrap_or(false);
+        return os_notification_service(json!({"action": "send", "message": message, "urgent": urgent})).await;
+    }
+    if name == "notify.list" {
+        let limit = input.get("limit").and_then(Value::as_i64).unwrap_or(20);
+        if !(1..=100).contains(&limit) {
+            return Err("limit must be 1..100".into());
+        }
+        return os_notification_service(json!({"action": "list", "limit": limit})).await;
+    }
     // Notification ids are bound to the D-Bus connection that posted them.
     static CONNECTION: tokio::sync::OnceCell<zbus::Connection> =
         tokio::sync::OnceCell::const_new();
@@ -122,7 +187,7 @@ pub(crate) fn run() -> anyhow::Result<()> {
                     "Notifications requires the yuos-notifications identity".into(),
                 ));
             }
-            for name in ["notify.post", "notify.close"] {
+            for name in ["notify.post", "notify.close", "notify.send", "notify.list"] {
                 app.bind(Arc::new(NotificationTool(name)))?;
             }
             app.serve_stdio().await

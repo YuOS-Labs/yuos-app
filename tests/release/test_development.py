@@ -53,7 +53,7 @@ def test_notifications_do_not_export_undeclared_product_libraries(tmp_path):
     archive = tmp_path / "archives" / record["filename"]
     manifest = verify_archive(archive, record, plan)
     assert manifest["native_interfaces"] == {}
-    assert set(manifest["apps"]) == {"notify", "yuos-notifications"}
+    assert set(manifest["apps"]) == {"yuos-notifications"}
     root = tmp_path / "extracted"
     extract(archive, root)
     assert not (root / "interfaces").exists()

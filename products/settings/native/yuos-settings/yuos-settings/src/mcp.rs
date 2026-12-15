@@ -300,6 +300,94 @@ impl Tool for PermissionsTool {
     }
 }
 
+struct ManagerTool(String);
+
+#[async_trait]
+impl Tool for ManagerTool {
+    fn name(&self) -> &str {
+        &self.0
+    }
+
+    async fn handle(&self, input: Value, context: CallContext) -> ToolResult {
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        let tool = self.0.clone();
+        let res = tokio::task::spawn_blocking(move || -> Result<(bool, Value), String> {
+            use std::io::Write;
+            use std::process::{Command, Stdio};
+            let app_dir = std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()))
+                .unwrap_or_else(|| std::path::PathBuf::from("/usr/lib/yuos/apps/yuos-settings"));
+            let script = app_dir.join("managers/dispatch.py");
+            let mut child = Command::new("/usr/bin/python3")
+                .args(["-I", "-B"])
+                .arg(&script)
+                .env("PYTHONPATH", "/usr/lib/yuos/python")
+                .env("YUOS_BIN", "/usr/local/bin/yu")
+                .env("YUOS_KERNEL_BIN", "/usr/local/bin/yu")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("spawn settings manager: {e}"))?;
+            let body = serde_json::to_vec(&json!({"tool": tool, "arguments": input}))
+                .map_err(|e| e.to_string())?;
+            if let Some(mut stdin) = child.stdin.take() {
+                stdin.write_all(&body).map_err(|e| e.to_string())?;
+            }
+            let output = child.wait_with_output().map_err(|e| e.to_string())?;
+            let decoded: Value = serde_json::from_slice(&output.stdout).map_err(|e| {
+                format!(
+                    "settings manager decode: {e}: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                )
+            })?;
+            let is_error = decoded.get("is_error").and_then(Value::as_bool).unwrap_or(true);
+            let value = decoded.get("value").cloned().unwrap_or(decoded);
+            Ok((is_error, value))
+        })
+        .await;
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        match res {
+            Ok(Ok((false, value))) => ToolResult::structured_with_text(value.clone(), value.to_string())
+                .unwrap_or_else(|e| ToolResult::error(e.to_string())),
+            Ok(Ok((true, value))) => ToolResult::error(
+                value
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| value.to_string()),
+            ),
+            Ok(Err(e)) => ToolResult::error(e),
+            Err(e) => ToolResult::error(e.to_string()),
+        }
+    }
+}
+
+fn manifest_manager_tools() -> Vec<String> {
+    let Ok(path) = std::env::var("YUOS_APP_MANIFEST") else {
+        return Vec::new();
+    };
+    let Ok(raw) = std::fs::read_to_string(path) else {
+        return Vec::new();
+    };
+    let Ok(manifest) = serde_json::from_str::<Value>(&raw) else {
+        return Vec::new();
+    };
+    manifest["mcp"]["tools"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|t| t["name"].as_str())
+        .filter(|name| !name.starts_with("settings."))
+        .map(str::to_string)
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -320,6 +408,9 @@ pub fn run() -> anyhow::Result<()> {
             ("settings.permissions_revoke", "revoke"),
         ] {
             app.bind(Arc::new(PermissionsTool { name, action }))?;
+        }
+        for name in manifest_manager_tools() {
+            app.bind(Arc::new(ManagerTool(name)))?;
         }
         app.serve_stdio().await
     })

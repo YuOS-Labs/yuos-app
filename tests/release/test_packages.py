@@ -48,8 +48,8 @@ def test_all_identities_have_exactly_one_headless_or_desktop_package_owner(archi
     assert owned["yuos-voice-memos"] == "yuos-app-voice-memos"
     assert owned["yuos-clock"] == "yuos-app-clock"
     assert owned["yuos-notes"] == "yuos-app-notes"
-    assert owned["email"] == owned["yuos-mail"] == "yuos-app-mail"
-    assert owned["fs"] == owned["yuos-files"] == "yuos-app-files"
+    assert owned["yuos-mail"] == "yuos-app-mail"
+    assert owned["yuos-files"] == "yuos-app-files"
     assert owned["db"] == owned["kv"] == "yuos-cap-storage-sdk"
     (headless_set,) = release.packages_for("sets")
     assert headless_set["package"] == "yuos-apps-agent"

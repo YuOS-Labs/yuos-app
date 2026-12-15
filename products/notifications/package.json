@@ -2,13 +2,11 @@
   "web_ui": {
     "source": "web",
     "apps": [
-      "yuos-notifications",
-      "notify"
+      "yuos-notifications"
     ]
   },
   "apps": [
-    "apps/yuos-notifications",
-    "apps/notify"
+    "apps/yuos-notifications"
   ],
   "tests": [],
   "native": {

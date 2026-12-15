@@ -1,11 +1,25 @@
 {
-  "web_ui": {"source": "web", "apps": ["launcher", "yuos-launcher"]},
-  "apps": ["apps/launcher", "apps/yuos-launcher"],
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-launcher"
+    ]
+  },
+  "apps": [
+    "apps/yuos-launcher"
+  ],
   "tests": [],
-  "native": {"yuos-launcher": "native/yuos-launcher"},
+  "native": {
+    "yuos-launcher": "native/yuos-launcher"
+  },
   "native_kind": "binary",
-  "native_payload": {"app": "yuos-launcher", "program": "yuos-launcher"},
+  "native_payload": {
+    "app": "yuos-launcher",
+    "program": "yuos-launcher"
+  },
   "native_assets": {
-    "yuos-launcher": {"mcp_backend.py": "apps/launcher/main.py"}
+    "yuos-launcher": {
+      "mcp_backend.py": "apps/yuos-launcher/launcher_backend.py"
+    }
   }
 }

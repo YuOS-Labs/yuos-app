@@ -97,7 +97,7 @@ const BRIDGE_SCRIPT: &str = r#"
 import json, os, sys
 from pathlib import Path
 
-email_dir = os.environ.get("YUOS_MAIL_ENGINE_DIR") or "/usr/lib/yuos/apps/email"
+email_dir = os.environ.get("YUOS_MAIL_ENGINE_DIR") or "/usr/lib/yuos/apps/yuos-mail"
 if email_dir not in sys.path:
     sys.path.insert(0, email_dir)
 sdk_dir = "/usr/lib/yuos/python"

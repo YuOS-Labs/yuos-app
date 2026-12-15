@@ -10,7 +10,18 @@
   },
   "runtime": "binary",
   "entry": "bin/yuos-settings",
-  "permissions": [],
+  "permissions": [
+    "accessibility",
+    "apps",
+    "bluetooth",
+    "camera",
+    "files",
+    "location",
+    "microphone",
+    "network",
+    "printing",
+    "screen"
+  ],
   "desktop": {
     "exec": "--gui"
   },
@@ -211,7 +222,2242 @@
             "recovery": "unknown"
           }
         ]
+      },
+      {
+        "name": "accessibility-manager.status",
+        "summary": {
+          "en": "Inspect accessibility state"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect accessibility state"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "accessibility-manager.screen-reader",
+        "summary": {
+          "en": "Enable or disable screen reader"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Enable or disable screen reader"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "accessibility-manager.magnifier",
+        "summary": {
+          "en": "Enable or disable magnifier"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Enable or disable magnifier"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "accessibility-manager.invert",
+        "summary": {
+          "en": "Enable or disable color inversion"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Enable or disable color inversion"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "accessibility-manager.filter",
+        "summary": {
+          "en": "Set color-vision filter"
+        },
+        "args": [
+          {
+            "name": "filter",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "off",
+              "greyscale",
+              "protanopia",
+              "deuteranopia",
+              "tritanopia"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set color-vision filter"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.widget_sound",
+        "summary": {
+          "en": "Read default audio devices and volume for the desktop widget"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read default audio devices and volume for the desktop widget"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.status",
+        "summary": {
+          "en": "Inspect PipeWire audio state"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect PipeWire audio state"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.output-volume",
+        "summary": {
+          "en": "Set output volume"
+        },
+        "args": [
+          {
+            "name": "percent",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set output volume"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.input-volume",
+        "summary": {
+          "en": "Set microphone volume"
+        },
+        "args": [
+          {
+            "name": "percent",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set microphone volume"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.output-mute",
+        "summary": {
+          "en": "Mute or unmute output"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off",
+              "toggle"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Mute or unmute output"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.input-mute",
+        "summary": {
+          "en": "Mute or unmute microphone"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off",
+              "toggle"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Mute or unmute microphone"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.output-default",
+        "summary": {
+          "en": "Set default output node"
+        },
+        "args": [
+          {
+            "name": "node_id",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set default output node"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.input-default",
+        "summary": {
+          "en": "Set default input node"
+        },
+        "args": [
+          {
+            "name": "node_id",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set default input node"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.output-route",
+        "summary": {
+          "en": "Set an output node route"
+        },
+        "args": [
+          {
+            "name": "node_id",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "route_index",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set an output node route"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.input-route",
+        "summary": {
+          "en": "Set an input node route"
+        },
+        "args": [
+          {
+            "name": "node_id",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "route_index",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set an input node route"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "audio-manager.profile",
+        "summary": {
+          "en": "Set an audio device profile"
+        },
+        "args": [
+          {
+            "name": "device_id",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "profile_index",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set an audio device profile"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.widget_devices",
+        "summary": {
+          "en": "Read paired Bluetooth devices for the desktop widget"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read paired Bluetooth devices for the desktop widget"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.status",
+        "summary": {
+          "en": "List Bluetooth adapters and devices"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List Bluetooth adapters and devices"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.power",
+        "summary": {
+          "en": "Power a Bluetooth adapter on or off"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Power a Bluetooth adapter on or off"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.scan",
+        "summary": {
+          "en": "Scan for nearby Bluetooth devices"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "seconds",
+            "kind": "integer",
+            "required": false,
+            "default": 10
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Scan for nearby Bluetooth devices"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.pair",
+        "summary": {
+          "en": "Pair a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Pair a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.pair-status",
+        "summary": {
+          "en": "Check a Bluetooth pairing session"
+        },
+        "args": [
+          {
+            "name": "pairing_id",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Check a Bluetooth pairing session"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.pair-respond",
+        "summary": {
+          "en": "Respond to a Bluetooth pairing prompt"
+        },
+        "args": [
+          {
+            "name": "pairing_id",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "response",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Respond to a Bluetooth pairing prompt"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.pair-cancel",
+        "summary": {
+          "en": "Cancel a Bluetooth pairing session"
+        },
+        "args": [
+          {
+            "name": "pairing_id",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Cancel a Bluetooth pairing session"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.connect",
+        "summary": {
+          "en": "Connect a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Connect a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.disconnect",
+        "summary": {
+          "en": "Disconnect a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Disconnect a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.trust",
+        "summary": {
+          "en": "Trust a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Trust a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.untrust",
+        "summary": {
+          "en": "Remove trust from a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Remove trust from a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "bluetooth-manager.forget",
+        "summary": {
+          "en": "Forget a Bluetooth device"
+        },
+        "args": [
+          {
+            "name": "adapter",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Forget a Bluetooth device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "camera-manager.status",
+        "summary": {
+          "en": "List PipeWire camera nodes"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List PipeWire camera nodes"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "camera-manager.capture",
+        "summary": {
+          "en": "Capture one still image"
+        },
+        "args": [
+          {
+            "name": "node_id",
+            "kind": "integer",
+            "binding": "positional",
+            "required": true
+          },
+          {
+            "name": "expected_serial",
+            "kind": "integer",
+            "binding": "positional",
+            "required": true
+          },
+          {
+            "name": "destination",
+            "kind": "path",
+            "binding": "positional",
+            "required": true
+          },
+          {
+            "name": "format",
+            "kind": "name",
+            "binding": "positional",
+            "required": true
+          },
+          {
+            "name": "width",
+            "kind": "integer",
+            "binding": "positional",
+            "required": false,
+            "default": 1280
+          },
+          {
+            "name": "height",
+            "kind": "integer",
+            "binding": "positional",
+            "required": false,
+            "default": 720
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Capture one still image"
+            },
+            "recovery": "unknown",
+            "target_arg": "destination"
+          }
+        ]
+      },
+      {
+        "name": "desktop-manager.list",
+        "summary": {
+          "en": "List running desktop windows"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List running desktop windows"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "desktop-manager.focus",
+        "summary": {
+          "en": "Focus a desktop window"
+        },
+        "args": [
+          {
+            "name": "identifier",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Focus a desktop window"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "desktop-manager.close",
+        "summary": {
+          "en": "Close a desktop window"
+        },
+        "args": [
+          {
+            "name": "identifier",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Close a desktop window"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "desktop-manager.restart",
+        "summary": {
+          "en": "Restart a desktop application"
+        },
+        "args": [
+          {
+            "name": "identifier",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "app_id",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Restart a desktop application"
+            },
+            "recovery": "unknown",
+            "target_arg": "app_id"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.status",
+        "summary": {
+          "en": "Inspect displays and backlights"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect displays and backlights"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.enable",
+        "summary": {
+          "en": "Enable an output"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Enable an output"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.disable",
+        "summary": {
+          "en": "Disable an output"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Disable an output"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.mirror",
+        "summary": {
+          "en": "Mirror one output from another"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "source_output",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Mirror one output from another"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.position",
+        "summary": {
+          "en": "Position an output"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "x",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "y",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Position an output"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.mode",
+        "summary": {
+          "en": "Set output mode and optional properties"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "width",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "height",
+            "kind": "integer",
+            "required": true
+          },
+          {
+            "name": "adaptive_sync",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "true",
+              "automatic",
+              "false"
+            ]
+          },
+          {
+            "name": "refresh",
+            "kind": "number",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "scale",
+            "kind": "number",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "x",
+            "kind": "integer",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "y",
+            "kind": "integer",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "transform",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "normal",
+              "rotate90",
+              "rotate180",
+              "rotate270",
+              "flipped",
+              "flipped90",
+              "flipped180",
+              "flipped270"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set output mode and optional properties"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.scale",
+        "summary": {
+          "en": "Set output scale"
+        },
+        "args": [
+          {
+            "name": "output",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "scale",
+            "kind": "number",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set output scale"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.apply-layout",
+        "summary": {
+          "en": "Apply a full cosmic-randr KDL layout"
+        },
+        "args": [
+          {
+            "name": "source",
+            "kind": "path",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Apply a full cosmic-randr KDL layout"
+            },
+            "recovery": "unknown",
+            "target_arg": "source"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.brightness",
+        "summary": {
+          "en": "Set a kernel backlight percentage"
+        },
+        "args": [
+          {
+            "name": "backlight",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "percent",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set a kernel backlight percentage"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "display-manager.restore",
+        "summary": {
+          "en": "Restore a previous display state"
+        },
+        "args": [
+          {
+            "name": "backup_token",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Restore a previous display state"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "location-manager.locate",
+        "summary": {
+          "en": "Request current location"
+        },
+        "args": [
+          {
+            "name": "accuracy",
+            "kind": "name",
+            "required": false,
+            "default": "city",
+            "choices": [
+              "country",
+              "city",
+              "neighborhood",
+              "street",
+              "exact"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Request current location"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "location-manager.timezone",
+        "summary": {
+          "en": "Suggest the current timezone"
+        },
+        "args": [
+          {
+            "name": "accuracy",
+            "kind": "name",
+            "required": false,
+            "default": "city",
+            "choices": [
+              "country",
+              "city",
+              "neighborhood",
+              "street",
+              "exact"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Suggest the current timezone"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.widget_status",
+        "summary": {
+          "en": "Read active network connections for the desktop widget"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read active network connections for the desktop widget"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.status",
+        "summary": {
+          "en": "Inspect NetworkManager state"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect NetworkManager state"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.wifi-list",
+        "summary": {
+          "en": "List nearby Wi-Fi networks"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List nearby Wi-Fi networks"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.connection-list",
+        "summary": {
+          "en": "List NetworkManager connections"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List NetworkManager connections"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.vpn-list",
+        "summary": {
+          "en": "List VPN profiles"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List VPN profiles"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.wifi-connect",
+        "summary": {
+          "en": "Connect to Wi-Fi"
+        },
+        "args": [
+          {
+            "name": "ssid",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "credential",
+            "kind": "name",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Connect to Wi-Fi"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.wifi-disconnect",
+        "summary": {
+          "en": "Disconnect a Wi-Fi device"
+        },
+        "args": [
+          {
+            "name": "device",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Disconnect a Wi-Fi device"
+            },
+            "recovery": "unknown",
+            "target_arg": "device"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.wifi-forget",
+        "summary": {
+          "en": "Forget a Wi-Fi connection"
+        },
+        "args": [
+          {
+            "name": "connection",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Forget a Wi-Fi connection"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.wifi-toggle",
+        "summary": {
+          "en": "Turn Wi-Fi on or off"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Turn Wi-Fi on or off"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.airplane",
+        "summary": {
+          "en": "Turn airplane mode on or off"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Turn airplane mode on or off"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.vpn-up",
+        "summary": {
+          "en": "Activate a VPN profile"
+        },
+        "args": [
+          {
+            "name": "profile",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Activate a VPN profile"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "network-manager.vpn-down",
+        "summary": {
+          "en": "Deactivate a VPN profile"
+        },
+        "args": [
+          {
+            "name": "profile",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Deactivate a VPN profile"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.widget_battery",
+        "summary": {
+          "en": "Read battery charge for the desktop widget"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read battery charge for the desktop widget"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.status",
+        "summary": {
+          "en": "Inspect batteries and power capabilities"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect batteries and power capabilities"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.suspend",
+        "summary": {
+          "en": "Suspend the computer"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Suspend the computer"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.hibernate",
+        "summary": {
+          "en": "Hibernate the computer"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Hibernate the computer"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.hybrid-sleep",
+        "summary": {
+          "en": "Enter hybrid sleep"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Enter hybrid sleep"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.suspend-then-hibernate",
+        "summary": {
+          "en": "Suspend then hibernate"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Suspend then hibernate"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.reboot",
+        "summary": {
+          "en": "Reboot the computer"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Reboot the computer"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.poweroff",
+        "summary": {
+          "en": "Power off the computer"
+        },
+        "args": [
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Power off the computer"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "printer-manager.status",
+        "summary": {
+          "en": "List CUPS printers"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List CUPS printers"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "printer-manager.capabilities",
+        "summary": {
+          "en": "Inspect printer capabilities"
+        },
+        "args": [
+          {
+            "name": "printer",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect printer capabilities"
+            },
+            "recovery": "unknown",
+            "target_arg": "printer"
+          }
+        ]
+      },
+      {
+        "name": "printer-manager.jobs",
+        "summary": {
+          "en": "Inspect queued print jobs"
+        },
+        "args": [
+          {
+            "name": "printer",
+            "kind": "name",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect queued print jobs"
+            },
+            "recovery": "unknown",
+            "target_arg": "printer"
+          }
+        ]
+      },
+      {
+        "name": "printer-manager.print",
+        "summary": {
+          "en": "Print a file"
+        },
+        "args": [
+          {
+            "name": "printer",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "source",
+            "kind": "path",
+            "required": true
+          },
+          {
+            "name": "sides",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "one-sided",
+              "two-sided-long-edge",
+              "two-sided-short-edge"
+            ]
+          },
+          {
+            "name": "copies",
+            "kind": "integer",
+            "binding": "flag",
+            "required": false,
+            "default": 1
+          },
+          {
+            "name": "title",
+            "kind": "text",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "media",
+            "kind": "name",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Print a file"
+            },
+            "recovery": "unknown",
+            "target_arg": "source"
+          }
+        ]
+      },
+      {
+        "name": "printer-manager.cancel",
+        "summary": {
+          "en": "Cancel an owned print job"
+        },
+        "args": [
+          {
+            "name": "job_id",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "binding": "flag",
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Cancel an owned print job"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.status",
+        "summary": {
+          "en": "List local users and groups"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List local users and groups"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.create-user",
+        "summary": {
+          "en": "Create a regular local user"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "groups",
+            "kind": "text",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "full_name",
+            "kind": "text",
+            "binding": "flag",
+            "required": false
+          },
+          {
+            "name": "shell",
+            "kind": "path",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create a regular local user"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.delete-user",
+        "summary": {
+          "en": "Delete a regular user account"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete a regular user account"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.lock-user",
+        "summary": {
+          "en": "Lock a user password"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Lock a user password"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.unlock-user",
+        "summary": {
+          "en": "Unlock a user password"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Unlock a user password"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.set-shell",
+        "summary": {
+          "en": "Set a user's login shell"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "shell",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set a user's login shell"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.set-password",
+        "summary": {
+          "en": "Set a user password from a credential"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "credential",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set a user password from a credential"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.create-group",
+        "summary": {
+          "en": "Create a regular group"
+        },
+        "args": [
+          {
+            "name": "group",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create a regular group"
+            },
+            "recovery": "unknown",
+            "target_arg": "group"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.delete-group",
+        "summary": {
+          "en": "Delete a regular group"
+        },
+        "args": [
+          {
+            "name": "group",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete a regular group"
+            },
+            "recovery": "unknown",
+            "target_arg": "group"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.add-to-group",
+        "summary": {
+          "en": "Add a user to a group"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "group",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Add a user to a group"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.remove-from-group",
+        "summary": {
+          "en": "Remove a user from a group"
+        },
+        "args": [
+          {
+            "name": "user",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "group",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Remove a user from a group"
+            },
+            "recovery": "unknown",
+            "target_arg": "user"
+          }
+        ]
+      },
+      {
+        "name": "user-manager.restore",
+        "summary": {
+          "en": "Restore an identity backup"
+        },
+        "args": [
+          {
+            "name": "backup_token",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Restore an identity backup"
+            },
+            "recovery": "unknown"
+          }
+        ]
       }
     ]
+  },
+  "widgets": {
+    "sound": {
+      "label": {
+        "en": "Sound"
+      },
+      "sizes": [
+        "small"
+      ],
+      "provider": "audio-manager.widget_sound",
+      "desktop_id": "com.yuos.Settings",
+      "home_uri": "yuos-app://audio-manager/settings/sound",
+      "actions": {
+        "mute": {
+          "label": {
+            "en": "Mute"
+          },
+          "tool": "audio-manager.output-mute"
+        }
+      }
+    },
+    "devices": {
+      "label": {
+        "en": "Bluetooth"
+      },
+      "sizes": [
+        "small",
+        "medium"
+      ],
+      "provider": "bluetooth-manager.widget_devices",
+      "desktop_id": "com.yuos.Settings",
+      "home_uri": "yuos-app://bluetooth-manager/settings/bluetooth",
+      "actions": {
+        "power": {
+          "label": {
+            "en": "Toggle Bluetooth"
+          },
+          "tool": "bluetooth-manager.power"
+        }
+      }
+    },
+    "status": {
+      "label": {
+        "en": "Network"
+      },
+      "sizes": [
+        "small",
+        "medium"
+      ],
+      "provider": "network-manager.widget_status",
+      "desktop_id": "com.yuos.Settings",
+      "home_uri": "yuos-app://network-manager/settings/network",
+      "actions": {
+        "wifi": {
+          "label": {
+            "en": "Toggle Wi-Fi"
+          },
+          "tool": "network-manager.wifi-toggle"
+        }
+      }
+    },
+    "battery": {
+      "label": {
+        "en": "Battery"
+      },
+      "sizes": [
+        "small"
+      ],
+      "provider": "power-manager.widget_battery",
+      "desktop_id": "com.yuos.Settings",
+      "home_uri": "yuos-app://power-manager/settings/power",
+      "actions": {
+        "sleep": {
+          "label": {
+            "en": "Sleep"
+          },
+          "tool": "power-manager.suspend"
+        }
+      }
+    }
   }
 }

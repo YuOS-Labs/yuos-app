@@ -1,0 +1,763 @@
+{
+  "id": "yuos-browser",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Browser",
+    "zh-CN": "浏览器"
+  },
+  "summary": {
+    "en": "Helium desktop browser, attached tab automation, headless web reads, and web search"
+  },
+  "icon": "🌐",
+  "runtime": "python",
+  "permissions": [
+    "ai",
+    "browser",
+    "files",
+    "network"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "entry": "launch.py"
+  },
+  "ai": {
+    "safety": "strict",
+    "origins": [
+      "external-content"
+    ]
+  },
+  "mcp": {
+    "entry": "server.py",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "browser-attached.tabs.list",
+        "summary": {
+          "en": "List open tabs with their ids, titles, URLs, and active state."
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List open tabs with their ids, titles, URLs, and active state."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.tabs.activate",
+        "summary": {
+          "en": "Bring an open tab to the foreground."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Bring an open tab to the foreground."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.nav.go",
+        "summary": {
+          "en": "Navigate a tab to an HTTP or HTTPS URL."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Navigate a tab to an HTTP or HTTPS URL."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.nav.follow",
+        "summary": {
+          "en": "Follow one fresh same-origin link reference from a links snapshot in the active tab."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Navigate the active tab to the observed link."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.dom.query",
+        "summary": {
+          "en": "Find page elements by CSS selector after binding the request to the tab's current URL."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "selector",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Find page elements by CSS selector after binding the request to the tab's current URL."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.dom.click",
+        "summary": {
+          "en": "Click an element returned by dom.query on the declared page host."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Click an element returned by dom.query on the declared page host."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.dom.fill",
+        "summary": {
+          "en": "Fill a non-secret page field on the declared page host."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "value",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Fill a non-secret page field on the declared page host."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.dom.press",
+        "summary": {
+          "en": "Press a keyboard key (such as ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Enter, Escape, or a character) on the declared page host."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "key",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": false,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Press a keyboard key on the declared page host."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.dom.fill_secret",
+        "summary": {
+          "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "reference",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "value",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.page.snapshot",
+        "summary": {
+          "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "kind",
+            "kind": "name",
+            "required": false,
+            "binding": "flag",
+            "default": "ax",
+            "choices": [
+              "ax",
+              "text",
+              "links"
+            ]
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.page.screenshot",
+        "summary": {
+          "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "output",
+            "kind": "path",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG."
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "browser-attached.eval",
+        "summary": {
+          "en": "Run JavaScript in the declared page host after admin approval."
+        },
+        "args": [
+          {
+            "name": "tab_id",
+            "kind": "integer",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "expr",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "page_url",
+            "kind": "text",
+            "required": true,
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Run JavaScript in the declared page host after admin approval."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "web.read",
+        "summary": {
+          "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+        },
+        "args": [
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "selector",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "wait",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "timeout",
+            "kind": "integer",
+            "required": false,
+            "default": 30
+          },
+          {
+            "name": "max-length",
+            "kind": "integer",
+            "required": false,
+            "default": 50000
+          },
+          {
+            "name": "html",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "eval",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "user-agent",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "web.scrape",
+        "summary": {
+          "en": "Fetch many URLs in parallel"
+        },
+        "args": [
+          {
+            "name": "urls",
+            "kind": "text",
+            "required": true,
+            "repeatable": true
+          },
+          {
+            "name": "eval",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "concurrency",
+            "kind": "integer",
+            "required": false,
+            "default": 10
+          },
+          {
+            "name": "timeout",
+            "kind": "integer",
+            "required": false,
+            "default": 60
+          },
+          {
+            "name": "format",
+            "kind": "name",
+            "required": false,
+            "default": "json"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Fetch many URLs in parallel"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "web.screenshot",
+        "summary": {
+          "en": "Render a URL in Helium and save a PNG to a new file"
+        },
+        "args": [
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "output",
+            "kind": "path",
+            "required": true
+          },
+          {
+            "name": "width",
+            "kind": "integer",
+            "required": false,
+            "default": 1280
+          },
+          {
+            "name": "height",
+            "kind": "integer",
+            "required": false,
+            "default": 720
+          },
+          {
+            "name": "full-page",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "timeout",
+            "kind": "integer",
+            "required": false,
+            "default": 60
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Render a URL in Helium and save a PNG to a new file"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "May contact the explicitly selected remote provider"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "web.submit",
+        "summary": {
+          "en": "Submit form data (POST) via urllib"
+        },
+        "args": [
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "data",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "method",
+            "kind": "name",
+            "required": false,
+            "default": "POST"
+          },
+          {
+            "name": "timeout",
+            "kind": "integer",
+            "required": false,
+            "default": 30
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Submit form data (POST) via urllib"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "web.summarize",
+        "summary": {
+          "en": "Fetch a URL and return a 3-line AI summary"
+        },
+        "args": [
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Fetch a URL and return a 3-line AI summary"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "Request SDK AI processing under existing consent and budget"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "search.web",
+        "summary": {
+          "en": "Search the internet for current information, documentation, or news (defaults to Google with automatic fallback). Returns titles, direct URLs, and snippets."
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "max_results",
+            "kind": "integer",
+            "required": false,
+            "binding": "flag",
+            "default": 5
+          },
+          {
+            "name": "engine",
+            "kind": "name",
+            "required": false,
+            "binding": "flag",
+            "default": "auto",
+            "choices": [
+              "auto",
+              "google",
+              "duckduckgo",
+              "bing"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Search the web through the OS headless browser. Returns titles, URLs, and snippets."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "search.image",
+        "summary": {
+          "en": "Search the internet for images (defaults to Google with automatic fallback). Returns titles, URLs, thumbnails, and dimensions."
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          },
+          {
+            "name": "max_results",
+            "kind": "integer",
+            "required": false,
+            "binding": "flag",
+            "default": 5
+          },
+          {
+            "name": "engine",
+            "kind": "name",
+            "required": false,
+            "binding": "flag",
+            "default": "auto",
+            "choices": [
+              "auto",
+              "google",
+              "duckduckgo",
+              "bing"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Search for images through the OS headless browser. Returns titles, URLs, thumbnails, and dimensions."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -21,6 +21,29 @@ def dispatch(request):
         if result.get("error") not in (None, "not found"):
             raise ValueError(result["error"])
         return {"program": program, "path": result.get("path"), "found": "path" in result}
+    if operation == "exec.run":
+        argv = ["--timeout", str(arguments.get("timeout", 300))]
+        if arguments.get("shell"):
+            argv.append("--shell")
+        argv.extend(["--", arguments["command"], *(arguments.get("arguments") or [])])
+        return backend.cmd_run(argv)
+    if operation == "exec.script":
+        argv = ["--lang", str(arguments.get("lang", "bash")), "--timeout", str(arguments.get("timeout", 300))]
+        if arguments.get("file"):
+            argv.extend(["--file", str(arguments["file"])])
+        code = arguments.get("code") or []
+        if code:
+            argv.append("--")
+            argv.extend(code)
+        return backend.cmd_script(argv)
+    if operation == "exec.which":
+        return backend.cmd_which(["--", arguments["name"]])
+    if operation == "exec.start":
+        return backend.cmd_start(["--", arguments["command"], *(arguments.get("arguments") or [])])
+    if operation == "exec.stop":
+        return backend.cmd_stop(["--", str(arguments["pid"])])
+    if operation == "exec.ps":
+        return backend.cmd_ps([])
     raise ValueError("unknown private Terminal operation")
 
 

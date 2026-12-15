@@ -53,8 +53,8 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
     import textwrap
 
     destination = tmp_path / "stage"
-    stage.stage("files", destination, ["fs"])
-    stage.stage("mail", destination, ["email"])
+    stage.stage("files", destination, ["yuos-files"])
+    stage.stage("mail", destination, ["yuos-mail"])
     python = destination / "usr/lib/yuos/python"
     stage_platform_python(python)
     log = tmp_path / "wire.jsonl"
@@ -64,7 +64,7 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
         from pathlib import Path
         assert sys.argv[1] == "--wire=1"
         app = os.environ["YUOS_APP_ID"]
-        assert app in {"fs", "email"}
+        assert app in {"yuos-files", "yuos-mail"}
         args = sys.argv[2:]
         record = {"app":app,"args":args}
         if args[:2] == ["__app_event", "publish"]:
@@ -72,9 +72,9 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
             assert "owner_uid" not in record["event"] and "source" not in record["event"]
             data = {"accepted":True}
         elif args[:2] == ["ai", "chat"]:
-            assert app == "email"
+            assert app == "yuos-mail"
             options = dict(zip(args[2::2],args[3::2],strict=True))
-            assert options["--app"] == "email"
+            assert options["--app"] == "yuos-mail"
             record["prompt"] = Path(options["--prompt-file"]).read_text()
             data = {"text":"Synthetic review draft","model":"fixture","provider":"fixture",
                 "verb":"ai.chat","usage":{"input_tokens":1,"output_tokens":1,"units":2},
@@ -99,7 +99,7 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
         data.mkdir(parents=True, mode=0o700)
         return {
             "PATH": os.defpath, "PYTHONPATH": str(python), "YUOS_KERNEL_BIN": str(peer),
-            "YUOS_SESSION": f"synthetic-{app}", "YUOS_DATA_DIR": str(data),
+            "YUOS_APP_ID": app, "YUOS_SESSION": f"synthetic-{app}", "YUOS_DATA_DIR": str(data),
             "TEST_LOG": str(log),
         }
 
@@ -108,17 +108,26 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
         assert not result.get("isError"), result
         return result["structuredContent"]
 
+    def call_files_backend(tool, arguments):
+        proc = subprocess.run(
+            [sys.executable, str(apps / "yuos-files/backends/dispatch.py")],
+            input=json.dumps({"tool": tool, "arguments": arguments, "session_id": "synthetic-yuos-files", "call_id": "call-1"}),
+            text=True, capture_output=True, check=True, env=environment("yuos-files"),
+        )
+        decoded = json.loads(proc.stdout)
+        assert not decoded["is_error"], decoded
+        return decoded["value"]
+
     apps = destination / "usr/lib/yuos/apps"
     reference = "app://calendar/local-event?id=synthetic-review"
-    with mcp_process(apps / "fs", env=environment("fs")) as files:
-        proposal = call(files, "fs.plan_write", {
-            "path": str(target), "content": f"Review {reference}\n",
-        })
-        assert proposal["reference"].startswith("app://fs/change-plan?")
-        shown = call(files, "fs.plan_show", {"path": str(target), "plan": proposal["plan_id"]})
-        assert shown["review"] == proposal["review"]
-        assert reference in shown["diff"]
-    with mcp_process(apps / "email", env=environment("email")) as mail:
+    proposal = call_files_backend("fs.plan_write", {
+        "path": str(target), "content": f"Review {reference}\n",
+    })
+    assert proposal["reference"].startswith("app://yuos-files/change-plan?")
+    shown = call_files_backend("fs.plan_show", {"path": str(target), "plan": proposal["plan_id"]})
+    assert shown["review"] == proposal["review"]
+    assert reference in shown["diff"]
+    with mcp_process(apps / "yuos-mail", env=environment("yuos-mail")) as mail:
         draft = call(mail, "email.draft", {
             "context": f"Prepare a review note for {reference} and {proposal['reference']}", "style": "formal",
         })
@@ -126,7 +135,7 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
     records = [json.loads(line) for line in log.read_text().splitlines()]
     ai_call = next(row for row in records if row["args"][:2] == ["ai", "chat"])
     assert reference in ai_call["prompt"] and proposal["reference"] in ai_call["prompt"]
-    assert [row["app"] for row in records if "event" in row] == ["fs"]
+    assert [row["app"] for row in records if "event" in row] == ["yuos-files"]
     assert target.read_text() == "Original agenda\n"
     assert all(path.read_bytes() == b"unrelated synthetic state" for path in sentinels)
 
@@ -143,13 +152,12 @@ def test_calendar_stage_is_separate_and_preserves_its_manifest(tmp_path):
 
 def test_files_stage_preserves_the_direct_mcp_contract(tmp_path):
     assert "files" in stage.products()
-    assert stage.stage("files", tmp_path) == ["fs", "docs", "yuos-files"]
-    for app_id in ("fs", "docs"):
-        app = tmp_path / "usr/lib/yuos/apps" / app_id
-        source = ROOT / "products/files/apps" / app_id
-        for filename in ("app.json", "main.py", "server.py"):
-            assert (app / filename).read_bytes() == (source / filename).read_bytes()
-        assert not (app / "test_main.py").exists()
+    assert stage.stage("files", tmp_path) == ["yuos-files"]
+    app = tmp_path / "usr/lib/yuos/apps/yuos-files"
+    source = ROOT / "products/files/apps/yuos-files"
+    for filename in ("app.json", "backends/dispatch.py", "backends/fs/main.py", "backends/docs/main.py"):
+        assert (app / filename).read_bytes() == (source / filename).read_bytes()
+    assert not (app / "test_main.py").exists()
     assert (tmp_path / "usr/lib/yuos/python/yuos_files/document.py").read_bytes() == (
         ROOT / "products/files/python/yuos_files/document.py"
     ).read_bytes()
@@ -435,7 +443,7 @@ def test_shared_library_costages_once_without_merging_trees(tmp_path, order):
         stage.stage(name, tmp_path, kind="capability" if name == "document-engine" else "product")
     assert sorted(path.name for path in (tmp_path / "usr/lib/yuos/python").iterdir()) == ["yuos_files"]
     assert sorted(path.name for path in (tmp_path / "usr/lib/yuos/apps").iterdir()) == [
-        "doc", "docs", "fs", "yuos-files",
+        "doc", "yuos-files",
     ]
 
 
@@ -607,16 +615,14 @@ def test_document_runs_with_only_the_actual_staged_library_and_platform(tmp_path
 
 def test_browser_stage_preserves_search_without_os_services(tmp_path):
     assert "browser" in stage.products()
-    assert stage.stage("browser", tmp_path) == ["search", "web", "browser-attached"]
-    for app_id in ("search", "web", "browser-attached"):
-        app = tmp_path / "usr/lib/yuos/apps" / app_id
-        source = ROOT / "products/browser/apps" / app_id
-        for filename in ("app.json", "main.py", "server.py"):
-            assert (app / filename).read_bytes() == (source / filename).read_bytes()
-        assert not (app / "test_main.py").exists()
-    native_host = "usr/lib/yuos/apps/browser-attached/native_host.py"
+    assert stage.stage("browser", tmp_path) == ["yuos-browser"]
+    app = tmp_path / "usr/lib/yuos/apps/yuos-browser"
+    source = ROOT / "products/browser/apps/yuos-browser"
+    for filename in ("app.json", "launch.py", "attached_main.py", "web_main.py", "search_main.py", "server.py"):
+        assert (app / filename).read_bytes() == (source / filename).read_bytes()
+    native_host = "usr/lib/yuos/apps/yuos-browser/native_host.py"
     assert (tmp_path / native_host).read_bytes() == (
-        ROOT / "products/browser/apps/browser-attached/native_host.py"
+        ROOT / "products/browser/apps/yuos-browser/native_host.py"
     ).read_bytes()
     extension = tmp_path / "usr/share/yuos/extensions/yuos-agent-browser"
     assert stage._library_tree(extension) == stage._library_tree(
@@ -636,12 +642,11 @@ def test_browser_stage_preserves_search_without_os_services(tmp_path):
 
 
 @pytest.mark.parametrize("selected", [
-    [], ["search"], ["web"], ["search", "web"],
-    ["browser-attached"], ["search", "browser-attached"],
+    [], ["yuos-browser"],
 ])
 def test_browser_assets_follow_declared_owner_selection(tmp_path, selected):
     assert stage.stage("browser", tmp_path, selected) == selected
-    attached = "browser-attached" in selected
+    attached = "yuos-browser" in selected
     extension = tmp_path / "usr/share/yuos/extensions/yuos-agent-browser"
     launcher = tmp_path / "usr/lib/yuos/yuos-browser-host"
     assert extension.exists() is attached
@@ -660,16 +665,14 @@ def test_browser_assets_follow_declared_owner_selection(tmp_path, selected):
 def test_browser_cli_stage_includes_declared_assets_without_a_second_stager(tmp_path):
     result = subprocess.run(
         [sys.executable, str(ROOT / "tools/stage.py"), "browser", "--root", str(tmp_path),
-         "--apps", "browser-attached"],
+         "--apps", "yuos-browser"],
         cwd=ROOT, capture_output=True, text=True, check=True, timeout=20,
         env={"PATH": os.defpath, "PYTHONDONTWRITEBYTECODE": "1"},
     )
-    assert json.loads(result.stdout) == ["browser-attached"]
+    assert json.loads(result.stdout) == ["yuos-browser"]
     assert (tmp_path / "usr/share/yuos/extensions/yuos-agent-browser/manifest.json").is_file()
     assert (tmp_path / "usr/lib/yuos/yuos-browser-host").is_file()
-    assert (tmp_path / "usr/lib/yuos/apps/browser-attached/native_host.py").is_file()
-    assert not (tmp_path / "usr/lib/yuos/apps/search").exists()
-    assert not (tmp_path / "usr/lib/yuos/apps/web").exists()
+    assert (tmp_path / "usr/lib/yuos/apps/yuos-browser/native_host.py").is_file()
     assert not (tmp_path / "usr/lib/yuos/python").exists()
 
 
@@ -688,7 +691,7 @@ def test_normal_staging_never_overwrites_a_conflicting_installed_asset(tmp_path)
     launcher.parent.mkdir(parents=True)
     launcher.write_bytes(b"unrelated existing file")
     with pytest.raises(ValueError, match="Conflicting staged installed asset"):
-        stage.stage("browser", tmp_path, ["browser-attached"])
+        stage.stage("browser", tmp_path, ["yuos-browser"])
     assert launcher.read_bytes() == b"unrelated existing file"
     assert not (tmp_path / "usr/share/yuos/extensions/yuos-agent-browser").exists()
     assert not (tmp_path / "usr/lib/yuos/apps").exists()
@@ -696,10 +699,10 @@ def test_normal_staging_never_overwrites_a_conflicting_installed_asset(tmp_path)
 
 def test_terminal_stage_preserves_exec_without_process_services(tmp_path):
     assert "terminal" in stage.products()
-    assert stage.stage("terminal", tmp_path) == ["exec", "yuos-term"]
-    app = tmp_path / "usr/lib/yuos/apps/exec"
-    source = ROOT / "products/terminal/apps/exec"
-    for filename in ("app.json", "main.py", "server.py"):
+    assert stage.stage("terminal", tmp_path) == ["yuos-term"]
+    app = tmp_path / "usr/lib/yuos/apps/yuos-term"
+    source = ROOT / "products/terminal/apps/yuos-term"
+    for filename in ("app.json", "exec_backend.py"):
         assert (app / filename).read_bytes() == (source / filename).read_bytes()
     assert not (app / "test_main.py").exists()
     assert not (tmp_path / "usr/lib/yuos/python").exists()
@@ -715,9 +718,9 @@ def test_terminal_stage_preserves_exec_without_process_services(tmp_path):
     ("security", ["security-center", "firewall-manager", "usb-guard"]),
     ("maintenance", ["config-editor", "systemd"]),
     ("events-audit", ["event-center", "log"]),
-    ("launcher", ["launcher", "yuos-launcher"]),
+    ("launcher", ["yuos-launcher"]),
     ("clipboard", ["clipboard-manager"]),
-    ("settings", ["accessibility-manager", "audio-manager", "bluetooth-manager", "camera-manager", "display-manager", "desktop-manager", "location-manager", "network-manager", "power-manager", "printer-manager", "user-manager", "yuos-settings"]),
+    ("settings", ["yuos-settings"]),
 ])
 def test_broker_products_stage_without_os_services(tmp_path, product, app_ids):
     assert product in stage.products()
@@ -736,8 +739,8 @@ def test_broker_products_stage_without_os_services(tmp_path, product, app_ids):
 
 
 def test_mail_stage_contains_matching_app_and_ui_without_os_runtime(tmp_path):
-    assert stage.stage("mail", tmp_path) == ["email", "yuos-mail"]
-    email = tmp_path / "usr/lib/yuos/apps/email"
+    assert stage.stage("mail", tmp_path) == ["yuos-mail"]
+    email = tmp_path / "usr/lib/yuos/apps/yuos-mail"
     assert (email / "main.py").is_file()
     assert (email / "server.py").is_file()
     assert (email / "ai_helpers.py").is_file()

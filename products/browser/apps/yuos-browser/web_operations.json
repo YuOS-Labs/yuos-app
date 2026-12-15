@@ -1,0 +1,249 @@
+{
+  "read": {
+    "label": {
+      "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+    },
+    "args": [
+      {
+        "name": "url",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "name": "selector",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      },
+      {
+        "name": "wait",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      },
+      {
+        "name": "timeout",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 30
+      },
+      {
+        "name": "max-length",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 50000
+      },
+      {
+        "name": "html",
+        "kind": "bool",
+        "required": false,
+        "binding": "flag",
+        "default": false
+      },
+      {
+        "name": "eval",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      },
+      {
+        "name": "user-agent",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      }
+    ],
+    "effects": [
+      {
+        "kind": "external",
+        "label": {
+          "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+        },
+        "recovery": "unknown"
+      }
+    ]
+  },
+  "scrape": {
+    "label": {
+      "en": "Fetch many URLs in parallel"
+    },
+    "args": [
+      {
+        "name": "urls",
+        "kind": "text",
+        "required": true,
+        "repeatable": true
+      },
+      {
+        "name": "eval",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      },
+      {
+        "name": "concurrency",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 10
+      },
+      {
+        "name": "timeout",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 60
+      },
+      {
+        "name": "format",
+        "kind": "name",
+        "required": false,
+        "binding": "flag",
+        "default": "json"
+      }
+    ],
+    "effects": [
+      {
+        "kind": "external",
+        "label": {
+          "en": "Fetch many URLs in parallel"
+        },
+        "recovery": "unknown"
+      }
+    ]
+  },
+  "screenshot": {
+    "label": {
+      "en": "Render a URL in Helium and save a PNG to a new file"
+    },
+    "args": [
+      {
+        "name": "url",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "name": "output",
+        "kind": "path",
+        "required": true,
+        "binding": "flag"
+      },
+      {
+        "name": "width",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 1280
+      },
+      {
+        "name": "height",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 720
+      },
+      {
+        "name": "full-page",
+        "kind": "bool",
+        "required": false,
+        "binding": "flag",
+        "default": false
+      },
+      {
+        "name": "timeout",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 60
+      }
+    ],
+    "effects": [
+      {
+        "kind": "create",
+        "label": {
+          "en": "Render a URL in Helium and save a PNG to a new file"
+        },
+        "recovery": "unknown",
+        "target_arg": "output"
+      },
+      {
+        "kind": "external",
+        "label": {
+          "en": "May contact the explicitly selected remote provider"
+        },
+        "recovery": "unknown"
+      }
+    ]
+  },
+  "submit": {
+    "label": {
+      "en": "Submit form data (POST) via urllib"
+    },
+    "args": [
+      {
+        "name": "url",
+        "kind": "text",
+        "required": true
+      },
+      {
+        "name": "data",
+        "kind": "text",
+        "required": false,
+        "binding": "flag"
+      },
+      {
+        "name": "method",
+        "kind": "name",
+        "required": false,
+        "binding": "flag",
+        "default": "POST"
+      },
+      {
+        "name": "timeout",
+        "kind": "integer",
+        "required": false,
+        "binding": "flag",
+        "default": 30
+      }
+    ],
+    "effects": [
+      {
+        "kind": "external",
+        "label": {
+          "en": "Submit form data (POST) via urllib"
+        },
+        "recovery": "unknown"
+      }
+    ]
+  },
+  "summarize": {
+    "label": {
+      "en": "Fetch a URL and return a 3-line AI summary"
+    },
+    "args": [
+      {
+        "name": "url",
+        "kind": "text",
+        "required": true
+      }
+    ],
+    "effects": [
+      {
+        "kind": "external",
+        "label": {
+          "en": "Fetch a URL and return a 3-line AI summary"
+        },
+        "recovery": "unknown"
+      },
+      {
+        "kind": "external",
+        "label": {
+          "en": "Request SDK AI processing under existing consent and budget"
+        },
+        "recovery": "unknown"
+      }
+    ]
+  }
+}

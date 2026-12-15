@@ -287,6 +287,82 @@ fn string_arg(input: &Value, key: &str) -> Result<String, ToolResult> {
         .ok_or_else(|| ToolResult::error(format!("missing required string '{key}'")))
 }
 
+struct BackendTool(String);
+
+#[async_trait]
+impl Tool for BackendTool {
+    fn name(&self) -> &str {
+        &self.0
+    }
+
+    async fn handle(&self, input: Value, context: CallContext) -> ToolResult {
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        let tool = self.0.clone();
+        let session_id = context.session_id().unwrap_or_default().to_string();
+        let call_id = context.call_id().to_string();
+        let res = tokio::task::spawn_blocking(move || -> Result<(bool, Value), String> {
+            use std::io::Write;
+            use std::process::{Command, Stdio};
+            let app_dir = std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()))
+                .unwrap_or_else(|| PathBuf::from("/usr/lib/yuos/apps/yuos-files"));
+            let script = app_dir.join("backends/dispatch.py");
+            let mut child = Command::new("/usr/bin/python3")
+                .args(["-I", "-B"])
+                .arg(&script)
+                .env("PYTHONPATH", "/usr/lib/yuos/python")
+                .env("YUOS_BIN", "/usr/local/bin/yu")
+                .env("YUOS_KERNEL_BIN", "/usr/local/bin/yu")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("spawn files backend: {e}"))?;
+            let body = serde_json::to_vec(&json!({
+                "tool": tool,
+                "arguments": input,
+                "session_id": session_id,
+                "call_id": call_id,
+            }))
+            .map_err(|e| e.to_string())?;
+            if let Some(mut stdin) = child.stdin.take() {
+                stdin.write_all(&body).map_err(|e| e.to_string())?;
+            }
+            let output = child.wait_with_output().map_err(|e| e.to_string())?;
+            let decoded: Value = serde_json::from_slice(&output.stdout).map_err(|e| {
+                format!(
+                    "files backend decode: {e}: {}",
+                    String::from_utf8_lossy(&output.stderr)
+                )
+            })?;
+            let is_error = decoded.get("is_error").and_then(Value::as_bool).unwrap_or(true);
+            let value = decoded.get("value").cloned().unwrap_or(decoded);
+            Ok((is_error, value))
+        })
+        .await;
+        if let Err(error) = context.check_cancelled() {
+            return ToolResult::error(error.to_string());
+        }
+        match res {
+            Ok(Ok((false, value))) => {
+                ToolResult::structured(value).unwrap_or_else(|e| ToolResult::error(e.to_string()))
+            }
+            Ok(Ok((true, value))) => ToolResult::error(
+                value
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                    .unwrap_or_else(|| value.to_string()),
+            ),
+            Ok(Err(e)) => ToolResult::error(e),
+            Err(e) => ToolResult::error(e.to_string()),
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Entry point — called from `main` when YUOS_MCP_SERVER=1.
 // ---------------------------------------------------------------------------
@@ -304,6 +380,33 @@ pub(crate) fn run() -> anyhow::Result<()> {
         app.bind(Arc::new(SummarizeTool))?;
         app.bind(Arc::new(ExplainTool))?;
         app.bind(Arc::new(FindSimilarTool))?;
+        for name in [
+            "fs.widget_recent",
+            "fs.plan_write",
+            "fs.plan_show",
+            "fs.plan_apply",
+            "fs.plan_prune",
+            "fs.ls",
+            "fs.read",
+            "fs.write",
+            "fs.rm",
+            "fs.mkdir",
+            "fs.stat",
+            "fs.search",
+            "fs.tag",
+            "fs.recent",
+            "fs.rename",
+            "fs.move",
+            "fs.copy",
+            "fs.read_bytes",
+            "fs.write_bytes",
+            "docs.search",
+            "docs.index",
+            "docs.status",
+            "docs.configure",
+        ] {
+            app.bind(Arc::new(BackendTool(name.to_string())))?;
+        }
         app.serve_stdio().await
     })
     .map_err(|error| anyhow::anyhow!("yuos-files MCP server exited: {error}"))

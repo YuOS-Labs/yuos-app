@@ -5,7 +5,10 @@
   "apt_url": "https://xiaoyu-work.github.io/yuos-app/",
   "suite": "trixie",
   "component": "main",
-  "architectures": ["amd64", "arm64"],
+  "architectures": [
+    "amd64",
+    "arm64"
+  ],
   "rust_toolchain": "1.98.0",
   "state_branch": "yuos-apt",
   "validity_days": 14,
@@ -13,25 +16,94 @@
   "signing_key": "packaging/apt/archive-key.asc",
   "runtime_dependency": "yuos-core (>= 1:0.1.0+r20261205.03)",
   "headless_set": "yuos-apps-agent",
-  "retired_store_apps": ["widget-rail", "panel-calendar", "panel-clipboard", "pkg"],
+  "retired_store_apps": [
+    "widget-rail",
+    "panel-calendar",
+    "panel-clipboard",
+    "pkg",
+    "email",
+    "fs",
+    "docs",
+    "search",
+    "web",
+    "browser-attached",
+    "exec",
+    "launcher",
+    "notify",
+    "accessibility-manager",
+    "audio-manager",
+    "bluetooth-manager",
+    "camera-manager",
+    "display-manager",
+    "desktop-manager",
+    "location-manager",
+    "network-manager",
+    "power-manager",
+    "printer-manager",
+    "user-manager"
+  ],
   "dependencies": {
     "activity-monitor": [],
-    "browser": ["helium-bin (>= 0.22.1.1-1)"],
-    "capture": ["xdg-desktop-portal"],
-    "clock": ["pipewire-bin"],
-    "files": ["coreutils", "ripgrep", "recollcmd", "python3-fitz", "python3-docx", "python3-openpyxl", "python3-lxml", "python3-pil", "python3-xlsxwriter", "python3-typing-extensions (>= 4.9)"],
+    "browser": [
+      "helium-bin (>= 0.22.1.1-1)"
+    ],
+    "capture": [
+      "xdg-desktop-portal"
+    ],
+    "clock": [
+      "pipewire-bin"
+    ],
+    "files": [
+      "coreutils",
+      "ripgrep",
+      "recollcmd",
+      "python3-fitz",
+      "python3-docx",
+      "python3-openpyxl",
+      "python3-lxml",
+      "python3-pil",
+      "python3-xlsxwriter",
+      "python3-typing-extensions (>= 4.9)"
+    ],
     "launcher": [],
     "mail": [],
-    "media-player": ["pipewire-bin", "libvulkan1", "mesa-vulkan-drivers", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-libav"],
+    "media-player": [
+      "pipewire-bin",
+      "libvulkan1",
+      "mesa-vulkan-drivers",
+      "gstreamer1.0-plugins-base",
+      "gstreamer1.0-plugins-good",
+      "gstreamer1.0-libav"
+    ],
     "notes": [],
     "notifications": [],
-    "settings": ["xkb-data"],
-    "store": ["appstream", "flatpak", "gir1.2-flatpak-1.0", "packagekit"],
-    "terminal": ["bash", "nodejs (>= 22)", "ripgrep"],
-    "voice-memos": ["pipewire-bin"],
-    "workspace": ["libqt6webenginewidgets6", "libqt6webchannel6", "qt6-wayland"],
+    "settings": [
+      "xkb-data"
+    ],
+    "store": [
+      "appstream",
+      "flatpak",
+      "gir1.2-flatpak-1.0",
+      "packagekit"
+    ],
+    "terminal": [
+      "bash",
+      "nodejs (>= 22)",
+      "ripgrep"
+    ],
+    "voice-memos": [
+      "pipewire-bin"
+    ],
+    "workspace": [
+      "libqt6webenginewidgets6",
+      "libqt6webchannel6",
+      "qt6-wayland"
+    ],
     "document-engine": [],
-    "http": ["curl", "ca-certificates"]
+    "http": [
+      "curl",
+      "ca-certificates"
+    ]
   },
   "python_wheels": {
     "files": [
