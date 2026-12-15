@@ -145,6 +145,8 @@ pub enum Action {
     YuOsSettingsDesktop,
     YuOsSettingsDisplays,
     YuOsSettingsWallpaper,
+    AddWidgets,
+    EditWidgets,
     SetWallpaper,
     DesktopViewOptions,
     Delete,
@@ -226,6 +228,8 @@ impl Action {
             Self::YuOsSettingsDesktop => Message::YuOsSettings("desktop"),
             Self::YuOsSettingsDisplays => Message::YuOsSettings("displays"),
             Self::YuOsSettingsWallpaper => Message::YuOsSettings("wallpaper"),
+            Self::AddWidgets => Message::DesktopWidgets(entity_opt, "add"),
+            Self::EditWidgets => Message::DesktopWidgets(entity_opt, "edit"),
             Self::SetWallpaper => Message::SetWallpaper(entity_opt),
             Self::Delete => Message::Delete(entity_opt),
             Self::DesktopViewOptions => Message::YuOsSettings("desktop-icons"),
@@ -421,6 +425,7 @@ pub enum Message {
     CopyTo(Option<Entity>),
     CopyToResult(DialogResult),
     YuOsSettings(&'static str),
+    DesktopWidgets(Option<Entity>, &'static str),
     SetWallpaper(Option<Entity>),
     WallpaperResult(Result<(), String>),
     Cut(Option<Entity>),
@@ -6212,6 +6217,29 @@ impl Application for App {
                     Err(err) => {
                         log::warn!("failed to run yuos-settings {arg}: {err}");
                     }
+                }
+            }
+            Message::DesktopWidgets(entity_opt, command) => {
+                let entity = entity_opt.unwrap_or_else(|| self.tab_model.active());
+                let output = match self.tab_model.data::<Tab>(entity).map(|tab| &tab.location) {
+                    Some(Location::Desktop(_, output, _)) => output.clone(),
+                    _ => return Task::none(),
+                };
+                let mut process = process::Command::new(
+                    "/usr/lib/yuos/system-desktop/bin/yuos-desktop-shell",
+                );
+                process.env_remove("YUOS_APP_GUI");
+                process.args([
+                    "ipc",
+                    "-p",
+                    "/usr/lib/yuos/system-desktop/resources/usr/share/yuos-desktop-shell/shell.qml",
+                    "call",
+                    "widgets",
+                    command,
+                    &output,
+                ]);
+                if let Err(err) = spawn_detached(&mut process) {
+                    log::warn!("failed to open desktop widgets: {err}");
                 }
             }
             Message::SetWallpaper(entity_opt) => {

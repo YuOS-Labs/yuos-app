@@ -558,6 +558,9 @@ pub fn context_menu<'a>(
                 //TODO: only show if yuos-settings is found?
                 if matches!(tab.mode, tab::Mode::Desktop) {
                     children.push(context_divider());
+                    children.push(menu_item(fl!("add-widgets"), Action::AddWidgets));
+                    children.push(menu_item(fl!("edit-widgets"), Action::EditWidgets));
+                    children.push(context_divider());
                     children.push(menu_item(
                         fl!("change-wallpaper"),
                         Action::YuOsSettingsWallpaper,
