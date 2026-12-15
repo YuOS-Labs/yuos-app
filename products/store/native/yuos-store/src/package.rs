@@ -340,7 +340,7 @@ pub fn refresh(intent: &Intent, mode: Mode) -> Tracked {
         decode(intent, value)
     })().unwrap_or_else(|error| State::Unconfirmed(error.to_string()));
     let tracked = Tracked { intent: intent.clone(), state };
-    if tracked.terminal() {
+    if tracked.terminal() || matches!(tracked.state, State::PermissionReady) {
         // Only a fresh Root terminal projection can trim pending bookkeeping.
         // Cached intent files themselves never supply completion evidence.
         if let Ok(directory) = history_directory() {
