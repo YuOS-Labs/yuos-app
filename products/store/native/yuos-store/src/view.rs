@@ -1113,127 +1113,155 @@ impl App {
 
     fn updates_view(&self) -> Vec<Element<'_, Message>> {
         let mut children = Vec::new();
-        children.push(
-            widget::container(section_heading(
-                NavPage::YuOsApps.title(),
-                Vec::new(),
-            ))
-            .padding([12, 0, 0, 0])
-            .into(),
-        );
-        let checked = self
-            .yuos_catalog
-            .as_ref()
-            .and_then(|result| result.as_ref().ok())
-            .and_then(|catalog| catalog.checked_at.as_deref());
-        children.push(note(match checked {
-            Some(time) => fl!("yuos-last-checked", time = time),
-            None => fl!("yuos-not-checked"),
-        }));
-        children.push(self.yuos_apps_view(true));
+        let yuos_updates = self.yuos_updates_list();
+        let has_yuos_updates = !yuos_updates.is_empty();
 
-        let update_all = self
+        let other_updates: Vec<(usize, &(BackendName, Package))> = self
             .updates
             .as_ref()
-            .is_some_and(|updates| !updates.is_empty())
-            .then(|| {
-                crate::glass::pill_button(fl!("update-all"), Pill::Solid, Some(Message::UpdateAll))
-            });
+            .map(|updates| {
+                updates
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, (_, pkg))| {
+                        !pkg.info
+                            .pkgnames
+                            .iter()
+                            .any(|name| crate::product::yuos_app_package(name))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+
+        let mut header_actions = Vec::new();
+        if has_yuos_updates {
+            header_actions.push(crate::glass::pill_button(
+                fl!("update-all"),
+                Pill::Accent,
+                Some(Message::UpdateAllYuApps),
+            ));
+        }
+        header_actions.push(crate::glass::pill_button(
+            fl!("check-for-updates"),
+            Pill::Solid,
+            (!self.refreshing_sources).then_some(Message::CheckUpdates),
+        ));
         children.push(
-            widget::container(section_heading(
-                fl!("linux-system-updates"),
-                update_all.into_iter().collect(),
-            ))
-            .padding([24, 0, 0, 0])
-            .into(),
+            widget::container(section_heading(fl!("updates"), header_actions))
+                .padding([12, 0, 8, 0])
+                .into(),
         );
-        for (source, error) in &self.update_errors {
-            children.push(note(fl!(
-                "yuos-update-query-failed",
-                source = source.as_str(),
-                error = error.as_str()
-            )));
+
+        match &self.yuos_catalog {
+            None => {
+                children.push(note(fl!("checking-for-updates")));
+            }
+            Some(Err(error)) => {
+                children.push(note(fl!("yuos-catalog-unavailable", error = error.as_str())));
+            }
+            Some(Ok(_)) => {
+                if has_yuos_updates {
+                    children.extend(yuos_updates);
+                } else if other_updates.is_empty()
+                    && self.update_errors.is_empty()
+                    && !self.refreshing_sources
+                {
+                    children.push(
+                        widget::container(
+                            widget::text::body(fl!("no-updates"))
+                                .size(14)
+                                .class(crate::glass::secondary_text()),
+                        )
+                        .padding([32, 0])
+                        .into(),
+                    );
+                }
+            }
         }
-        let Some(updates) = &self.updates else {
-            children.push(note(fl!("checking-for-updates")));
-            return children;
-        };
-        if updates.is_empty()
-            && self.update_errors.is_empty()
-            && self.pending_backend_updates.is_empty()
-            && !self.fetching_backends
-            && !self.refreshing_sources
-        {
-            children.push(note(fl!("no-updates")));
-        }
-        let width = self
-            .size
-            .get()
-            .map_or(800, |size| (size.width - 56.0).max(0.0) as usize);
-        for (updates_i, (backend_name, package)) in updates.iter().enumerate() {
-            let waiting_refresh = self
-                .waiting_installed
-                .iter()
-                .chain(self.waiting_updates.iter())
-                .any(|(other, source_id, package_id)| {
-                    other == backend_name
-                        && source_id == &package.info.source_id
-                        && package_id == &package.id
+
+        if !other_updates.is_empty() {
+            let update_all_other = crate::glass::pill_button(
+                fl!("update-all"),
+                Pill::Solid,
+                Some(Message::UpdateAll),
+            );
+            children.push(
+                widget::container(section_heading(
+                    fl!("linux-system-updates"),
+                    vec![update_all_other],
+                ))
+                .padding([28, 0, 0, 0])
+                .into(),
+            );
+            let width = self
+                .size
+                .get()
+                .map_or(800, |size| (size.width - 56.0).max(0.0) as usize);
+            for (updates_i, (backend_name, package)) in other_updates {
+                let waiting_refresh = self
+                    .waiting_installed
+                    .iter()
+                    .chain(self.waiting_updates.iter())
+                    .any(|(other, source_id, package_id)| {
+                        other == backend_name
+                            && source_id == &package.info.source_id
+                            && package_id == &package.id
+                    });
+                let progress_opt = self.pending_operations.values().find_map(|(op, progress)| {
+                    (&op.backend_name == backend_name
+                        && op
+                            .infos
+                            .iter()
+                            .any(|info| info.source_id == package.info.source_id)
+                        && op.package_ids.iter().any(|id| id == &package.id))
+                        .then_some(*progress)
                 });
-            let progress_opt = self.pending_operations.values().find_map(|(op, progress)| {
-                (&op.backend_name == backend_name
-                    && op
-                        .infos
-                        .iter()
-                        .any(|info| info.source_id == package.info.source_id)
-                    && op.package_ids.iter().any(|id| id == &package.id))
-                    .then_some(*progress)
-            });
-            let mut actions: Vec<Element<_>> = vec![
-                widget::text::body(package.version.as_str())
-                    .size(12)
-                    .class(crate::glass::tertiary_text())
-                    .into(),
-                widget::button::custom(widget::text::body(fl!("release-notes")).size(12))
-                    .padding([0, 4])
-                    .class(crate::glass::link())
-                    .on_press(Message::ToggleContextPage(ContextPage::ReleaseNotes(
-                        updates_i,
-                        package.info.name.clone(),
-                    )))
-                    .into(),
-            ];
-            let status_opt =
-                self.package_request_status(*backend_name, &package.id, &package.info);
-            if let Some(progress) = progress_opt {
-                actions.push(
-                    widget::determinate_linear(progress)
-                        .width(Length::Fixed(80.0))
-                        .girth(Length::Fixed(4.0))
+                let mut actions: Vec<Element<_>> = vec![
+                    widget::text::body(package.version.as_str())
+                        .size(12)
+                        .class(crate::glass::tertiary_text())
+                        .into(),
+                    widget::button::custom(widget::text::body(fl!("release-notes")).size(12))
+                        .padding([0, 4])
+                        .class(crate::glass::link())
+                        .on_press(Message::ToggleContextPage(ContextPage::ReleaseNotes(
+                            updates_i,
+                            package.info.name.clone(),
+                        )))
+                        .into(),
+                ];
+                let status_opt =
+                    self.package_request_status(*backend_name, &package.id, &package.info);
+                if let Some(progress) = progress_opt {
+                    actions.push(
+                        widget::determinate_linear(progress)
+                            .width(Length::Fixed(80.0))
+                            .girth(Length::Fixed(4.0))
+                            .into(),
+                    );
+                } else if let Some((status, true)) = status_opt {
+                    actions.push(Self::package_status_link(status));
+                } else if !waiting_refresh {
+                    if let Some((status, _)) = status_opt {
+                        actions.push(Self::package_status_link(status));
+                    }
+                    actions.push(crate::glass::pill_button(
+                        fl!("update"),
+                        Pill::Accent,
+                        Some(Message::Operation(
+                            OperationKind::Update,
+                            *backend_name,
+                            package.id.clone(),
+                            package.info.clone(),
+                        )),
+                    ));
+                }
+                children.push(
+                    widget::mouse_area(package.card_view(actions, None, &theme::spacing(), width))
+                        .on_press(Message::SelectUpdates(updates_i))
                         .into(),
                 );
-            } else if let Some((status, true)) = status_opt {
-                actions.push(Self::package_status_link(status));
-            } else if !waiting_refresh {
-                if let Some((status, _)) = status_opt {
-                    actions.push(Self::package_status_link(status));
-                }
-                actions.push(crate::glass::pill_button(
-                    fl!("update"),
-                    Pill::Accent,
-                    Some(Message::Operation(
-                        OperationKind::Update,
-                        *backend_name,
-                        package.id.clone(),
-                        package.info.clone(),
-                    )),
-                ));
             }
-            children.push(
-                widget::mouse_area(package.card_view(actions, None, &theme::spacing(), width))
-                    .on_press(Message::SelectUpdates(updates_i))
-                    .into(),
-            );
         }
         children
     }

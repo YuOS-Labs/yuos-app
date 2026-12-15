@@ -294,6 +294,7 @@ pub enum Message {
     CategoryResults(&'static [Category], Vec<SearchResult>),
     CategoryIconsLoaded(&'static [Category], Vec<(usize, widget::icon::Handle)>),
     CheckUpdates,
+    UpdateAllYuApps,
     YuOsCatalog(Result<yuos_apps::Catalog, String>),
     YuOsCatalogRefreshed(Result<yuos_apps::Catalog, String>),
     UpdateQueryFailed(BackendName, String),
@@ -1222,6 +1223,7 @@ impl App {
 
     fn update_backends(&mut self, refresh: bool) -> Task<Message> {
         let locale = self.locale.clone();
+        self.yuos_catalog_refreshed = false;
 
         let backend_updates = backend::backends(&locale, refresh)
             .map(|(name, backend)| Message::BackendUpdate(name, backend));
@@ -2313,12 +2315,20 @@ impl Application for App {
             self.category_load_start = Some(Instant::now());
             commands.push(self.categories(categories));
         }
-        if let Some(NavPage::Updates) = self.nav_model.active_data::<NavPage>()
-            && self.updates.is_some()
-        {
-            for (name, backend) in self.backends.clone() {
-                commands.push(self.update_backend_installed(name.clone(), backend.clone()));
-                commands.push(self.update_backend_updates(name, backend));
+        if let Some(NavPage::Updates) = self.nav_model.active_data::<NavPage>() {
+            commands.push(Task::perform(
+                async {
+                    tokio::task::spawn_blocking(yuos_apps::refresh_and_load)
+                        .await
+                        .unwrap_or_else(|error| Err(error.to_string()))
+                },
+                |value| action::app(Message::YuOsCatalogRefreshed(value)),
+            ));
+            if self.updates.is_some() {
+                for (name, backend) in self.backends.clone() {
+                    commands.push(self.update_backend_installed(name.clone(), backend.clone()));
+                    commands.push(self.update_backend_updates(name, backend));
+                }
             }
         }
 

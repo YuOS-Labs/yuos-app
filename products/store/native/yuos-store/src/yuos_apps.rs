@@ -23,9 +23,45 @@ pub(crate) struct Release {
     pub released: String,
     pub installed: Option<String>,
     pub update: bool,
+    #[serde(default)]
+    pub size: Option<u64>,
     pub icon: Option<String>,
     #[serde(skip)]
     pub icon_handle: Option<widget::icon::Handle>,
+}
+
+impl Release {
+    pub(crate) fn app_info(&self) -> Arc<AppInfo> {
+        Arc::new(AppInfo {
+            source_id: SOURCE_ID.into(),
+            source_name: fl!("yuos-apps"),
+            name: self.name.clone(),
+            pkgnames: vec![self.package.clone()],
+            releases: vec![crate::app_info::AppRelease {
+                version: self.released.clone(),
+                timestamp: None,
+                description: None,
+                url: None,
+            }],
+            ..AppInfo::default()
+        })
+    }
+}
+
+fn format_bytes(bytes: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = 1024.0 * 1024.0;
+    const GB: f64 = 1024.0 * 1024.0 * 1024.0;
+    let value = bytes as f64;
+    if value >= GB {
+        format!("{:.1} GB", value / GB)
+    } else if value >= MB {
+        format!("{:.1} MB", value / MB)
+    } else if value >= KB {
+        format!("{:.0} KB", value / KB)
+    } else {
+        format!("{bytes} B")
+    }
 }
 
 pub(crate) fn load() -> Result<Catalog, String> {
@@ -76,6 +112,121 @@ pub(crate) fn refresh_and_load() -> Result<Catalog, String> {
 }
 
 impl App {
+    pub(crate) fn pending_yuos_updates(&self) -> Vec<&Release> {
+        let Some(Ok(catalog)) = &self.yuos_catalog else {
+            return Vec::new();
+        };
+        let mut seen = std::collections::HashSet::new();
+        let mut updates: Vec<&Release> = catalog
+            .apps
+            .iter()
+            .filter(|app| app.update && seen.insert(app.package.as_str()))
+            .collect();
+        updates.sort_by(|left, right| crate::LANGUAGE_SORTER.compare(&left.name, &right.name));
+        updates
+    }
+
+    pub(crate) fn yuos_updates_list(&self) -> Vec<Element<'_, Message>> {
+        let mut items = Vec::new();
+        for app in self.pending_yuos_updates() {
+            let app_id = AppId::new(&app.id);
+            let info = app.app_info();
+            let request_status =
+                self.package_request_status(BackendName::Packagekit, &app_id, &info);
+            let busy = matches!(request_status, Some((_, true)));
+            let requests: Vec<_> = self
+                .root_operations
+                .values()
+                .filter(|request| {
+                    request.intent.flatpak.is_none()
+                        && request.intent.packages.contains(&app.package)
+                })
+                .collect();
+
+            let icon: Element<'_, Message> = match &app.icon_handle {
+                Some(handle) => widget::icon(handle.clone()).size(56).into(),
+                None => widget::container(
+                    widget::text::body(
+                        app.name.chars().next().unwrap_or(' ').to_uppercase().to_string(),
+                    )
+                    .size(26),
+                )
+                .center_x(56)
+                .center_y(56)
+                .class(cosmic::theme::Container::custom(crate::glass::ask_tile))
+                .into(),
+            };
+
+            let mut meta = fl!("yuos-update-version", version = app.released.as_str());
+            if let Some(size) = app.size {
+                meta.push_str(" · ");
+                meta.push_str(&format_bytes(size));
+            }
+
+            let mut details = widget::column::with_capacity(3)
+                .spacing(4)
+                .width(Length::Fill)
+                .push(
+                    widget::text::body(app.name.as_str())
+                        .size(15)
+                        .font(cosmic::font::semibold()),
+                )
+                .push(
+                    widget::text::body(meta)
+                        .size(12)
+                        .class(crate::glass::tertiary_text()),
+                );
+            if !app.description.is_empty() {
+                details = details.push(
+                    widget::text::body(app.description.as_str())
+                        .size(13)
+                        .class(crate::glass::secondary_text()),
+                );
+            }
+
+            let mut row = widget::row::with_capacity(3)
+                .spacing(16)
+                .padding([18, 0])
+                .align_y(cosmic::iced::Alignment::Center)
+                .push(icon)
+                .push(details);
+
+            if let Some(progress) = requests
+                .iter()
+                .find(|request| !request.terminal())
+                .and_then(|request| progress_indicator(&request.state))
+            {
+                row = row.push(progress);
+            } else if let Some((status_text, _)) = request_status {
+                row = row.push(
+                    widget::text::body(status_text)
+                        .size(12)
+                        .class(crate::glass::secondary_text()),
+                );
+            }
+
+            if !busy {
+                row = row.push(crate::glass::pill_button(
+                    fl!("update"),
+                    crate::glass::Pill::Accent,
+                    Some(Message::Operation(
+                        OperationKind::Update,
+                        BackendName::Packagekit,
+                        app_id,
+                        info,
+                    )),
+                ));
+            }
+
+            items.push(
+                widget::column::with_children(vec![row.into(), crate::glass::hairline()])
+                    .width(Length::Fill)
+                    .into(),
+            );
+        }
+        items
+    }
+
     pub(crate) fn yuos_apps_view(&self, updates: bool) -> Element<'_, Message> {
         let mut column = widget::column::with_capacity(4).width(Length::Fill);
         if let Some(result) = &self.yuos_catalog {

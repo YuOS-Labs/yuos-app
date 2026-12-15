@@ -192,6 +192,7 @@ linux-system-updates = Linux 应用和系统软件包
 yuos-installed = 已安装：{ $version }
 yuos-release = 可用：{ $version }
 yuos-version-pair = 已安装：{ $current } → 可用：{ $available }
+yuos-update-version = 版本 { $version }
 yuos-catalog-loading = 正在加载已签名的 Yu 应用目录…
 yuos-catalog-unavailable = 已签名的 Yu 应用目录不可用：{ $error }
 yuos-no-apps = 此架构没有发布的 Yu 应用。

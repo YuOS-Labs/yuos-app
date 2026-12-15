@@ -19,12 +19,18 @@ impl App {
             .active_data::<NavPage>()
             .copied()
             .unwrap_or_default();
-        let updates_count = self.updates.as_ref().map_or(0, Vec::len)
-            + self
-                .yuos_catalog
-                .as_ref()
-                .and_then(|result| result.as_ref().ok())
-                .map_or(0, |catalog| catalog.apps.iter().filter(|app| app.update).count());
+        let other_updates = self.updates.as_ref().map_or(0, |updates| {
+            updates
+                .iter()
+                .filter(|(_, pkg)| {
+                    !pkg.info
+                        .pkgnames
+                        .iter()
+                        .any(|name| crate::product::yuos_app_package(name))
+                })
+                .count()
+        });
+        let updates_count = other_updates + self.pending_yuos_updates().len();
         let item = |page: NavPage| -> Element<'_, Message> {
             let on = page == active;
             let mut row = widget::row::with_capacity(4)

@@ -968,6 +968,29 @@ impl App {
                     self.open_context_page(context_page);
                 }
             }
+            Message::UpdateAllYuApps => {
+                let pending: Vec<(crate::AppId, std::sync::Arc<crate::AppInfo>)> = self
+                    .pending_yuos_updates()
+                    .into_iter()
+                    .map(|app| (crate::AppId::new(&app.id), app.app_info()))
+                    .collect();
+                let mut tasks = Vec::new();
+                for (app_id, info) in pending {
+                    let busy = matches!(
+                        self.package_request_status(BackendName::Packagekit, &app_id, &info),
+                        Some((_, true))
+                    );
+                    if !busy {
+                        tasks.push(self.handle_update(Message::Operation(
+                            OperationKind::Update,
+                            BackendName::Packagekit,
+                            app_id,
+                            info,
+                        )));
+                    }
+                }
+                return Task::batch(tasks);
+            }
             Message::UpdateAll => {
                 if let Some(updates) = &self.updates {
                     let mut ops = HashMap::with_capacity(self.backends.len());

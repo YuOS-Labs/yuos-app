@@ -5,6 +5,7 @@ linux-system-updates = Linux Apps and system packages
 yuos-installed = Installed: { $version }
 yuos-release = Available: { $version }
 yuos-version-pair = Installed: { $current } → Available: { $available }
+yuos-update-version = Version { $version }
 yuos-catalog-loading = Loading the signed Yu Apps catalog…
 yuos-catalog-unavailable = The signed Yu Apps catalog is unavailable: { $error }
 yuos-no-apps = No Yu Apps are published for this architecture.
