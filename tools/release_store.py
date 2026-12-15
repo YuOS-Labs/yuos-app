@@ -1,6 +1,7 @@
 """Bind the signed official App Store to authenticated Debian release payloads."""
 
 import argparse
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import json
@@ -30,6 +31,8 @@ RECORD_FIELDS = {
 }
 PACKAGE_FIELDS = {"package", "version", "architecture", "size", "sha256", "apps"}
 MAX_PACKAGE_BYTES = 1024**3
+MAX_ICON_BYTES = 128 * 1024
+ICON_TYPES = {".svg": "image/svg+xml", ".png": "image/png"}
 WORKERS = min(4, os.cpu_count() or 4)
 
 
@@ -167,7 +170,13 @@ def validate_index(index, *, now=None, allow_expired=False):
         if artifact["file"] != f"yuos-app-snapshot-{checksum}.tar.gz":
             raise ValueError("App Store downloads must be immutable SHA256-named snapshots")
         display, web = record["display"], record.get("web_ui")
-        if not isinstance(display, dict) or set(display) - {"desktop"} != {
+        icon = display.get("icon") if isinstance(display, dict) else None
+        if icon is not None and (
+            not isinstance(icon, str) or len(icon) > MAX_ICON_BYTES
+            or not any(icon.startswith(f"data:{kind};base64,") for kind in ICON_TYPES.values())
+        ):
+            raise ValueError("Invalid App Store icon")
+        if not isinstance(display, dict) or set(display) - {"desktop", "icon"} != {
             "name", "description", "source_kind", "source_name",
         } or type(display.get("desktop", False)) is not bool or (
             display["source_kind"] not in ("product", "capability")
@@ -239,6 +248,23 @@ def label(value, default):
     return default
 
 
+def app_icon(root):
+    """The launcher icon a desktop App snapshot ships, as a data URI."""
+    share = root / "resources/usr/share"
+    entries = sorted((share / "applications").glob("*.desktop"), key=lambda path: len(str(path)))
+    for entry in entries:
+        name = next((line[5:].strip() for line in entry.read_text(errors="replace").splitlines()
+                     if line.startswith("Icon=")), None)
+        if not name:
+            continue
+        for size, suffix in (("scalable", ".svg"), ("256x256", ".png"), ("128x128", ".png"), ("64x64", ".png")):
+            path = share / "icons/hicolor" / size / "apps" / f"{name}{suffix}"
+            if path.is_file() and not path.is_symlink():
+                icon = f"data:{ICON_TYPES[suffix]};base64,{base64.b64encode(path.read_bytes()).decode()}"
+                return icon if len(icon) <= MAX_ICON_BYTES else None
+    return None
+
+
 def snapshot_records(directory, provenance, signing, *, inventories=None):
     directory = work_path(Path(directory))
     catalog = snapshots.verify_catalog(directory, provenance, signing)
@@ -257,6 +283,9 @@ def snapshot_records(directory, provenance, signing, *, inventories=None):
                     "desktop": "desktop" in manifest,
                 },
             }
+            icon = app_icon(root) if "desktop" in manifest else None
+            if icon:
+                published["display"]["icon"] = icon
             if descriptor is not None:
                 published["display"].update(
                     name=label(descriptor["title"], record["app_id"]),
