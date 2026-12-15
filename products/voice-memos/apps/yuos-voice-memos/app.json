@@ -1,0 +1,21 @@
+{
+  "id": "yuos-voice-memos",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Voice Memos",
+    "zh-CN": "语音备忘录"
+  },
+  "summary": {
+    "en": "Record voice memos with waveform playback and offline speech-to-text transcription.",
+    "zh-CN": "录制语音备忘录，支持波形回放与本地离线语音转文字。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-voice-memos",
+  "permissions": [
+    "background"
+  ],
+  "desktop": {
+    "exec": "--gui"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "apps": ["apps/yuos-voice-memos"],
+  "tests": [],
+  "native": {"yuos-voice-memos": "native/yuos-voice-memos"},
+  "native_kind": "binary",
+  "native_payload": {"app": "yuos-voice-memos", "program": "yuos-voice-memos"}
+}
