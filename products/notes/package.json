@@ -1,0 +1,7 @@
+{
+  "apps": ["apps/yuos-notes"],
+  "tests": [],
+  "native": {"yuos-notes": "native/yuos-notes"},
+  "native_kind": "binary",
+  "native_payload": {"app": "yuos-notes", "program": "yuos-notes"}
+}

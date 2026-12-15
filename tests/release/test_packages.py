@@ -30,7 +30,7 @@ def test_release_versions_cannot_inject_tags_paths_or_shell(value):
 @pytest.mark.parametrize("architecture", ["amd64", "arm64"])
 def test_all_identities_have_exactly_one_headless_or_desktop_package_owner(architecture):
     plan = release.make_plan("all", "1.0.0")
-    assert len([item for item in plan["selections"] if item != "sets"]) == 34
+    assert len([item for item in plan["selections"] if item != "sets"]) == 35
     assert "desktop-widgets" not in plan["selections"]
     assert not any(entry["package"].endswith("-desktop") for entry in plan["packages"])
     owned = {}
@@ -40,13 +40,14 @@ def test_all_identities_have_exactly_one_headless_or_desktop_package_owner(archi
         for app_id in entry["apps"]:
             assert app_id not in owned
             owned[app_id] = entry["package"]
-    assert len(owned) == 66
+    assert len(owned) == 67
     assert "pkg" not in owned
     assert "widget-rail" not in owned
     assert "mail-ai" not in owned
     assert owned["yuos-monitor"] == "yuos-app-activity-monitor"
     assert owned["yuos-voice-memos"] == "yuos-app-voice-memos"
     assert owned["yuos-clock"] == "yuos-app-clock"
+    assert owned["yuos-notes"] == "yuos-app-notes"
     assert owned["email"] == owned["yuos-mail"] == "yuos-app-mail"
     assert owned["fs"] == owned["yuos-files"] == "yuos-app-files"
     assert owned["db"] == owned["kv"] == "yuos-cap-storage-sdk"

@@ -23,6 +23,7 @@
     "launcher": [],
     "mail": [],
     "media-player": ["pipewire-bin", "libvulkan1", "mesa-vulkan-drivers", "gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-libav"],
+    "notes": [],
     "notifications": [],
     "settings": ["xkb-data"],
     "store": ["appstream", "flatpak", "gir1.2-flatpak-1.0", "packagekit"],

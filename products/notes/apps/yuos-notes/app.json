@@ -1,0 +1,21 @@
+{
+  "id": "yuos-notes",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Notes",
+    "zh-CN": "备忘录"
+  },
+  "summary": {
+    "en": "Organize Markdown notes in folders with search and pop-out sticky notes.",
+    "zh-CN": "按文件夹整理 Markdown 备忘录，支持全文搜索与独立桌面便签窗口。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-notes",
+  "permissions": [
+    "background"
+  ],
+  "desktop": {
+    "exec": "--gui"
+  }
+}
