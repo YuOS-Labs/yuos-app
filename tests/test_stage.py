@@ -127,7 +127,7 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
     shown = call_files_backend("fs.plan_show", {"path": str(target), "plan": proposal["plan_id"]})
     assert shown["review"] == proposal["review"]
     assert reference in shown["diff"]
-    with mcp_process(apps / "yuos-mail", env=environment("yuos-mail")) as mail:
+    with mcp_process(apps / "yuos-mail", env=environment("yuos-mail"), entry="server.py") as mail:
         draft = call(mail, "email.draft", {
             "context": f"Prepare a review note for {reference} and {proposal['reference']}", "style": "formal",
         })

@@ -44,12 +44,13 @@ def authenticated_mcp_params(params, *, call_id="test-call"):
 
 
 @contextmanager
-def mcp_process(app_dir, *, env):
-    """Run a Python App through its declared entrypoint and public MCP wire."""
+def mcp_process(app_dir, *, env, entry=None):
+    """Run a Python App (or its Python MCP backend) through the public MCP wire."""
     app_dir = Path(app_dir).resolve()
     manifest = json.loads((app_dir / "app.json").read_text())
-    assert manifest["runtime"] == "python"
-    entry = manifest["mcp"].get("entry", "server.py")
+    if entry is None:
+        assert manifest["runtime"] == "python"
+        entry = manifest["mcp"].get("entry", "server.py")
     environment = {
         **env, "YUOS_APP_ID": manifest["id"],
         "YUOS_APP_MANIFEST": str(app_dir / "app.json"),
