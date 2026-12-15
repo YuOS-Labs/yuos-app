@@ -1411,7 +1411,7 @@
       {
         "name": "location-manager.locate",
         "summary": {
-          "en": "Request current location"
+          "en": "Get the user's current geographic location (city, region, country, coordinates, and timezone) for weather or local queries."
         },
         "args": [
           {
