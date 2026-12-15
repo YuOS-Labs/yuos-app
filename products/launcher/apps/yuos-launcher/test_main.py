@@ -58,7 +58,7 @@ def test_find_contract_clamps_limit(service, value, expected):
 def test_list_preserves_hidden_and_recent_limits(service):
     with mock.patch.object(service, "list_apps", return_value={}) as listing:
         call(service, "list", {"include_hidden": True})
-    listing.assert_called_once_with(include_hidden=True)
+    listing.assert_called_once_with(include_no_display=False, include_hidden=True)
     with mock.patch.object(service, "recent", return_value={}) as recent:
         call(service, "recent", {"limit": 1000})
     recent.assert_called_once_with(200)
