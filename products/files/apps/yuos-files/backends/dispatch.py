@@ -71,7 +71,7 @@ def dispatch(tool: str, args: dict, session_id: str, call_id: str) -> dict:
     import file_plans
     import main as fs_main
 
-    op = tool.removeprefix("fs.")
+    op = tool.split(".", 1)[1] if "." in tool else tool
     if op == "plan_write":
         return _plan_call(file_plans, file_plans.plan_write, "file.plan.created", args["path"], args["content"], args.get("ttl_seconds", 3600))
     if op == "plan_show":

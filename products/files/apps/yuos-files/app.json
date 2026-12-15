@@ -990,6 +990,60 @@
             "recovery": "unknown"
           }
         ]
+      },
+      {
+        "name": "yuos-files.stat",
+        "summary": {
+          "en": "Show file info and tags from its sibling metadata sidecar",
+          "zh-CN": "显示文件信息"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true,
+            "binding": "positional"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Inspect metadata for the requested filesystem object"
+            },
+            "target_arg": "path",
+            "recovery": "not_applicable"
+          }
+        ]
+      },
+      {
+        "name": "yuos-files.plan_show",
+        "summary": {
+          "en": "Read a stored file plan; omit --plan to select the newest for this path."
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "binding": "positional",
+            "required": true
+          },
+          {
+            "name": "plan",
+            "kind": "name",
+            "binding": "flag"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read a cached proposal for the requested target, not its current contents"
+            },
+            "target_arg": "path",
+            "recovery": "not_applicable"
+          }
+        ]
       }
     ]
   },

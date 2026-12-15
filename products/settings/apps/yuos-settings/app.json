@@ -2390,7 +2390,7 @@
       ],
       "provider": "audio-manager.widget_sound",
       "desktop_id": "com.yuos.Settings",
-      "home_uri": "yuos-app://audio-manager/settings/sound",
+      "home_uri": "yuos-app://yuos-settings/settings/sound",
       "actions": {
         "mute": {
           "label": {
@@ -2410,7 +2410,7 @@
       ],
       "provider": "bluetooth-manager.widget_devices",
       "desktop_id": "com.yuos.Settings",
-      "home_uri": "yuos-app://bluetooth-manager/settings/bluetooth",
+      "home_uri": "yuos-app://yuos-settings/settings/bluetooth",
       "actions": {
         "power": {
           "label": {
@@ -2430,7 +2430,7 @@
       ],
       "provider": "network-manager.widget_status",
       "desktop_id": "com.yuos.Settings",
-      "home_uri": "yuos-app://network-manager/settings/network",
+      "home_uri": "yuos-app://yuos-settings/settings/network",
       "actions": {
         "wifi": {
           "label": {
@@ -2449,7 +2449,7 @@
       ],
       "provider": "power-manager.widget_battery",
       "desktop_id": "com.yuos.Settings",
-      "home_uri": "yuos-app://power-manager/settings/power",
+      "home_uri": "yuos-app://yuos-settings/settings/power",
       "actions": {
         "sleep": {
           "label": {

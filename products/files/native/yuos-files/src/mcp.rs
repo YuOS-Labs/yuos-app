@@ -404,6 +404,8 @@ pub(crate) fn run() -> anyhow::Result<()> {
             "docs.index",
             "docs.status",
             "docs.configure",
+            "yuos-files.stat",
+            "yuos-files.plan_show",
         ] {
             app.bind(Arc::new(BackendTool(name.to_string())))?;
         }
