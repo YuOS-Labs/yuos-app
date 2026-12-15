@@ -10,7 +10,8 @@
   "icon": "📍",
   "runtime": "python",
   "permissions": [
-    "location"
+    "location",
+    "network"
   ],
   "schema_version": 2,
   "mcp": {
