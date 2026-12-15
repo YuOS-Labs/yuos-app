@@ -13,10 +13,10 @@
     <name>Yu OS</name>
   </developer>
   <icon type="remote" width="64" height="64" scale="1">
-    https://github.com/xiaoyu-work/yuos-app/raw/main/products/calendar/native/yuos-calendar/resources/icons/hicolor/scalable/apps/icon.svg
+    https://github.com/YuOS-Labs/yuos-app/raw/main/products/calendar/native/yuos-calendar/resources/icons/hicolor/scalable/apps/icon.svg
   </icon>
-  <url type="homepage">https://github.com/xiaoyu-work/yuos-app/tree/main/products/calendar</url>
-  <url type="vcs-browser">https://github.com/xiaoyu-work/yuos-app/tree/main/products/calendar</url>
+  <url type="homepage">https://github.com/YuOS-Labs/yuos-app/tree/main/products/calendar</url>
+  <url type="vcs-browser">https://github.com/YuOS-Labs/yuos-app/tree/main/products/calendar</url>
   <launchable type="desktop-id">com.yuos.Calendar.desktop</launchable>
   <provides>
     <binary>yuos-calendar</binary>

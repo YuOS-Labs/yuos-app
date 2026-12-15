@@ -83,7 +83,7 @@ def _parse_gateway_args(args, *, positional=(), value_flags=(), bool_flags=()):
 
 
 PLATFORM = "whatsapp"
-USER_AGENT = "YuOSWhatsApp/0.1.0 (+https://github.com/xiaoyu-work/Yu-OS)"
+USER_AGENT = "YuOSWhatsApp/0.1.0 (+https://github.com/YuOS-Labs/Yu-OS)"
 GRAPH_API = "https://graph.facebook.com"
 API_VERSION = "v21.0"
 SOFT_LEN = 4096  # WhatsApp text body limit (per Meta docs, 4096 chars)

@@ -34,7 +34,7 @@ a multi-pane UI to a narrow window, verify that each primary control can
 actually be reached; a clipped viewport can hide an unusable layout.
 
 The App Store obtains only authenticated release metadata and immutable
-payloads from `xiaoyu-work/yuos-app`. Installation uses the OS's protected
+payloads from `YuOS-Labs/yuos-app`. Installation uses the OS's protected
 human review and verified directory installer. Catalog signatures, package
 signatures, digests and freshness checks are complementary; none grants
 runtime permissions. A missing release, unsupported resource or dependency

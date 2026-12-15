@@ -15,7 +15,7 @@ trust-root override.
 
 The adopted SDK is **`0.1.0.dev2026121401`**, with runtime ABI 1 and
 Rust SemVer `0.1.0-dev.2026121401`. Its
-[OS-owned release](https://github.com/xiaoyu-work/Yu-OS/releases/tag/yuos-sdk-v0.1.0.dev2026121401)
+[OS-owned release](https://github.com/YuOS-Labs/Yu-OS/releases/tag/yuos-sdk-v0.1.0.dev2026121401)
 resolves to source commit `e13939151df7338392dee703c049834aec636566`.
 The checked-in `yuos-sdk/python`, `yuos-sdk/rust` and `yuos-sdk/wire`
 are synchronized byte-for-byte from that release's
@@ -55,15 +55,15 @@ The coordinated 0.2.1 generic runtime contract is verified. This records
 implementation and private software acceptance, not publication or physical
 hardware acceptance.
 
-- [OS acceptance](https://github.com/xiaoyu-work/Yu-OS/actions/runs/43995119842):
+- [OS acceptance](https://github.com/YuOS-Labs/Yu-OS/actions/runs/43995119842):
   all 21 jobs passed at `a2f1763f10319e8519399e3fbfe177b6027389d0`,
   including the actual signed native programs, protected reviews, real
   file read/write/create and thumbnail output, private output-only audio,
   notification actions, revocation and checked process/resource/PAM retirement.
-- [App acceptance](https://github.com/xiaoyu-work/yuos-app/actions/runs/43845474779):
+- [App acceptance](https://github.com/YuOS-Labs/yuos-app/actions/runs/43845474779):
   all 41 jobs passed at `d2a6e5250971b38c11d6593301104af671063123`,
   including the retained native builds, original backend fixtures and product contracts.
-- [Release contracts](https://github.com/xiaoyu-work/yuos-app/actions/runs/43845887479)
+- [Release contracts](https://github.com/YuOS-Labs/yuos-app/actions/runs/43845887479)
   passed with the real digest-pinned published 0.2.1 provenance CLI.
 
 The tests use isolated synthetic data and private software services. They do
@@ -150,7 +150,7 @@ licenses before signing; this producer copies the entire tree, without payload
 filters, build hooks or installed-system path mappings.
 
 Sign prepared trees with the existing public
-[`yu provenance sign` contract](https://github.com/xiaoyu-work/Yu-OS/blob/main/docs/extension-provenance.md#publisher).
+[`yu provenance sign` contract](https://github.com/YuOS-Labs/Yu-OS/blob/main/docs/extension-provenance.md#publisher).
 The release producer deliberately does not implement Ed25519 canonicalization,
 import OS implementation code, create trust roots, or silently sign unsigned
 inputs. The publisher key must be authorized for `package-signing` and kind
@@ -489,7 +489,7 @@ separate dpkg owners in the ordinary transaction.
 
 ### Desktop Shell
 
-The Desktop Shell is an OS component: `xiaoyu-work/Yu-OS` owns its source,
+The Desktop Shell is an OS component: `YuOS-Labs/Yu-OS` owns its source,
 native build and sealing for `yuos-desktop`. This repository provides no Shell
 source, build input, App `.deb` or Store entry.
 
@@ -568,7 +568,7 @@ establish availability of later schema/Rust API changes or unified Host behavior
 or reusable via `workflow_call`; it publishes reviewed `main` only:
 
 ```bash
-gh workflow run release-apps.yml --repo xiaoyu-work/yuos-app \
+gh workflow run release-apps.yml --repo YuOS-Labs/yuos-app \
   -f select=files -f version=1.2.3 -F initialize=false
 ```
 
@@ -730,7 +730,7 @@ the archive, and it never enters the APT pool or image payload.
 The App channel is separate from the OS channel:
 
 ```text
-https://xiaoyu-work.github.io/yuos-app/
+https://yuos-labs.github.io/yuos-app/
   archive-key.asc
   dists/trixie/InRelease
   dists/trixie/Release

@@ -96,12 +96,12 @@ Paired source-cutover commits are migration choreography, not a requirement
 to edit both implementations for every future feature.
 
 DB's four original files came from
-[`xiaoyu-work/Yu-OS` at `7f0e53fa62cbdf46db22ced8747fa04d79081732`](https://github.com/xiaoyu-work/Yu-OS/tree/7f0e53fa62cbdf46db22ced8747fa04d79081732/apps/db).
+[`YuOS-Labs/Yu-OS` at `7f0e53fa62cbdf46db22ced8747fa04d79081732`](https://github.com/YuOS-Labs/Yu-OS/tree/7f0e53fa62cbdf46db22ced8747fa04d79081732/apps/db).
 The manifest, production implementation and MCP server retain their original
 bytes and modes; tests add relocation coverage. First-party attribution and
 Apache-2.0 terms remain covered by the identical root [LICENSE](../../LICENSE).
 KV's three original files came from
-[`xiaoyu-work/Yu-OS` at `2ade4720c0667601d2675a189c61ab08992e185d`](https://github.com/xiaoyu-work/Yu-OS/tree/2ade4720c0667601d2675a189c61ab08992e185d/apps/kv)
+[`YuOS-Labs/Yu-OS` at `2ade4720c0667601d2675a189c61ab08992e185d`](https://github.com/YuOS-Labs/Yu-OS/tree/2ade4720c0667601d2675a189c61ab08992e185d/apps/kv)
 under the same license. Its runtime fixes are described above. The manifest
 corrects stale Agent-memory wording and the two whole-store authorization
 bindings using the existing fixed-scope contract. Identity, version, tool/CLI

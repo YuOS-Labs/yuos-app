@@ -178,7 +178,7 @@
             class: "button",
             target: "_blank",
             rel: "noopener noreferrer",
-            href: `https://github.com/xiaoyu-work/Yu-OS/issues/new?labels=bug&title=${encodeURIComponent("[Bug] " + (entry.summary || entry.message || "Error").slice(0, 80))}&body=${encodeURIComponent("## Details\n```\n" + (entry.body || entry.message || "") + "\n```\n")}`,
+            href: `https://github.com/YuOS-Labs/Yu-OS/issues/new?labels=bug&title=${encodeURIComponent("[Bug] " + (entry.summary || entry.message || "Error").slice(0, 80))}&body=${encodeURIComponent("## Details\n```\n" + (entry.body || entry.message || "") + "\n```\n")}`,
           }));
         }
         cell.append(detail);

@@ -1,7 +1,7 @@
 # Media Player provenance
 
 The complete 110-file Yu OS native fork was copied from
-`xiaoyu-work/Yu-OS` commit
+`YuOS-Labs/Yu-OS` commit
 `1c7756e7ce076ff80e8f94a6c506c10212a25f60`, `desktop/player/`,
 together with the `apps/cosmic-player/app.json` descriptor.
 

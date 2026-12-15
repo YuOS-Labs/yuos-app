@@ -4,7 +4,7 @@ version = "0.2.1"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "Calendar and tasks for Yu OS"
-repository = "https://github.com/xiaoyu-work/yuos-app/tree/main/products/calendar"
+repository = "https://github.com/YuOS-Labs/yuos-app/tree/main/products/calendar"
 
 [build-dependencies]
 vergen = { version = "8", features = ["git", "gitcl"] }

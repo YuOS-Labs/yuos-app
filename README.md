@@ -1,6 +1,6 @@
 # Yu OS Apps
 
-Official application products for [Yu OS](https://github.com/xiaoyu-work/Yu-OS),
+Official application products for [Yu OS](https://github.com/YuOS-Labs/Yu-OS),
 developed separately from the operating system.
 
 Each product owns its UI, business implementation, Agent MCP surface,
@@ -52,7 +52,7 @@ source ownership is not backend consolidation or visual acceptance.
 | DeckCraft | [products/deckcraft](products/deckcraft/README.md) | Vendored native PowerPoint (.pptx) presentation app and CLI; desktop launch only, System Agent MCP pending |
 
 Start with [ARCHITECTURE.md](ARCHITECTURE.md) and [AGENTS.md](AGENTS.md).
-The Desktop Shell is an OS component owned and built by `xiaoyu-work/Yu-OS`,
+The Desktop Shell is an OS component owned and built by `YuOS-Labs/Yu-OS`,
 not an App in this repository.
 Messaging connector sources are grouped under
 [products/messaging-channels](products/messaging-channels/README.md), starting

@@ -222,7 +222,7 @@ python3 -m pytest -q tests/release/test_snapshots.py \
 ```
 
 The public test CLI must include the
-[linear large-file SHA-256 fix](https://github.com/xiaoyu-work/Yu-OS/commit/9e1eaab088bc301963f1de3accf69bf6ac148e8f).
+[linear large-file SHA-256 fix](https://github.com/YuOS-Labs/Yu-OS/commit/9e1eaab088bc301963f1de3accf69bf6ac148e8f).
 Older implementations repeatedly drain the front of a whole-file buffer and
 must not be reused for these large native cases. The fix preserves the hashing
 API, compression algorithm, digests and provenance format; no App-side hashing

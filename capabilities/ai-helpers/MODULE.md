@@ -62,7 +62,7 @@ OS admission exceptions require coordinated follow-up. These client tests do
 not establish that the entire unified integration is already implemented.
 
 All four original files came from
-[`xiaoyu-work/Yu-OS` at `de07416d4b8146d05354b8e80ed3e9f47794240e`](https://github.com/xiaoyu-work/Yu-OS/tree/de07416d4b8146d05354b8e80ed3e9f47794240e/apps/summarize).
+[`YuOS-Labs/Yu-OS` at `de07416d4b8146d05354b8e80ed3e9f47794240e`](https://github.com/YuOS-Labs/Yu-OS/tree/de07416d4b8146d05354b8e80ed3e9f47794240e/apps/summarize).
 The entrypoint and file modes are preserved. First-party Apache-2.0
 attribution remains covered by the root [LICENSE](../../LICENSE).
 

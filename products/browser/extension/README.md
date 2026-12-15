@@ -84,5 +84,5 @@ The socket lives at `$XDG_RUNTIME_DIR/yuos-browser.sock`, has mode `0600`, and
 accepts only a root peer. Sandboxed Apps never receive the socket; they call the
 typed `system.browser.control` provider through the private runtime bridge.
 
-See [`yuos/docs/browser-attached-design.md`](https://github.com/xiaoyu-work/Yu-OS/blob/main/docs/browser-attached-design.md) for the full architecture diagram and
+See [`yuos/docs/browser-attached-design.md`](https://github.com/YuOS-Labs/Yu-OS/blob/main/docs/browser-attached-design.md) for the full architecture diagram and
 the capability matrix.

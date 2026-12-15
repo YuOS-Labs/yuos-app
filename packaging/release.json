@@ -1,8 +1,8 @@
 {
   "format": "yuos.app-release/v1",
   "integration_contract": "verified-origin-neutral-app-host",
-  "repository": "xiaoyu-work/yuos-app",
-  "apt_url": "https://xiaoyu-work.github.io/yuos-app/",
+  "repository": "YuOS-Labs/yuos-app",
+  "apt_url": "https://yuos-labs.github.io/yuos-app/",
   "suite": "trixie",
   "component": "main",
   "architectures": [

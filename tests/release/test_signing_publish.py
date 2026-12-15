@@ -92,8 +92,8 @@ def test_github_success_is_parsed_without_weakening_http_error_checks(monkeypatc
     assert github.api("immutable-releases") == (200, {"enabled": True})
     github.api("releases", method="POST", data={"draft": True})
     assert calls == [
-        ("repos/xiaoyu-work/yuos-app/immutable-releases", "fixture read token"),
-        ("repos/xiaoyu-work/yuos-app/releases", "fixture publish token"),
+        ("repos/YuOS-Labs/yuos-app/immutable-releases", "fixture read token"),
+        ("repos/YuOS-Labs/yuos-app/releases", "fixture publish token"),
     ]
 
 

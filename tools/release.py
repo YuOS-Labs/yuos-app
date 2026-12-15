@@ -164,7 +164,7 @@ def write_control(root, entry, plan, extra_dependencies=()):
         "Package": entry["package"], "Version": plan["version"], "Section": "misc",
         "Priority": "optional", "Architecture": entry["architecture"],
         "Maintainer": "Yu OS Applications <noreply@github.com>",
-        "Homepage": "https://github.com/xiaoyu-work/yuos-app",
+        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
         "Depends": ", ".join(sorted(set(dependencies(entry, plan["version"])) | set(extra_dependencies))),
         "X-YuOS-Product": name, "X-YuOS-Source-Kind": kind, "X-YuOS-Variant": entry["variant"],
         "X-YuOS-Runtime-ABI": "1", "X-YuOS-Source-Revision": plan["source_revision"],

@@ -1,7 +1,7 @@
 # Yu OS Store Third-Party Submissions
 
 This directory holds incoming third-party `.deb` packages submitted for owner
-review before entering the official Yu OS App Store (`xiaoyu-work/yuos-app`).
+review before entering the official Yu OS App Store (`YuOS-Labs/yuos-app`).
 
 **Nothing submitted by a third party is ever auto-accepted or auto-published.**
 Every submission is reviewed by the Store owner first.
@@ -24,7 +24,7 @@ Every submission is reviewed by the Store owner first.
    - `DEBIAN/control` (`Package: yuos-app-<id>`, `Depends: yuos-core`, `X-YuOS-App-Ids: <id>`)
    - `DEBIAN/md5sums`
    - No maintainer scripts (`preinst`, `postinst`, `prerm`, `postrm`).
-3. Open a Pull Request to `xiaoyu-work/yuos-app` placing the `.deb` file under
+3. Open a Pull Request to `YuOS-Labs/yuos-app` placing the `.deb` file under
    `submissions/incoming/`. Never modify the live APT pool or Store index directly.
 
 ## 2. For the Store Owner: Review and Approve

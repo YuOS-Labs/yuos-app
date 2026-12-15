@@ -74,7 +74,7 @@ def _parse_gateway_args(args, *, positional=(), value_flags=(), bool_flags=()):
 PLATFORM = "discord"
 VERSION = "0.3.0"
 DISCORD_API = "https://discord.com/api/v10"
-USER_AGENT = "DiscordBot (https://github.com/xiaoyu-work/Yu-OS, 0.3.0)"
+USER_AGENT = "DiscordBot (https://github.com/YuOS-Labs/Yu-OS, 0.3.0)"
 MAX_MESSAGE_LEN = 2000
 DEFAULT_RPM = 5
 ENV_TOKEN = "YUOS_DISCORD_TOKEN"

@@ -2,7 +2,7 @@
 
 The complete original 40-file Yu OS fork, together with its newly added
 native tests/presentation fixture and `apps/cosmic-notifications/app.json`,
-was copied from `xiaoyu-work/Yu-OS` commit
+was copied from `YuOS-Labs/Yu-OS` commit
 `f7ffabf329ab8e1ec46e131ddd1ed2800060d13a`, `desktop/notifications/`.
 
 Upstream is `https://github.com/pop-os/cosmic-notifications`, originally

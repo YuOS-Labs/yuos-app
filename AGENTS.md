@@ -18,7 +18,7 @@ source group's `MODULE.md` before changing its boundary.
   entitlements. Preserve existing protections until generic replacements and
   regressions are verified; unresolved special integration blocks publication.
 - Keep authority, credentials, consent, audit, App Host and system services in
-  `xiaoyu-work/Yu-OS`. Do not copy their implementations here.
+  `YuOS-Labs/Yu-OS`. Do not copy their implementations here.
 - Apps must run independently of an active AI Agent, Agent UI or model request.
   Their lifecycle belongs to the OS service `yuosd`, not the AI runtime.
   Root is not a standalone lifecycle bypass. Keep the OS cutover status
@@ -80,7 +80,7 @@ completion separate from pending backend/state/identity consolidation or new
 UI work. AI Helpers owns only the `summarize` client; other products use SDK AI
 directly. Its tests must use isolated synthetic public AI/policy/memory wire
 fixtures, never paid/live models or another product's consent/budget.
-The Desktop Shell is an OS component built and sealed in `xiaoyu-work/Yu-OS`;
+The Desktop Shell is an OS component built and sealed in `YuOS-Labs/Yu-OS`;
 do not restore it here as an App product or build input.
 
 Independent release work starts at [`packaging/MODULE.md`](packaging/MODULE.md)
