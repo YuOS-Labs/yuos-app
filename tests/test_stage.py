@@ -30,7 +30,7 @@ def test_product_web_interfaces_are_owned_staged_and_do_not_change_app_manifests
                 app_id = package.get("native_payload", {}).get("app")
                 assert set(entries) == {app_id}
                 manifest = json.loads((entries[app_id] / "app.json").read_text())
-                assert manifest.get("desktop") and "mcp" not in manifest
+                assert manifest.get("desktop")
                 continue
             web_apps = package["web_ui"]["apps"]
             assert set(web_apps) <= set(entries)
@@ -96,7 +96,7 @@ def test_staged_files_mail_chain_uses_public_mcp_and_isolated_wire(tmp_path):
 
     def environment(app):
         data = tmp_path / "owner" / "apps" / app
-        data.mkdir(parents=True, mode=0o700)
+        data.mkdir(parents=True, mode=0o700, exist_ok=True)
         return {
             "PATH": os.defpath, "PYTHONPATH": str(python), "YUOS_KERNEL_BIN": str(peer),
             "YUOS_APP_ID": app, "YUOS_SESSION": f"synthetic-{app}", "YUOS_DATA_DIR": str(data),

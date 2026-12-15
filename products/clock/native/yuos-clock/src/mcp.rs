@@ -88,7 +88,7 @@ fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
         }
         "clock.alarm_toggle" => {
             let id = input.get("id").and_then(Value::as_u64).ok_or("id is required")?;
-            let enabled = input.get("enabled").and_then(Value::as_bool).ok_or("enabled is required")?;
+            let enabled = input.get("enabled").and_then(Value::as_bool).unwrap_or(true);
             let mut state = load_state();
             let Some(alarm) = state.alarms.iter_mut().find(|a| a.id == id) else {
                 return Err(format!("alarm {id} not found"));

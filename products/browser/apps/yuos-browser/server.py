@@ -86,12 +86,72 @@ def search_image(query: str, max_results: int = 5, engine: str = "auto") -> dict
 
 
 _WEB_OPERATIONS = json.loads((_HERE / "web_operations.json").read_text(encoding="utf-8"))
-for _op_name, _op_decl in _WEB_OPERATIONS.items():
-    def _bind_web(_name=_op_name, _decl=_op_decl):
-        def invoke(**arguments):
-            return _tool_result(web_main.run(_name, _operation_argv(_decl, arguments)))
-        return invoke
-    app.tool(f"web.{_op_name}")(_bind_web())
+
+
+def _run_web(op: str, arguments: dict[str, object]):
+    return _tool_result(web_main.run(op, _operation_argv(_WEB_OPERATIONS[op], arguments)))
+
+
+@app.tool("web.read")
+def web_read(
+    url: str,
+    selector: str | None = None,
+    wait: str | None = None,
+    timeout: int = 30,
+    max_length: int = 50000,
+    html: bool = False,
+    eval: str | None = None,
+    user_agent: str | None = None,
+):
+    return _run_web("read", {
+        "url": url, "selector": selector, "wait": wait, "timeout": timeout,
+        "max-length": max_length, "html": html, "eval": eval, "user-agent": user_agent,
+    })
+
+
+@app.tool("web.scrape")
+def web_scrape(
+    urls: list[str],
+    eval: str | None = None,
+    concurrency: int = 10,
+    timeout: int = 60,
+    format: str = "json",
+):
+    return _run_web("scrape", {
+        "urls": urls, "eval": eval, "concurrency": concurrency, "timeout": timeout, "format": format,
+    })
+
+
+@app.tool("web.screenshot")
+def web_screenshot(
+    url: str,
+    output: str,
+    width: int = 1280,
+    height: int = 720,
+    full_page: bool = False,
+    timeout: int = 60,
+):
+    return _run_web("screenshot", {
+        "url": url, "output": output, "width": width, "height": height,
+        "full-page": full_page, "timeout": timeout,
+    })
+
+
+@app.tool("web.submit")
+def web_submit(
+    url: str,
+    data: str | None = None,
+    method: str = "POST",
+    timeout: int = 30,
+):
+    return _run_web("submit", {
+        "url": url, "data": data, "method": method, "timeout": timeout,
+    })
+
+
+@app.tool("web.summarize")
+def web_summarize(url: str):
+    return _run_web("summarize", {"url": url})
 
 
 if __name__ == "__main__":

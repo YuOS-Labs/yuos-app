@@ -6289,6 +6289,7 @@ dependencies = [
 name = "yuos-monitor"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "libcosmic",
  "serde",
  "serde_json",

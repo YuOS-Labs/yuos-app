@@ -45,7 +45,7 @@
         "summary": { "en": "Enable or disable an alarm by id." },
         "args": [
           { "name": "id", "kind": "integer", "required": true },
-          { "name": "enabled", "kind": "bool", "required": true }
+          { "name": "enabled", "kind": "bool", "required": false, "default": true }
         ],
         "effects": [{ "kind": "update", "label": { "en": "Toggle an alarm" }, "recovery": "unknown" }]
       },

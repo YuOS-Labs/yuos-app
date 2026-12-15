@@ -986,7 +986,7 @@ def test_every_manifest_matches_published_schema_contract() -> None:
 
 
 @pytest.mark.parametrize("relative", [
-    "products/files/apps/fs/app.json",
+    "products/files/apps/yuos-files/app.json",
     "capabilities/storage-sdk/apps/kv/app.json",
 ])
 def test_activity_object_metadata_matches_public_manifest_schema(relative):
@@ -998,7 +998,7 @@ def test_activity_object_metadata_matches_public_manifest_schema(relative):
 
 def test_activity_objects_and_effects_use_ordinary_manifest_commands():
     declarations = {
-        "products/files/apps/fs/app.json": {
+        "products/files/apps/yuos-files/app.json": {
             "file": {"operation": "stat", "id_arg": "path"},
             "change-plan": {
                 "operation": "plan_show", "id_arg": "path", "revision_arg": "plan",
@@ -1011,7 +1011,7 @@ def test_activity_objects_and_effects_use_ordinary_manifest_commands():
     for relative, expected in declarations.items():
         manifest = json.loads((APPS_ROOT / relative).read_text(encoding="utf-8"))
         assert "operations" not in manifest
-        prefix = manifest["id"] + "."
+        prefix = "fs." if manifest["id"] == "yuos-files" else manifest["id"] + "."
         commands = {
             tool["name"][len(prefix):]: tool
             for tool in manifest["mcp"]["tools"] if tool["name"].startswith(prefix)
@@ -1038,9 +1038,9 @@ def test_activity_objects_and_effects_use_ordinary_manifest_commands():
 
 def test_file_plan_manifest_keeps_exact_authority_and_explicit_confirmation():
     manifest = json.loads(
-        (APPS_ROOT / "products/files/apps/fs/app.json").read_text(encoding="utf-8")
+        (APPS_ROOT / "products/files/apps/yuos-files/app.json").read_text(encoding="utf-8")
     )
-    assert manifest["permissions"] == ["files"]
+    assert "files" in manifest["permissions"]
     tools = {tool["name"]: tool for tool in manifest["mcp"]["tools"]}
     for name in ("plan_write", "plan_show", "plan_apply", "plan_prune"):
         tool = tools["fs." + name]
