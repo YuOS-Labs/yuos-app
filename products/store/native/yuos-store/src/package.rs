@@ -218,72 +218,30 @@ impl Tracked {
     }
 
     pub fn message(&self) -> String {
-        let evidence = match &self.state {
-            State::PermissionRequired(ids) => format!(
-                "Critical sys.package permission is awaiting protected OS review: {}. \
-                 Open OS Approvals (yu agent serve --open) or yu review show <id> outside \
-                 Store, then continue this exact request. No package acceptance or effect is confirmed.",
-                ids.join(", ")
-            ),
-            State::PermissionReady => "OS permission decisions are available for this intent. \
-                Continue asks Root to revalidate and consume the complete exact decision set; \
-                this status is not authority, acceptance or package success.".into(),
-            State::Accepted(id) => format!(
-                "Handed off to Root, request {id}. Accepted is not installed, removed or successful. \
-                 Root may stop this Store window. Inspect yu package-transactions {id} outside Store."
-            ),
-            State::Transaction(record) => {
-                let phase = record["phase"].as_str().unwrap_or("unknown");
-                let outcome = if self.confirmed_applied() {
-                    "Root confirms this exact transaction applied."
-                } else if record["phase"] == "not_applied" {
-                    "Root confirms this request was not applied."
-                } else {
-                    "Package success is not confirmed."
-                };
-                let mut text = format!("Root phase: {phase}. {outcome}");
-                if let Some(review) = record["global_stop_review_id"].as_str() {
-                    text.push_str(&format!(
-                        " Separate protected global-impact review: {review}. Review the exact plan, \
-                         affected Apps and unsaved-work warning in OS Approvals; package permission \
-                         does not approve stopping all Apps."
-                    ));
-                }
-                if let Some(reviews) = record["app_reviews"].as_array() {
-                    for review in reviews {
-                        if let Some(id) = review["review_id"].as_str() {
-                            text.push_str(&format!(" Separate App delivery review: {id}."));
-                        }
-                    }
-                }
-                if let Some(error) = record["error"].as_str() {
-                    text.push_str(&format!(" Root reports: {error}"));
-                }
-                text
-            }
-            State::RecoveryRequested(record) => format!(
-                "Root retained a read-only reconciliation request for {}. Reconciliation has not \
-                 completed; check OS status again. Last observed phase: {}. No APT replay was requested.",
-                record["request_id"].as_str().unwrap_or("unknown"),
-                record["phase"].as_str().unwrap_or("unknown"),
-            ),
-            State::Unconfirmed(error) => format!(
-                "Package acceptance/completion is unconfirmed: {error}. \
-                 Query Root before any new submission; do not replay effects. \
-                 The OS must provide retained package-intent support; no direct provider fallback is available."
-            ),
-        };
         let target = match (&self.intent.flatpak, &self.intent.version) {
-            (Some(target), _) => format!("{}: {} / {}", target.scope, target.remote, target.reference),
-            (_, Some(version)) => format!("{}={version}", self.intent.packages[0]),
+            (Some(target), _) => target.reference.clone(),
+            (_, Some(version)) => format!("{} ({version})", self.intent.packages[0]),
             _ => self.intent.packages.join(", "),
         };
-        format!(
-            "{}: {}\n{evidence}\nCorrelation: {}. Outside Store: yu package-transactions --invocation {}. \
-             Recovery only reconciles evidence; it never reruns APT.",
-            self.intent.action.as_str(), target,
-            self.intent.invocation_id, self.intent.invocation_id,
-        )
+        let status = match &self.state {
+            State::PermissionRequired(_) => "Waiting for approval.".into(),
+            State::PermissionReady => "Approved and ready to continue.".into(),
+            State::Accepted(_) => "Installing…".into(),
+            State::Transaction(record) => {
+                if self.confirmed_applied() {
+                    "Completed.".into()
+                } else if let Some(error) = record["error"].as_str() {
+                    format!("Failed: {error}")
+                } else if record["phase"] == "not_applied" {
+                    "Could not complete update.".into()
+                } else {
+                    "In progress…".into()
+                }
+            }
+            State::RecoveryRequested(_) => "Checking installation status…".into(),
+            State::Unconfirmed(error) => format!("Status unavailable: {error}"),
+        };
+        format!("{target}\n{status}")
     }
 }
 

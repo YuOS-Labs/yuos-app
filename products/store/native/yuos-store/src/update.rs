@@ -500,7 +500,6 @@ impl App {
             Message::PendingHandoff(id, request) => {
                 self.pending_operations.remove(&id);
                 self.root_operations.insert(request.intent.invocation_id.clone(), request);
-                self.open_context_page(ContextPage::Operations);
                 if self.pending_operations.is_empty() {
                     self.progress_operations.clear();
                     return self.update_notification();
