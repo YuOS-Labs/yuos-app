@@ -75,7 +75,7 @@ def release_hashes(release, algorithm):
     return result
 
 
-def verify_repository(root, signing, *, now=None):
+def verify_repository(root, signing, *, now=None, allow_prior_org=False):
     root = Path(root).resolve()
     settings = signing.settings
     dist = root / "dists" / settings["suite"]
@@ -117,7 +117,8 @@ def verify_repository(root, signing, *, now=None):
             raise ValueError("Signed index sizes disagree")
         check_hash(dist, name, {"size": sha256[name][0], "sha256": sha256[name][1], "sha512": sha512[name][1]})
     catalog = json.loads((dist / "catalog.json").read_text())
-    if catalog.get("format") != "yuos.app-apt/v1" or catalog.get("repository") != settings["repository"]:
+    allowed_repos = {settings["repository"], "xiaoyu-work/yuos-app"} if allow_prior_org else {settings["repository"]}
+    if catalog.get("format") != "yuos.app-apt/v1" or catalog.get("repository") not in allowed_repos:
         raise ValueError("Unexpected signed package catalog")
     records = catalog["packages"]
     if not isinstance(records, list) or len({identity(record) for record in records}) != len(records):
@@ -154,9 +155,10 @@ def verify_repository(root, signing, *, now=None):
                 name = hashed.relative_to(dist).as_posix()
                 if name not in catalog["indexes"] or hashed.read_bytes() != path.read_bytes():
                     raise ValueError("Current by-hash index is missing")
+    allowed_index = {INDEX, INDEX.replace(b"YuOS-Labs/yuos-app", b"xiaoyu-work/yuos-app")} if allow_prior_org else {INDEX}
     if (root / "archive-key.asc").read_bytes() != signing.public_key.read_bytes() or (
         root / "index.html"
-    ).read_bytes() != INDEX or (root / ".nojekyll").read_bytes() != b"":
+    ).read_bytes() not in allowed_index or (root / ".nojekyll").read_bytes() != b"":
         raise ValueError("Unexpected repository bootstrap assets")
     prefix = f"dists/{settings['suite']}/"
     allowed = {
@@ -168,7 +170,7 @@ def verify_repository(root, signing, *, now=None):
     }
     if (root / "store").exists():
         from release_store import debian_apps, package_binding, verified_index
-        store = verified_index(root / "store", signing, now=current)
+        store = verified_index(root / "store", signing, now=current, allow_prior_org=allow_prior_org)
         with tempfile.TemporaryDirectory(prefix=".apt-store-", dir=root.parent) as scratch:
             def extract_store_binding(item):
                 index, record = item

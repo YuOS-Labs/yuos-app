@@ -128,11 +128,12 @@ def record_tag(record):
     return f"yuos-{prefix}-{display['source_name']}-v{record['release_version'].replace('~', '-')}"
 
 
-def validate_index(index, *, now=None, allow_expired=False):
+def validate_index(index, *, now=None, allow_expired=False, allow_prior_org=False):
     settings = config()
+    allowed_repos = {settings["repository"], "xiaoyu-work/yuos-app"} if allow_prior_org else {settings["repository"]}
     if not isinstance(index, dict) or set(index) != {
         "schema", "repository", "runtime_abi", "generation", "issued_at", "expires_at", "apps", "packages",
-    } or index["schema"] != SCHEMA or index["repository"] != settings["repository"] or (
+    } or index["schema"] != SCHEMA or index["repository"] not in allowed_repos or (
         type(index["runtime_abi"]) is not int or index["runtime_abi"] != 1
         or not isinstance(index["generation"], str)
         or not re.fullmatch(r"[1-9][0-9]{0,19}", index["generation"])
@@ -230,7 +231,7 @@ def validate_index(index, *, now=None, allow_expired=False):
     return index
 
 
-def verified_index(directory, signing, *, now=None, allow_expired=False):
+def verified_index(directory, signing, *, now=None, allow_expired=False, allow_prior_org=False):
     directory = work_path(Path(directory))
     if {path.name for path in directory.iterdir()} != {INDEX, SIGNATURE}:
         raise ValueError("App Store metadata directory contains unindexed files")
@@ -239,7 +240,12 @@ def verified_index(directory, signing, *, now=None, allow_expired=False):
         if path.is_symlink() or not path.is_file() or path.stat().st_size > snapshots.MAX_METADATA:
             raise ValueError("App Store metadata must be bounded regular files")
     signing.verify(directory / SIGNATURE, directory / INDEX)
-    return validate_index(snapshots.read_metadata(directory / INDEX), now=now, allow_expired=allow_expired)
+    return validate_index(
+        snapshots.read_metadata(directory / INDEX),
+        now=now,
+        allow_expired=allow_expired,
+        allow_prior_org=allow_prior_org,
+    )
 
 
 def label(value, default):
@@ -335,7 +341,11 @@ def compose(directories, output, provenance, signing, *, packages, previous=None
         raise ValueError("Select final Debian payloads and a new App Store output directory")
     output.parent.mkdir(parents=True, exist_ok=True)
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
-    prior = verified_index(previous, signing, now=now, allow_expired=True) if previous else None
+    prior = (
+        verified_index(previous, signing, now=now, allow_expired=True, allow_prior_org=True)
+        if previous
+        else None
+    )
     records = {(item["app_id"], item["architecture"]): item for item in prior["apps"]} if prior else {}
     retained = {identity(item): item for item in prior["packages"]} if prior else {}
     additions, inventories = {}, {}

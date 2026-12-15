@@ -443,7 +443,7 @@ def main():
     )
     try:
         with Signing(output.parent / "apt-publish-signing") as signing:
-            retained = verify_repository(previous, signing) if previous else None
+            retained = verify_repository(previous, signing, allow_prior_org=True) if previous else None
             signing.import_environment()
             compact_previous_snapshot(previous, retained, signing)
             snapshot_groups, build_packages, provenance = {}, None, None
