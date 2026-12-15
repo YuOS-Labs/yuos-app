@@ -19,7 +19,7 @@ def service(monkeypatch, tmp_path):
     monkeypatch.setenv("YUOS_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("YUOS_APP_MANIFEST", str(MANIFEST))
     backend = load_local_module(
-        PRODUCT / "apps/launcher/main.py", "native_launcher_backend",
+        PRODUCT / "apps/yuos-launcher/launcher_backend.py", "native_launcher_backend",
         clear_modules=(),
     )
     exec(compile((NATIVE / "mcp_server.py").read_text(), "<native-mcp>", "exec"),
@@ -78,7 +78,7 @@ def test_staged_native_embeds_canonical_product_source(tmp_path):
     assert stage.stage("launcher", tmp_path) == ["yuos-launcher"]
     staged = tmp_path / "yuos-launcher"
     assert (staged / "mcp_backend.py").read_bytes() == (
-        PRODUCT / "apps/launcher/main.py"
+        PRODUCT / "apps/yuos-launcher/launcher_backend.py"
     ).read_bytes()
     assert (staged / "LICENSE.md").is_file()
     assert (staged / "data/com.yuos.Launcher.desktop").is_file()

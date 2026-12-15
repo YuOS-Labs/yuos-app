@@ -19,7 +19,7 @@ MANIFEST = Path(__file__).with_name("app.json")
 def test_staging_preserves_complete_native_tree_license_modes_and_library_identity(tmp_path):
     stage = load_local_module(ROOT / "tools/stage.py", "notifications_stage")
     native = load_local_module(ROOT / "tools/stage_native.py", "notifications_native")
-    assert stage.stage("notifications", tmp_path / "installed") == ["yuos-notifications", "notify"]
+    assert stage.stage("notifications", tmp_path / "installed") == ["yuos-notifications"]
     installed = tmp_path / "installed/usr/lib/yuos/apps/yuos-notifications"
     assert (installed / "app.json").read_bytes() == MANIFEST.read_bytes()
     assert not (installed / "test_main.py").exists()

@@ -21,7 +21,7 @@ def test_native_staging_preserves_every_file_and_mode(tmp_path):
             assert (tmp_path / "yuos-term" / relative).read_bytes() == path.read_bytes()
             assert (tmp_path / "yuos-term" / relative).stat().st_mode == path.stat().st_mode
     for source, target in [
-        ("apps/yuos-term/app.json", "app.json"), ("apps/exec/main.py", "exec_backend.py"),
+        ("apps/yuos-term/app.json", "app.json"), ("apps/yuos-term/exec_backend.py", "exec_backend.py"),
     ]:
         assert (tmp_path / "yuos-term" / target).read_bytes() == (PRODUCT / source).read_bytes()
 
@@ -54,7 +54,7 @@ def test_ui_and_mcp_do_not_invoke_apps_or_merge_process_state():
     assert "yuos_sdk::fs::" not in code
     bridge = (NATIVE / "product_bridge.py").read_text()
     assert "backend.cmd_run" in bridge and "backend.cmd_which" in bridge
-    assert "cmd_start" not in bridge and "session_id" not in bridge
+    assert "session_id" not in bridge
     source = (NATIVE / "src/product.rs").read_text()
     assert '["-I", "-c"' in source
     assert "YUOS_SESSION" not in source

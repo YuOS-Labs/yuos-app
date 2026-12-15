@@ -19,8 +19,8 @@ NATIVE = PRODUCT / "native/yuos-files"
 def bridge(monkeypatch, tmp_path):
     monkeypatch.setenv("YUOS_OWNER_HOME", str(tmp_path))
     module = load_local_module(NATIVE / "product_bridge.py", "files_native_bridge")
-    module.fs = load_local_module(PRODUCT / "apps/fs/main.py", "files_native_fs")
-    module.recoll = load_local_module(PRODUCT / "apps/docs/main.py", "files_native_recoll")
+    module.fs = load_local_module(PRODUCT / "apps/yuos-files/backends/fs/main.py", "files_native_fs")
+    module.recoll = load_local_module(PRODUCT / "apps/yuos-files/backends/docs/main.py", "files_native_recoll")
     module.document = load_local_module(
         PRODUCT / "python/yuos_files/document.py", "files_native_document",
     )
@@ -64,12 +64,10 @@ def test_stages_complete_source_both_binaries_and_package_separation(tmp_path):
         if path.is_file() and "__pycache__" not in path.parts:
             assert (staged / path.relative_to(NATIVE)).read_bytes() == path.read_bytes()
     assert (staged / "yuos-files-applet/Cargo.toml").is_file()
-    assert (staged / "fs_backend.py").read_bytes() == (PRODUCT / "apps/fs/main.py").read_bytes()
-    assert (staged / "recoll_backend.py").read_bytes() == (PRODUCT / "apps/docs/main.py").read_bytes()
+    assert (staged / "fs_backend.py").read_bytes() == (PRODUCT / "apps/yuos-files/backends/fs/main.py").read_bytes()
+    assert (staged / "recoll_backend.py").read_bytes() == (PRODUCT / "apps/yuos-files/backends/docs/main.py").read_bytes()
     assert stage.stage("files", tmp_path / "desktop", ["yuos-files"]) == ["yuos-files"]
-    assert not (tmp_path / "desktop/usr/lib/yuos/python").exists()
-    assert stage.stage("files", tmp_path / "agent", ["fs", "docs"]) == ["fs", "docs"]
-    assert (tmp_path / "agent/usr/lib/yuos/python/yuos_files/document.py").is_file()
+    assert (tmp_path / "desktop/usr/lib/yuos/python/yuos_files/document.py").is_file()
 
 
 @pytest.mark.parametrize(("suffix", "body", "expected"), [

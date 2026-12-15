@@ -13,8 +13,8 @@ ROOT = PRODUCT.parents[1]
 
 def test_staging_keeps_exec_and_native_terminal_separate(tmp_path):
     stage = load_local_module(ROOT / "tools/stage.py", "terminal_stage")
-    assert set(stage.stage("terminal", tmp_path)) == {"exec", "yuos-term"}
+    assert set(stage.stage("terminal", tmp_path)) == {"yuos-term"}
     installed = tmp_path / "usr/lib/yuos/apps"
-    assert {p.name for p in (installed / "yuos-term").iterdir()} == {"app.json", "web", "web-ui.json"}
-    assert (installed / "exec/main.py").read_bytes() == (PRODUCT / "apps/exec/main.py").read_bytes()
+    assert {p.name for p in (installed / "yuos-term").iterdir()} == {"app.json", "exec_backend.py", "web", "web-ui.json"}
+    assert (installed / "yuos-term/exec_backend.py").read_bytes() == (PRODUCT / "apps/yuos-term/exec_backend.py").read_bytes()
     assert not (installed / "yuos-term/proc").exists()
