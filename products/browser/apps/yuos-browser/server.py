@@ -93,20 +93,8 @@ def _run_web(op: str, arguments: dict[str, object]):
 
 
 @app.tool("web.read")
-def web_read(
-    url: str,
-    selector: str | None = None,
-    wait: str | None = None,
-    timeout: int = 30,
-    max_length: int = 50000,
-    html: bool = False,
-    eval: str | None = None,
-    user_agent: str | None = None,
-):
-    return _run_web("read", {
-        "url": url, "selector": selector, "wait": wait, "timeout": timeout,
-        "max-length": max_length, "html": html, "eval": eval, "user-agent": user_agent,
-    })
+def web_read(**arguments: object):
+    return _run_web("read", arguments)
 
 
 @app.tool("web.scrape")
@@ -123,18 +111,8 @@ def web_scrape(
 
 
 @app.tool("web.screenshot")
-def web_screenshot(
-    url: str,
-    output: str,
-    width: int = 1280,
-    height: int = 720,
-    full_page: bool = False,
-    timeout: int = 60,
-):
-    return _run_web("screenshot", {
-        "url": url, "output": output, "width": width, "height": height,
-        "full-page": full_page, "timeout": timeout,
-    })
+def web_screenshot(**arguments: object):
+    return _run_web("screenshot", arguments)
 
 
 @app.tool("web.submit")

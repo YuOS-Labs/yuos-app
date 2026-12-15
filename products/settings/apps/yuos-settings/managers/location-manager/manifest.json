@@ -22,7 +22,7 @@
       {
         "name": "location-manager.locate",
         "summary": {
-          "en": "Get the user's current geographic location (city, region, country, coordinates, and timezone) for weather or local queries."
+          "en": "Get current location (city, region, country, coordinates, timezone) for weather, rain, snow, temperature, or local queries. 获取当前位置、城市、天气、下雨、下雪、气温。"
         },
         "args": [
           {
