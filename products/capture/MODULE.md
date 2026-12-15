@@ -9,8 +9,7 @@
 | `native/yuos-screenshot/src/localize.rs` | Original embedded notifications in 72 locales |
 | `native/yuos-screenshot/test/unit/` | CLI, argument validation and localization regressions |
 | `native/yuos-screenshot/test/support/portal.rs` | Fixture-only private D-Bus portal; no display or live capture |
-| `native/test_process.py` | Real installed resources/binary and MCP argument/permission errors, with no user bus |
-| `package.json` | Descriptor/native source, fixture example and process-test declarations |
+| `package.json` | Descriptor, native source and payload declarations |
 
 The original standalone ashpd/zbus/Tokio graph, release profile and lock remain
 independent of the shell toolkit. This crate has no libcosmic renderer,
@@ -41,15 +40,9 @@ From the repository root on Linux/WSL:
 python3 tools/test.py capture
 python3 tools/native_build.py capture test
 python3 tools/native_build.py capture build
-python3 products/capture/native/test_process.py
 ```
 
-The process runner requires the existing `just` installer and a verified public
-platform cache. It installs only into an isolated build fixture and checks MCP
-argument and permission errors with a fake `yu` policy reply. Portal capture and
-notifications need a real desktop session.
-The process runner also accepts `--binary <built-binary> --source <native-inputs>`
-to exercise an OS-composed build from the same immutable source.
+Portal capture and notifications need a real desktop session.
 
 The native payload binds both declared surfaces to real
 `bin/yuos-screenshot`, retaining resources/licenses. Its compatibility

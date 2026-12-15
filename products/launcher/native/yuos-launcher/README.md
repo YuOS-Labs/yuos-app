@@ -50,9 +50,9 @@ To debug issues with asynchronous code, install [tokio-console](https://github.c
 ## Yu OS MCP service
 
 The App Host starts `/usr/bin/yuos-launcher` with `YUOS_MCP_SERVER=1`.
-The product's `apps/yuos-launcher/app.json` owns its four-tool contract.
+The product's `apps/yuos-launcher/app.json` owns its five-tool contract.
 The native executable embeds the canonical product backend from
-`apps/launcher/main.py` and `mcp_server.py` at build time. MCP mode replaces
+`apps/yuos-launcher/launcher_backend.py` and `mcp_server.py` at build time. MCP mode replaces
 the process with the fixed isolated system Python interpreter and serves
 through the versioned OS Python SDK. It does not load another installed
 App's implementation or call its CLI/MCP interface.

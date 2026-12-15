@@ -111,7 +111,7 @@ physical-device and public deployment qualifications are not App privileges.
 | --- | --- |
 | App lifecycle and AI independence | Ordinary App launchers, including UID 0, now register through authenticated `yuosd`; the local backend is an explicit unit fixture only. Apps remain independent of an active AI Agent, not of the OS service. Root install/update/rollback coordination and installed acceptance remain in progress; this does not establish publication approval. |
 | OS `core/src/worker/trusted_desktop.rs::verified_entrypoint` | Generic signed package-relative entry admission has replaced the fixed launch table. The nine native producer manifests/payload plans now use it; this does not establish runtime resource or provider integration. |
-| Yu Mail standalone engine | `email` runs as an ordinary Python/MCP App with private SQLite mailbox state (`mail`, `mail-sync`, `mail-requests`), standard IMAP/SMTP (`imaplib`/`smtplib`), three-pane Web UI, and desktop launcher (`yuos-app-mail`) without Thunderbird or special host exemptions. |
+| Yu Mail standalone engine | `yuos-mail` runs as an ordinary binary/MCP App with private SQLite mailbox state (`mail`, `mail-sync`, `mail-requests`), standard IMAP/SMTP (`imaplib`/`smtplib`), three-pane Web UI, and desktop launcher (`yuos-app-mail`) without Thunderbird or special host exemptions. Its tool namespace remains `email.*`. |
 | Browser Native Messaging transport | Socket ownership, kernel Root-peer admission, bounded frames and response correlation now live in the versioned OS browser transport. The App owns only its extension/MCP and unprivileged launchers; no App Host exemption or new identity is introduced. Every tool still uses normal authenticated App hosting and its own exact grants. Final installed browser/extension acceptance remains pending. |
 | OS `core/src/yuosd/packages.rs` | Fixed `pkg` client gating is replaced by the existing Critical `sys.package` authority, exact requested scope and authenticated owner/session. Each client retains its identity; global actions still require explicit wildcard authority and rollback must match recorded inverse state. Effects remain system-wide. No default App grants, installation-review bypass or publication readiness follows. |
 | OS App permission-management service | `system.app-permissions` now accepts independently authorized Apps through the existing High-risk `sys.permissions:manage` capability and authenticated owner, not a fixed Settings identity. It can inspect, request restoration and revoke supported permissions; trusted OS approval, target validation and checked retirement remain mandatory. This does not complete GUI permission acquisition or permit App-owned approval. |
@@ -399,7 +399,7 @@ package catalog from each explicitly kinded `package.json`:
 | --- | --- |
 | `yuos-app-<product>` | The product's unified headless and native desktop identities, binaries and installed resources |
 | `yuos-cap-<group>` | Explicit shared-capability client identities |
-| `yuos-apps-agent` | Recommended headless set: 51 identities, their libraries and capability clients |
+| `yuos-apps-agent` | Recommended headless set of Apps, their libraries and capability clients |
 
 Native-only products such as Editor and Capture have only a `-desktop` package;
 installers should use the package catalog rather than assume a headless alias.
@@ -408,10 +408,11 @@ Mail additionally has an architecture-independent `-desktop` asset package
 `com.yuos.Mail.desktop`, and the Yu Mail icon while depending on `yuos-app-mail`
 without external mail-client dependencies.
 
-`yuos-app-browser` owns all three Browser Apps, the complete declared MV3
+`yuos-app-browser` owns the single `yuos-browser` App and its search, web and
+attached-browser MCP tools, the complete declared MV3
 extension at `/usr/share/yuos/extensions/yuos-agent-browser`, and executable
 `/usr/lib/yuos/yuos-browser-host`. The launcher executes `/usr/bin/python3`
-with the canonical `/usr/lib/yuos/apps/browser-attached/native_host.py`; it never
+with the canonical `/usr/lib/yuos/apps/yuos-browser/native_host.py`; it never
 duplicates that implementation under `/usr/lib/yuos/browser-agent`.
 Browser's `package.json` declares these `installed_assets`, scoped to
 `browser-attached`. Canonical `stage.py` invokes the `package_assets.py` helper

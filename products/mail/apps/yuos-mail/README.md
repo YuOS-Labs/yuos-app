@@ -1,7 +1,7 @@
-# Yu Mail (`email`)
+# Yu Mail (`yuos-mail`)
 
-`email` is the single authenticated App identity for Yu Mail, serving CLI
-commands, system Agent MCP tools, and the three-pane Web UI (`../../web/`).
+`yuos-mail` is the authenticated App identity for Yu Mail, serving CLI
+commands, `email.*` MCP tools, and the three-pane Web UI (`../../web/`).
 
 ## Operations and MCP tools
 

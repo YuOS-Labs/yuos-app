@@ -82,7 +82,7 @@ already been published or that every physical device has been exercised.
 
 | Surface | Owner |
 | --- | --- |
-| `products/mail/` | Standalone headless-capable Yu Mail engine (`email`), Mail AI, three-pane Web UI and desktop launcher; legacy SMTP gateway and Thunderbird tree retired |
+| `products/mail/` | Standalone headless-capable Yu Mail App (`yuos-mail`, with `email.*` MCP tools), Mail AI, three-pane Web UI and desktop launcher; legacy SMTP gateway and Thunderbird tree retired |
 | `products/calendar/` | Local events, Google/Outlook integration, Calendar MCP and Web UI |
 | `products/files/` | Complete native Files UI/library/companion, filesystem MCP and private reviewed file plans, owner-scoped Recoll, shared document parsing and SDK AI |
 | `capabilities/document-engine/` | Legacy `doc` facade, manifest, owning-client MCP bridge and tests; explicitly not another business product |
@@ -96,7 +96,7 @@ already been published or that every physical device has been exercised.
 | `products/store/` | Complete native Store UI/MCP/resources, shared package catalog and pkg contract; privileged transactions and installed state remain OS-owned |
 | `products/diagnostics/` | Hardware, crash and network diagnostic App contracts; privileged collectors, crash data, DNS-pinned probes and per-domain authority remain OS-owned |
 | `products/storage/` | Storage-management App contract; device validation, UDisks2 execution and read-only filesystem checkers remain OS-owned |
-| `products/settings/` | Complete native Settings UI/workspace/MCP/resources plus eleven management Apps; system execution, credentials, account/queue state and twelve independent identities/grants remain separate |
+| `products/settings/` | Complete native Settings UI/workspace/MCP/resources plus eleven management domains under one `yuos-settings` identity; system execution, credentials and account/queue state remain OS-owned |
 | `products/security/` | Security inspection, firewall and USB App contracts with separate grants; collectors, nftables/sysfs/udev/UDisks2 execution, durable rules and owner-bound rollback remain OS-owned |
 | `products/maintenance/` | Exact-path configuration and exact-unit service App contracts; validators, atomic writes, systemctl execution, mutation records and rollback remain OS-owned |
 | `products/events-audit/` | Event service client and legacy JSONL activity App; event/audit authority remains OS-owned; `log` still needs typed audit-service integration rather than direct system-audit access |
@@ -161,10 +161,10 @@ general versioned service interfaces, not compile product UI/private business
 libraries. Fixture archives are not runtime download or update dependencies.
 
 Mail unifies its headless SQLite + IMAP/SMTP/Himalaya mailbox engine, six AI
-operations, three-pane Web UI, and desktop launcher under the `email` App
-identity without Thunderbird dependencies. The separate `gateway-email`
-delivery App remains retired without deleting credentials or installed user
-data.
+operations, three-pane Web UI, and desktop launcher under the `yuos-mail` App
+identity. Its MCP tool namespace remains `email.*`; it has no Thunderbird
+dependency. The separate `gateway-email` delivery App remains retired without
+deleting credentials or installed user data.
 
 Development uses the checked-in `yuos-sdk/rust`, `yuos-sdk/python/src` and
 `shared/rust/toolkit`, never a sibling OS checkout or private OS providers.
@@ -195,9 +195,9 @@ Source composition distinguishes `products/<name>` (business products) from
 commands retain their meaning; capability selection is explicit, never a
 filesystem fallback. Names cannot collide across kinds. Document Engine owns
 `doc`; Storage SDK owns `db` and `kv`; HTTP owns `net`; AI Helpers owns
-`summarize`. Independent App releases select 63 identities across 26 business
-products and four shared-capability groups: 49 Agent and 14 desktop. Native
-preparation remains product-only.
+`summarize`. Current manifests declare 48 identities: 43 product App IDs and
+five capability App IDs across four groups (28 Agent and 20 desktop).
+Native preparation remains product-only.
 Source completion does not complete shared-state/backend or identity cutovers,
 new UI work, or installed visual/hardware acceptance. Eleven messaging connectors were explicitly
 retired after the original 75-identity source relocation; their previous
@@ -298,16 +298,14 @@ daemon preserves freedesktop interoperability with sender-bound numeric
 handles; external labels/hints cannot mutate other core records. Durable
 string IDs replace MCP desktop integers explicitly, without an alias store.
 Popup expiry/transient flags affect presentation, never durable acknowledgement
-or retention. The Python `notify` facade now belongs to the same product and
-uses the shared Python SDK's explicit installed-binary/cancellable stdin
-transport. Exact native post/close and notify send/list actions remain bound
-to their separate identities. Notify list uses `data.inbox.read` independently
-of send's `ui.notify`, projects only that owner's `app:notify` records, and
-returns a stable publication order plus full source total. Urgent is warning
-severity, still subject to DND. New records live only in the OS service;
-historical JSON stays untouched in its prior namespace and is excluded from
-new lists, never imported/replayed or used as a failure fallback. Native
-settings, identities and grants are not merged by relocation.
+or retention. `notify.post`, `notify.close`, `notify.send` and `notify.list` are
+tools under the single `yuos-notifications` identity. Send/list use the shared
+SDK's installed-binary/cancellable stdin transport to reach the OS service;
+each tool retains its declared capability checks. Urgent is warning severity,
+still subject to DND. New records live only in the OS service; historical
+JSON stays untouched in its prior namespace and is excluded from new lists,
+never imported/replayed or used as a failure fallback. Native settings and
+historical data remain in their existing locations.
 Headless acceptance does not establish interactive visual/full-image readiness.
 Capture preserves the independent ashpd/zbus/Tokio graph, original interactive
 portal experience, notifications, 72 locales and all icons/build inputs. It has
@@ -364,8 +362,9 @@ Terminal retains
 its original upstream toolkit/file-chooser and renderer graph. Native MCP
 embeds the canonical Terminal command library for bounded run/PATH lookup;
 native launch and UI snapshots go through controlled OS services, not Apps.
-`yuos-term` and `exec` retain independent grants and process state, and caller
-metadata never substitutes the worker's authenticated broker session.
+Terminal PTYs and the `exec.*` MCP tools retain separate process flows under
+the single `yuos-term` identity; caller metadata never substitutes the worker's
+authenticated broker session.
 Files retains its
 original locked toolkit patches and workspace, including the applet executable.
 Its private native bridge embeds the canonical product filesystem/Recoll and

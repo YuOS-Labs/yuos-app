@@ -1,7 +1,8 @@
 # Yu Mail
 
-Standalone headless-capable Mail product (`email`) unifying CLI, Agent MCP,
-three-pane Web UI, and desktop entry without external GUI dependencies.
+Standalone headless-capable Mail App (`yuos-mail`) unifying CLI, Agent MCP,
+three-pane Web UI, and desktop entry without external GUI dependencies. Its
+MCP tools retain the `email.*` namespace.
 
 ## Features
 
@@ -19,10 +20,10 @@ three-pane Web UI, and desktop entry without external GUI dependencies.
   `yuos-app-mail-desktop`.
 
 ```bash
-yu app email accounts
-yu app email folders --account ACCOUNT_ID
-yu app email list --account ACCOUNT_ID --unread --max-results 10
-yu app email send --account ACCOUNT_ID --to user@example.com --subject "Hello" --body "Ready."
+yu app yuos-mail accounts
+yu app yuos-mail folders --account ACCOUNT_ID
+yu app yuos-mail list --account ACCOUNT_ID --unread --max-results 10
+yu app yuos-mail send --account ACCOUNT_ID --to user@example.com --subject "Hello" --body "Ready."
 ```
 
 ## Validation

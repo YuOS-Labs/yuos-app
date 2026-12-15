@@ -1,15 +1,12 @@
 # Launcher
 
-The `launcher` App provides list, find, open, recent and is-running MCP tools.
-It owns XDG catalog parsing, search and its existing recent-history logic.
-Desktop launch execution and user-session authority remain in the OS.
+The single `yuos-launcher` App provides the native Launcher UI and five
+`launcher.*` MCP tools for listing, finding and opening desktop entries,
+recent files and running applications. The native UI and MCP tools share this
+App identity.
 
-AppID and local-file grants stay exact; the App does not execute desktop
-`Exec=` commands directly. This source move copies no installed catalog,
-runtime history or desktop session state.
-
-Native `yuos-launcher` UI/build/resources, its old App forwarding and shared
-catalog/history integration are still pending. The Python source move alone
-does not complete the native Launcher product.
+The product owns catalog parsing, search and recent-file logic. The OS
+authorizes desktop launch; the App never executes desktop `Exec=` commands
+directly. See [MODULE.md](MODULE.md) for source navigation and validation.
 
 See [MODULE.md](MODULE.md) for responsibilities and commands.

@@ -31,6 +31,7 @@ The four original Python `apps/notify/` files (`app.json`, `main.py`, `server.py
 `3e0c6f01aa7c49b70064b71e45b80d8496d31795`. Its business/storage facade and tests
 were then updated for the versioned OS service, with a shared SDK client and
 installed-process coverage added. No standalone asset or license file existed
-in that App directory. The independent delivery App keeps the `notify` ID.
-No historical notification file, OS provider or authority implementation was
-copied. JSON history is deliberately preserved, not imported or replayed.
+in that App directory. Its send/list tools were later consolidated into
+`yuos-notifications`; `notify` is their tool namespace, not a current App ID.
+No historical notification file, OS provider or authority implementation
+was copied. JSON history is deliberately preserved, not imported or replayed.

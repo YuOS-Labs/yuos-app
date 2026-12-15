@@ -1,15 +1,10 @@
 # Settings Product
 
-Own `accessibility-manager`'s five MCP tools, `audio-manager`'s ten audio tools,
-`bluetooth-manager`'s twelve device-lifecycle tools, `camera-manager`'s
-two discovery/capture tools, `display-manager`'s ten output/backlight tools,
-`desktop-manager`'s four window-management tools and `location-manager`'s
-two location/timezone tools, plus `network-manager`'s eleven network tools,
-`power-manager`'s seven status/power tools and `printer-manager`'s five
-discovery/queue/printing tools, and `user-manager`'s twelve identity tools.
-All eleven management App sources assigned to Settings have moved.
-The complete native `yuos-settings` workspace, UI, MCP and resources also live
-here, retaining its separate twelfth identity and original default pages.
+Own the single `yuos-settings` App, its native UI and 91 MCP tools across
+eleven management domains. The `*-manager.*` names are tool namespaces, not
+separate App identities. The domain implementations remain organized under
+`apps/yuos-settings/managers/`; each tool retains its declared capability
+requirements. The complete native workspace and resources also live here.
 Native presentation uses App-local Noto Sans SC text presets, compact category
 navigation and hairline-grouped sections on the normal page background. The Appearance page keeps its existing
 theme, roundness and density messages behind the compact controls. These
@@ -123,40 +118,11 @@ the system-level Remove action is shown only for system-managed models.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/accessibility-manager/app.json` | Separate observation/control scopes and closed toggle/filter choices |
-| `apps/accessibility-manager/main.py` | AT-SPI `org.a11y.Status` + Orca screen reader, Hyprland `cursor:zoom_factor` magnifier and `decoration:screen_shader` invert/color filters |
-| `apps/accessibility-manager/server.py` | Direct SDK MCP handlers |
-| `apps/accessibility-manager/test_main.py` | Manifest scopes and SDK tool discovery |
-| `apps/audio-manager/app.json` | Separate audio observation, output, microphone and media-route scopes |
-| `apps/audio-manager/main.py`, `server.py` | Direct `wpctl`/`pw-dump`/`pw-cli` PipeWire control and SDK MCP handlers |
-| `apps/audio-manager/test_main.py` | SDK tool discovery |
-| `apps/bluetooth-manager/app.json` | Observation/control scopes, scan default and pairing contracts |
-| `apps/bluetooth-manager/main.py`, `server.py` | BlueZ over system D-Bus (`busctl`), `bluetoothctl` discovery and SDK handlers; pairing uses the session's BlueZ agent |
-| `apps/bluetooth-manager/test_main.py` | Manifest/handler alignment |
-| `apps/camera-manager/app.json` | Separate observation, camera capture and exact destination write scopes |
-| `apps/camera-manager/main.py`, `server.py` | PipeWire camera inventory (`pw-dump`), `ffmpeg` V4L2 still capture and SDK handlers |
-| `apps/camera-manager/test_main.py` | Manifest scopes and SDK tool discovery |
-| `apps/display-manager/app.json` | Observation/manage scopes, exact layout-read scope and explicit confirmation |
-| `apps/display-manager/main.py`, `server.py` | Hyprland `hyprctl` monitor rules, logind `SetBrightness`, per-user backup tokens and SDK handlers |
-| `apps/display-manager/test_main.py` | Manifest/handler alignment |
-| `apps/desktop-manager/app.json` | Separate desktop observation, window control and exact AppID launch grants |
-| `apps/desktop-manager/main.py`, `server.py` | Hyprland `hyprctl` clients/dispatch, `gtk-launch` relaunch and SDK handlers |
-| `apps/desktop-manager/test_main.py` | Manifest scopes |
-| `apps/location-manager/app.json` | Existing location grant, five accuracy choices and city default |
-| `apps/location-manager/main.py`, `server.py` | GeoClue2 fixes via its `where-am-i` client, offline `zone1970.tab` timezone suggestion and SDK handlers |
-| `apps/location-manager/test_main.py` | Manifest accuracy/grant and SDK tool discovery |
-| `apps/network-manager/app.json` | Separate observation/Wi-Fi/VPN/airplane scopes and conditional exact secret grant |
-| `apps/network-manager/main.py`, `server.py` | Direct `nmcli` NetworkManager control; credential references resolved through the Yu OS secret store |
-| `apps/network-manager/test_main.py` | SDK tool discovery |
-| `apps/power-manager/app.json` | Separate power observation and critical system power grant; explicit true confirmation |
-| `apps/power-manager/main.py`, `server.py` | `upower --dump` status, `systemctl` logind power actions and SDK handlers |
-| `apps/power-manager/test_main.py` | Manifest confirmation/scopes and SDK tool discovery |
-| `apps/printer-manager/app.json` | Separate discovery/queue/print/control grants and exact source-file read scope |
-| `apps/printer-manager/main.py`, `server.py` | CUPS `lpstat`/`lpoptions`/`lp`/`cancel` and SDK handlers |
-| `apps/printer-manager/test_main.py` | Manifest scopes and cancel confirmation |
-| `apps/user-manager/app.json` | Separate identity observation/manage grants and exact password credential read |
-| `apps/user-manager/main.py`, `server.py` | AccountsService over D-Bus (`busctl`), `pkexec` shadow-utils for groups and SDK handlers; passwords come from credential references |
-| `apps/user-manager/test_main.py` | Manifest needs and handler signatures |
+| `apps/yuos-settings/app.json` | Unified App identity, MCP tools and declared capabilities |
+| `apps/yuos-settings/managers/*/manifest.json` | Per-domain operation definitions and capability requirements |
+| `apps/yuos-settings/managers/*/main.py`, `server.py` | Management-domain implementations and tool handlers |
+| `apps/yuos-settings/managers/dispatch.py` | Dispatch across management domains |
+| `apps/yuos-settings/test_main.py` | Unified manifest and handler regressions |
 | `package.json` | Product-owned staging and test inputs |
 | `native/yuos-settings/` | Entire independent GPL workspace, lock, all page/subscription crates and resource/config/translation inputs |
 | `native/yuos-settings/yuos-settings/src/mcp.rs` | Static page catalog/search and `settings.open`, which starts `/usr/bin/yuos-settings <page>` |
@@ -170,16 +136,16 @@ the system-level Remove action is shown only for system-managed models.
 | `native/yuos-settings/yuos-settings/src/display_settings.rs`, `src/pages/display/` | Hyprland `hyprctl` monitor list and rules |
 | `native/yuos-settings/yuos-settings/src/owner_config.rs` | The user's cosmic-config with the `com.yuos.*` config IDs |
 | `native/yuos-settings/yuos-settings/src/yuos_glue.rs` | Ask Yu launches for the current page or search |
-| `native/test_build.py`, `native/test_process.py` | Workspace/default graph, installed resources, authenticated stdio MCP and clean-environment native permission client |
+| `native/test_build.py` | Workspace and default feature-graph checks |
 
-Preserve the installed App identity. Status requires `sys.observe` scope
-`accessibility`; mutations require `ui.accessibility` scope `control`.
+Accessibility tools require `sys.observe` scope `accessibility` for status and
+`ui.accessibility` scope `control` for mutations.
 The App runs as the desktop user: the screen reader sets AT-SPI
 `org.a11y.Status.ScreenReaderEnabled` and starts/stops Orca, the magnifier sets
 Hyprland `cursor:zoom_factor`, and invert/color filters write one screen shader
 under the App data directory and apply it with `hyprctl keyword`.
 
-`audio-manager` keeps its separate installed identity. Status uses
+The `audio-manager.*` tools use
 `sys.observe:audio`, output controls use `device.audio:output`, input controls
 use `device.microphone:input`, and defaults/routes/profiles use
 `device.media-route:pipewire`. The App talks to the user's PipeWire session
@@ -247,10 +213,11 @@ AccountsService (`CreateUser`, `DeleteUser`, `SetLocked`, `SetShell`,
 there are no identity backups, so `restore` reports that. Tests do not change
 real users, groups or passwords.
 
-Settings organizes interfaces, not a union of authority. Each provider must
-retain its own App identity, scope checks and consent boundary. Apps do not
-call one another. Native MCP preserves `settings.list_pages`, `settings.search`
-and `settings.open`. The first two require no device authority; opening starts
+Settings organizes interfaces, not a union of authority. The eleven management
+domains share the `yuos-settings` App identity, while their tools retain
+separate capability requirements checked by the OS. There are no App-to-App
+calls. Native MCP also exposes `settings.list_pages`, `settings.search` and
+`settings.open`. The first two require no device authority; opening starts
 the installed `/usr/bin/yuos-settings` launcher with the page as its argument.
 Optional page ids are checked against the native CLI's page commands first,
 including its existing magnifier and dock/panel-applet pages.
@@ -325,18 +292,12 @@ python3 tools/test.py settings
 python3 tools/stage.py settings --root build/settings-stage
 python3 tools/native_build.py settings test
 python3 tools/native_build.py settings build
-python3 products/settings/native/test_process.py
 ```
 
-Tests use synthetic broker responses and do not change device state or capture images.
 Native builds require the normal toolkit libraries plus PipeWire, PulseAudio,
-xkbregistry, libclang and gettext development inputs. Native process tests use
-`just` and Bubblewrap for scratch installation and an isolated synthetic broker.
-The process fixture accepts `--build-root` and `--target-dir` for an explicitly
-prepared native candidate and its matching isolated Cargo output under `build/`.
-These are fixture inputs only: they neither change the repository SDK nor
-authorize an unpublished SDK for production release. Candidate process checks
-do not approve the existing polkit payload or establish live Wayland acceptance.
+xkbregistry, libclang and gettext development inputs. Source/build validation
+does not approve the existing polkit payload or establish live Wayland
+acceptance.
 
 `native_payload` selects one real `bin/yuos-settings` for signed primary
 and MCP entrypoints. The compatibility command uses the existing common Host;

@@ -12,8 +12,7 @@
 | `native/yuos-player/src/mcp.rs` | MCP: Yu OS App permission check, then the running player's MPRIS `org.mpris.MediaPlayer2.Player` on the session bus |
 | `native/yuos-player/test/unit/` | Actual backend commands, state/metadata and UI message mapping |
 | `native/yuos-player/test/support/mpris.rs` | Fixture-only private bus endpoints and synthetic native state |
-| `native/test_process.py` | Installed binary/resources and MCP against the native-MPRIS fixture on a private session bus |
-| `package.json` | Descriptor, native inputs, fixture executable and process-test declarations |
+| `package.json` | Descriptor and native build/payload inputs |
 
 The native binary remains a standalone workspace with its original
 `iced_video_player` / libcosmic renderer and optional feature graph.
@@ -40,13 +39,7 @@ Run from the repository root on Linux/WSL:
 python3 tools/test.py media-player
 python3 tools/native_build.py media-player test
 python3 tools/native_build.py media-player build
-python3 products/media-player/native/test_process.py
 ```
-
-The process fixture requires the existing `just` and `dbus-daemon` tools. It
-accepts `--binary <binary> --source <native-inputs>` for an immutable
-OS-composed build. Fixtures never open user files, start playback devices, or
-connect to a live desktop bus.
 
 `native_payload` selects the real `bin/yuos-player` for GUI/MCP and preserves
 the original resources, thumbnailer metadata and licenses. The primary legacy

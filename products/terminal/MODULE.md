@@ -1,29 +1,28 @@
 # Terminal Product
 
-Own the complete native Terminal UI and the existing `exec` App implementation.
+Own the single `yuos-term` App, its native Terminal UI and the `exec.*`
+command tools.
 The OS owns process authority, sandbox enforcement, filesystem snapshots and
 fixed native desktop activation. Interactive PTYs and the `exec` process
 registry remain separate; this source move does not consolidate sessions.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/exec/app.json` | Six CLI operations and matching MCP tools |
-| `apps/exec/main.py` | Bounded capture, script invocation and background process registry |
-| `apps/exec/server.py` | Existing manifest operation-to-MCP adapter |
-| `apps/exec/test_main.py` | Scratch isolation, shell scope, execution and service regressions |
-| `apps/yuos-term/` | Native descriptor and independent three-tool/grant contracts |
+| `apps/yuos-term/app.json` | Unified App identity and `term.*`/`exec.*` MCP contracts |
+| `apps/yuos-term/exec_backend.py` | Bounded capture, script invocation and background process registry |
+| `apps/yuos-term/test_main.py` | Scratch isolation, shell scope, execution and service regressions |
+| `apps/yuos-term/` | Native descriptor and Terminal tool contracts |
 | `native/yuos-term/` | Full terminal renderer, PTYs, configuration, resources, packaging and tests |
 | `native/yuos-term/src/cli.rs`, `native/yuos-term/test/unit/cli.rs` | Native option/command parsing and bounded GUI argv regressions |
 | `native/yuos-term/src/product.rs` | Compiled-in shared command adapter, direct UI file writes and New Window (spawns itself) |
-| `native/test_process.py` | Real authenticated stdio binary with isolated command and OS-service fixtures |
 | `package.json` | Product-owned staging and test inputs |
 
-The source move preserves identity, capability declarations, output shapes
-and `YUOS_DATA_DIR/proc` state. Shared environment scrubbing and atomic writes
-come from `yuos-sdk`. No App-to-App invocation is introduced.
-Native MCP embeds the canonical `exec` command implementation as a private
-library, not an App call; it uses only bounded run and PATH lookup, never the
-background registry. The worker's authenticated broker session stays intact:
+The single `yuos-term` identity owns both terminal and command tools; the
+`term.*` and `exec.*` tool names, output shapes and `YUOS_DATA_DIR/proc` state
+are preserved. Shared environment scrubbing and atomic writes come from
+`yuos-sdk`. Native MCP embeds the canonical command backend as a private
+library, not an App call; its native adapter uses bounded run and PATH lookup,
+never the background registry. The worker's authenticated broker session stays intact:
 caller metadata never replaces it or manufactures snapshot authority. Command
 children retain environment scrubbing and the native Host sandbox/grants.
 
@@ -60,14 +59,12 @@ python3 tools/test.py terminal
 python3 tools/stage.py terminal --root build/terminal-stage
 python3 tools/native_build.py terminal test
 python3 tools/native_build.py terminal build
-python3 products/terminal/native/test_process.py
 ```
 
 Run on Linux/WSL. Background-process tests use mock processes and temporary
 registries; the direct execution regression runs a short-lived Python child.
-Native process tests require bubblewrap and use synthetic broker/command
-executables, never an interactive shell, GUI or live keyring. `just install`
-in the generated native tree retains upstream desktop/icon/metainfo paths.
+`just install` in the generated native tree retains upstream
+desktop/icon/metainfo paths.
 
 Native startup uses shared `yuos-app-gui-argv` with the published SDK's
 GUI-launch signal, removing only one leading Host `--gui` after MCP dispatch.

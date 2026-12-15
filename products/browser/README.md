@@ -1,26 +1,20 @@
 # Browser
 
-The `search` App exposes web and image search through an explicitly selected
-Google or Brave provider. It loads only that provider's credentials through
-the controlled OS interface and records searches through App memory.
+The `yuos-browser` App combines the Helium desktop browser with 19 MCP tools
+in three namespaces:
 
-The `web` App owns reads, scraping, screenshots, form submission and AI
-summaries. The CLI and MCP tools use an isolated Helium renderer through
-`yuosd`. Each render permits read-only requests to the authorized origin;
-cross-origin resources are not loaded. Explicit form submission keeps its
-own HTTP and permission path. Summaries still use the SDK AI gate.
+- `search.*` searches the web and images through the OS browser bridge, using
+  automatic, Google, DuckDuckGo, or Bing selection without search-provider API
+  credentials.
+- `web.*` reads and renders pages in an isolated Helium process, takes
+  screenshots, submits explicitly authorized forms, and provides gated AI
+  summaries.
+- `browser-attached.*` operates logged-in Helium tabs through the Yu OS Agent
+  extension and Native Messaging host.
 
-`browser-attached` provides ten tools for logged-in Helium tabs. Its Native
-Messaging launcher and full MV3 extension source live here too. `yuosd` remains
-the authority for page origins, secret/eval capabilities and socket access.
-Pin and click the installed Yu OS Agent extension to open chat in Helium's
-side panel. It uses the desktop Agent's model and permissions. **Use current
-tab** shares only the tab ID and site origin; actual page reads and actions
-still go through the authorized Browser tools. The installer registers the
-companion chat host when Yu OS Desktop is installed; it does not force-install
-the extension.
-
-Desktop and headless Helium use the same installed binary but never share
-profiles or cookies. The old raw CDP listener is not used.
+The desktop browser and headless renderer use the same installed Helium binary
+but separate profiles and cookies. The OS controls renderer isolation, page
+origins and privileged browser capabilities.
+The Web UI switches among these modes under the same App entry.
 
 See [MODULE.md](MODULE.md) for source navigation and product commands.

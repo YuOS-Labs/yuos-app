@@ -2,9 +2,9 @@
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/yuos-notifications/app.json` | Two MCP tools, preserved identity/`ui.notify` grant and explicit durable-ID compatibility |
-| `apps/notify/` | Python send/list App: `notify-send` to `org.freedesktop.Notifications`, sent history in its own data directory (`sent.jsonl`), separate grants |
-| `web/` | Shared English/Chinese layout for two separate authenticated Web entries: notify history/send and native post receipts/dismissal |
+| `apps/yuos-notifications/app.json` | Unified App identity and four MCP tools: `notify.post`, `notify.close`, `notify.send` and `notify.list` |
+| `apps/yuos-notifications/test_main.py` | Manifest/tool contract regressions |
+| `web/` | English/Chinese send and native-receipt UI under the same authenticated App entry |
 | `native/yuos-notifications/src/app.rs` | Layer Shell banner layout, popup timers, configuration and presentation |
 | `native/yuos-notifications/src/mcp.rs` | `notify.post`/`notify.close` call `org.freedesktop.Notifications` Notify/CloseNotification on the session bus |
 | `native/yuos-notifications/src/subscriptions/` | Freedesktop server (owns `org.freedesktop.Notifications`), sender-bound numeric handles and panel interaction |
@@ -14,7 +14,6 @@
 | `native/yuos-notifications/src/presentation/images.rs` | App-owned theme lookup, bounded raster/vector preparation and normalized pixels/masks |
 | `native/yuos-notifications/test/unit/` | UI model/timers and sender ownership |
 | `native/yuos-notifications/examples/notification-presentation-fixture.rs` | Headless use of the real native subscription on an explicit private bus |
-| `native/test_process.py` | Original installer, actual native MCP against the presentation fixture on a private session bus |
 | `package.json` | Complete standalone workspace, separately built private packages and installed descriptor |
 
 The config/util libraries remain private App implementation; they are no
@@ -55,16 +54,15 @@ The authoritative Notification Service, owner/App identity, consent, audit,
 SQLite history, retention, DND, channel preferences and delivery leases/retries
 remain in `yuos`. The native App, like upstream COSMIC Notifications, owns
 `org.freedesktop.Notifications` on the user's session bus and never reads the
-core database or duplicates durable state. External freedesktop presentations remain untrusted
-and do not gain authority from hints or display labels. The original preference
-schema remains private to App HOME; no owner configuration mount or implicit
-legacy import is introduced. Legacy `notify` JSON is explicitly preserved in place and
-excluded from new service lists, not imported or replayed. New sends/lists use
-only the owner's distinct `app:notify` OS producer; native close stays
-bound to `app:yuos-notifications`. Other authenticated Apps may use the same
-OS service with their own explicit capabilities and source, never this product's
-history or producer identity. See [README.md](README.md) for response/state compatibility
-and the actual legacy data namespace.
+core database or duplicates durable state. External freedesktop presentations remain untrusted and do not gain authority
+from hints or display labels. The original preference schema remains private
+to App HOME; no owner configuration mount or implicit legacy import is
+introduced. Historical JSON from the former `notify` App is preserved in
+place and excluded from new service lists, not imported or replayed. The
+`notify.*` tool names are now served by the single `yuos-notifications`
+identity; each tool retains its declared capability checks. Other
+authenticated Apps may use the OS service with their own explicit
+capabilities. See [README.md](README.md) for current and historical interfaces.
 
 Run on Linux/WSL from the repository root:
 
@@ -72,25 +70,10 @@ Run on Linux/WSL from the repository root:
 python3 tools/test.py notifications
 python3 tools/native_build.py notifications test
 python3 tools/native_build.py notifications build
-python3 products/notifications/native/test_process.py
 ```
 
-The process fixture accepts `--binary`, `--source` and `--fixture-binary`
-(the `notification-presentation-fixture` example) for immutable OS-composed
-source. It runs the MCP against that fixture's `org.freedesktop.Notifications`
-server on a private `dbus-daemon`. `--fixture-root` selects a fresh private directory under `build/` for
-independent validation without reusing another process fixture.
-Real strict-worker/authority/SQLite/delivery/native-subscription acceptance
-is owned by the OS's
-`notifications_actual_native_worker_durable_delivery_and_owner_bound_ui` test.
-The paired OS Notify fixture additionally signs/stages the real Python App,
-checks broker scope/owner isolation and durable restart behavior, and drives
-the same native presentation pipeline.
-Neither fixture connects to user services, reads user history or sends remote
-notifications. Headless coverage is not visual/full-image acceptance.
-New native tests also exercise the actual App presentation server with the
-public client over a private socket pair, unchanged product preference files,
-invalid authority/configuration fields, image snapshots and unavailable channels.
+The native unit tests exercise presentation, configuration and sender
+ownership using fixtures; they do not establish interactive visual acceptance.
 Standard builds use the existing companion and stdin transport from verified
 published platform 0.2.1, never a sibling OS source dependency or new pin.
 
@@ -105,7 +88,4 @@ Notifications has no CLI argument parser: ordinary argv, including `--gui`,
 `--help` and `--version`, remains ignored rather than becoming a new option
 grammar or a harmless GUI-free command. No unused normalization dependency is
 added. The existing MCP-first branch remains the private no-desktop command
-mode; `native/test_process.py` checks discovery with direct and Host-style argv,
-repeated selectors, help/version, `--`, URI/flag values and non-UTF8 input.
-Those probes preserve manifest/identity refusal and do not exercise GUI startup,
-open the supplied paths, consume notification state or grant a transport.
+mode. Ordinary argv remains ignored rather than becoming a new option grammar.

@@ -17,14 +17,8 @@ Shared-capability clients are separate from business products: [Document Engine]
 
 See [AGENTS.md](AGENTS.md) for development, [ARCHITECTURE.md](ARCHITECTURE.md) for system boundaries, and [docs/releases.md](docs/releases.md) for packaging and releases. Third-party Store submissions are covered in [submissions/README.md](submissions/README.md).
 
-## Craft Office licenses
+## Source and attribution
 
-These are pinned upstream sources, not official ArtCraft releases. Their upstream licenses and notices are preserved:
-
-| App | Upstream revision | License |
-| --- | --- | --- |
-| [WordCraft](products/wordcraft/native/wordcraft) | [0600244](https://github.com/storytold/wordcraft/tree/0600244e11d454020ce0e836a6922d190ab8d492) | [MIT](products/wordcraft/native/wordcraft/LICENSE-MIT) or [Apache-2.0](products/wordcraft/native/wordcraft/LICENSE-APACHE) |
-| [GridCraft](products/gridcraft/native/gridcraft) | [6230613](https://github.com/storytold/gridcraft/tree/623061303f437ed91124d44fb1a092b3aeeb18ac) | [MIT](products/gridcraft/native/gridcraft/LICENSE-MIT) or [Apache-2.0](products/gridcraft/native/gridcraft/LICENSE-APACHE) |
-| [DeckCraft](products/deckcraft/native/deckcraft) | [c405f40](https://github.com/storytold/deckcraft/tree/c405f4005f61c3f914d9abedd8eb870f5de6a92c) | [MIT](products/deckcraft/native/deckcraft/LICENSE-MIT) or [Apache-2.0](products/deckcraft/native/deckcraft/LICENSE-APACHE) |
-
-ArtCraft logos and marks are excluded; see each product's attribution files.
+Products that include upstream code document its source, pinned revision,
+license and attribution in their product README or `PROVENANCE.md`. Each
+product retains its applicable license and notices.

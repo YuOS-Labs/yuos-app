@@ -18,7 +18,6 @@ operations run directly through `yu_shell`.
 | `native/yuos-store/src/ask_yu.rs` | In-app chat and bounded read-only catalog search through the SDK; no system Agent tasks |
 | `native/yuos-store/src/backend/{packagekit,flatpak}.rs` | Upstream COSMIC Store backends: PackageKit D-Bus and libflatpak, run as the user |
 | `native/yuos-store/src/package.rs` | Yu App install/update handoff to Yu OS, status and read-only recovery |
-| `native/test_process.py` | Real binary/resource installation and authenticated synthetic stdio fixture |
 
 Native Store Yu App installs use the retained Root handoff contract. `accepted`
 means only that Root saved the request, not that any package was installed,
@@ -40,7 +39,6 @@ python3 tools/test.py store
 python3 tools/stage.py store --root build/store-stage
 python3 tools/native_build.py store test
 python3 tools/native_build.py store build
-python3 products/store/native/test_process.py
 ```
 
 Tests do not install or remove software.

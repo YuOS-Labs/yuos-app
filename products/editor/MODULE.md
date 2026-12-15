@@ -10,7 +10,6 @@ resources, translations, build inputs and descriptor.
 | `native/yuos-edit/src/cli.rs`, `native/yuos-edit/test/unit/cli.rs` | OS-native startup paths and bounded GUI argv regressions |
 | `native/yuos-edit/src/mcp.rs` | MCP handlers: Yu OS App permission check, then direct file IO / `gtk4-launch com.yuos.Edit` |
 | `native/yuos-edit/src/yuos_glue/ai.rs` | Shared SDK AI requests; document content remains untrusted |
-| `native/test_process.py` | Real binary stdio authentication, direct file IO and permission-error coverage |
 | `native/PROVENANCE.md` | Fork origins and preserved dependency boundary |
 
 The Editor runs as the logged-in user and reads/writes files directly, as
@@ -35,10 +34,9 @@ native load; pending/denied requests never create a loaded tab or replace a
 buffer modified while approval was pending. Reload uses the same native FUSE
 boundary, not the scalar filesystem provider. Subprocess fanout is bounded;
 no client dialog, status flag or path hint grants access. The production pin
-now supplies these 0.2.1 calls. The adapter's existing native tests, real ELF
-build and seven-tool process fixture passed against a digest-verified
-development archive; actual managed Root selection/rendering and installed UI
-acceptance remain pending.
+now supplies these 0.2.1 calls. The adapter's native tests and real ELF build
+were validated against a digest-verified development archive; actual managed
+Root selection/rendering and installed UI acceptance remain pending.
 Saving an existing file uses an independent write proposal and the same bounded
 nonblocking status path. After selection, native IO writes and syncs only the
 Root-reserved scratch name, then renames it over that exact target and syncs its
@@ -64,11 +62,10 @@ From the repository root on Linux/WSL:
 python3 tools/test.py editor
 python3 tools/native_build.py editor test
 python3 tools/native_build.py editor build
-python3 products/editor/native/test_process.py
 ```
 
-Rust environment-mutating tests run serially. These fixture checks do not
-replace interactive Wayland acceptance.
+Rust environment-mutating tests run serially. They do not replace interactive
+Wayland acceptance.
 
 The native editor keeps its window controls and menus on the pinned toolkit.
 The Editor-owned chrome contains the project/open-files sidebar, tabs, find bar,

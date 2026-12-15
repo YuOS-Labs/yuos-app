@@ -15,7 +15,7 @@ You can find templates for color schemes in the [color-schemes](color-schemes) f
 The App Host starts `/usr/bin/yuos-term` with `YUOS_MCP_SERVER=1`.
 The product's `apps/yuos-term/app.json` owns the audited command, PATH lookup, and
 terminal-launch tool definitions and capability needs.
-The private compiled-in command library shares Terminal's bounded execution
-and environment scrubbing without invoking the `exec` App. OS services own
+The private compiled-in command library shares the App's bounded execution
+and environment scrubbing without an App-to-App call. OS services own
 policy, filesystem snapshots and fixed native launch. See the product
 [`MODULE.md`](../../MODULE.md) for standalone build/test commands.

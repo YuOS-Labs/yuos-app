@@ -2,9 +2,10 @@ YuOsApp.ready.then((app) => {
   "use strict";
   const ui = YuOsUi;
   const $ = (selector) => document.querySelector(selector);
-  const attached = app.id === "browser-attached";
-  const search = app.id === "search";
-  const reader = app.id === "web";
+  let mode = "read";
+  let attached = false;
+  let search = false;
+  let reader = true;
   const has = (command) => Boolean(YuOsApp.tool(app, command));
   let busy = false;
   let selected = null;
@@ -37,9 +38,9 @@ YuOsApp.ready.then((app) => {
     $("#back").disabled = busy || historyIndex < 1;
     $("#forward").disabled = busy || historyIndex >= history.length - 1;
     $("#reload").disabled = busy || !currentUrl;
-    $("#snapshot").disabled = busy || !selected || !has("snapshot");
-    $("#activate").disabled = busy || !selected || !has("activate");
-    $("#query-form").querySelector("button").disabled = busy || !selected || !has("query");
+    $("#snapshot").disabled = busy || !selected || !has("browser-attached.page.snapshot");
+    $("#activate").disabled = busy || !selected || !has("browser-attached.tabs.activate");
+    $("#query-form").querySelector("button").disabled = busy || !selected || !has("browser-attached.dom.query");
   }
   async function perform(action, render) {
     if (busy) return;
@@ -83,18 +84,18 @@ YuOsApp.ready.then((app) => {
       `No saved screenshot outcome confirmed${path ? ` (reported output: ${path})` : ""}. Inspect the backend response and destination before trying again.`;
   }
   function readerActions() {
-    pageAction("Save page screenshot", "screenshot", () => ({ url: currentUrl }), saved, {
+    pageAction("Save page screenshot", "web.screenshot", () => ({ url: currentUrl }), saved, {
       title: "Save a web page screenshot", submitLabel: "Capture to file",
       description: "Uses isolated Helium, not the desktop profile. Saves a PNG only to a new file at the approved path.",
       fields: { url: { readOnly: true }, output: { label: "Authorized output file" } },
     });
-    pageAction("Request AI summary", "summarize", () => ({ url: currentUrl }), (value) => {
+    pageAction("Request AI summary", "web.summarize", () => ({ url: currentUrl }), (value) => {
       if (typeof value.summary !== "string") throw new Error("No summary was returned.");
       $("#page-content").textContent = value.summary;
       $("#page-meta").textContent = `AI summary of ${value.source_chars ?? "unknown"} source characters. Original page can be reloaded.`;
     }, {
       title: "Request an AI page summary", submitLabel: "Request summary",
-      description: "Explicit AI request through this App's own consent and budget. This fetches the saved URL again; no provider fallback is used.",
+      description: "Explicit AI request under OS consent and aggregate budget. This fetches the saved URL again; no provider fallback is used.",
       fields: { url: { readOnly: true } },
     });
   }
@@ -117,7 +118,7 @@ YuOsApp.ready.then((app) => {
   }
   function load(url, index) {
     if (busy) return;
-    void perform(() => call("read", { url: httpUrl(url) }), (value) => {
+    void perform(() => call("web.read", { url: httpUrl(url) }), (value) => {
       renderPage(value);
       generation++;
       $("#address").value = currentUrl;
@@ -134,7 +135,7 @@ YuOsApp.ready.then((app) => {
     clearPage("Select a search result");
     generation++;
     const results = value.results;
-    $("#outcome").textContent = `${results.length} ${$("#search-kind").value === "image" ? "image" : "web"} results via ${value.provider} for "${value.query}".`;
+    $("#outcome").textContent = `${results.length} ${$("#search-kind").value === "image" ? "image" : "web"} results via ${value.provider || value.engine || "automatic"} for "${value.query}".`;
     ui.replace($("#results"), results.map((item) => {
       const card = ui.node("article", null, { class: "card stack" });
       card.append(ui.node("h2", item.title || "Untitled result", { class: "prose" }), ui.node("p", item.url, { class: "prose" }),
@@ -166,17 +167,17 @@ YuOsApp.ready.then((app) => {
       button.classList.toggle("selected", button.dataset.tabId === String(tab.id));
       button.setAttribute("aria-pressed", String(button.dataset.tabId === String(tab.id)));
     }
-    pageAction("Save visible tab screenshot", "screenshot", () => ({
+    pageAction("Save visible tab screenshot", "browser-attached.page.screenshot", () => ({
       tab_id: tab.id, page_url: tab.url,
     }), saved, {
       title: "Capture selected tab to a new PNG", submitLabel: "Capture tab",
       description: "This operation brings the tab and its window to the foreground. The output must be a new authorized path. It is not a desktop screenshot.",
-      fields: { tab_id: { readOnly: true }, page_url: { readOnly: true } },
+      fields: { tab_id: { readOnly: true }, page_url: { readOnly: true }, output: { label: "Authorized output file" } },
     });
     update();
   }
   function refreshTabs() {
-    void perform(() => call("list"), (value) => {
+    void perform(() => call("browser-attached.tabs.list"), (value) => {
       if (!Array.isArray(value.tabs)) throw new Error("The backend returned no tab list.");
       const previousId = selected && selected.id;
       selected = null;
@@ -230,41 +231,58 @@ YuOsApp.ready.then((app) => {
         };
         card.append(button);
       }
-      action("Click element", "click", {});
+      action("Click element", "browser-attached.dom.click", {});
       if (["input", "textarea", "select"].includes(item.tag)) {
-        action(item.secret ? "Fill sensitive field" : "Fill field", item.secret ? "fill_secret" : "fill", { value: "" });
+        action(item.secret ? "Fill sensitive field" : "Fill field",
+          item.secret ? "browser-attached.dom.fill_secret" : "browser-attached.dom.fill", { value: "" });
       }
       return card;
     }));
     if (!value.matches.length) empty($("#dom-results"), "No elements match this selector.");
   }
 
-  $("#search-options").hidden = !search;
-  $("#view-title").textContent = search ? "Search" : reader ? "Read page" : attached ? "Open tabs" : "Browser";
-  document.title = $("#view-title").textContent;
-  $("#workspace").className = attached ? "split" : "stack";
-  if (attached) $("#inspect > div").prepend($("#navigation"));
-  $("#provider").required = search;
-  $("#limit").required = search;
-  $("#tabs-section").hidden = !attached;
-  $("#inspect").hidden = !attached;
-  $("#reader-controls").hidden = !reader;
-  $("#address-label").textContent = search ? "Search query" : attached ? "Navigate selected tab to" : "Read a web address";
-  $("#address").placeholder = search ? "What would you like to find?" : "https://example.com";
-  $("#address").maxLength = search ? 2048 : 8192;
-  $("#go").textContent = search ? "Search" : attached ? "Navigate selected tab" : "Read page";
-  $("#scope").textContent = search ? "Explicit-provider search. No attached-browser login state, remote image loading or automatic provider switching." :
-    reader ? "Headless page text and links, not an embedded desktop browser. Navigation is handled only by this entry's Web backend." :
-      "Controls the authorized attached browser. This view does not render a remote browser or create new tabs.";
-  $("#navigation-help").textContent = attached ? "Refresh and select a tab first. Navigation changes the real selected tab." :
-    search ? "Select a provider for every search; configured credentials and network grants are enforced by the OS." :
-      "Include http:// or https://. The backend may explicitly report its non-JavaScript urllib fallback.";
+  function configureMode() {
+    mode = $("#mode").value;
+    attached = mode === "tabs";
+    search = mode === "search";
+    reader = mode === "read";
+    $("#search-options").hidden = !search;
+    $("#workspace").className = attached ? "split" : "stack";
+    $("#provider").required = search;
+    $("#limit").required = search;
+    $("#tabs-section").hidden = !attached;
+    $("#inspect").hidden = !attached;
+    $("#reader-controls").hidden = !reader;
+    $("#address-label").textContent = search ? "Search query" : attached ? "Navigate selected tab to" : "Read a web address";
+    $("#address").placeholder = search ? "What would you like to find?" : "https://example.com";
+    $("#address").maxLength = search ? 2048 : 8192;
+    $("#go").textContent = search ? "Search" : attached ? "Navigate selected tab" : "Read page";
+    $("#scope").textContent = search ? "Search without attached-browser login state or remote image loading." :
+      reader ? "Headless page text and links, not an embedded desktop browser." :
+        "Controls the authorized attached browser. This view does not render a remote browser or create new tabs.";
+    $("#navigation-help").textContent = attached ? "Refresh and select a tab first. Navigation changes the real selected tab." :
+      search ? "Choose an engine or use Automatic. The OS enforces network authority." :
+        "Include http:// or https://. The backend may explicitly report its non-JavaScript urllib fallback.";
+    update();
+  }
+  $("#mode").onchange = () => {
+    selected = null;
+    currentUrl = "";
+    history = [];
+    historyIndex = -1;
+    $("#address").value = "";
+    $("#results").replaceChildren();
+    clearPage("No page selected");
+    configureMode();
+    if (attached) refreshTabs();
+    else $("#outcome").textContent = "";
+  };
   $("#navigation").onsubmit = (event) => {
     event.preventDefault();
     if (busy || !$("#navigation").reportValidity()) return;
     if (search) {
-      void perform(() => call($("#search-kind").value, {
-        provider: $("#provider").value, query: $("#address").value, max_results: Number($("#limit").value),
+      void perform(() => call(`search.${$("#search-kind").value}`, {
+        engine: $("#provider").value, query: $("#address").value, max_results: Number($("#limit").value),
       }), renderSearch);
     } else if (reader) load($("#address").value);
     else if (selected) {
@@ -272,7 +290,7 @@ YuOsApp.ready.then((app) => {
       selected = null;
       generation++;
       clearPage("Navigation pending - refresh tabs before inspecting again");
-      void perform(() => call("go", { tab_id: target.id, url: httpUrl($("#address").value) }), (value) => {
+      void perform(() => call("browser-attached.nav.go", { tab_id: target.id, url: httpUrl($("#address").value) }), (value) => {
         if (value.navigated !== target.id) throw new Error("Navigation was not confirmed. Refresh tabs before trying again.");
         generation++;
         selected = null;
@@ -288,7 +306,7 @@ YuOsApp.ready.then((app) => {
   $("#snapshot").onclick = () => {
     if (!selected) return;
     const target = { ...selected };
-    void perform(() => call("snapshot", { tab_id: target.id, page_url: target.url, kind: "text" }), (value) => {
+    void perform(() => call("browser-attached.page.snapshot", { tab_id: target.id, page_url: target.url, kind: "text" }), (value) => {
       if (typeof value.text !== "string") throw new Error("The backend returned no page text.");
       $("#page-title").textContent = value.title || "Untitled page";
       $("#page-url").textContent = value.url || target.url;
@@ -306,7 +324,7 @@ YuOsApp.ready.then((app) => {
   $("#activate").onclick = () => {
     if (!selected) return;
     const id = selected.id;
-    void perform(() => call("activate", { tab_id: id }), (value) => {
+    void perform(() => call("browser-attached.tabs.activate", { tab_id: id }), (value) => {
       $("#outcome").textContent = value.activated === id ? `Tab ${id} activation reported.` : "Tab activation was not confirmed.";
     });
   };
@@ -316,10 +334,9 @@ YuOsApp.ready.then((app) => {
     const target = { ...selected };
     generation++;
     $("#dom-results").replaceChildren();
-    void perform(() => call("query", { tab_id: target.id, page_url: target.url, selector: $("#selector").value }),
+    void perform(() => call("browser-attached.dom.query", { tab_id: target.id, page_url: target.url, selector: $("#selector").value }),
       (value) => renderElements(value, target));
   };
-  if (search) empty($("#results"), "Choose a provider and search to see results.");
-  update();
-  if (attached && has("list")) refreshTabs();
+  configureMode();
+  if (search) empty($("#results"), "Choose an engine and search to see results.");
 });

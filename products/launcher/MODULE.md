@@ -1,15 +1,13 @@
 # Launcher Product
 
-Own the Python `launcher` App's five MCP tools and the complete native
-`yuos-launcher` executable, UI, four-tool MCP surface and build/resources.
+Own the single `yuos-launcher` App, its five MCP tools and the complete native
+executable, UI and build/resources.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/launcher/app.json` | Catalog read grants, exact AppID/file launch grants and process observation |
-| `apps/launcher/main.py` | XDG desktop catalog, localized search, `gio launch` of the desktop entry and recent-file handling |
-| `apps/launcher/server.py` | Direct SDK list/find/open/recent/is-running handlers |
-| `apps/launcher/test_main.py` | Desktop parsing, scopes, URI/path safety, recent state and SDK dispatch |
-| `apps/yuos-launcher/` | Signed native identity, permissions and authenticated adapter contracts |
+| `apps/yuos-launcher/app.json` | Unified App identity, MCP tools and declared capabilities |
+| `apps/yuos-launcher/launcher_backend.py` | XDG desktop catalog, localized search, `gio launch` and recent-file handling |
+| `apps/yuos-launcher/test_main.py` | Desktop parsing, scopes, URI/path safety, recent state and SDK dispatch |
 | `native/yuos-launcher/` | Complete GPL UI, compiled-in MCP adapter, upstream packaging/resources and Rust tests |
 | `native/yuos-launcher/src/argparse.rs`, `native/yuos-launcher/test/unit/argparse.rs` | Native subcommands, bounded Host GUI selector adaptation and parser regressions |
 | `native/PROVENANCE.md` | Source origin, license and shared OS backend ownership |
@@ -30,7 +28,7 @@ native catalog/history integration must be explicit. No writable OS state
 mounts or additional grants are introduced.
 
 The native MCP process embeds the canonical product implementation
-(`apps/launcher/main.py`) at compile time and serves it through the Python SDK,
+(`apps/yuos-launcher/launcher_backend.py`) at compile time and serves it through the Python SDK,
 not an App intercall or mutable helper script. Its fixed isolated interpreter
 imports packaged OS SDK/runtime and App-owned common libraries from
 `/usr/lib/yuos/python`; the host's identity,
@@ -74,14 +72,10 @@ python3 tools/test.py launcher
 python3 tools/stage.py launcher --root build/launcher-stage
 python3 tools/native_build.py launcher test
 python3 tools/native_build.py launcher build
-python3 products/launcher/native/test_process.py
 ```
 
 Tests use temporary desktop entries/history and synthetic process replies;
 no GUI program is launched.
-The last command needs Linux bubblewrap and exercises the actual executable
-with installed-layout SDK imports, an authenticated fixture transport and fake
-policy/launch services. It never uses live desktop entries or user history.
 
 `native_payload` prepares the real `bin/yuos-launcher` as the shared signed
 GUI/MCP entry, without moving the OS launcher backend or common Python support.
@@ -90,8 +84,9 @@ grant desktop transport, catalog/history access or activate resources. See
 [native payloads](../../docs/native-payloads.md).
 
 `yuos-app-launcher-desktop` delivers the signed `yuos-launcher` App.
-`com.yuos.Launcher` is its desktop entry; the separate `launcher` App has
-its own grants and private data.
+`com.yuos.Launcher` is its desktop entry. The `launcher.*` MCP tools and
+native UI share this App identity; `launcher` is a tool namespace, not a
+separate App.
 
 After the existing MCP dispatch, the native parser uses the App-owned
 `yuos-app-gui-argv` library to remove one exact `--gui` at argv[1] only when the

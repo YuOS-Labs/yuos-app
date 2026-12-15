@@ -1,11 +1,12 @@
 # Terminal
 
-The `exec` App provides command execution, script invocation, executable
-lookup and background process start/stop/list operations. It keeps the
-existing CLI and MCP adapter, bounded output capture and process registry.
+The `yuos-term` App provides the native terminal UI and MCP tools for terminal
+actions (`term.*`) and command execution (`exec.*`). The command tools cover
+bounded execution, scripts, executable lookup and background process
+management.
 
 Process permissions and sandbox enforcement remain in Yu OS. This source
-move does not rename the App or migrate user data. The native Terminal includes
+move does not migrate user data. The native Terminal includes
 ATerm's own agent: type `@ ` at the start of a shell command line to ask a
 question or perform a task using the current directory and terminal output.
 Replies, tool confirmations and questions appear in the same terminal.

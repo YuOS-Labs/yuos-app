@@ -1,29 +1,27 @@
 # Files Product
 
-Own the Files MCP operations, argument contract, file metadata behavior and
-product tests. The OS owns filesystem authority, sandbox mounts and snapshots.
+Own the `yuos-files` App's filesystem and document-search MCP operations,
+argument contracts, metadata behavior and product tests. The OS owns
+filesystem authority, sandbox mounts and snapshots.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/fs/app.json` | Eighteen MCP tools with exact scopes, object resolvers and declarative effect previews |
-| `apps/fs/main.py` | Bounded text/binary IO, metadata, search and file operations |
-| `apps/fs/file_plans.py` | Private bounded proposals, real diffs, review fingerprints, durable lifecycle and direct atomic apply |
-| `apps/fs/server.py` | Direct SDK MCP handlers with authenticated snapshot sessions and structured plan errors |
-| `apps/fs/test_main.py`, `apps/fs/test_file_plans.py` | Filesystem, framing, validation, authority and staged-change regressions |
-| `apps/docs/app.json` | Four document MCP tools with unchanged Recoll and filesystem scopes |
-| `apps/docs/main.py`, `apps/docs/server.py` | Owner-scoped Recoll queries, indexing, status and configuration |
-| `apps/docs/test_main.py` | Canonical owner home, subprocess, config and capability regressions |
+| `apps/yuos-files/app.json` | Unified App identity and MCP contracts for `fs.*`, `docs.*` and `files.*` tools |
+| `apps/yuos-files/backends/fs/main.py` | Bounded text/binary IO, metadata, search and file operations |
+| `apps/yuos-files/backends/fs/file_plans.py` | Private bounded proposals, real diffs, review fingerprints, durable lifecycle and direct atomic apply |
+| `apps/yuos-files/backends/docs/main.py` | Owner-scoped Recoll queries, indexing, status and configuration |
+| `apps/yuos-files/backends/dispatch.py` | Dispatch to the product-owned tool implementations |
+| `apps/yuos-files/test_main.py` | Filesystem, framing, validation, authority and staged-change regressions |
 | `package.json` | Product-owned App staging and test inputs |
-| `apps/yuos-files/` | Seven native MCP tools and authority/staging regressions |
 | `native/yuos-files/` | Complete native UI/library and companion executable, original toolkit graph and resources |
 | `native/yuos-files/src/cli.rs`, `native/yuos-files/test/unit/cli.rs` | Primary Files argv parsing and path/URI regressions |
 | `native/yuos-files/src/yuos_glue/` | Shared product bridge, SDK AI, desktop-entry reveal, macOS Finder-style file/folder Tags (`tags.rs` + `.yuos-meta.json` sync), and native OS Workspace membership/creation (`workspace.rs`) |
 | `native/yuos-files/product_bridge.py` | Private compiled-in adapter over canonical filesystem/Recoll/parser libraries |
 | `python/yuos_files/document.py` | Named shared descriptor-safe parsing/conversion export, also consumed by the Document Engine capability client |
-| `native/test_process.py` | Authenticated real-binary fixture against synthetic OS/model/Recoll services |
 
-The source move preserves `fs` and `docs`, their manifests, runtime behavior
-and installed paths. Shared helpers come from `yuos-sdk`.
+The single `yuos-files` identity preserves the `fs.*` and `docs.*` tool
+namespaces, runtime behavior and scope checks. Implementations are grouped
+under `apps/yuos-files/backends/`; shared helpers come from `yuos-sdk`.
 Files, Editor, and Terminal resolve the same pinned `trash` commit
 `a225f753a88e722aeeb27bb2fb00144739911035` from `Byron/trash-rs` after the
 original fork became unavailable. Only the source location changes.
@@ -38,7 +36,7 @@ its unit tests substitute explicit local executable fixtures. The OS still
 owns the background index service and supplies canonical `YUOS_OWNER_HOME`.
 [`Document Engine`](../../capabilities/document-engine/MODULE.md) declares
 `yuos_files` as a library dependency, not an App call. Doc-only staging includes
-the export without installing Files Apps; combined staging checks identical
+the export without installing `yuos-files`; combined staging checks identical
 library content instead of copying conflicting trees. Native Files continues
 embedding this same source through its existing native asset declaration.
 
@@ -98,7 +96,6 @@ python3 tools/test.py files
 python3 tools/stage.py files --root build/files-stage
 python3 tools/native_build.py files test
 python3 tools/native_build.py files build
-python3 products/files/native/test_process.py
 ```
 
 The primary native entry uses shared `yuos-app-gui-argv` and the published

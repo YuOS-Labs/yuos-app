@@ -4,14 +4,15 @@
 <style>.notice:empty, #results:empty { display: none; }</style></head><body>
 <header><div><h1 id="view-title">Browser</h1><p data-app-label>Search, page inspection and attached-browser control</p></div></header>
 <main class="stack">
+<label for="mode">Mode<select id="mode"><option value="read">Read page</option><option value="search">Search</option><option value="tabs">Open tabs</option></select></label>
 <p id="scope" class="muted small"></p>
 <form id="navigation" class="card">
 <label id="address-label" for="address">Address</label>
 <div class="toolbar"><input id="address" placeholder="https://example.com" required autocomplete="off">
 <button class="primary" type="submit" id="go">Read page</button></div>
 <div id="search-options" class="toolbar" hidden>
-<label>Provider<select id="provider" required><option value="">Choose a provider</option>
-<option value="google">Google</option><option value="brave">Brave</option></select></label>
+<label>Search engine<select id="provider" required><option value="auto">Automatic</option>
+<option value="google">Google</option><option value="duckduckgo">DuckDuckGo</option><option value="bing">Bing</option></select></label>
 <label>Search type<select id="search-kind"><option value="web">Web</option><option value="image">Images</option></select></label>
 <label>Results<input id="limit" type="number" value="5" min="1" max="10" step="1" required></label></div>
 <div id="reader-controls" class="toolbar" hidden><button id="back" type="button">Back</button>
