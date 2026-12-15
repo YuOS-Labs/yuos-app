@@ -531,9 +531,16 @@ impl App {
                 }, |message| message);
             }
             Message::PackageIntentUpdated(request) => {
-                self.root_refreshing.remove(&request.intent.invocation_id);
+                let id = request.intent.invocation_id.clone();
+                self.root_refreshing.remove(&id);
                 let applied = request.confirmed_applied();
-                self.root_operations.insert(request.intent.invocation_id.clone(), request);
+                let finished = request.terminal()
+                    || matches!(request.state, crate::package::State::PermissionReady);
+                if finished {
+                    self.root_operations.remove(&id);
+                } else {
+                    self.root_operations.insert(id, request);
+                }
                 if applied {
                     return self.update_backends(false);
                 }

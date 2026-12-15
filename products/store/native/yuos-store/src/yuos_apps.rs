@@ -191,21 +191,18 @@ impl App {
                 .push(icon)
                 .push(details);
 
-            if let Some(progress) = requests
+            let progress = requests
                 .iter()
                 .find(|request| !request.terminal())
-                .and_then(|request| progress_indicator(&request.state))
-            {
-                row = row.push(progress);
-            } else if let Some((status_text, _)) = request_status {
-                row = row.push(
-                    widget::text::body(status_text)
-                        .size(12)
-                        .class(crate::glass::secondary_text()),
-                );
-            }
+                .and_then(|request| progress_indicator(&request.state));
 
-            if !busy {
+            if let Some(progress) = progress {
+                row = row.push(progress);
+            } else if busy {
+                row = row.push(
+                    cosmic::widget::progress_bar::indeterminate_circular().size(24.0),
+                );
+            } else {
                 row = row.push(crate::glass::pill_button(
                     fl!("update"),
                     crate::glass::Pill::Accent,
@@ -292,31 +289,8 @@ impl App {
                         if updates && !shown.insert(&app.package) {
                             continue;
                         }
-                        let status = match &app.installed {
-                            Some(current) if current == &app.released => {
-                                fl!("yuos-installed", version = current.as_str())
-                            }
-                            Some(current) => fl!(
-                                "yuos-version-pair",
-                                current = current.as_str(),
-                                available = app.released.as_str()
-                            ),
-                            None => fl!("yuos-release", version = app.released.as_str()),
-                        };
                         let app_id = AppId::new(&app.id);
-                        let info = Arc::new(AppInfo {
-                            source_id: SOURCE_ID.into(),
-                            source_name: fl!("yuos-apps"),
-                            name: app.name.clone(),
-                            pkgnames: vec![app.package.clone()],
-                            releases: vec![crate::app_info::AppRelease {
-                                version: app.released.clone(),
-                                timestamp: None,
-                                description: None,
-                                url: None,
-                            }],
-                            ..AppInfo::default()
-                        });
+                        let info = app.app_info();
                         let request_status =
                             self.package_request_status(BackendName::Packagekit, &app_id, &info);
                         let busy = matches!(request_status, Some((_, true)));
@@ -338,8 +312,8 @@ impl App {
                             .into(),
                         });
                         row = row.push(
-                            widget::column::with_capacity(3)
-                                .spacing(2)
+                            widget::column::with_capacity(2)
+                                .spacing(3)
                                 .width(Length::Fill)
                                 .push(
                                     widget::text::body(app.name.as_str())
@@ -349,11 +323,6 @@ impl App {
                                     widget::text::body(app.description.as_str())
                                         .size(12)
                                         .class(crate::glass::secondary_text()),
-                                )
-                                .push(
-                                    widget::text::body(status)
-                                        .size(12)
-                                        .class(crate::glass::tertiary_text()),
                                 ),
                         );
                         let requests: Vec<_> = self
@@ -364,22 +333,19 @@ impl App {
                                     && request.intent.packages.contains(&app.package)
                             })
                             .collect();
-                        if let Some(progress) = requests
-                            .iter()
-                            .find(|request| !request.terminal())
-                            .and_then(|request| progress_indicator(&request.state))
-                        {
-                            row = row.push(progress);
-                        } else if let Some((request_status, _)) = request_status {
-                            row = row.push(
-                                widget::text::body(request_status)
-                                    .size(12)
-                                    .class(crate::glass::secondary_text()),
-                            );
-                        }
                         let installed = app.installed.is_some()
                             || requests.iter().any(|request| request.confirmed_applied());
-                        if !busy {
+                        let progress = requests
+                            .iter()
+                            .find(|request| !request.terminal())
+                            .and_then(|request| progress_indicator(&request.state));
+                        if let Some(progress) = progress {
+                            row = row.push(progress);
+                        } else if busy {
+                            row = row.push(
+                                cosmic::widget::progress_bar::indeterminate_circular().size(24.0),
+                            );
+                        } else {
                             let (label, pill, message) = if app.update {
                                 (
                                     fl!("update"),
@@ -440,31 +406,30 @@ impl App {
     }
 }
 
-/// Download bar while Root fetches archives, spinner while it installs.
+/// Compact inline progress indicator matching the action button slot.
 fn progress_indicator(state: &crate::package::State) -> Option<Element<'static, Message>> {
     use crate::package::State;
     use cosmic::widget::progress_bar;
     let bar = |progress: Option<f32>| -> Element<'static, Message> {
         match progress {
-            Some(progress) => progress_bar::determinate_linear(progress),
-            None => progress_bar::indeterminate_linear(),
+            Some(progress) => progress_bar::determinate_linear(progress)
+                .width(Length::Fixed(72.0))
+                .girth(Length::Fixed(4.0))
+                .into(),
+            None => progress_bar::indeterminate_circular().size(24.0).into(),
         }
-        .width(Length::Fixed(120.0))
-        .girth(Length::Fixed(4.0))
-        .into()
     };
     match state {
-        State::Accepted(_) => Some(bar(None)),
+        State::Accepted(_) | State::PermissionReady => Some(bar(None)),
         State::Transaction(record) | State::RecoveryRequested(record) => {
             match record["phase"].as_str() {
-                Some("accepted") => Some(bar(None)),
                 Some("planning") => {
                     let download = &record["download"];
                     Some(bar(download["done"].as_f64().zip(download["total"].as_f64())
                         .filter(|(_, total)| *total > 0.0)
                         .map(|(done, total)| (done / total) as f32)))
                 }
-                _ => Some(progress_bar::indeterminate_circular().size(22.0).into()),
+                _ => Some(bar(None)),
             }
         }
         _ => None,
