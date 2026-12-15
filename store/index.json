@@ -4089,30 +4089,10 @@
       "release_version": "0.1.0.dev2026121501"
     }
   ],
-  "expires_at": "2026-12-29T02:15:03Z",
-  "generation": "1797300903",
-  "issued_at": "2026-12-15T02:15:03Z",
+  "expires_at": "2026-12-29T02:18:10Z",
+  "generation": "1797301090",
+  "issued_at": "2026-12-15T02:18:10Z",
   "packages": [
-    {
-      "apps": [
-        "yuos-monitor"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-activity-monitor",
-      "sha256": "f4d1c0da4b50dceffbdadeab24791a369af0887cb7588acedabf408c7924aa02",
-      "size": 7234012,
-      "version": "0.1.0.dev2026121401"
-    },
-    {
-      "apps": [
-        "yuos-monitor"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-activity-monitor",
-      "sha256": "07384c260439a5063415e365f40b0310aebe66fff140816143d022f9aaa09e6e",
-      "size": 6523940,
-      "version": "0.1.0.dev2026121401"
-    },
     {
       "apps": [
         "yuos-monitor"
@@ -4595,48 +4575,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-settings",
-      "sha256": "c271103c3767d1a1ffca3f352d6e97a58d325b8071b4ad6d1c766224d521d9d8",
-      "size": 13714816,
-      "version": "0.1.0.dev2026121401"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "47e56ee3ba91e13713c818993842878c2c1d33efd5677ba76b3f438ef845ab6a",
-      "size": 12315720,
-      "version": "0.1.0.dev2026121401"
-    },
-    {
-      "apps": [
-        "accessibility-manager",
-        "audio-manager",
-        "bluetooth-manager",
-        "camera-manager",
-        "desktop-manager",
-        "display-manager",
-        "location-manager",
-        "network-manager",
-        "power-manager",
-        "printer-manager",
-        "user-manager",
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
       "sha256": "bdc800710e6a935ab0a37d957b7fa71fe89181a9b46e68cf7283b386ef4e546a",
       "size": 13729284,
       "version": "0.1.0.dev2026121501"
@@ -4803,14 +4741,6 @@
       "sha256": "49d5a145770ad6391bcbbf0823a3a419a509e2269f4d35fa62f76de8af2218fa",
       "size": 83644,
       "version": "0.1.0.dev2026121204"
-    },
-    {
-      "apps": [],
-      "architecture": "all",
-      "package": "yuos-apps-agent",
-      "sha256": "51a3ad649df0f7f56dfa06831b980181149f85c5df46d18418964947c8c267e0",
-      "size": 5264,
-      "version": "0.1.0.dev2026121104"
     },
     {
       "apps": [],
