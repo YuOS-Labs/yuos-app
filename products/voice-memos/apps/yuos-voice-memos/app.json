@@ -17,5 +17,51 @@
   ],
   "desktop": {
     "exec": "--gui"
+  },
+  "mcp": {
+    "entry": "bin/yuos-voice-memos",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "voice_memos.list",
+        "summary": { "en": "List recorded voice memos with id, title, duration, and transcript preview." },
+        "args": [],
+        "effects": [{ "kind": "read", "label": { "en": "List voice memos" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "voice_memos.read",
+        "summary": { "en": "Read metadata and full transcript of a voice memo by id." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "Read a voice memo" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "voice_memos.search",
+        "summary": { "en": "Search voice memos across titles and transcripts." },
+        "args": [
+          { "name": "query", "kind": "text", "required": true },
+          { "name": "limit", "kind": "integer", "required": false, "default": 20 }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "Search voice memos" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "voice_memos.transcribe",
+        "summary": { "en": "Run offline speech-to-text transcription on a voice memo and save the transcript." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true }
+        ],
+        "effects": [{ "kind": "update", "label": { "en": "Transcribe a voice memo" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "voice_memos.delete",
+        "summary": { "en": "Delete a voice memo audio file, title, and transcript by id." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true }
+        ],
+        "effects": [{ "kind": "delete", "label": { "en": "Delete a voice memo" }, "recovery": "unknown" }]
+      }
+    ]
   }
 }

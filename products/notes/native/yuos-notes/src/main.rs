@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 mod app;
+mod mcp;
 
 use std::path::PathBuf;
 
@@ -8,6 +9,13 @@ use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};
 
 fn main() -> cosmic::iced::Result {
+    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
+        if let Err(error) = mcp::run() {
+            eprintln!("yuos-notes MCP error: {error}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let args: Vec<String> = std::env::args()
         .skip(1)
         .skip_while(|arg| arg == "--gui")

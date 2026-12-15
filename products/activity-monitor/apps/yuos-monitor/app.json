@@ -17,5 +17,37 @@
   ],
   "desktop": {
     "exec": "--gui"
+  },
+  "mcp": {
+    "entry": "bin/yuos-monitor",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "monitor.summary",
+        "summary": { "en": "Read live CPU, memory, disk, network, energy, and GPU summary telemetry." },
+        "args": [],
+        "effects": [{ "kind": "read", "label": { "en": "Read system activity summary" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "monitor.processes",
+        "summary": { "en": "List running processes sorted by cpu, memory, disk_write, or pid, with optional name filter." },
+        "args": [
+          { "name": "sort_by", "kind": "name", "required": false, "default": "cpu", "choices": ["cpu", "memory", "disk_write", "pid"] },
+          { "name": "query", "kind": "text", "required": false },
+          { "name": "limit", "kind": "integer", "required": false, "default": 25 }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "List running processes" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "monitor.kill",
+        "summary": { "en": "Send a signal (term, kill, int, stop, cont, hup) to a process by PID." },
+        "args": [
+          { "name": "pid", "kind": "integer", "required": true },
+          { "name": "signal", "kind": "name", "required": false, "default": "term", "choices": ["term", "kill", "int", "stop", "cont", "hup"] }
+        ],
+        "effects": [{ "kind": "update", "label": { "en": "Signal a running process" }, "recovery": "unknown" }]
+      }
+    ]
   }
 }

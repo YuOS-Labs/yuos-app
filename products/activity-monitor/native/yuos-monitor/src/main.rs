@@ -2,12 +2,20 @@
 
 mod app;
 mod charts;
+mod mcp;
 mod theme;
 
 use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};
 
 fn main() -> cosmic::iced::Result {
+    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
+        if let Err(error) = mcp::run() {
+            eprintln!("yuos-monitor MCP error: {error}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let mut settings = Settings::default()
         .antialiasing(true)
         .client_decorations(true)

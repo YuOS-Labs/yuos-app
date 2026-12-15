@@ -17,5 +17,66 @@
   ],
   "desktop": {
     "exec": "--gui"
+  },
+  "mcp": {
+    "entry": "bin/yuos-notes",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "notes.list",
+        "summary": { "en": "List Markdown notes and folders, optionally filtered by folder." },
+        "args": [
+          { "name": "folder", "kind": "text", "required": false }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "List notes" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "notes.read",
+        "summary": { "en": "Read the full Markdown content of a note by id (`<folder>/<filename>`)." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "Read a note" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "notes.search",
+        "summary": { "en": "Search notes by case-insensitive substring across titles and bodies." },
+        "args": [
+          { "name": "query", "kind": "text", "required": true },
+          { "name": "limit", "kind": "integer", "required": false, "default": 20 }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "Search notes" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "notes.create",
+        "summary": { "en": "Create a new Markdown note in a folder." },
+        "args": [
+          { "name": "title", "kind": "text", "required": true },
+          { "name": "body", "kind": "text", "required": false, "default": "" },
+          { "name": "folder", "kind": "text", "required": false },
+          { "name": "pinned", "kind": "bool", "required": false, "default": false }
+        ],
+        "effects": [{ "kind": "create", "label": { "en": "Create a note" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "notes.update",
+        "summary": { "en": "Replace the Markdown content and/or pinned state of an existing note." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true },
+          { "name": "content", "kind": "text", "required": true },
+          { "name": "pinned", "kind": "bool", "required": false }
+        ],
+        "effects": [{ "kind": "update", "label": { "en": "Update a note" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "notes.delete",
+        "summary": { "en": "Delete a note by id (`<folder>/<filename>`)." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true }
+        ],
+        "effects": [{ "kind": "delete", "label": { "en": "Delete a note" }, "recovery": "unknown" }]
+      }
+    ]
   }
 }

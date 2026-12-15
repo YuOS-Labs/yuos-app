@@ -19,6 +19,7 @@ libcosmic = { git = "https://github.com/pop-os/libcosmic/", default-features = f
     "tokio",
     "wgpu",
 ] }
+async-trait = "0.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tokio = { version = "1", features = ["process", "rt", "sync", "macros", "time"] }

@@ -17,5 +17,54 @@
   ],
   "desktop": {
     "exec": "--gui"
+  },
+  "mcp": {
+    "entry": "bin/yuos-clock",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "clock.alarms_list",
+        "summary": { "en": "List configured alarms and world cities." },
+        "args": [],
+        "effects": [{ "kind": "read", "label": { "en": "List alarms" }, "recovery": "not_applicable" }]
+      },
+      {
+        "name": "clock.alarm_add",
+        "summary": { "en": "Add a new alarm at hour (0..23) and minute (0..59) with an optional label." },
+        "args": [
+          { "name": "hour", "kind": "integer", "required": true },
+          { "name": "minute", "kind": "integer", "required": true },
+          { "name": "label", "kind": "text", "required": false, "default": "Alarm" },
+          { "name": "enabled", "kind": "bool", "required": false, "default": true }
+        ],
+        "effects": [{ "kind": "create", "label": { "en": "Add an alarm" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "clock.alarm_toggle",
+        "summary": { "en": "Enable or disable an alarm by id." },
+        "args": [
+          { "name": "id", "kind": "integer", "required": true },
+          { "name": "enabled", "kind": "bool", "required": true }
+        ],
+        "effects": [{ "kind": "update", "label": { "en": "Toggle an alarm" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "clock.alarm_delete",
+        "summary": { "en": "Delete an alarm by id." },
+        "args": [
+          { "name": "id", "kind": "integer", "required": true }
+        ],
+        "effects": [{ "kind": "delete", "label": { "en": "Delete an alarm" }, "recovery": "unknown" }]
+      },
+      {
+        "name": "clock.world_time",
+        "summary": { "en": "Get the current time for an IANA timezone (or local time when omitted)." },
+        "args": [
+          { "name": "timezone", "kind": "text", "required": false }
+        ],
+        "effects": [{ "kind": "read", "label": { "en": "Read world time" }, "recovery": "not_applicable" }]
+      }
+    ]
   }
 }
