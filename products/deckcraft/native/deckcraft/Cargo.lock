@@ -2423,6 +2423,7 @@ dependencies = [
  "craft-nightly",
  "craft-update",
  "deckcraft-engine",
+ "deckcraft-mcp",
  "deckcraft-media",
  "deckcraft-ui-egui",
  "eframe",

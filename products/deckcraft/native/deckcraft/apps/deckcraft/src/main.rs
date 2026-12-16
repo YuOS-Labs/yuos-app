@@ -268,6 +268,15 @@ fn report_launch_profile_error(error: &str) {
 pub(crate) const LOG_DIR: &str = "logs";
 
 fn main() -> eframe::Result {
+    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
+        let backend: Box<dyn deckcraft_mcp::Backend> = Box::new(deckcraft_mcp::Headless::new());
+        let stdin = std::io::stdin();
+        if let Err(error) = deckcraft_mcp::Server::new(backend).serve(stdin.lock(), std::io::stdout()) {
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("deckcraft mcp: {error}\n"));
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     let nightly = launch_profile::current().is_nightly();
     // Nightly session health: the record names this window's owner and survives an abnormal end.

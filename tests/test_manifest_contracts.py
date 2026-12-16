@@ -961,6 +961,7 @@ def test_every_manifest_matches_published_schema_contract() -> None:
                             and isinstance(item, (int, float))
                             and not isinstance(item, bool)
                         )
+                        or (kind == "json" and item is not None)
                         for item in values
                     )
                     and all(not choices or item in choices for item in values)

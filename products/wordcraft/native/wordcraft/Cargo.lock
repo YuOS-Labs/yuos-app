@@ -9138,6 +9138,7 @@ dependencies = [
  "wordcraft-engine",
  "wordcraft-fonts",
  "wordcraft-geom",
+ "wordcraft-mcp",
  "wordcraft-ui-egui",
  "x11-dl",
  "xkbcommon-dl",

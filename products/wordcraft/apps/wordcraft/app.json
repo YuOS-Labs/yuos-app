@@ -13,6 +13,164 @@
   "permissions": [
     "files"
   ],
+  "mcp": {
+    "entry": "bin/wordcraft",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "list_commands",
+        "summary": { "en": "List WordCraft commands (id, label, ribbon location, shortcut, params)." },
+        "args": [
+          { "name": "query", "kind": "text", "label": { "en": "Case-insensitive filter on id, label, or location." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "List available WordCraft commands" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "execute",
+        "summary": { "en": "Run one WordCraft command by id with JSON params on the active or specified document." },
+        "args": [
+          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands." } },
+          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents (defaults to active document)." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Execute a command on an open WordCraft document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "insert_table",
+        "summary": { "en": "Insert a filled table at the caret from a 2D array of cell values." },
+        "args": [
+          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cells (strings, numbers, booleans, or null)." } },
+          { "name": "header", "kind": "bool", "label": { "en": "Make the first row a repeating header row." } },
+          { "name": "style", "kind": "text", "label": { "en": "Table style name (default GridTable1Light)." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Insert a table into the open document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "batch",
+        "summary": { "en": "Run multiple WordCraft commands in order." },
+        "args": [
+          { "name": "commands", "kind": "json", "required": true, "label": { "en": "Array of {command, params?} objects to execute in sequence." } },
+          { "name": "keepGoing", "kind": "bool", "label": { "en": "Continue executing remaining commands after an error." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Execute a batch of commands on an open document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "new_document",
+        "summary": { "en": "Start a new WordCraft document (blank, sample, letter, resume, or report)." },
+        "args": [
+          { "name": "template", "kind": "text", "label": { "en": "Template name: blank, sample, letter, resume, or report." } }
+        ],
+        "effects": [
+          { "kind": "create", "label": { "en": "Create a new in-memory document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "open_document",
+        "summary": { "en": "Open a .docx, .doc, .odt, .rtf, .md, .tex, .html, .txt, or text file." },
+        "args": [
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Path to the document file to open." } },
+          { "name": "password", "kind": "text", "label": { "en": "Password if the document is protected." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Open a document file into WordCraft" }, "recovery": "not_applicable", "target_arg": "path" }
+        ]
+      },
+      {
+        "name": "save_document",
+        "summary": { "en": "Save the document (format from extension: docx, pdf, odt, rtf, html, md, tex, txt, png)." },
+        "args": [
+          { "name": "path", "kind": "path", "label": { "en": "Output file path; omit to save in place." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Save the open WordCraft document to disk" }, "recovery": "unknown", "target_arg": "path" }
+        ]
+      },
+      {
+        "name": "type_text",
+        "summary": { "en": "Type text at the caret in the open document." },
+        "args": [
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to insert." } },
+          { "name": "paragraphs", "kind": "bool", "label": { "en": "Split lines into separate paragraphs." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Insert text into the open document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "select_text",
+        "summary": { "en": "Select the n-th occurrence of text in the open document." },
+        "args": [
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to find and select." } },
+          { "name": "occurrence", "kind": "number", "label": { "en": "1-based occurrence index." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Move the selection in the open document" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "get_text",
+        "summary": { "en": "Read the body text of the open document." },
+        "args": [
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Read document body text" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "inspect_document",
+        "summary": { "en": "Inspect document structure: blocks, styles, formatting runs, tables, sections, headers/footers, and pages." },
+        "args": [
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Inspect open document structure" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "render_page",
+        "summary": { "en": "Render a page of the open document to a PNG image." },
+        "args": [
+          { "name": "page", "kind": "number", "label": { "en": "1-based page number." } },
+          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point (default 1)." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Render a document page to PNG" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "list_documents",
+        "summary": { "en": "List currently open WordCraft documents with their ids, titles, paths, and active state." },
+        "args": [],
+        "effects": [
+          { "kind": "read", "label": { "en": "List open WordCraft documents" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "parity",
+        "summary": { "en": "Report WordCraft's command coverage of the word-processor feature catalog." },
+        "args": [],
+        "effects": [
+          { "kind": "read", "label": { "en": "Read WordCraft feature parity summary" }, "recovery": "not_applicable" }
+        ]
+      }
+    ]
+  },
   "desktop": {
     "exec": "--gui"
   }

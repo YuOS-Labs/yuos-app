@@ -403,6 +403,16 @@ fn main() -> eframe::Result<()> {
     if let Some(code) = gridcraft_sandbox::handle_args(&raw) {
         std::process::exit(code);
     }
+    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
+        let backend: Box<dyn gridcraft_mcp::Backend> = Box::new(gridcraft_mcp::Headless::new());
+        let stdin = std::io::stdin();
+        let stdout = std::io::stdout();
+        if let Err(error) = gridcraft_mcp::Server::new(backend).serve(stdin.lock(), stdout.lock()) {
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("gridcraft mcp: {error}\n"));
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     // Then the Launcher protocol and the version query (see `prepare_launch`).
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     // A nightly profile owns its control tokens as well, so even a nightly build that is asked

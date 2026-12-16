@@ -467,6 +467,15 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
 /// geometry, opens requested documents or the Start screen, starts the control server when
 /// asked, and runs the eframe event loop.
 fn main() -> eframe::Result {
+    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
+        let backend: Box<dyn wordcraft_mcp::Backend> = Box::new(wordcraft_mcp::Headless::default());
+        let stdin = std::io::stdin();
+        if let Err(error) = wordcraft_mcp::Server::new(backend).serve(stdin.lock(), std::io::stdout()) {
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("wordcraft mcp: {error}\n"));
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     // Windows: the print helper is a copy of this program that runs one job in its own process.
     // It reads only its own job folder, so it runs before the launch profile is parsed: a Nightly
     // wants a profile on every start, and the helper must print without one.

@@ -13,6 +13,288 @@
   "permissions": [
     "files"
   ],
+  "mcp": {
+    "entry": "bin/gridcraft",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "execute_command",
+        "summary": { "en": "Run any GridCraft command by id with JSON params." },
+        "args": [
+          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands." } },
+          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows (default: active window)." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows (default: active window)." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Execute a command on an open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "list_windows",
+        "summary": { "en": "List open GridCraft windows and workbooks." },
+        "args": [],
+        "effects": [
+          { "kind": "read", "label": { "en": "List open workbooks and windows" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "list_commands",
+        "summary": { "en": "List available GridCraft commands and their parameters." },
+        "args": [
+          { "name": "search", "kind": "text", "label": { "en": "Case-insensitive filter against id, label, or ribbon path." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "List available GridCraft commands" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "inspect_workbook",
+        "summary": { "en": "Summarize the active workbook: sheets, used ranges, tables, charts, names, and selection." },
+        "args": [
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Inspect open workbook structure" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "read_range",
+        "summary": { "en": "Read cell values, formulas, or formatted text from a range as a 2D array." },
+        "args": [
+          { "name": "range", "kind": "text", "label": { "en": "A1-style range, e.g. A1:D10 or Sheet2!A1:C3." } },
+          { "name": "sheet", "kind": "text", "label": { "en": "Sheet name (default: active sheet)." } },
+          { "name": "formulas", "kind": "bool", "label": { "en": "Return formula strings instead of computed values." } },
+          { "name": "formatted", "kind": "bool", "label": { "en": "Return formatted display strings." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Read cell range from the open workbook" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "write_range",
+        "summary": { "en": "Write a 2D array of values or formulas starting at the top-left cell of range." },
+        "args": [
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Top-left cell or range, e.g. A1 or Sheet2!B3." } },
+          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cell values (strings, numbers, booleans, or null)." } },
+          { "name": "parse", "kind": "bool", "default": true, "label": { "en": "Parse typed strings like dates and percentages (default true)." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Write values to a range in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "set_cell",
+        "summary": { "en": "Set one cell value or formula and recalculate dependent cells." },
+        "args": [
+          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3." } },
+          { "name": "input", "kind": "json", "required": true, "label": { "en": "Cell input: string, number, boolean, or =formula." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Update a cell in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "get_cell",
+        "summary": { "en": "Read full details of one cell: computed value, formula, display text, and style." },
+        "args": [
+          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Read cell details from the open workbook" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "evaluate_formula",
+        "summary": { "en": "Evaluate a formula against the active sheet without modifying any cell." },
+        "args": [
+          { "name": "formula", "kind": "text", "required": true, "label": { "en": "Formula text, with or without leading =." } },
+          { "name": "cell", "kind": "text", "label": { "en": "Cell position for relative references (default: active cell)." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Evaluate a formula without changing cells" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "select",
+        "summary": { "en": "Set the current cell or range selection in the workbook." },
+        "args": [
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range (multiple areas separated by commas)." } },
+          { "name": "active", "kind": "text", "label": { "en": "Active cell inside the selection." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Change workbook selection" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "format_range",
+        "summary": { "en": "Apply font, color, number format, alignment, wrapping, and border formatting to a range." },
+        "args": [
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range to format." } },
+          { "name": "bold", "kind": "json", "label": { "en": "Optional boolean: turn bold on or off." } },
+          { "name": "italic", "kind": "json", "label": { "en": "Optional boolean: turn italic on or off." } },
+          { "name": "underline", "kind": "json", "label": { "en": "Optional boolean: turn underline on or off." } },
+          { "name": "fontName", "kind": "text", "label": { "en": "Font family name, e.g. Calibri." } },
+          { "name": "fontSize", "kind": "number", "label": { "en": "Font size in points (1-409)." } },
+          { "name": "fontColor", "kind": "text", "label": { "en": "Text color #RRGGBB or auto." } },
+          { "name": "fillColor", "kind": "text", "label": { "en": "Background fill color #RRGGBB or none." } },
+          { "name": "numberFormat", "kind": "text", "label": { "en": "Number format name or format code." } },
+          { "name": "horizontalAlign", "kind": "text", "choices": ["left", "center", "right", "justify"], "label": { "en": "Horizontal alignment." } },
+          { "name": "wrapText", "kind": "json", "label": { "en": "Optional boolean: turn text wrapping on or off." } },
+          { "name": "borders", "kind": "json", "label": { "en": "Border preset string or {preset, style?, color?} object." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Format a cell range in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "insert_chart",
+        "summary": { "en": "Insert a chart from a source data range." },
+        "args": [
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Source data range including headers, e.g. A1:C6." } },
+          { "name": "type", "kind": "text", "required": true, "choices": ["column", "bar", "line", "pie", "doughnut", "area", "scatter", "bubble", "radar", "combo", "histogram", "waterfall", "funnel", "treemap", "sunburst", "boxWhisker", "stock"], "label": { "en": "Chart type." } },
+          { "name": "subtype", "kind": "text", "choices": ["clustered", "stacked", "stacked100", "markers", "stacked100Markers"], "label": { "en": "Optional chart subtype." } },
+          { "name": "title", "kind": "text", "label": { "en": "Chart title." } },
+          { "name": "at", "kind": "text", "label": { "en": "Top-left anchor cell." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Insert a chart into the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "create_table",
+        "summary": { "en": "Format a range as a structured Excel table." },
+        "args": [
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Range including the header row." } },
+          { "name": "style", "kind": "text", "label": { "en": "Table style name, e.g. TableStyleMedium2." } },
+          { "name": "header", "kind": "bool", "default": true, "label": { "en": "First row holds headers (default true)." } },
+          { "name": "name", "kind": "text", "label": { "en": "Table name." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Create a table in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "sort_range",
+        "summary": { "en": "Sort a range by one or more columns." },
+        "args": [
+          { "name": "range", "kind": "text", "label": { "en": "A1-style range to sort (default: current region)." } },
+          { "name": "keys", "kind": "json", "required": true, "label": { "en": "Array of column letters or {column, order: asc|desc} sort keys." } },
+          { "name": "header", "kind": "json", "label": { "en": "Optional boolean: whether first row is a header." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Sort a range in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "filter",
+        "summary": { "en": "Filter rows by column values, custom criteria, top/bottom N, or clear a filter." },
+        "args": [
+          { "name": "column", "kind": "text", "required": true, "label": { "en": "Column letter, e.g. C." } },
+          { "name": "range", "kind": "text", "label": { "en": "Data range to filter (default: current region)." } },
+          { "name": "values", "kind": "json", "label": { "en": "Array of values to keep." } },
+          { "name": "custom", "kind": "json", "label": { "en": "Custom filter object: {op, value, op2?, value2?, and?}." } },
+          { "name": "top", "kind": "json", "label": { "en": "Top/bottom N object: {count, bottom?, percent?}." } },
+          { "name": "blanks", "kind": "json", "label": { "en": "Optional boolean: also keep blank cells." } },
+          { "name": "clear", "kind": "json", "label": { "en": "Optional boolean: clear this column's filter." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Filter rows in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "open_workbook",
+        "summary": { "en": "Open a workbook file (.xlsx, .xlsm, .xls, .xlsb, .ods, .csv, .tsv, .txt, .json)." },
+        "args": [
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Workbook file path to open." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Open a workbook file into GridCraft" }, "recovery": "not_applicable", "target_arg": "path" }
+        ]
+      },
+      {
+        "name": "save_workbook",
+        "summary": { "en": "Save the active workbook (.xlsx, .csv, .tsv, .json, .html)." },
+        "args": [
+          { "name": "path", "kind": "path", "label": { "en": "Destination file path; omit to save in place." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Save the open workbook to disk" }, "recovery": "unknown", "target_arg": "path" }
+        ]
+      },
+      {
+        "name": "new_workbook",
+        "summary": { "en": "Create a new blank or sample workbook (budget, sales, or grades)." },
+        "args": [
+          { "name": "sample", "kind": "text", "choices": ["budget", "sales", "grades"], "label": { "en": "Optional sample workbook name." } }
+        ],
+        "effects": [
+          { "kind": "create", "label": { "en": "Create a new in-memory workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "undo",
+        "summary": { "en": "Undo the last change(s) to the active workbook." },
+        "args": [
+          { "name": "steps", "kind": "integer", "label": { "en": "Number of undo steps (default 1)." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Undo edits in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "redo",
+        "summary": { "en": "Redo the last undone change(s) to the active workbook." },
+        "args": [
+          { "name": "steps", "kind": "integer", "label": { "en": "Number of redo steps (default 1)." } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Redo edits in the open workbook" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "list_functions",
+        "summary": { "en": "List supported worksheet functions, signatures, and descriptions." },
+        "args": [
+          { "name": "search", "kind": "text", "label": { "en": "Substring filter on function name or description." } },
+          { "name": "category", "kind": "text", "label": { "en": "Category filter, e.g. Math & Trig." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "List supported worksheet functions" }, "recovery": "not_applicable" }
+        ]
+      }
+    ]
+  },
   "desktop": {
     "exec": "--gui"
   }
