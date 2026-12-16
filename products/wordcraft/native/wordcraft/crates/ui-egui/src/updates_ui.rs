@@ -68,6 +68,14 @@ impl WordApp {
         rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(launcher_check());
     }
 
+    /// Yu OS delivers updates through the system App Store rather than upstream GitHub Releases.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn use_system_store_updates(&mut self) {
+        let rt = &mut self.updates_rt;
+        rt.startup_check = false;
+        rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION")).with_translator(translate).with_source(system_store_check());
+    }
+
     /// Answers every update check with "up to date" instead of asking GitHub, so a test's result
     /// doesn't depend on the network or its rate limit (#7463).
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -104,6 +112,13 @@ fn refused_check() -> craft::update::updater::CheckSource {
 #[cfg(not(target_arch = "wasm32"))]
 fn launcher_check() -> craft::update::updater::CheckSource {
     let why = "Updates for WordCraft Nightly are managed by ArtCraft Launcher. Open ArtCraft Launcher to update it.".to_string();
+    std::sync::Arc::new(move || Err(why.clone().into()))
+}
+
+/// A check whose only answer is that Yu OS App Store owns this build's updates.
+#[cfg(not(target_arch = "wasm32"))]
+fn system_store_check() -> craft::update::updater::CheckSource {
+    let why = "Updates for WordCraft are managed by Yu OS App Store.".to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
 

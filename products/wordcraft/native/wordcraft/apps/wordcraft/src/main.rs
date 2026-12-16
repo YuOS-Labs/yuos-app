@@ -771,15 +771,13 @@ fn main() -> eframe::Result {
             if std::env::var("WORDCRAFT_FILE_DIALOG").is_ok_and(|v| v.trim().eq_ignore_ascii_case("builtin")) {
                 app = app.with_fallback_chooser(true);
             }
+            let _ = updates_unsafe;
             if nightly {
                 // The Launcher installs Nightly; Help › Check for Updates says so instead.
                 app.use_launcher_updates();
             } else {
-                app.set_startup_update_check(true);
-                // After the preferences, so the reason it gives is in the interface language.
-                if updates_unsafe {
-                    app.disable_self_update();
-                }
+                // Updates are managed by Yu OS App Store; never offer upstream self-updates.
+                app.use_system_store_updates();
             }
             // Language packs from the suite's font store; an Install click is the person's own.
             // Nightly keeps its own store in the profile, so a pack installed there is not a

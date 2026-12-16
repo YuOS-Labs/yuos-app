@@ -25,14 +25,8 @@ impl Default for Runtime {
     }
 }
 
-/// Ask for a check; the next frame's `tick` starts it. A manual one reports every outcome.
-pub(crate) fn start(app: &mut SheetApp, manual: bool) {
-    if manual {
-        app.updates_rt.manual = true;
-    } else {
-        app.updates_rt.startup = true;
-    }
-}
+/// Upstream self-update checks are disabled on Yu OS; updates come from Yu OS App Store.
+pub(crate) fn start(_app: &mut SheetApp, _manual: bool) {}
 
 pub(crate) fn tick(app: &mut SheetApp, ctx: &egui::Context) {
     let rt = &mut app.updates_rt;

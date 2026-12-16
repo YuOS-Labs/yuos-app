@@ -37,16 +37,16 @@ impl SheetApp {
         }
     }
 
-    /// Help ▸ Check for Updates…: look now, and say so when GridCraft is up to date or the check fails.
+    /// Help ▸ Check for Updates…: updates are delivered through Yu OS App Store.
     pub fn check_for_updates(&mut self) {
-        // Never from the nightly channel: a check would download into, and record in, the stable
-        // app's folders, and an install would replace a Launcher-managed copy.
         if !crate::channel::stable_services_allowed() {
             self.message = Some((crate::channel::name().into(), "GridCraft Nightly is updated by ArtCraft Launcher.".into()));
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        updates_ui::start(self, true);
+        {
+            self.message = Some(("GridCraft".into(), "Updates for GridCraft are managed by Yu OS App Store.".into()));
+        }
         #[cfg(target_arch = "wasm32")]
         {
             self.message = Some(("GridCraft".into(), "The web version is always the latest release.".into()));

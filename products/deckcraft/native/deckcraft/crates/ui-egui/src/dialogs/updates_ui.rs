@@ -36,20 +36,15 @@ impl Default for Runtime {
     }
 }
 
-pub(crate) fn enable(app: &mut SlideApp) {
-    app.updates_rt.enabled = true;
-}
+/// Upstream self-update checks are disabled on Yu OS; updates come from Yu OS App Store.
+pub(crate) fn enable(_app: &mut SlideApp) {}
 
-/// Help > Check for Updates…: runs a check and reports the outcome either way. Nightly has no
-/// update check of its own (the Launcher owns the install) and never touches Stable's updater.
+/// Help > Check for Updates…: updates are managed by Yu OS App Store.
 pub(crate) fn request_check(app: &mut SlideApp) -> Result<(), String> {
     if !app.updates_rt.stable_services {
         return Err(NIGHTLY_UPDATES.into());
     }
-    if !matches!(app.updates_rt.updater.status(), Status::Checking) {
-        app.updates_rt.check_requested = true;
-    }
-    Ok(())
+    Err("Updates for DeckCraft are managed by Yu OS App Store.".into())
 }
 
 /// Starts the helper of an update that is ready, so that it installs once the process has exited.
