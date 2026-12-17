@@ -120,6 +120,10 @@ pub struct ProvidersDoc {
     pub providers: Vec<ProviderEntry>,
 }
 
+fn default_available() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct ProviderEntry {
     pub name: String,
@@ -144,6 +148,10 @@ pub struct ProviderEntry {
     /// that use a plain API key, which keeps the existing UI untouched.
     #[serde(default)]
     pub auth_kind: Option<String>,
+    #[serde(default = "default_available")]
+    pub available: bool,
+    #[serde(default)]
+    pub unavailable_reason: Option<String>,
 }
 
 impl ProviderEntry {
@@ -1773,6 +1781,20 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
     rows.push(form_row(crate::fl!("agent-provider"), provider_control));
 
     if let Some(provider) = state.selected_provider() {
+        if !provider.available {
+            if let Some(reason) = provider
+                .unavailable_reason
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+            {
+                rows.push(
+                    text::caption(reason.to_string())
+                        .class(crate::theme::danger_text())
+                        .into(),
+                );
+            }
+            return rows;
+        }
         let is_local = state.is_local_provider_selected();
         let dropdown_visible = if provider.is_oauth_device() {
             state.is_signed_in_to_selected_provider() && !state.live_models.is_empty()
@@ -1952,11 +1974,13 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
 }
 
 fn actions_view(state: &State) -> Element<'_, Message> {
+    let provider_unavailable = state.selected_provider().is_some_and(|p| !p.available);
     let local_missing = state.is_local_provider_selected()
         && state.local_models.model(&state.selected_model_name()).is_some()
         && !state
             .local_models
             .is_model_installed(&state.selected_model_name());
+    let blocked = provider_unavailable || local_missing;
 
     let reset_btn = action_button(
         crate::fl!("agent-reset"),
@@ -1966,12 +1990,12 @@ fn actions_view(state: &State) -> Element<'_, Message> {
     let test_btn = action_button(
         crate::fl!("agent-test"),
         crate::theme::secondary_button(),
-        (!state.busy && !local_missing).then_some(Message::Test),
+        (!state.busy && !blocked).then_some(Message::Test),
     );
     let save_btn = action_button(
         crate::fl!("agent-save"),
         crate::theme::primary_button(),
-        (!state.busy && !local_missing).then_some(Message::Save),
+        (!state.busy && !blocked).then_some(Message::Save),
     );
 
     let buttons = row::with_capacity(4)
