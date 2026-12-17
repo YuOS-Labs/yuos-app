@@ -197,28 +197,6 @@ SHA256: 28cf00dd91bfe0c814f5f387fcd6adab81f37b6106f8c444954a0f1f72d1e04c
 SHA512: 1d869f5a9d75a44ff0c3a5b174c5b2388b799cca2a703793df102ad0ad9fb399939bc29dec751996e24de3c1786f44bee13d03f0593a614039925a546eebfa55
 
 Package: yuos-app-deckcraft
-Version: 0.1.0.dev2026121601
-Architecture: arm64
-Depends: libasound2t64 (>= 1.0.29), libc6 (>= 2.39), libgcc-s1 (>= 4.2), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - deckcraft (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: deckcraft
-X-YuOS-Product: deckcraft
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 873bdd04531372c12b4d73f49efdf48781136cf5
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-deckcraft/yuos-app-deckcraft_0.1.0.dev2026121601_arm64.deb
-Size: 26976476
-SHA256: 9817cf6b9e171d36c04d95b3e1fb963d9090ca37da28ecd29bc7756f0f85c395
-SHA512: 07b6e54f2e199128d3de4afbeeff7cb2cf21a5d2e3a52182d2f3d4188d51497376539b4b95f5f0d06862100932f530ce204a6fe9503a02b91da379154d1b89d8
-
-Package: yuos-app-deckcraft
 Version: 0.1.0.dev2026121701
 Architecture: arm64
 Depends: libasound2t64 (>= 1.0.29), libc6 (>= 2.39), libgcc-s1 (>= 4.2), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
@@ -349,28 +327,6 @@ Filename: pool/main/yuos-app-files/yuos-app-files_0.1.0.dev2026121503_arm64.deb
 Size: 13922208
 SHA256: a4f557eac7c8f7ad1f6b8ad57ec271d4798feb574e4ede53ffb8d931ba100645
 SHA512: 57496621b5d4279857507305c4fd529f84b5abebfc8a9ae555169637f52fe01168ead99930fa7d17ac6f221f91e710d6c805c5181e14dbac31fee58e2d877b39
-
-Package: yuos-app-gridcraft
-Version: 0.1.0.dev2026121601
-Architecture: arm64
-Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - gridcraft (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: gridcraft
-X-YuOS-Product: gridcraft
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 873bdd04531372c12b4d73f49efdf48781136cf5
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-gridcraft/yuos-app-gridcraft_0.1.0.dev2026121601_arm64.deb
-Size: 16161580
-SHA256: c32854cdcfddafbd3f1213cca69eaa206e025eaf8256c612cc1f42dd98c93928
-SHA512: 3fd31ce218d2be1c622c40cabd7ab5fad8b11c07f567f3e506b08d4dd87e1891cfb6ca826b13e4cf3bb951ab6a66f3bae7991a34dda5bd60d3a7f0c3c8bd9004
 
 Package: yuos-app-gridcraft
 Version: 0.1.0.dev2026121701
@@ -703,28 +659,6 @@ SHA256: 2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa
 SHA512: d9d0a7921e86ccd548421193e53f4da1002fd92720828380419309cda1f123a6949f0d250b5ee181d9aaa3b40ad1eda10548c1b361a03231eb17f32b4b173dbc
 
 Package: yuos-app-settings
-Version: 0.1.0.dev2026121503
-Architecture: arm64
-Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - settings (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-settings
-X-YuOS-Product: settings
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 39b96f26606ffe8fcb6bcca17735fcdf1d801ced
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026121503_arm64.deb
-Size: 12325340
-SHA256: ab71ae29698786a4c52ad21758bee02451ade28d15ed1289864bc775276dae5f
-SHA512: 3aea3b33e691c81c9094b75819499729e2edfa71f8d3c6ac2e4701edfeb9216efe8467cb9f4b90c88a3f465410a3368d6bf075c4042869e9dc771a72f0b3a5d7
-
-Package: yuos-app-settings
 Version: 0.1.0.dev2026121701
 Architecture: arm64
 Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261205.03)
@@ -877,28 +811,6 @@ Filename: pool/main/yuos-app-voice-memos/yuos-app-voice-memos_0.1.0.dev202612150
 Size: 6600636
 SHA256: 66d46bde7fd55adc09347aec846323b77889ae7a00db5822bf4f28bd19eeb258
 SHA512: b4880fb961a264c62bfff52bb0523207eecee5903a5d717d1e4c94e7d53b407aba68d939cf3e7058416496423425edc236270ad25e00a5937ae23fbbe17b58a4
-
-Package: yuos-app-wordcraft
-Version: 0.1.0.dev2026121601
-Architecture: arm64
-Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - wordcraft (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: wordcraft
-X-YuOS-Product: wordcraft
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 873bdd04531372c12b4d73f49efdf48781136cf5
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-wordcraft/yuos-app-wordcraft_0.1.0.dev2026121601_arm64.deb
-Size: 36709832
-SHA256: 70098f2f627bbbd59ca7bf944c4b71e74f9c359e4dabd87a6b8355dad6bfc12c
-SHA512: c8690dbe1d34fdf3b38dd8bed5286e02f3ba143092517f52274dcfd2b211cb517f0b574b0537704314b7a1e402deced8e088affdbaf3047003bc01d81b6d7d90
 
 Package: yuos-app-wordcraft
 Version: 0.1.0.dev2026121701

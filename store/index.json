@@ -2692,9 +2692,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2026-12-31T09:10:27Z",
-  "generation": "1797498627",
-  "issued_at": "2026-12-17T09:10:27Z",
+  "expires_at": "2026-12-31T13:23:56Z",
+  "generation": "1797513836",
+  "issued_at": "2026-12-17T13:23:56Z",
   "packages": [
     {
       "apps": [
@@ -2833,26 +2833,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-deckcraft",
-      "sha256": "38cd68cfa632c54bb71bc64fad075cb01eb53148da2f2e6877f89d6c81f48c9c",
-      "size": 30275544,
-      "version": "0.1.0.dev2026121601"
-    },
-    {
-      "apps": [
-        "deckcraft"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-deckcraft",
-      "sha256": "9817cf6b9e171d36c04d95b3e1fb963d9090ca37da28ecd29bc7756f0f85c395",
-      "size": 26976476,
-      "version": "0.1.0.dev2026121601"
-    },
-    {
-      "apps": [
-        "deckcraft"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-deckcraft",
       "sha256": "36423fdfe3c723c70671cae83bb81060cef8072e50ee666ff06c50cf09005847",
       "size": 30270404,
       "version": "0.1.0.dev2026121701"
@@ -2940,26 +2920,6 @@
       "sha256": "a4f557eac7c8f7ad1f6b8ad57ec271d4798feb574e4ede53ffb8d931ba100645",
       "size": 13922208,
       "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "gridcraft"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-gridcraft",
-      "sha256": "ec77746adc7a5258a25ff42a81fb97180b61361a443ce40e97054781c4780008",
-      "size": 18247360,
-      "version": "0.1.0.dev2026121601"
-    },
-    {
-      "apps": [
-        "gridcraft"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-gridcraft",
-      "sha256": "c32854cdcfddafbd3f1213cca69eaa206e025eaf8256c612cc1f42dd98c93928",
-      "size": 16161580,
-      "version": "0.1.0.dev2026121601"
     },
     {
       "apps": [
@@ -3195,26 +3155,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-settings",
-      "sha256": "3c69abd493f6a14c48bffc2f3abeb00bcc6f5de427868291e4dc75707467093c",
-      "size": 13735956,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "ab71ae29698786a4c52ad21758bee02451ade28d15ed1289864bc775276dae5f",
-      "size": 12325340,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
       "sha256": "b6308c6210a8ceb855c1d2328c08b056414880707cbb12494381771b47e40d54",
       "size": 13730040,
       "version": "0.1.0.dev2026121701"
@@ -3318,26 +3258,6 @@
       "sha256": "66d46bde7fd55adc09347aec846323b77889ae7a00db5822bf4f28bd19eeb258",
       "size": 6600636,
       "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "wordcraft"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-wordcraft",
-      "sha256": "0dced950709f71cccb9e30360e50e9f99310475cf1afbabbff24705cf7d8d799",
-      "size": 40902648,
-      "version": "0.1.0.dev2026121601"
-    },
-    {
-      "apps": [
-        "wordcraft"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-wordcraft",
-      "sha256": "70098f2f627bbbd59ca7bf944c4b71e74f9c359e4dabd87a6b8355dad6bfc12c",
-      "size": 36709832,
-      "version": "0.1.0.dev2026121601"
     },
     {
       "apps": [
