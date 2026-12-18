@@ -1127,6 +1127,86 @@
       }
     },
     {
+      "app_id": "pdfcraft",
+      "app_version": "0.1.0",
+      "architecture": "amd64",
+      "artifact": {
+        "file": "yuos-app-snapshot-1d6d5c4af203ad041c4f91834a9fe1e47d98c54e5141c3e9035f6d423c80ad56.tar.gz",
+        "media_type": "application/gzip",
+        "sha256": "1d6d5c4af203ad041c4f91834a9fe1e47d98c54e5141c3e9035f6d423c80ad56",
+        "size": 78041645
+      },
+      "delivery": {
+        "kind": "apt",
+        "package_sha256": "96b61f1417cf3799b519828ce52e2e240bdea93bbf80d40e16d974f47a02a3f2"
+      },
+      "display": {
+        "description": "Read, annotate, organize and secure PDFs.",
+        "desktop": true,
+        "name": "PdfCraft",
+        "source_kind": "product",
+        "source_name": "pdfcraft"
+      },
+      "manifest": {
+        "path": "app.json",
+        "sha256": "5b538fff78ee58f45c7efa453e7f09b5f53ed8a537f29cd76e1bf42636f51472",
+        "size": 306
+      },
+      "provenance": {
+        "content_digest": "sha256:96ac92349afb797b28df8d80bac52488c48c55c6e72e23e4386af0c5c7ecf4ed",
+        "path": ".provenance.json",
+        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
+        "sha256": "af025498301372f401f445d30148512f313c1074cf7f371bcfd92d12610110c7"
+      },
+      "release_tag": "yuos-app-pdfcraft-v0.1.0.dev2026121802",
+      "release_version": "0.1.0.dev2026121802",
+      "web_ui": {
+        "entry": "web/index.html",
+        "path": "web-ui.json",
+        "sha256": "c4ab3740d4f3624f35b735b9d5c08599ca5cd10c91d6d6aa79734ee22f5fb24b"
+      }
+    },
+    {
+      "app_id": "pdfcraft",
+      "app_version": "0.1.0",
+      "architecture": "arm64",
+      "artifact": {
+        "file": "yuos-app-snapshot-f7caec6bccdc75352ea99da17c67ccdb31c3f7e81de639b407987547c7e927bb.tar.gz",
+        "media_type": "application/gzip",
+        "sha256": "f7caec6bccdc75352ea99da17c67ccdb31c3f7e81de639b407987547c7e927bb",
+        "size": 73481623
+      },
+      "delivery": {
+        "kind": "apt",
+        "package_sha256": "011004d4d2ce85c89300fcc55ecfc7a15d23c385facfc2cd3bd15b10436c6ecb"
+      },
+      "display": {
+        "description": "Read, annotate, organize and secure PDFs.",
+        "desktop": true,
+        "name": "PdfCraft",
+        "source_kind": "product",
+        "source_name": "pdfcraft"
+      },
+      "manifest": {
+        "path": "app.json",
+        "sha256": "5b538fff78ee58f45c7efa453e7f09b5f53ed8a537f29cd76e1bf42636f51472",
+        "size": 306
+      },
+      "provenance": {
+        "content_digest": "sha256:9dc2f4670dd6158ffea45cf5b85ccc8fd540f6f9ca534b830ba27c547f7d6f25",
+        "path": ".provenance.json",
+        "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
+        "sha256": "247e7189e5c7d5eb60080964c5a342e482c83c521aa7152a330becc090f8acd8"
+      },
+      "release_tag": "yuos-app-pdfcraft-v0.1.0.dev2026121802",
+      "release_version": "0.1.0.dev2026121802",
+      "web_ui": {
+        "entry": "web/index.html",
+        "path": "web-ui.json",
+        "sha256": "c4ab3740d4f3624f35b735b9d5c08599ca5cd10c91d6d6aa79734ee22f5fb24b"
+      }
+    },
+    {
       "app_id": "security-center",
       "app_version": "0.1.0",
       "architecture": "all",
@@ -2692,9 +2772,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-01T07:09:16Z",
-  "generation": "1797577756",
-  "issued_at": "2026-12-18T07:09:16Z",
+  "expires_at": "2027-01-01T10:50:03Z",
+  "generation": "1797591003",
+  "issued_at": "2026-12-18T10:50:03Z",
   "packages": [
     {
       "apps": [
@@ -3119,6 +3199,26 @@
     },
     {
       "apps": [
+        "pdfcraft"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-pdfcraft",
+      "sha256": "96b61f1417cf3799b519828ce52e2e240bdea93bbf80d40e16d974f47a02a3f2",
+      "size": 46375384,
+      "version": "0.1.0.dev2026121802"
+    },
+    {
+      "apps": [
+        "pdfcraft"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-pdfcraft",
+      "sha256": "011004d4d2ce85c89300fcc55ecfc7a15d23c385facfc2cd3bd15b10436c6ecb",
+      "size": 41129852,
+      "version": "0.1.0.dev2026121802"
+    },
+    {
+      "apps": [
         "firewall-manager",
         "security-center",
         "usb-guard"
@@ -3188,26 +3288,6 @@
       "sha256": "1f7b658a2ddbdbaf10beaa4e18fd68d5a8295096c0e87d2c6814e44b738714a3",
       "size": 20472,
       "version": "0.1.0.dev2026112902"
-    },
-    {
-      "apps": [
-        "yuos-store"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-store",
-      "sha256": "bd7e5718c55c04a1c56419b701b57084e9937cb730fe8b600d0cbb51d942bd5d",
-      "size": 11671640,
-      "version": "0.1.0.dev2026121505"
-    },
-    {
-      "apps": [
-        "yuos-store"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-store",
-      "sha256": "22d6db31ca62a225d7b06568249272a6e6e0328c3d46a3fbdd01af8e3e1985f3",
-      "size": 10437780,
-      "version": "0.1.0.dev2026121505"
     },
     {
       "apps": [

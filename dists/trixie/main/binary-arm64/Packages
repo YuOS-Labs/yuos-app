@@ -614,6 +614,28 @@ Size: 5109488
 SHA256: 240507c6b3b905d39efec63d2564468430fad455a2dabc29bd0192444bc0b08e
 SHA512: 386f4b66c59655ccd7042daf36d3ad8c81af960e8bf697d187b9e6dbf48cc12f7827341a98a0a88b55b21db654325ba583dade3f3421496bcb879b68f6c1c83c
 
+Package: yuos-app-pdfcraft
+Version: 0.1.0.dev2026121802
+Architecture: arm64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - pdfcraft (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: pdfcraft
+X-YuOS-Product: pdfcraft
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 02fdebba327ec8ebf890f5b8d43fe85608037a5c
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-pdfcraft/yuos-app-pdfcraft_0.1.0.dev2026121802_arm64.deb
+Size: 41129852
+SHA256: 011004d4d2ce85c89300fcc55ecfc7a15d23c385facfc2cd3bd15b10436c6ecb
+SHA512: df2f958fc7ad08684c3269ee3307a1692431e508f13ddb9d64b43e3830b68f7dfa3f9760c85c88b047248a2e694ac1b5ea23dbb520db9e1c81467d1ea7f7a84e
+
 Package: yuos-app-security
 Version: 0.1.0.dev2026121104
 Architecture: all
@@ -723,28 +745,6 @@ Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026112902_all.deb
 Size: 20472
 SHA256: 1f7b658a2ddbdbaf10beaa4e18fd68d5a8295096c0e87d2c6814e44b738714a3
 SHA512: 8529caba5e50a694dd070fc88f232d5fa1989d81fba7457a8d2b91fe7d6b1c4685bd6c6048873396ae5753c1ef9fab0eb629a72d2bb7588c1cc9c619e6494bad
-
-Package: yuos-app-store
-Version: 0.1.0.dev2026121505
-Architecture: arm64
-Depends: appstream, flatpak, gir1.2-flatpak-1.0, libc6 (>= 2.39), libflatpak0 (>= 1.4), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.32.0), libxkbcommon0 (>= 0.5.0), packagekit, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - store (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-store
-X-YuOS-Product: store
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 2fd59d1ffdfd265c547b3f9a81c10a140c82ce0e
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026121505_arm64.deb
-Size: 10437780
-SHA256: 22d6db31ca62a225d7b06568249272a6e6e0328c3d46a3fbdd01af8e3e1985f3
-SHA512: 2492a104570c8f51d471cad17482cba680dd9005c0f4ac2e103d5c6deb6681a8ceb72507c0b5174b06724e651ac5ec4f0c7b8b7e37e6edd565109c3dd1580eb0
 
 Package: yuos-app-store
 Version: 0.1.0.dev2026121801
