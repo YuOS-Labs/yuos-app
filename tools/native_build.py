@@ -206,14 +206,14 @@ def main(product=None):
         subprocess.run(
             ["cargo", options.command, "--locked", "--manifest-path", str(destination / "Cargo.toml"),
              "--target-dir", str(target_dir), *profile, *targets, *selection, *arguments],
-            check=True, cwd=ROOT, env=environment,
+            check=True, cwd=destination, env=environment,
         )
     if options.command == "build" and not options.release:
         for example in package.get("native_examples", []):
             subprocess.run(
                 ["cargo", "build", "--locked", "--manifest-path", str(destination / "Cargo.toml"),
                  "--target-dir", str(target_dir), "--example", example],
-                check=True, cwd=ROOT,
+                check=True, cwd=destination,
             )
     if output:
         install_payload(product, package, destination, install_root, environment,
