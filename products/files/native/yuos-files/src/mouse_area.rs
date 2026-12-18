@@ -24,6 +24,7 @@ pub struct MouseArea<'a, Message> {
     on_drag: Option<Box<dyn OnDrag<'a, Message>>>,
     on_double_click: Option<Box<dyn OnMouseButton<'a, Message>>>,
     on_press: Option<Box<dyn OnMouseButton<'a, Message>>>,
+    on_press_window_position: bool,
     on_drag_end: Option<Box<dyn OnMouseButton<'a, Message>>>,
     on_release: Option<Box<dyn OnMouseButton<'a, Message>>>,
     on_resize: Option<Box<dyn OnResize<'a, Message>>>,
@@ -122,6 +123,13 @@ impl<'a, Message> MouseArea<'a, Message> {
         {
             self.on_right_press_window_position = true;
         }
+        self
+    }
+
+    /// on_press will provide window position instead of widget relative
+    #[must_use]
+    pub fn on_press_window_position(mut self) -> Self {
+        self.on_press_window_position = true;
         self
     }
 
@@ -304,6 +312,7 @@ impl<'a, Message> MouseArea<'a, Message> {
             on_drag_end: None,
             on_double_click: None,
             on_press: None,
+            on_press_window_position: false,
             on_release: None,
             on_resize: None,
             on_right_press: None,
@@ -613,10 +622,19 @@ fn update<Message: Clone>(
     | Event::Touch(touch::Event::FingerPressed { .. }) = event
     {
         let click = state.click(cursor.position_in(layout_bounds).unwrap_or_default());
+        let press_point = if widget.on_press_window_position {
+            cursor.position_over(layout_bounds).map(|mut p| {
+                p.x -= offset.x;
+                p.y -= offset.y;
+                p
+            })
+        } else {
+            cursor.position_in(layout_bounds)
+        };
         match click.kind() {
             click::Kind::Single => {
                 if let Some(message) = widget.on_press.as_ref() {
-                    shell.publish(message(cursor.position_in(layout_bounds)));
+                    shell.publish(message(press_point));
                 }
             }
             click::Kind::Double => {

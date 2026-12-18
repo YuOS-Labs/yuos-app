@@ -1868,7 +1868,27 @@ pub enum Command {
     OpenWorkspaceApp(Vec<PathBuf>),
     WindowDrag,
     WindowToggleMaximize,
+    ColumnResizeStart(ListColumn, f32),
 }
+
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum ListColumn {
+    Modified,
+    Size,
+    Kind,
+}
+
+impl ListColumn {
+    pub const fn min_width(self) -> u16 {
+        match self {
+            Self::Modified => 90,
+            Self::Size => 56,
+            Self::Kind => 64,
+        }
+    }
+}
+
+const NAME_COLUMN_MIN: f32 = 160.0;
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum ContextSubmenu {
@@ -1949,6 +1969,7 @@ pub enum Message {
     DndLeave(Location),
     WindowDrag,
     WindowToggleMaximize,
+    ColumnResizeStart(ListColumn, f32),
     ZoomIn,
     ZoomOut,
     HighlightDeactivate(usize),
@@ -4847,6 +4868,9 @@ impl Tab {
             Message::WindowDrag => {
                 commands.push(Command::WindowDrag);
             }
+            Message::ColumnResizeStart(column, x) => {
+                commands.push(Command::ColumnResizeStart(column, x));
+            }
             Message::WindowToggleMaximize => {
                 commands.push(Command::WindowToggleMaximize);
             }
@@ -5345,19 +5369,22 @@ impl Tab {
         w += f32::from(space_s);
 
         // Responsive column widths synchronized with list_view()
-        let modified_width = if size.width >= 480.0 { 160.0 } else { 142.0 };
-        let size_width = 82.0;
-        let kind_width = 118.0;
+        let (modified_width, size_width, kind_width, show_size, show_kind) =
+            self.list_column_widths(size.width);
         let condensed = size.width < 270.0;
-        let show_size = size.width >= 390.0;
-        let show_kind = size.width >= 540.0;
 
         let (sort_name, sort_direction, _) = self.sort_options();
+        // Resize handles are 7px wide in place of the 1px row separator, so fixed header
+        // cells give up 6px on the left to stay aligned with the row cells.
         let heading_item = |name: String, width: Length, msg: HeadingOptions| -> Element<'_, Message> {
+            let (width, left) = match width {
+                Length::Fixed(w) => (Length::Fixed((w - 6.0).max(0.0)), 6.0),
+                other => (other, 12.0),
+            };
             let mut row = widget::row::with_capacity(3)
                 .align_y(Alignment::Center)
                 .spacing(space_xxxs)
-                .padding([0, 12])
+                .padding(cosmic::iced::Padding { top: 0.0, bottom: 0.0, left, right: 12.0 })
                 .width(width);
             row = row.push(
                 widget::text::text(name)
@@ -5395,15 +5422,22 @@ impl Tab {
                 .into()
         };
 
-        let col_sep = || -> Element<'_, Message> {
-            rule::vertical(1)
-                .class(crate::glass::divider_rule())
-                .into()
+        let col_sep = |column: ListColumn| -> Element<'_, Message> {
+            crate::mouse_area::MouseArea::new(
+                widget::container(rule::vertical(1).class(crate::glass::divider_rule()))
+                    .width(Length::Fixed(7.0))
+                    .height(Length::Fill)
+                    .align_x(Alignment::Center),
+            )
+            .interaction(cosmic::iced::core::mouse::Interaction::ResizingHorizontally)
+            .on_press_window_position()
+            .on_press(move |point| Message::ColumnResizeStart(column, point.map_or(0.0, |p| p.x)))
+            .into()
         };
 
         let mut header_cells: Vec<Element<'_, Message>> = vec![
             heading_item(fl!("name"), Length::Fill, HeadingOptions::Name),
-            col_sep(),
+            col_sep(ListColumn::Modified),
             if self.location.is_trash() {
                 heading_item(
                     fl!("trashed-on"),
@@ -5419,7 +5453,7 @@ impl Tab {
             },
         ];
         if show_size {
-            header_cells.push(col_sep());
+            header_cells.push(col_sep(ListColumn::Size));
             header_cells.push(heading_item(
                 fl!("size"),
                 Length::Fixed(size_width),
@@ -5427,7 +5461,7 @@ impl Tab {
             ));
         }
         if show_kind {
-            header_cells.push(col_sep());
+            header_cells.push(col_sep(ListColumn::Kind));
             header_cells.push(
                 widget::container(
                     widget::text::text("Kind")
@@ -5436,8 +5470,8 @@ impl Tab {
                         .class(theme::Text::Color(Color::from_rgb8(0x54, 0x60, 0x72)))
                         .wrapping(text::Wrapping::None),
                 )
-                .padding([0, 12])
-                .width(Length::Fixed(kind_width))
+                .padding(cosmic::iced::Padding { top: 0.0, bottom: 0.0, left: 6.0, right: 12.0 })
+                .width(Length::Fixed((kind_width - 6.0).max(0.0)))
                 .align_y(Alignment::Center)
                 .into(),
             );
@@ -6246,6 +6280,25 @@ impl Tab {
         (drag_list, mouse_area.into(), true)
     }
 
+    /// Column widths shared by the list header and rows, shrunk to keep the name column usable.
+    fn list_column_widths(&self, width: f32) -> (f32, f32, f32, bool, bool) {
+        let show_size = width >= 390.0;
+        let show_kind = width >= 540.0;
+        let columns = self.config.columns;
+        let mut modified = f32::from(columns.modified);
+        let mut size = if show_size { f32::from(columns.size) } else { 0.0 };
+        let mut kind = if show_kind { f32::from(columns.kind) } else { 0.0 };
+        let room = (width - NAME_COLUMN_MIN).max(0.0);
+        let total = modified + size + kind;
+        if total > room && total > 0.0 {
+            let scale = room / total;
+            modified *= scale;
+            size *= scale;
+            kind *= scale;
+        }
+        (modified, size, kind, show_size, show_kind)
+    }
+
     pub fn list_view(
         &self,
     ) -> (
@@ -6265,12 +6318,9 @@ impl Tab {
 
         let size = self.size_opt.get().unwrap_or_else(|| Size::new(0.0, 0.0));
         // Responsive column widths synchronized with location_view()
-        let modified_width = if size.width >= 480.0 { 160.0 } else { 142.0 };
-        let size_width = 82.0;
-        let kind_width = 118.0;
+        let (modified_width, size_width, kind_width, show_size, show_kind) =
+            self.list_column_widths(size.width);
         let condensed = size.width < 270.0;
-        let show_size = size.width >= 390.0;
-        let show_kind = size.width >= 540.0;
         let is_search = matches!(self.location, Location::Search(..) | Location::Tag(..));
         let icon_size: u16 = 16;
         let row_height: u16 = 28;

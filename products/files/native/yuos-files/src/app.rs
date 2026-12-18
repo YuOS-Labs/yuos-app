@@ -373,6 +373,7 @@ struct FinderSidebarAction {
 pub enum SplitterKind {
     Sidebar,
     AiDrawer,
+    Column(tab::ListColumn),
 }
 
 /// Messages that are used specifically by our [`App`].
@@ -1075,6 +1076,8 @@ pub struct App {
     sidebar_width: f32,
     ai_drawer_width: f32,
     active_splitter: Option<SplitterKind>,
+    /// Cursor x and column widths when a list column drag started.
+    column_drag: Option<(f32, crate::config::ListColumns)>,
     agent: AgentChat,
     sidebar_expanded: FxHashSet<PathBuf>,
     sidebar_recents_expanded: bool,
@@ -5142,6 +5145,7 @@ impl Application for App {
             sidebar_width: 180.0,
             ai_drawer_width: 292.0,
             active_splitter: None,
+            column_drag: None,
             agent: AgentChat::load(),
             sidebar_expanded: {
                 let mut set = FxHashSet::default();
@@ -5732,6 +5736,14 @@ impl Application for App {
             }
             Message::SplitterRelease => {
                 self.active_splitter = None;
+                if self.column_drag.take().is_some() {
+                    let columns = self.tab_model.active_data::<Tab>().map(|tab| tab.config.columns);
+                    if let Some(columns) = columns {
+                        let mut config = self.config.tab;
+                        config.columns = columns;
+                        return self.update(Message::TabConfig(config));
+                    }
+                }
             }
             Message::SplitterMove(cursor_x) => {
                 let win_w = self.size.map(|s| s.width).unwrap_or(980.0).max(520.0);
@@ -5753,6 +5765,26 @@ impl Application for App {
                         };
                         let max_ai = (win_w - sb_w - 280.0).clamp(216.0, 480.0);
                         self.ai_drawer_width = (win_w - cursor_x).clamp(216.0, max_ai);
+                    }
+                    Some(SplitterKind::Column(column)) => {
+                        let Some((origin_x, origin)) = self.column_drag else {
+                            return Task::none();
+                        };
+                        // Dragging a divider resizes the column on its right; the name column fills the rest.
+                        let mut columns = origin;
+                        let width = match column {
+                            tab::ListColumn::Modified => &mut columns.modified,
+                            tab::ListColumn::Size => &mut columns.size,
+                            tab::ListColumn::Kind => &mut columns.kind,
+                        };
+                        let resized = f32::from(*width) - (cursor_x - origin_x);
+                        *width = resized.clamp(f32::from(column.min_width()), 480.0).round() as u16;
+                        let mut config = self.config.tab;
+                        config.columns = columns;
+                        let tabs: Box<[_]> = self.tab_model.iter().collect();
+                        return Task::batch(tabs.into_iter().map(|entity| {
+                            self.update(Message::TabMessage(Some(entity), tab::Message::Config(config)))
+                        }));
                     }
                     None => {}
                 }
@@ -8065,6 +8097,10 @@ impl Application for App {
                             if let Some(window_id) = self.core.main_window_id() {
                                 commands.push(window::drag(window_id));
                             }
+                        }
+                        tab::Command::ColumnResizeStart(column, x) => {
+                            self.active_splitter = Some(SplitterKind::Column(column));
+                            self.column_drag = Some((x, self.config.tab.columns));
                         }
                         tab::Command::WindowToggleMaximize => {
                             if let Some(window_id) = self.core.main_window_id() {

@@ -217,6 +217,7 @@ impl Config {
             show_hidden: self.dialog.show_hidden,
             single_click: false,
             view: self.dialog.view,
+            columns: self.tab.columns,
         }
     }
 }
@@ -342,6 +343,8 @@ pub struct TabConfig {
     pub single_click: bool,
     /// Selected view, grid or list
     pub view: View,
+    /// List view column widths
+    pub columns: ListColumns,
 }
 
 impl Default for TabConfig {
@@ -353,6 +356,25 @@ impl Default for TabConfig {
             show_hidden: false,
             single_click: false,
             view: View::List,
+            columns: ListColumns::default(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, CosmicConfigEntry, Deserialize, Serialize)]
+#[serde(default)]
+pub struct ListColumns {
+    pub modified: u16,
+    pub size: u16,
+    pub kind: u16,
+}
+
+impl Default for ListColumns {
+    fn default() -> Self {
+        Self {
+            modified: 160,
+            size: 82,
+            kind: 118,
         }
     }
 }
