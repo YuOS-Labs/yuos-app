@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
 use cosmic::iced::{Alignment, Length};
@@ -113,7 +113,10 @@ impl Page {
                 self.busy = Some(app.package.clone());
                 return Task::future(async move {
                     let package = app.package.clone();
-                    let result = tokio::task::spawn_blocking(move || yuos_sdk::packages::remove(&[package]))
+                    let result = tokio::task::spawn_blocking(move || match package.strip_prefix("flatpak:") {
+                        Some(target) => uninstall_flatpak(target),
+                        None => yuos_sdk::packages::remove(&[package]),
+                    })
                         .await
                         .unwrap_or_else(|error| Err(error.to_string()));
                     crate::app::Message::from(Message::Removed(app.name, result))
@@ -136,6 +139,20 @@ fn reload() -> Task<crate::pages::Message> {
         let apps = tokio::task::spawn_blocking(load).await.unwrap_or_default();
         Message::Loaded(apps).into()
     })
+}
+
+/// `target` is `<user|system>:<flatpak app id>`.
+fn uninstall_flatpak(target: &str) -> Result<(), String> {
+    let (scope, id) = target.split_once(':').ok_or("Invalid Flatpak app")?;
+    let output = std::process::Command::new("flatpak")
+        .args(["uninstall", "--noninteractive", &format!("--{scope}"), id])
+        .output()
+        .map_err(|error| error.to_string())?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_string())
+    }
 }
 
 fn app_icon(name: &str, size: u16) -> icon::Icon {
@@ -184,15 +201,29 @@ fn list() -> Section<crate::pages::Message> {
 /// installed it.
 fn load() -> Vec<App> {
     let locales = freedesktop_desktop_entry::get_languages_from_env();
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let flatpak_dirs = [
+        ("user", home.join(".local/share/flatpak/exports/share/applications")),
+        ("system", PathBuf::from("/var/lib/flatpak/exports/share/applications")),
+    ];
+    let mut dirs: Vec<PathBuf> = freedesktop_desktop_entry::default_paths().collect();
+    for (_, dir) in &flatpak_dirs {
+        if !dirs.contains(dir) {
+            dirs.push(dir.clone());
+        }
+    }
+    let mut flatpak: HashMap<PathBuf, String> = HashMap::new();
     let mut found: Vec<(PathBuf, String, String, String)> = Vec::new();
-    for entry in freedesktop_desktop_entry::Iter::new(freedesktop_desktop_entry::default_paths())
-        .entries(Some(&locales))
-    {
+    for entry in freedesktop_desktop_entry::Iter::new(dirs.into_iter()).entries(Some(&locales)) {
         if entry.no_display() || entry.hidden() || entry.exec().is_none() {
             continue;
         }
         let Some(name) = entry.name(&locales) else { continue };
         let icon = entry.icon().unwrap_or("application-x-executable").to_string();
+        if let Some((scope, _)) = flatpak_dirs.iter().find(|(_, dir)| entry.path.starts_with(dir)) {
+            let id = entry.desktop_entry("X-Flatpak").unwrap_or(&entry.appid);
+            flatpak.insert(entry.path.clone(), format!("flatpak:{scope}:{id}"));
+        }
         found.push((entry.path.clone(), entry.appid.clone(), name.into_owned(), icon));
     }
     let desktop = found.len();
@@ -210,7 +241,9 @@ fn load() -> Vec<App> {
         }
     }
 
-    let owners = yuos_sdk::packages::owners(&found.iter().map(|app| app.0.clone()).collect::<Vec<_>>());
+    let packaged: Vec<PathBuf> = found.iter().map(|app| app.0.clone()).filter(|path| !flatpak.contains_key(path)).collect();
+    let mut owners = yuos_sdk::packages::owners(&packaged);
+    owners.extend(flatpak.clone());
     let mut by_package: BTreeMap<String, Vec<(String, String, String)>> = BTreeMap::new();
     for (index, (path, id, name, icon)) in found.into_iter().enumerate() {
         let Some(package) = owners.get(&path) else { continue };
@@ -223,7 +256,9 @@ fn load() -> Vec<App> {
             group.push((id, name, icon));
         }
     }
-    let removable = yuos_sdk::packages::removable(&by_package.keys().cloned().collect::<Vec<_>>());
+    let packages: Vec<String> = by_package.keys().filter(|package| !package.starts_with("flatpak:")).cloned().collect();
+    let mut removable = yuos_sdk::packages::removable(&packages);
+    removable.extend(flatpak.into_values());
     let mut apps: Vec<App> = by_package.into_iter().map(|(package, mut group)| {
         group.sort_by_key(|(id, ..)| id.len());
         let (_, name, icon) = group.remove(0);
