@@ -418,34 +418,34 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     ));
                 }
             }
-            for (title, help, is_on, on, off, available) in [
-                (
-                    fl!("yuos-update-automatic"),
-                    fl!("yuos-update-automatic-help"),
-                    state.automatic_updates,
-                    Action::EnableAutomaticUpdates,
-                    Action::DisableAutomaticUpdates,
-                    true,
-                ),
-                (
-                    fl!("yuos-update-auto-restart"),
-                    fl!("yuos-update-auto-restart-help"),
-                    state.automatic_restart,
-                    Action::EnableAutomaticRestart,
-                    Action::DisableAutomaticRestart,
-                    state.automatic_updates,
-                ),
-            ] {
-                let label = if is_on {
-                    fl!("yuos-setting-turn-off")
-                } else {
-                    fl!("yuos-setting-turn-on")
-                };
-                let action = if is_on { off } else { on };
+            content = content.add(
+                settings::item::builder(fl!("yuos-update-automatic"))
+                    .description(fl!("yuos-update-automatic-help"))
+                    .toggler_maybe(
+                        state.automatic_updates,
+                        enabled.then_some(|on| {
+                            Message::Run(if on {
+                                Action::EnableAutomaticUpdates
+                            } else {
+                                Action::DisableAutomaticUpdates
+                            })
+                        }),
+                    ),
+            );
+            if state.automatic_updates {
                 content = content.add(
-                    settings::item::builder(title)
-                        .description(help)
-                        .flex_control(self.button(label, action, enabled && available)),
+                    settings::item::builder(fl!("yuos-update-auto-restart"))
+                        .description(fl!("yuos-update-auto-restart-help"))
+                        .toggler_maybe(
+                            state.automatic_restart,
+                            enabled.then_some(|on| {
+                                Message::Run(if on {
+                                    Action::EnableAutomaticRestart
+                                } else {
+                                    Action::DisableAutomaticRestart
+                                })
+                            }),
+                        ),
                 );
             }
             if state.rollback_ready {
