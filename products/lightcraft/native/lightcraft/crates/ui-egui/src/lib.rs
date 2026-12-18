@@ -165,6 +165,8 @@ pub struct LightcraftApp {
     pub perf: Perf,
     /// macOS: the host draws the traffic lights over our top bar.
     pub integrated_titlebar: bool,
+    /// Linux with no window-manager title bar: the caption buttons the top bar draws.
+    pub window_captions: Option<craft::ui::shell::Captions>,
     /// The `movable` flag last given to the window (macOS, `craft_window::title_bar::sync_movable`).
     pub window_movable: Option<bool>,
     /// The host installed a native menu bar (no in-window menus then).

@@ -46,6 +46,8 @@ use craft::settings::SharedSettings;
 use craft::ui::InstallSpec;
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use craft::ui::shell::embed;
+use craft::window::Prefix;
+use craft::window::policy::{self, TitleBarPref, decide_for};
 use craft::window::restore::{self, Store};
 use craft::window::system::SystemWindows;
 use wordcraft_engine::Session;
@@ -672,6 +674,13 @@ fn main() -> eframe::Result {
     };
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let x11 = false;
+    let backend = if x11 { Backend::X11 } else { Backend::from_env() };
+    // macOS keeps its inset frame from the builder above; elsewhere the desktop and `WORDCRAFT_TITLEBAR` /
+    // `CRAFT_TITLEBAR` pick between the system's frame and the bar's own captions.
+    let frame = (!cfg!(target_os = "macos")).then(|| decide_for(Prefix::new("WORDCRAFT"), backend, TitleBarPref::System));
+    if let Some(frame) = &frame {
+        options.viewport = policy::apply(options.viewport.clone(), &frame.frame);
+    }
     // What the OS asks of a running app arrives here; its wake repaints once the window exists.
     let repaint: Arc<OnceLock<egui::Context>> = Arc::new(OnceLock::new());
     let (intake, sender) = FileIntake::new(Wake::new({
@@ -735,12 +744,15 @@ fn main() -> eframe::Result {
                     .lang(lang.craft_lang())
                     .build(),
             );
-            let shell = ShellInfo::current().backend(if x11 { Backend::X11 } else { Backend::from_env() });
-            let spec = InstallSpec::new(shell, Arc::new(SystemWindows))
+            let shell = ShellInfo::current().backend(backend);
+            let mut spec = InstallSpec::new(shell, Arc::new(SystemWindows))
                 .app_id(wordcraft_ui_egui::os_window::app_id())
                 .system(SystemReader::start(wake))
                 .clipboard(Clipboard::new(SystemClipboard::new().decoder(decode_png)))
                 .placement(placement);
+            if let Some(frame) = frame {
+                spec = spec.frame(frame);
+            }
             // PLAN: assumed `wordcraft_ui_egui::ui_fonts` re-exports sh.A10's `app::fonts::ui_fonts` (`mod app` is private; app-hub/shell-w11).
             embed::install(&ctx, spec, &wordcraft_ui_egui::ui_fonts(lang)).map_err(|e| format!("the runtime could not be installed: {e}"))?;
             // The system region picks the new document's paper, the units and the decimal

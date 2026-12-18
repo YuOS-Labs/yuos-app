@@ -42,6 +42,9 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     // color alone (the window buttons the OS draws over it stay lit), so the fill is painted unfaded
     // beneath, in a slot reserved before the bar's own shapes.
     let sheet = app.integrated_titlebar && !app.window_is_fullscreen && app.ui.dialog.is_some();
+    let captions = app.window_captions.clone().filter(|_| !app.window_is_fullscreen);
+    let plan = captions.as_ref().map(|c| craft::ui::shell::CaptionPlan::new(c, false));
+    let (caption_left, caption_right) = plan.as_ref().map_or((0.0, 0.0), |p| (p.left_width(), p.right_width()));
     let slot = sheet.then(|| ui.ctx().layer_painter(ui.layer_id()).add(egui::Shape::Noop));
     let fill = if sheet { egui::Color32::TRANSPARENT } else { t.chrome };
     let panel = egui::Panel::top("top_bar")
@@ -55,6 +58,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             // traffic lights' room, and full screen gives that room back. Centring on `full` moved
             // the field, and changed its width, every time that room changed (issue #2365).
             let bar = Rect::from_min_max(pos2(full.left() - left as f32, full.top()), pos2(full.right() + 12.0, full.bottom()));
+            let full = Rect::from_min_max(pos2(full.left() + caption_left, full.top()), pos2(full.right() - caption_right, full.bottom()));
             // The field stops short of the filter icon and the seven icons on the right; centred,
             // it is twice the room between the window's centre and them.
             let mut sw = 640.0f32.min(2.0 * (full.right() - 310.0 - bar.center().x)).max(190.0);
@@ -65,23 +69,51 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             }
             let search_left = bar.center().x - sw / 2.0;
             let sr = Rect::from_center_size(pos2(bar.center().x, full.center().y), vec2(sw, 28.0));
-            if app.integrated_titlebar {
+            if app.integrated_titlebar || plan.is_some() {
                 window_handle(ui, bar);
             }
-            nav_buttons(app, ui, search_left);
+            nav_buttons(app, ui, search_left, caption_left);
             search_field(app, ui, &t, sr);
             filter_button(app, ui, &t, sr);
             let x = right_icons(app, ui, &t, full);
             appearance_button(app, ui, &t, full, x);
+            if let (Some(plan), Some(captions)) = (&plan, &captions) {
+                caption_buttons(ui, plan, captions.family, bar);
+            }
         });
     if let Some(slot) = slot {
         ui.ctx().layer_painter(ui.layer_id()).set(slot, egui::Shape::rect_filled(panel.response.rect, 0.0, t.chrome));
     }
 }
 
+/// The window's minimize, maximize and close buttons where the desktop draws no title bar.
+fn caption_buttons(ui: &mut egui::Ui, plan: &craft::ui::shell::CaptionPlan, family: craft::ui::shell::CaptionFamily, bar: Rect) {
+    use craft::ui::contract::Show as _;
+    use craft::ui::shell::{Caption, CaptionButton};
+    let maximized = ui.input(|i| i.viewport().maximized).unwrap_or(false);
+    for slot in plan.place(bar, bar.left(), bar.right()) {
+        let mut button = CaptionButton::new(slot.caption, family).maximized(maximized);
+        if let Some(end) = slot.end {
+            button = button.outermost(end);
+        }
+        let resp = button.show_at(ui, slot.rect);
+        if !craft::ui::contract::clicked(&resp) {
+            continue;
+        }
+        let cmd = match slot.caption {
+            Caption::Minimize => egui::ViewportCommand::Minimized(true),
+            Caption::Maximize => egui::ViewportCommand::Maximized(!maximized),
+            Caption::Close => egui::ViewportCommand::Close,
+            _ => continue,
+        };
+        ui.ctx().send_viewport_cmd(cmd);
+    }
+}
+
 /// Sidebar toggle, back/forward and, without a native menu bar, the in-window menus.
-fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32) {
+fn nav_buttons(app: &mut LightcraftApp, ui: &mut egui::Ui, search_left: f32, caption_left: f32) {
     ui.horizontal_centered(|ui| {
+        ui.add_space(caption_left);
         ui.spacing_mut().item_spacing.x = 4.0;
         if icon_button(ui, "sidebar", Icon::Sidebar, vec2(30.0, 30.0), app.ui.left_panel, true, crate::i18n::tr("Show/hide My Photos panel"))
             .clicked()

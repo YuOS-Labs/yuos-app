@@ -680,6 +680,24 @@ fn main() -> eframe::Result {
     let notice_shown_in_callback = notice_shown.clone();
     // how the window was when the app was last used (checked: the settings file is a file)
     let opens_as = prefs.as_ref().and_then(|ui| ui.window).and_then(lightcraft_ui_egui::window_place::WindowPlace::checked);
+    // winit has no file drag-and-drop on Wayland (only on X11), so dropping files from the file
+    // manager showed a "no" cursor. Run through XWayland when it's there; LIGHTCRAFT_WAYLAND=1
+    // keeps the native Wayland backend.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let x11 = std::env::var_os("DISPLAY").is_some() && std::env::var_os("LIGHTCRAFT_WAYLAND").is_none();
+    // Where the desktop draws no title bar (`LIGHTCRAFT_TITLEBAR` / `CRAFT_TITLEBAR=app`), the top bar draws the
+    // window's buttons.
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let window_captions = {
+        use craft::window::policy::{Frame, TitleBarPref, decide_for};
+        let backend = if x11 { craft::window::policy::Backend::X11 } else { craft::window::policy::Backend::from_env() };
+        match decide_for(craft::window::Prefix::new("LIGHTCRAFT"), backend, TitleBarPref::System).frame {
+            Frame::Integrated(captions) => Some(captions),
+            _ => None,
+        }
+    };
+    #[cfg(not(all(unix, not(target_os = "macos"))))]
+    let window_captions: Option<craft::ui::shell::Captions> = None;
     let options = eframe::NativeOptions {
         renderer,
         viewport: as_remembered(egui::ViewportBuilder::default().with_title(lightcraft_ui_egui::channel::name()), opens_as, MAXIMIZE_LATER)
@@ -689,6 +707,7 @@ fn main() -> eframe::Result {
             .with_fullsize_content_view(true)
             .with_titlebar_shown(false)
             .with_title_shown(false)
+            .with_decorations(window_captions.is_none())
             .with_icon(app_icon())
             // Wayland matches the window to packaging/linux/ai.storyteller.lightcraft.desktop by this id
             .with_app_id(app_id()),
@@ -699,11 +718,8 @@ fn main() -> eframe::Result {
     let app_log_file = log_file.clone();
     #[cfg(all(unix, not(target_os = "macos")))]
     let mut options = options;
-    // winit has no file drag-and-drop on Wayland (only on X11), so dropping files from the file
-    // manager showed a "no" cursor. Run through XWayland when it's there; LIGHTCRAFT_WAYLAND=1
-    // keeps the native Wayland backend.
     #[cfg(all(unix, not(target_os = "macos")))]
-    if std::env::var_os("DISPLAY").is_some() && std::env::var_os("LIGHTCRAFT_WAYLAND").is_none() {
+    if x11 {
         options.event_loop_builder = Some(Box::new(|b| {
             use winit::platform::x11::EventLoopBuilderExtX11;
             b.with_x11();
@@ -743,6 +759,7 @@ fn main() -> eframe::Result {
                 app.alt_asks_for_library = matches!(launch, Launch::Open { alt_asks: true, .. });
                 lightcraft_ui_egui::i18n::set_language(app.ui.language);
                 app.integrated_titlebar = cfg!(target_os = "macos");
+                app.window_captions = window_captions;
                 app.notices.extend(prefs_warning.map(|text| Notice::new(notices::SETTINGS_FILE_PROBLEM, text)));
                 app.notices.extend(launch_notices);
                 app.notices.extend(window_notice.map(|text| Notice::new(notices::GRAPHICS_PROBLEM, text)));
