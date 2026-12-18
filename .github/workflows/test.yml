@@ -110,6 +110,9 @@ jobs:
       - name: Install Craft native dependencies
         if: matrix.product == 'wordcraft' || matrix.product == 'gridcraft' || matrix.product == 'deckcraft' || matrix.product == 'pdfcraft' || matrix.product == 'lightcraft'
         run: sudo apt-get install -y libgtk-3-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libasound2-dev
+      - name: Install PdfCraft desktop startup test dependencies
+        if: matrix.product == 'pdfcraft'
+        run: sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dev libgl1-mesa-dri mesa-vulkan-drivers qpdf poppler-utils
       - name: Install Workspace native WebEngine dependencies
         if: matrix.product == 'workspace'
         run: sudo apt-get install -y ninja-build qt6-base-dev qt6-webchannel-dev qt6-webengine-dev libgl-dev libvulkan-dev
