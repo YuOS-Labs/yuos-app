@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "AI",
-  "short_name": "AI",
+  "name": "Yu AI",
+  "short_name": "Yu AI",
   "version": "0.1.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu0GnZCXOPWPk0qabuan+NXlltO+CXSuOjZB8hYS644J5Nb2nNM0Xr7QYZ6ogkXm7X66gByPSoQh8GWSY9oskqSo4+FMJE9HNNY38ASilc53UQQY89YrndeGdj7WTokgJDTg0KrJhihdZw2/MNCldnxSGF6UeQNf35d2OZLBJJsJ51ApEhYaPGarIki3mgZ9v3QmkpyBJ5DSAGdoxE33/LRoa7bWhh1is2ZmV2vUluikeBcHL6TlYJRbPIoXZ+AiyJGbn5IrQOI96hhNK/v56hc6M6huVn4irwMi3ob7aP63klk0QXZtrAgta4vgkRUVa8DcCPfAoiTwhp/jNT9RcQwIDAQAB",
   "description": "Independent browser AI assistant with a separate permission-gated browser MCP transport.",
@@ -35,7 +35,17 @@
   "side_panel": {
     "default_path": "popup.html"
   },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
   "action": {
-    "default_title": "AI"
+    "default_title": "Yu AI",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
   }
 }

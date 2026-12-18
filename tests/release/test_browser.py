@@ -22,6 +22,7 @@ HOST = Path("usr/lib/yuos/apps/yuos-browser/native_host.py")
 RESOURCES = {
     "manifest.json", "background.js", "content.js",
     "popup.html", "popup.js", "README.md",
+    "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png",
 }
 HOST_COMMAND = '#!/bin/sh\nexec /usr/bin/python3 -I /usr/lib/yuos/apps/yuos-browser/native_host.py "$@"\n'
 

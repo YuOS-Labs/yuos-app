@@ -3,34 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI</title>
+  <title>Yu AI</title>
   <style>
     :root {
       color-scheme: light dark;
-      font: 14px/1.55 system-ui, sans-serif;
-      --surface: #f8fafc;
-      --card: #fff;
-      --ink: #0f172a;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --accent: #0369a1;
+      font: 14px/1.55 system-ui, "Noto Sans CJK SC", sans-serif;
+      --bg: #fff;
+      --soft: #f4f4f5;
+      --hover: #ebebed;
+      --user: #f1f1f3;
+      --ink: #18181b;
+      --muted: #71717a;
+      --line: #e4e4e7;
+      --accent: #2563eb;
       --accent-ink: #fff;
-      --bubble: #e0f2fe;
-      --soft: #f1f5f9;
-      --ok: #15803d;
-      --warning: #b45309;
+      --ok: #16a34a;
+      --warning: #d97706;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --surface: #0f172a;
-        --card: #1e293b;
-        --ink: #f1f5f9;
-        --muted: #94a3b8;
-        --line: #334155;
-        --accent: #38bdf8;
-        --accent-ink: #0f172a;
-        --bubble: #1e3a8a;
-        --soft: #172033;
+        --bg: #1c1c1f;
+        --soft: #27272a;
+        --hover: #323236;
+        --user: #2a2a2e;
+        --ink: #f4f4f5;
+        --muted: #a1a1aa;
+        --line: #3f3f46;
+        --accent: #60a5fa;
+        --accent-ink: #0b1220;
         --ok: #4ade80;
         --warning: #fbbf24;
       }
@@ -39,180 +39,211 @@
     [hidden] { display: none !important; }
     body {
       display: grid;
-      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
       height: 100dvh;
       margin: 0;
-      background: var(--surface);
+      background: var(--bg);
       color: var(--ink);
     }
-    p { margin: 0; }
+    p, h1, h2 { margin: 0; }
     button {
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 5px 10px;
-      background: var(--card);
+      border: 0;
+      background: none;
       color: inherit;
       font: inherit;
       cursor: pointer;
     }
-    button:not(:disabled):hover { border-color: var(--accent); }
-    button:disabled { opacity: .5; cursor: default; }
+    button:disabled { opacity: .45; cursor: default; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .ghost { border-color: transparent; background: transparent; color: var(--muted); }
-    .favicon { width: 16px; height: 16px; flex: none; border-radius: 3px; }
+    svg { display: block; width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .icon:not(:disabled):hover { background: var(--soft); color: var(--ink); }
+    .favicon { width: 16px; height: 16px; flex: none; border-radius: 4px; }
 
     header {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--line);
+      gap: 2px;
+      height: 44px;
+      padding: 0 8px 0 16px;
     }
-    #page {
+    header:has(#back:not([hidden])) { padding-left: 8px; }
+    #title { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+
+    main { min-width: 0; overflow-y: auto; padding: 4px 16px 16px; }
+
+    #empty { display: grid; justify-items: center; gap: 18px; padding-top: 9vh; }
+    #empty .mark { width: 44px; height: 44px; fill: url(#ai-gradient); stroke: none; }
+    #empty h2 { font-size: 20px; font-weight: 600; }
+    #suggestions { display: grid; gap: 2px; width: 100%; }
+    #suggestions button {
       display: flex;
       align-items: center;
-      gap: 7px;
-      min-width: 0;
-      flex: 1;
-      color: var(--muted);
-    }
-    #page-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    #scope {
-      max-width: 130px;
-      border: 1px solid var(--line);
-      border-radius: 9px;
-      padding: 6px;
-      background: var(--card);
-      color: inherit;
-      font: inherit;
-    }
-
-    nav {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      padding: 7px 12px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    nav button {
-      border: 0;
-      border-radius: 8px 8px 0 0;
-      background: transparent;
-      color: var(--muted);
-      padding: 7px;
-    }
-    nav button[aria-selected="true"] {
-      color: var(--ink);
-      box-shadow: inset 0 -2px var(--accent);
-    }
-
-    main { min-width: 0; overflow-y: auto; padding: 16px; }
-    #empty { display: grid; gap: 14px; padding-top: 12vh; }
-    #empty h1 { margin: 0; font-size: 20px; font-weight: 600; }
-    #suggestions { display: grid; gap: 8px; }
-    #suggestions button { text-align: left; padding: 9px 12px; border-radius: 12px; }
-
-    #messages { display: flex; flex-direction: column; gap: 18px; }
-    #task-view { display: grid; align-content: start; gap: 12px; }
-    #task-view h2 { margin: 0; font-size: 17px; }
-    #task-list { display: grid; gap: 8px; }
-    .task-card {
-      display: grid;
-      gap: 4px;
-      padding: 10px 12px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
+      gap: 12px;
+      padding: 9px 10px;
+      border-radius: 10px;
       text-align: left;
     }
-    .task-card strong { font-weight: 550; }
-    .task-card small { color: var(--muted); }
-    .task-empty { color: var(--muted); }
+    #suggestions button svg { color: var(--muted); }
+    #suggestions button:hover { background: var(--soft); }
+
+    #messages { display: flex; flex-direction: column; gap: 22px; }
     .message { min-width: 0; overflow-wrap: anywhere; }
     .message.user {
       align-self: flex-end;
       max-width: 88%;
-      border-radius: 15px 15px 4px 15px;
-      padding: 9px 12px;
-      background: var(--bubble);
+      padding: 8px 14px;
+      border-radius: 18px;
+      background: var(--user);
       white-space: pre-wrap;
     }
     .refs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-    .steps {
-      display: grid;
-      gap: 4px;
-      margin-bottom: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--soft);
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .step { display: flex; gap: 8px; }
-    .step::before { content: "•"; width: 14px; flex: none; text-align: center; }
-    .step[data-state="running"]::before { content: "◌"; color: var(--accent); animation: spin 1s linear infinite; }
-    .step[data-state="ok"]::before { content: "✓"; color: var(--ok); }
-    .step[data-state="error"]::before { content: "✕"; color: var(--warning); }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .answer > :first-child { margin-top: 0; }
-    .answer > :last-child { margin-bottom: 0; }
-    .answer p, .answer ul, .answer ol, .answer pre, .answer h3 { margin: 0 0 8px; }
-    .answer ul, .answer ol { padding-left: 20px; }
-    .answer h3 { font-size: 15px; }
-    .answer code { padding: 1px 4px; border-radius: 4px; background: var(--soft); font-size: 13px; }
-    .answer pre { padding: 10px; border-radius: 8px; background: var(--soft); overflow-x: auto; }
-    .answer pre code { padding: 0; }
-    .answer a { color: var(--accent); }
-    .typing::after { content: "▍"; color: var(--accent); animation: blink 1s steps(2) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
-    .tools { display: flex; gap: 4px; margin-top: 6px; }
-    .tools button { padding: 2px 8px; font-size: 12px; }
-    .error { color: var(--warning); }
-
-    footer { padding: 10px 12px 12px; border-top: 1px solid var(--line); position: relative; }
-    .status { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
-    .status:empty { display: none; }
-    .status[data-tone="error"] { color: var(--warning); }
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 5px;
       max-width: 100%;
       padding: 2px 8px;
-      border: 1px solid var(--line);
       border-radius: 999px;
-      background: var(--card);
+      background: var(--soft);
       font-size: 12px;
+      white-space: normal;
     }
     .chip span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 180px; }
-    .chip button { border: 0; padding: 0 2px; background: none; color: var(--muted); }
-    #mentions:empty { display: none; }
-    #mentions { margin-bottom: 8px; }
-    form {
+    .chip button { padding: 0 2px; color: var(--muted); }
+
+    .steps { margin-bottom: 10px; color: var(--muted); font-size: 13px; }
+    .steps summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      max-width: 100%;
+      padding: 2px 0;
+      cursor: pointer;
+      list-style: none;
+    }
+    .steps summary::-webkit-details-marker { display: none; }
+    .steps summary span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .steps summary svg { width: 14px; height: 14px; transition: transform .15s; }
+    .steps[open] summary svg { transform: rotate(90deg); }
+    .steps[data-live] summary svg { display: none; }
+    .steps[data-live] summary::before { content: ""; width: 14px; height: 14px; flex: none; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+    .step-list { display: grid; gap: 6px; margin: 6px 0 0 6px; padding-left: 14px; border-left: 1px solid var(--line); }
+    .step { display: flex; gap: 8px; }
+    .step::before { content: "•"; width: 12px; flex: none; text-align: center; }
+    .step[data-state="running"]::before { content: "◌"; color: var(--accent); animation: spin 1s linear infinite; }
+    .step[data-state="ok"]::before { content: "✓"; color: var(--ok); }
+    .step[data-state="error"]::before { content: "✕"; color: var(--warning); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .answer > :first-child { margin-top: 0; }
+    .answer > :last-child { margin-bottom: 0; }
+    .answer p, .answer ul, .answer ol, .answer pre, .answer h3 { margin: 0 0 10px; }
+    .answer ul, .answer ol { padding-left: 20px; }
+    .answer h3 { font-size: 15px; }
+    .answer code { padding: 1px 4px; border-radius: 4px; background: var(--soft); font-size: 13px; }
+    .answer pre { padding: 10px; border-radius: 10px; background: var(--soft); overflow-x: auto; }
+    .answer pre code { padding: 0; }
+    .answer a { color: var(--accent); }
+    .typing > :last-child::after, .typing:empty::after { content: "▍"; margin-left: 2px; color: var(--accent); animation: blink 1s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .tools { display: flex; gap: 2px; margin: 6px 0 0 -6px; }
+    .tools .icon { width: 28px; height: 28px; }
+    .tools svg { width: 16px; height: 16px; }
+    .error { color: var(--warning); }
+
+    #history-list { display: grid; gap: 2px; }
+    .history-empty { padding: 24px 0; color: var(--muted); text-align: center; }
+    .history-item {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
-      gap: 7px;
-      align-items: end;
-      padding: 8px;
-      border-radius: 14px;
+      align-items: center;
+      border-radius: 10px;
+    }
+    .history-item:hover { background: var(--soft); }
+    .history-item .open { display: grid; padding: 8px 10px; text-align: left; min-width: 0; }
+    .history-item .open:disabled { opacity: .5; }
+    .history-item strong { overflow: hidden; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+    .history-item small { overflow: hidden; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+    .history-item .icon { opacity: 0; margin-right: 4px; }
+    .history-item:hover .icon, .history-item .icon:focus-visible { opacity: 1; }
+
+    footer { position: relative; padding: 0 12px 12px; }
+    .status { margin: 0 4px 8px; color: var(--muted); font-size: 13px; }
+    .status:empty { display: none; }
+    .status[data-tone="error"] { color: var(--warning); }
+    form {
+      padding: 10px 10px 8px 14px;
       border: 1px solid var(--line);
-      background: var(--card);
+      border-radius: 20px;
+      background: var(--bg);
+      box-shadow: 0 1px 3px rgb(0 0 0 / .06);
     }
     form:focus-within { border-color: var(--accent); }
+    #mentions:empty { display: none; }
+    #mentions { margin-bottom: 6px; }
     textarea {
-      min-width: 0;
-      max-height: 12em;
+      display: block;
       width: 100%;
+      min-width: 0;
+      max-height: 10em;
+      padding: 2px 0;
       resize: none;
       border: 0;
       background: transparent;
       color: inherit;
       font: inherit;
-      padding: 5px;
     }
     textarea:focus-visible { outline: none; }
-    #send, #stop { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
-    #send { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    textarea::placeholder { color: var(--muted); }
+    .bar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+    .bar .icon { width: 28px; height: 28px; border-radius: 14px; }
+    .bar .icon svg { width: 17px; height: 17px; }
+    .context {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      height: 28px;
+      margin-right: auto;
+      padding: 0 8px;
+      border-radius: 14px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .context:hover { background: var(--hover); }
+    .context > svg { position: absolute; right: 8px; width: 12px; height: 12px; pointer-events: none; }
+    #scope {
+      min-width: 0;
+      max-width: 100%;
+      padding: 0 16px 0 0;
+      border: 0;
+      appearance: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    #scope:disabled { cursor: default; }
+    #scope option { color: var(--ink); background: var(--bg); }
+    #send, #stop { width: 32px; height: 32px; border-radius: 50%; }
+    #send { background: var(--accent); color: var(--accent-ink); }
+    #send:disabled { background: var(--soft); color: var(--muted); opacity: 1; }
+    #send svg, #stop svg { margin: auto; }
+    #stop { background: var(--ink); color: var(--bg); }
     #tab-menu {
       position: absolute;
       left: 12px;
@@ -222,8 +253,8 @@
       overflow-y: auto;
       padding: 4px;
       border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--card);
+      border-radius: 14px;
+      background: var(--bg);
       box-shadow: 0 8px 24px rgb(0 0 0 / .15);
     }
     #tab-menu button {
@@ -231,7 +262,8 @@
       align-items: center;
       gap: 8px;
       width: 100%;
-      border: 0;
+      padding: 6px 8px;
+      border-radius: 8px;
       text-align: left;
     }
     #tab-menu button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -239,38 +271,65 @@
   </style>
 </head>
 <body>
+  <svg class="defs" aria-hidden="true">
+    <defs>
+      <linearGradient id="ai-gradient" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2563eb"/>
+        <stop offset="1" stop-color="#7c3aed"/>
+      </linearGradient>
+      <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M9.5 3C9.5 9.5 12 12.5 18.5 12.5C12 12.5 9.5 15.5 9.5 22C9.5 15.5 7 12.5 0.5 12.5C7 12.5 9.5 9.5 9.5 3Z M19 1C19 3.5 20 4.5 23 5C20 5.5 19 6.5 19 9C19 6.5 18 5.5 15 5C18 4.5 19 3.5 19 1Z"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-compose" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2 2 0 0 1 3 3l-9 9a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+      <symbol id="i-retry" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+      <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+      <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+      <symbol id="i-translate" viewBox="0 0 24 24"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></symbol>
+    </defs>
+  </svg>
   <header>
-    <div id="page"><img id="page-icon" class="favicon" alt="" hidden><span id="page-title"></span></div>
-    <select id="scope" aria-label="Conversation scope"></select>
-    <button id="new-chat" class="ghost" type="button"></button>
+    <button id="back" class="icon" type="button" hidden><svg><use href="#i-back"/></svg></button>
+    <h1 id="title"></h1>
+    <button id="history" class="icon" type="button"><svg><use href="#i-history"/></svg></button>
+    <button id="new-chat" class="icon" type="button"><svg><use href="#i-compose"/></svg></button>
   </header>
-  <nav role="tablist" aria-label="AI workspace">
-    <button id="chat-tab" type="button" role="tab" aria-selected="true"></button>
-    <button id="tasks-tab" type="button" role="tab" aria-selected="false"></button>
-  </nav>
   <main id="transcript">
     <section id="chat-view">
       <section id="empty" hidden>
-        <h1 id="greeting"></h1>
+        <svg class="mark"><use href="#i-sparkle"/></svg>
+        <h2 id="greeting"></h2>
         <div id="suggestions"></div>
       </section>
       <div id="messages" role="log" aria-live="polite"></div>
     </section>
-    <section id="task-view" hidden>
-      <h2 id="tasks-heading"></h2>
-      <button id="new-task" type="button"></button>
-      <div id="task-list"></div>
+    <section id="history-view" hidden>
+      <div id="history-list"></div>
     </section>
   </main>
   <footer>
     <div id="tab-menu" role="listbox" hidden></div>
     <p id="status" class="status" role="status"></p>
-    <div id="mentions" class="refs"></div>
     <form id="composer">
+      <div id="mentions" class="refs"></div>
       <textarea id="prompt" rows="2" maxlength="32768"></textarea>
-      <div>
-        <button id="send" type="submit" disabled>&#8593;</button>
-        <button id="stop" type="button" hidden>&#9632;</button>
+      <div class="bar">
+        <button id="add-tab" class="icon" type="button"><svg><use href="#i-at"/></svg></button>
+        <div class="context">
+          <img id="page-icon" class="favicon" alt="" hidden>
+          <select id="scope"></select>
+          <svg><use href="#i-down"/></svg>
+        </div>
+        <button id="send" type="submit" disabled><svg><use href="#i-send"/></svg></button>
+        <button id="stop" type="button" hidden><svg><use href="#i-stop"/></svg></button>
       </div>
     </form>
   </footer>

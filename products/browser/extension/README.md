@@ -11,15 +11,21 @@ is separate from the system Yu OS Agent.
 | `manifest.json` | MV3 manifest; the side panel is unavailable in private windows and uses Chromium tab groups. |
 | `background.js` | Service worker. Owns the native messaging port to `com.yuos.browser`. Translates verbs into `chrome.tabs.*` / `chrome.scripting.*` and forwards to `content.js`. |
 | `content.js`    | Per-frame DOM helper. Owns the per-page element ref table, executes `query` / `click` / `fill` / `snapshot`. |
-| `popup.html` + `popup.js` | Chat and task side panel with streamed replies, page/tab-group/all-tab context, local conversation history, and Stop. |
+| `popup.html` + `popup.js` | Side panel: one conversation per tab with streamed replies, collapsible action steps, page/tab-group/all-tab context, saved history, and Stop. |
+| `icons/` | Toolbar and extension-page icons referenced by `manifest.json`. |
 
 Click the toolbar button to open the side panel alongside the current page.
 The panel talks to the separate `com.yuos.browser_chat` host installed by
 Yu OS Core. That host sends Browser AI requests to the configured model through
-`yu ai chat`; it does not call the system Agent or its bridge. The panel stores
-conversations and task history in the extension's local storage. Tasks execute
-while the panel remains open; stopping or closing the panel interrupts an
-active browser task. A restored side panel is closed on browser startup.
+`yu ai chat`; it does not call the system Agent or its bridge. Every
+conversation, whether a question or a browser task, is saved in the extension's
+local storage and listed under History; each tab shows its own conversation.
+The AI controls the browser with `navigate_tab`, `open_tab`, `switch_tab`,
+`close_tab`, `click_element`, `fill_input`, `press_key`, `select_option`,
+`scroll_page`, `go_back`, `wait`, `read_page`, `group_tabs`, and `ungroup_tabs`.
+Tasks execute while the panel remains open; stopping or closing the panel
+interrupts an active browser task. A restored side panel is closed on browser
+startup.
 
 The panel can scope a conversation to one tab, a tab group, or all web tabs in
 the current window. It sends selected page text to the AI gate; `@` references

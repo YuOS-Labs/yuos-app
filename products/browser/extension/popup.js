@@ -9,32 +9,35 @@ const ZH = navigator.language.toLowerCase().startsWith("zh");
 const T = ZH ? {
   greeting: "有什么可以帮你？",
   placeholder: "提问或下达任务，输入 @ 引用标签页",
-  chat: "对话",
-  tasks: "任务",
-  taskHeading: "AI 任务",
-  newTask: "新建任务",
-  noTasks: "还没有任务。描述目标，AI 会在浏览器中逐步完成。",
+  history: "历史记录",
+  noHistory: "还没有对话。",
   interrupted: "浏览器关闭或侧栏关闭时任务已中断，可打开后继续对话。",
-  taskReady: "待开始",
-  taskRunning: "执行中",
-  taskDone: "已完成",
-  taskStopped: "已停止",
-  taskError: "需要处理",
+  running: "执行中",
+  failed: "需要处理",
   scopeTab: "此标签页",
   scopeGroup: "此分组",
   scopeAll: "全部标签页",
   scopeGroupNamed: (name) => `分组：${name}`,
   newChat: "新对话",
+  back: "返回",
+  addTab: "引用标签页",
   noPage: "没有可读取的网页",
   accessPaused: "浏览器访问已暂停。",
-  suggestions: ["总结这个页面", "列出页面的要点", "用简单的话解释这个页面", "把这个页面翻译成中文"],
+  suggestions: [
+    ["i-doc", "总结这个页面"],
+    ["i-list", "列出页面的要点"],
+    ["i-bulb", "用简单的话解释这个页面"],
+    ["i-translate", "把这个页面翻译成中文"],
+  ],
   thinking: "思考中…",
   stopped: "已停止。",
   stepLimit: `已执行 ${MAX_STEPS} 步，自动停止。`,
+  stepCount: (n) => `已执行 ${n} 个操作`,
   copy: "复制",
   copied: "已复制",
   retry: "重新生成",
   remove: "移除",
+  delete: "删除",
   send: "发送",
   stop: "停止",
   unavailable: "AI 服务不可用。",
@@ -58,32 +61,35 @@ const T = ZH ? {
 } : {
   greeting: "How can I help?",
   placeholder: "Ask or give a task, type @ to add tabs",
-  chat: "Chat",
-  tasks: "Tasks",
-  taskHeading: "AI tasks",
-  newTask: "New task",
-  noTasks: "No tasks yet. Describe a goal and AI will work through it in the browser.",
+  history: "History",
+  noHistory: "No conversations yet.",
   interrupted: "Interrupted when the browser or panel closed. Open it to continue.",
-  taskReady: "Ready",
-  taskRunning: "Running",
-  taskDone: "Done",
-  taskStopped: "Stopped",
-  taskError: "Needs attention",
+  running: "Running",
+  failed: "Needs attention",
   scopeTab: "This tab",
   scopeGroup: "This group",
   scopeAll: "All tabs",
   scopeGroupNamed: (name) => `Group: ${name}`,
   newChat: "New chat",
+  back: "Back",
+  addTab: "Add tabs",
   noPage: "No readable page",
   accessPaused: "Browser access is paused.",
-  suggestions: ["Summarize this page", "List the key points", "Explain this page simply", "Translate this page to English"],
+  suggestions: [
+    ["i-doc", "Summarize this page"],
+    ["i-list", "List the key points"],
+    ["i-bulb", "Explain this page simply"],
+    ["i-translate", "Translate this page to English"],
+  ],
   thinking: "Thinking…",
   stopped: "Stopped.",
   stepLimit: `Stopped after ${MAX_STEPS} steps.`,
+  stepCount: (n) => `Used ${n} ${n === 1 ? "action" : "actions"}`,
   copy: "Copy",
   copied: "Copied",
   retry: "Retry",
   remove: "Remove",
+  delete: "Delete",
   send: "Send",
   stop: "Stop",
   unavailable: "AI is unavailable.",
@@ -153,15 +159,12 @@ const TOOLS = [
 
 const $ = (id) => document.getElementById(id);
 const elements = Object.fromEntries([
-  "chat-tab", "chat-view", "composer", "empty", "greeting", "mentions", "messages",
-  "new-chat", "new-task", "page-icon", "page-title", "prompt", "scope", "send", "status",
-  "stop", "suggestions", "tab-menu", "task-list", "task-view", "tasks-heading", "tasks-tab",
-  "transcript",
+  "add-tab", "back", "chat-view", "composer", "empty", "greeting", "history", "history-list",
+  "history-view", "mentions", "messages", "new-chat", "page-icon", "prompt", "scope", "send",
+  "status", "stop", "suggestions", "tab-menu", "title", "transcript",
 ].map((id) => [id, $(id)]));
 
 let windowId;
-let storageKey;
-let storageBackupKey;
 let ready = false;
 let accessPaused = false;
 let tabs = [];
@@ -173,8 +176,9 @@ let mentions = [];
 let menuIndex = 0;
 let view = "chat";
 let scope = "tab";
-let tasks = [];
-let taskId;
+let conversations = [];
+let conversationId;
+let tabConversations = {};
 let turn;
 
 function host(url) {
@@ -186,35 +190,42 @@ function status(text, error = false) {
   elements.status.dataset.tone = error ? "error" : "";
 }
 
+function currentConversation() {
+  return conversations.find((item) => item.id === conversationId);
+}
+
 function updateControls() {
+  const history = view === "history";
   elements.send.hidden = Boolean(turn);
   elements.send.disabled = !ready || !elements.prompt.value.trim();
   elements.stop.hidden = !turn;
   elements.empty.hidden = messages.length > 0;
-  elements["scope"].disabled = Boolean(turn || taskId);
-  elements["new-task"].disabled = Boolean(turn);
-  elements["chat-tab"].setAttribute("aria-selected", String(view === "chat"));
-  elements["tasks-tab"].setAttribute("aria-selected", String(view === "tasks"));
-  elements["chat-view"].hidden = view !== "chat";
-  elements["task-view"].hidden = view !== "tasks";
+  elements.scope.disabled = Boolean(turn);
+  elements["new-chat"].disabled = Boolean(turn);
+  elements.back.hidden = !history;
+  elements.history.hidden = history;
+  elements["new-chat"].hidden = history;
+  elements.title.textContent = history ? T.history : currentConversation()?.title || T.newChat;
+  elements["chat-view"].hidden = history;
+  elements["history-view"].hidden = !history;
+}
+
+function persist() {
+  chrome.storage.local.set({ browserTasks: conversations }).catch(() => {});
+}
+
+function bindTab(tabId, id) {
+  if (id) tabConversations[tabId] = id;
+  else delete tabConversations[tabId];
+  chrome.storage.session.set({ browserTabConversations: tabConversations }).catch(() => {});
 }
 
 function saveChat() {
-  if (!storageKey) return;
-  if (taskId) {
-    const task = tasks.find((item) => item.id === taskId);
-    if (task) {
-      task.messages = messages;
-      task.updatedAt = Date.now();
-      chrome.storage.local.set({ browserTasks: tasks }).catch(() => {});
-    }
-    return;
-  }
-  storageBackupKey = fallbackStorageKey();
-  const saved = { messages };
-  const entries = { [storageKey]: saved };
-  if (storageBackupKey) entries[storageBackupKey] = saved;
-  chrome.storage.local.set(entries).catch(() => {});
+  const conversation = currentConversation();
+  if (!conversation) return;
+  conversation.messages = messages;
+  conversation.updatedAt = Date.now();
+  persist();
 }
 
 // --- Markdown ----------------------------------------------------------------
@@ -288,6 +299,25 @@ function markdown(text) {
 
 // --- Rendering ---------------------------------------------------------------
 
+function icon(id) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function iconButton(id, label, onClick) {
+  const button = document.createElement("button");
+  button.className = "icon";
+  button.type = "button";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.append(icon(id));
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 function chip(item, onRemove) {
   const el = document.createElement("span");
   el.className = "chip";
@@ -325,19 +355,30 @@ function renderMessage(message, index) {
     row.append(message.text);
     return row;
   }
+  const live = Boolean(turn) && index === messages.length - 1;
   if (message.steps?.length) {
-    const steps = document.createElement("div");
+    const steps = document.createElement("details");
     steps.className = "steps";
+    steps.open = Boolean(message.stepsOpen);
+    if (live) steps.dataset.live = "";
+    const actions = message.steps.filter((step) => step.state !== "note");
+    const summary = document.createElement("summary");
+    const label = document.createElement("span");
+    label.textContent = live ? actions.at(-1)?.label || T.thinking : T.stepCount(actions.length);
+    summary.append(label, icon("i-chevron"));
+    const list = document.createElement("div");
+    list.className = "step-list";
     for (const step of message.steps) {
       const el = document.createElement("div");
       el.className = "step";
       el.dataset.state = step.state;
       el.textContent = step.label;
-      steps.append(el);
+      list.append(el);
     }
+    steps.append(summary, list);
+    steps.addEventListener("toggle", () => { message.stepsOpen = steps.open; });
     row.append(steps);
   }
-  const live = turn && index === messages.length - 1;
   if (message.text || live) {
     const answer = markdown(message.text || (message.steps?.length ? "" : T.thinking));
     if (live) answer.classList.add("typing");
@@ -352,23 +393,13 @@ function renderMessage(message, index) {
   if (!live && message.text) {
     const tools = document.createElement("div");
     tools.className = "tools";
-    const copy = document.createElement("button");
-    copy.className = "ghost";
-    copy.type = "button";
-    copy.textContent = T.copy;
-    copy.addEventListener("click", async () => {
+    const copy = iconButton("i-copy", T.copy, async () => {
       await navigator.clipboard.writeText(message.text);
-      copy.textContent = T.copied;
+      copy.firstChild.firstChild.setAttribute("href", "#i-check");
+      copy.title = T.copied;
     });
     tools.append(copy);
-    if (index === messages.length - 1) {
-      const retry = document.createElement("button");
-      retry.className = "ghost";
-      retry.type = "button";
-      retry.textContent = T.retry;
-      retry.addEventListener("click", regenerate);
-      tools.append(retry);
-    }
+    if (index === messages.length - 1) tools.append(iconButton("i-retry", T.retry, regenerate));
     row.append(tools);
   }
   return row;
@@ -398,65 +429,75 @@ function renderMentions() {
   })));
 }
 
-function renderTasks() {
-  elements["task-list"].replaceChildren();
-  if (!tasks.length) {
+function renderHistory() {
+  const list = elements["history-list"];
+  list.replaceChildren();
+  if (!conversations.length) {
     const empty = document.createElement("p");
-    empty.className = "task-empty";
-    empty.textContent = T.noTasks;
-    elements["task-list"].append(empty);
+    empty.className = "history-empty";
+    empty.textContent = T.noHistory;
+    list.append(empty);
     return;
   }
-  for (const task of [...tasks].sort((a, b) => b.updatedAt - a.updatedAt)) {
-    const card = document.createElement("button");
-    card.className = "task-card";
-    card.type = "button";
-    card.disabled = Boolean(turn && task.id !== taskId);
+  for (const item of [...conversations].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const row = document.createElement("div");
+    row.className = "history-item";
+    const open = document.createElement("button");
+    open.className = "open";
+    open.type = "button";
+    open.disabled = Boolean(turn && item.id !== conversationId);
     const title = document.createElement("strong");
-    title.textContent = task.title;
+    title.textContent = item.title;
     const detail = document.createElement("small");
-    const progress = task.state === "running" ? task.messages?.at(-1)?.steps?.at(-1)?.label : "";
-    detail.textContent = task.error || progress || ({
-      ready: T.taskReady,
-      running: T.taskRunning,
-      done: T.taskDone,
-      stopped: T.taskStopped,
-      error: T.taskError,
-    }[task.state] || T.taskReady);
-    card.append(title, detail);
-    card.addEventListener("click", () => {
-      taskId = task.id;
-      scope = task.scope || "tab";
-      messages = task.messages || [];
-      updateScopeOptions();
-      view = "chat";
-      render();
-    });
-    elements["task-list"].append(card);
+    detail.textContent = item.state === "running" ? T.running : item.error
+      || new Date(item.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    open.append(title, detail);
+    open.addEventListener("click", () => openConversation(item.id));
+    const remove = iconButton("i-trash", T.delete, () => deleteConversation(item.id));
+    remove.disabled = Boolean(turn);
+    row.append(open, remove);
+    list.append(row);
   }
 }
 
 function setView(next) {
   view = next;
   updateControls();
-  if (next === "tasks") renderTasks();
+  if (next === "history") renderHistory();
 }
 
-function newTask() {
+function selectConversation(id) {
+  const item = conversations.find((entry) => entry.id === id);
+  conversationId = item?.id;
+  messages = item?.messages || [];
+  scope = item?.scope || "tab";
+}
+
+function openConversation(id) {
+  selectConversation(id);
+  if (activeTabId !== undefined) bindTab(activeTabId, id);
+  updateScopeOptions();
+  setView("chat");
+  render();
+}
+
+function deleteConversation(id) {
+  conversations = conversations.filter((item) => item.id !== id);
+  for (const tabId of Object.keys(tabConversations)) {
+    if (tabConversations[tabId] === id) bindTab(tabId);
+  }
+  if (id === conversationId) selectConversation();
+  persist();
+  renderHistory();
+  render();
+}
+
+function newChat() {
   if (turn) return;
-  const task = {
-    id: crypto.randomUUID(),
-    title: ZH ? "新任务" : "New task",
-    state: "ready",
-    scope,
-    messages: [],
-    updatedAt: Date.now(),
-  };
-  tasks.push(task);
-  taskId = task.id;
-  messages = task.messages;
-  chrome.storage.local.set({ browserTasks: tasks }).catch(() => {});
-  view = "chat";
+  selectConversation();
+  if (activeTabId !== undefined) bindTab(activeTabId);
+  updateScopeOptions();
+  setView("chat");
   render();
   elements.prompt.focus();
 }
@@ -479,8 +520,11 @@ async function browser(action, args = {}) {
   return resp.result;
 }
 
+let pageTitle = "";
+let loadedTabId;
+
 function updateScopeOptions() {
-  const options = [new Option(T.scopeTab, "tab")];
+  const options = [new Option(pageTitle || T.noPage, "tab")];
   if (Number.isInteger(activeGroupId) && activeGroupId >= 0) {
     options.push(new Option(T.scopeGroup, `group:${activeGroupId}`));
   }
@@ -492,66 +536,6 @@ function updateScopeOptions() {
   elements.scope.replaceChildren(...options);
   if (!options.some((option) => option.value === scope)) scope = "tab";
   elements.scope.value = scope;
-}
-
-function hashKey(value) {
-  let a = 0x811c9dc5;
-  let b = 0x9e3779b9;
-  for (let i = 0; i < value.length; i++) {
-    a = Math.imul(a ^ value.charCodeAt(i), 0x01000193);
-    b = Math.imul(b ^ value.charCodeAt(i), 0x85ebca6b);
-  }
-  return `${(a >>> 0).toString(16)}${(b >>> 0).toString(16)}`;
-}
-
-function currentStorageKey() {
-  if (scope === "tab") return `browserChat:tab:${activeTabId || "none"}`;
-  if (scope.startsWith("group:")) return `browserChat:${scope}`;
-  return "browserChat:all";
-}
-
-function fallbackStorageKey() {
-  if (scope === "tab") {
-    const targetTabId = turn?.targetTabId || activeTabId;
-    const url = tabs.find((tab) => tab.id === targetTabId)?.url || "";
-    return url ? `browserChat:page:${hashKey(url)}` : "";
-  }
-  if (scope.startsWith("group:")) {
-    const urls = tabs.filter((tab) => tab.groupId === Number(scope.slice(6)))
-      .map((tab) => tab.url).sort().join("\n");
-    const group = groups.find((item) => item.id === Number(scope.slice(6)));
-    return urls ? `browserChat:group:${hashKey(`${group?.title || ""}\n${urls}`)}` : "";
-  }
-  return "";
-}
-
-async function loadConversation() {
-  if (taskId || turn || windowId === undefined) return;
-  storageKey = currentStorageKey();
-  storageBackupKey = fallbackStorageKey();
-  const keys = [storageKey, storageBackupKey].filter(Boolean);
-  const stored = await chrome.storage.local.get(keys);
-  if (stored[storageKey] || stored[storageBackupKey]) {
-    messages = (stored[storageKey] || stored[storageBackupKey]).messages || [];
-    if (!stored[storageKey]) await chrome.storage.local.set({ [storageKey]: { messages } });
-  } else if (scope === "tab") {
-    const legacyKey = `browserChat:${windowId}`;
-    const legacy = await chrome.storage.session.get(legacyKey);
-    if (legacy[legacyKey]?.messages?.length) {
-      messages = legacy[legacyKey].messages;
-      await chrome.storage.local.set({ [storageKey]: { messages } });
-    } else {
-      messages = [];
-    }
-  } else {
-    messages = [];
-  }
-  const pending = messages.at(-1);
-  if (pending?.role === "assistant" && !pending.text && !pending.error) {
-    pending.error = T.interrupted;
-  }
-  if (messages.length) saveChat();
-  render();
 }
 
 async function refreshPage() {
@@ -567,11 +551,15 @@ async function refreshPage() {
   activeTabId = active?.id;
   activeGroupId = active?.groupId ?? -1;
   const web = active && /^https?:/.test(active.url || "");
-  elements["page-title"].textContent = web ? (active.title || host(active.url)) : T.noPage;
+  pageTitle = web ? active.title || host(active.url) : "";
   elements["page-icon"].hidden = !(web && active.favIconUrl);
   if (web && active.favIconUrl) elements["page-icon"].src = active.favIconUrl;
+  if (!turn && activeTabId !== loadedTabId) {
+    loadedTabId = activeTabId;
+    selectConversation(tabConversations[activeTabId]);
+    render();
+  }
   updateScopeOptions();
-  if (!turn && !taskId && scope === "tab") await loadConversation();
 }
 
 async function context() {
@@ -677,7 +665,7 @@ async function runTools(calls) {
     const step = { label: label(args), state: "running" };
     turn.message.steps.push(step);
     saveChat();
-    if (view === "tasks") renderTasks();
+    if (view === "history") renderHistory();
     renderLast();
     try {
       if (accessPaused) throw new Error(T.accessPaused);
@@ -691,7 +679,7 @@ async function runTools(calls) {
       results.push({ id: call.id, content: JSON.stringify({ error: err.message }), is_error: true });
     }
     saveChat();
-    if (view === "tasks") renderTasks();
+    if (view === "history") renderHistory();
     renderLast();
   }
   return results;
@@ -700,7 +688,6 @@ async function runTools(calls) {
 async function run() {
   for (let step = 0; ; step++) {
     turn.message.text = "";
-    status(step ? `${T.thinking} (${step})` : "");
     const data = await ask(await buildPrompt());
     const calls = Array.isArray(data.tool_calls) ? data.tool_calls : [];
     turn.message.text = data.text || "";
@@ -721,18 +708,20 @@ async function run() {
 async function send(prompt, refs = mentions) {
   prompt = prompt.trim();
   if (!ready || !prompt || turn) return;
-  if (view === "tasks" && !taskId) newTask();
+  setView("chat");
+  let conversation = currentConversation();
+  if (!conversation) {
+    conversation = { id: crypto.randomUUID(), title: prompt.slice(0, 100), messages: [] };
+    conversations.push(conversation);
+    conversationId = conversation.id;
+    if (activeTabId !== undefined) bindTab(activeTabId, conversation.id);
+  }
+  conversation.scope = scope;
+  conversation.state = "running";
+  conversation.error = "";
   const history = messages.slice(-12).map(({ role, text }) => ({ role, text }));
   const message = { role: "assistant", text: "", steps: [] };
   messages = [...messages.slice(-(MAX_MESSAGES - 2)), { role: "user", text: prompt, tabs: refs }, message];
-  const task = tasks.find((item) => item.id === taskId);
-  if (task) {
-    task.title = prompt.slice(0, 100);
-    task.state = "running";
-    task.error = "";
-    task.updatedAt = Date.now();
-    chrome.storage.local.set({ browserTasks: tasks }).catch(() => {});
-  }
   const groupTabs = scope.startsWith("group:")
     ? tabs.filter((tab) => tab.groupId === Number(scope.slice(6)))
     : [];
@@ -755,18 +744,14 @@ async function send(prompt, refs = mentions) {
     if (!turn.stopping) message.error = err.message;
   }
   if (turn.stopping && !message.error) message.error = T.stopped;
-  if (task) {
-    task.state = turn.stopping ? "stopped" : message.error ? "error" : "done";
-    task.error = turn.stopping ? T.stopped : message.error || "";
-    task.updatedAt = Date.now();
-    chrome.storage.local.set({ browserTasks: tasks }).catch(() => {});
-  }
+  conversation.state = turn.stopping ? "stopped" : message.error ? "error" : "done";
+  conversation.error = turn.stopping ? T.stopped : message.error || "";
   saveChat();
   turn = undefined;
   status("");
   await refreshPage();
   render();
-  renderTasks();
+  if (view === "history") renderHistory();
 }
 
 function regenerate() {
@@ -873,23 +858,26 @@ elements.stop.addEventListener("click", () => {
   turn.abort?.();
   status(T.stopped);
 });
-elements["new-chat"].addEventListener("click", () => {
-  if (turn) return;
-  taskId = undefined;
-  messages = [];
-  storageKey = currentStorageKey();
-  storageBackupKey = fallbackStorageKey();
-  saveChat();
-  render();
-  elements.prompt.focus();
+elements["new-chat"].addEventListener("click", newChat);
+elements.history.addEventListener("click", () => setView("history"));
+elements.back.addEventListener("click", () => setView("chat"));
+elements["add-tab"].addEventListener("click", () => {
+  const input = elements.prompt;
+  input.focus();
+  const caret = input.selectionStart;
+  const spaced = caret > 0 && !/\s$/.test(input.value.slice(0, caret));
+  input.setRangeText(`${spaced ? " " : ""}@`, caret, caret, "end");
+  updateMenu();
+  updateControls();
 });
-elements["chat-tab"].addEventListener("click", () => setView("chat"));
-elements["tasks-tab"].addEventListener("click", () => setView("tasks"));
-elements["new-task"].addEventListener("click", newTask);
-elements.scope.addEventListener("change", async () => {
-  if (turn || taskId) return;
+elements.scope.addEventListener("change", () => {
+  if (turn) return;
   scope = elements.scope.value;
-  await loadConversation();
+  const conversation = currentConversation();
+  if (conversation) {
+    conversation.scope = scope;
+    persist();
+  }
 });
 chrome.tabs.onActivated.addListener((info) => {
   if (info.windowId === windowId) void refreshPage();
@@ -897,28 +885,33 @@ chrome.tabs.onActivated.addListener((info) => {
 chrome.tabs.onUpdated.addListener((_, change, updated) => {
   if (updated.windowId === windowId && (change.title || change.url || change.favIconUrl || change.status)) void refreshPage();
 });
-chrome.tabs.onRemoved.addListener((_, info) => {
+chrome.tabs.onRemoved.addListener((tabId, info) => {
+  if (tabConversations[tabId]) bindTab(tabId);
   if (info.windowId === windowId) void refreshPage();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes.browserAccessPaused) accessPaused = Boolean(changes.browserAccessPaused.newValue);
 });
 
+function setLabel(element, text) {
+  element.title = text;
+  element.setAttribute("aria-label", text);
+}
+
 async function initialize() {
   elements.greeting.textContent = T.greeting;
   elements.prompt.placeholder = T.placeholder;
-  elements["new-chat"].textContent = T.newChat;
-  elements["chat-tab"].textContent = T.chat;
-  elements["tasks-tab"].textContent = T.tasks;
-  elements["tasks-heading"].textContent = T.taskHeading;
-  elements["new-task"].textContent = T.newTask;
-  elements.scope.setAttribute("aria-label", ZH ? "对话范围" : "Conversation scope");
-  elements.send.title = T.send;
-  elements.stop.title = T.stop;
-  elements.suggestions.replaceChildren(...T.suggestions.map((text) => {
+  setLabel(elements["new-chat"], T.newChat);
+  setLabel(elements.history, T.history);
+  setLabel(elements.back, T.back);
+  setLabel(elements["add-tab"], T.addTab);
+  setLabel(elements.scope, ZH ? "对话范围" : "Conversation scope");
+  setLabel(elements.send, T.send);
+  setLabel(elements.stop, T.stop);
+  elements.suggestions.replaceChildren(...T.suggestions.map(([symbol, text]) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = text;
+    btn.append(icon(symbol), text);
     btn.addEventListener("click", () => void send(text, []));
     return btn;
   }));
@@ -928,25 +921,25 @@ async function initialize() {
     return;
   }
   windowId = window.id;
-  const [stored, taskStore] = await Promise.all([
-    chrome.storage.session.get("browserAccessPaused"),
+  const [stored, saved] = await Promise.all([
+    chrome.storage.session.get(["browserAccessPaused", "browserTabConversations"]),
     chrome.storage.local.get("browserTasks"),
   ]);
   accessPaused = Boolean(stored.browserAccessPaused);
-  tasks = taskStore.browserTasks || [];
-  for (const task of tasks) {
-    if (task.state === "running") {
-      task.state = "error";
-      task.error = T.interrupted;
-      const pending = task.messages?.at(-1);
+  tabConversations = stored.browserTabConversations || {};
+  conversations = saved.browserTasks || [];
+  for (const item of conversations) {
+    if (item.state === "running") {
+      item.state = "error";
+      item.error = T.interrupted;
+      const pending = item.messages?.at(-1);
       if (pending?.role === "assistant" && !pending.text) pending.error = T.interrupted;
-      task.updatedAt = Date.now();
+      item.updatedAt = Date.now();
     }
   }
-  await chrome.storage.local.set({ browserTasks: tasks });
+  persist();
   ready = true;
   await refreshPage();
-  renderTasks();
   render();
   elements.prompt.focus();
 }
