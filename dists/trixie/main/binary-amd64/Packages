@@ -746,6 +746,28 @@ Size: 11671640
 SHA256: bd7e5718c55c04a1c56419b701b57084e9937cb730fe8b600d0cbb51d942bd5d
 SHA512: 1b657d99e500d81cd5e81de7612c80fdac28f8c342a63bef797c16fb1d1492a76d69e073e82e8eb30a6954d0b67ca37268140b084b8bb2496a76e46fd2f9efb3
 
+Package: yuos-app-store
+Version: 0.1.0.dev2026121801
+Architecture: amd64
+Depends: appstream, flatpak, gir1.2-flatpak-1.0, libc6 (>= 2.39), libflatpak0 (>= 1.4), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.32.0), libxkbcommon0 (>= 0.5.0), packagekit, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - store (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-store
+X-YuOS-Product: store
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 31538bbfe77ae6b8403b70443ea5bb024c8ad121
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026121801_amd64.deb
+Size: 11658624
+SHA256: acaaef50dff825181232a509752b31fab8a1a505d4bce8ba752f681c071c3f85
+SHA512: 7ec87fb9886d0079840704e844228e9dafc21330833a85a51fef4e3432a04241c332221a011924213c82ac7799daee66bd37ca85a7fe99fb317b7995a9c07346
+
 Package: yuos-app-terminal
 Version: 0.1.0.dev2026120105
 Architecture: all
