@@ -33,7 +33,10 @@ and rollback. Confirmed arrangements are saved in `~/.config/hypr/yuos-monitors.
 and loaded by the user's `hyprland.lua` at login. Layouts must be non-overlapping
 and edge-connected so the pointer can reach every screen. Built-in displays and
 external model/connector names use stable matching numbers. Scale/resolution
-confirmation still restores the previous settings. Automatic theme switching uses the location portal.
+confirmation still restores the previous settings. The selected main display is
+persisted by connector name in the Shell's `quiet-desktop.json` preference; if
+that output is unavailable, the first enabled output is used until it returns.
+Automatic theme switching uses the location portal.
 File choosers use the xdg-desktop-portal; selected files are read and written
 with ordinary file APIs. Errors show the service's own D-Bus/CLI error text.
 

@@ -252,6 +252,17 @@ pub struct LayoutOutput {
     transform: u8,
 }
 
+pub fn primary_display_name(list: &cosmic_randr_shell::List) -> String {
+    let mut enabled = list.outputs.values().filter(|output| output.enabled);
+    let selected = read_shell_pref("primaryDisplayName").unwrap_or_default();
+    enabled
+        .clone()
+        .find(|output| output.name == selected)
+        .or_else(|| enabled.next())
+        .map(|output| output.name.clone())
+        .unwrap_or_default()
+}
+
 pub fn layout(list: &cosmic_randr_shell::List) -> Vec<LayoutOutput> {
     let mut outputs: Vec<_> = list
         .outputs
@@ -767,6 +778,7 @@ pub fn discover_installed_app_widgets() -> Vec<InstalledAppWidget> {
 }
 
 fn detect_primary_screen_sync() -> String {
+    let selected = read_shell_pref("primaryDisplayName").unwrap_or_default();
     if let Ok(path) = hyprland_socket_path()
         && let Ok(mut stream) = std::os::unix::net::UnixStream::connect(path)
     {
@@ -778,14 +790,19 @@ fn detect_primary_screen_sync() -> String {
             let mut buf = String::new();
             if stream.read_to_string(&mut buf).is_ok()
                 && let Ok(arr) = serde_json::from_str::<serde_json::Value>(&buf)
-                && let Some(name) = arr
-                    .as_array()
-                    .and_then(|a| a.first())
-                    .and_then(|m| m.get("name"))
-                    .and_then(|v| v.as_str())
-                && !name.is_empty()
+                && let Some(monitors) = arr.as_array()
             {
-                return name.to_string();
+                let names: Vec<&str> = monitors
+                    .iter()
+                    .filter_map(|m| m.get("name").and_then(|v| v.as_str()))
+                    .filter(|name| !name.is_empty())
+                    .collect();
+                if names.contains(&selected.as_str()) {
+                    return selected;
+                }
+                if let Some(name) = names.first() {
+                    return name.to_string();
+                }
             }
         }
     }
@@ -859,7 +876,7 @@ impl Default for PanelSettings {
             height: 48,
             icon_size: "medium".into(),
             auto_hide: false,
-            show_all_displays: true,
+            show_all_displays: false,
             opacity: 0.94,
             appearance: "light".into(),
             show_agent: true,
@@ -1343,7 +1360,8 @@ pub fn read_shell_pref(key: &str) -> Option<String> {
     })
 }
 
-pub fn write_shell_pref(key: &str, value: &str) {
+pub fn write_shell_pref(key: &str, value: &str) -> bool {
+    let mut written = false;
     for (idx, path) in quiet_desktop_paths().into_iter().enumerate() {
         if idx > 0 && !path.exists() {
             continue;
@@ -1358,9 +1376,10 @@ pub fn write_shell_pref(key: &str, value: &str) {
             let _ = std::fs::create_dir_all(parent);
         }
         if let Ok(serialized) = serde_json::to_string(&serde_json::Value::Object(obj)) {
-            let _ = std::fs::write(&path, format!("{serialized}\n"));
+            written |= std::fs::write(&path, format!("{serialized}\n")).is_ok();
         }
     }
+    written
 }
 
 pub fn read_bar_position_sync() -> Option<String> {

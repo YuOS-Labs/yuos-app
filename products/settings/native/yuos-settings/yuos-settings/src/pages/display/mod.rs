@@ -85,6 +85,8 @@ pub enum Message {
     DialogCountdown,
     /// Toggles display on or off.
     DisplayToggle(bool),
+    /// Makes a display the main display.
+    PrimaryDisplay(OutputKey),
     /// Configures mirroring status of a display.
     Mirroring(Mirroring),
     /// Handle night light preferences.
@@ -141,6 +143,7 @@ pub struct Page {
     mirror_map: SecondaryMap<OutputKey, OutputKey>,
     mirror_menu: widget::dropdown::multi::Model<String, Mirroring>,
     active_display: OutputKey,
+    primary_display: String,
     randr_handle: Option<(oneshot::Sender<()>, cosmic::iced::task::Handle)>,
     hotplug_handle: Option<(oneshot::Sender<()>, cosmic::iced::task::Handle)>,
     config: Config,
@@ -168,6 +171,7 @@ impl Default for Page {
             mirror_map: SecondaryMap::new(),
             mirror_menu: widget::dropdown::multi::model(),
             active_display: OutputKey::default(),
+            primary_display: String::new(),
             randr_handle: None,
             hotplug_handle: None,
             config: Config::default(),
@@ -638,6 +642,18 @@ impl Page {
 
             Message::DisplayToggle(enable) => return self.toggle_display(enable),
 
+            Message::PrimaryDisplay(id) => {
+                if let Some(output) = self.list.outputs.get(id) && output.enabled {
+                    let name = output.name.clone();
+                    if crate::display_settings::write_shell_pref("primaryDisplayName", &name) {
+                        self.primary_display = name;
+                        self.error = None;
+                    } else {
+                        self.error = Some(fl!("display", "primary-save-failed").to_string());
+                    }
+                }
+            }
+
             Message::Mirroring(mirroring) => match mirroring {
                 Mirroring::Disable => {
                     for k in self.mirror_map.keys() {
@@ -775,6 +791,7 @@ impl Page {
         self.mirror_map = SecondaryMap::new();
         self.list = list;
         self.committed_layout = crate::display_settings::layout(&self.list);
+        self.primary_display = crate::display_settings::primary_display_name(&self.list);
 
         let sorted_outputs = self
             .list
@@ -1359,6 +1376,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
         additional_scale_options = fl!("display", "additional-scale-options");
         orientation = fl!("orientation");
         enable_label = fl!("display", "enable");
+        primary_label = fl!("display", "primary");
         options_label = fl!("display", "options");
         mirroring_label = fl!("mirroring");
     });
@@ -1381,6 +1399,11 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
             };
 
             let active_output = &page.list.outputs[active_id];
+            let primary_id = page
+                .list
+                .outputs
+                .iter()
+                .find_map(|(id, output)| (output.name == page.primary_display).then_some(id));
 
             let display_options = (page.show_display_options && active_output.enabled).then(|| {
                 let mut items = vec![
@@ -1497,18 +1520,23 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                     > 1
                     || !active_output.enabled
                 {
-                    crate::widget::yuos_list_column()
-                        .add(
-                            widget::settings::item::builder(&descriptions[enable_label])
-                                .toggler(active_output.enabled, Message::DisplayToggle),
-                        )
-                        .add(widget::settings::item(
-                            &descriptions[mirroring_label],
-                            widget::dropdown::multi::dropdown(
-                                &page.mirror_menu,
-                                Message::Mirroring,
+                    let mut column = crate::widget::yuos_list_column().add(
+                        widget::settings::item::builder(&descriptions[enable_label])
+                            .toggler(active_output.enabled, Message::DisplayToggle),
+                    );
+                    if active_output.enabled {
+                        column = column.add(
+                            widget::settings::item::builder(&descriptions[primary_label]).radio(
+                                active_id,
+                                primary_id,
+                                Message::PrimaryDisplay,
                             ),
-                        ))
+                        );
+                    }
+                    column.add(widget::settings::item(
+                        &descriptions[mirroring_label],
+                        widget::dropdown::multi::dropdown(&page.mirror_menu, Message::Mirroring),
+                    ))
                 } else {
                     crate::widget::yuos_list_column()
                 };
