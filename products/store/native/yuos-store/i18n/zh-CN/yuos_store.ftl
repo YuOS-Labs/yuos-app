@@ -188,7 +188,7 @@ more = 更多
 
 yuos-apps = Yu 应用
 linux-apps = Linux 应用
-linux-system-updates = Linux 应用和系统软件包
+linux-system-updates = Linux 应用
 yuos-installed = 已安装：{ $version }
 yuos-release = 可用：{ $version }
 yuos-version-pair = 已安装：{ $current } → 可用：{ $available }

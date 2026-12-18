@@ -1,7 +1,7 @@
 app-name = Yu OS Store
 yuos-apps = Yu Apps
 linux-apps = Linux Apps
-linux-system-updates = Linux Apps and system packages
+linux-system-updates = Linux Apps
 yuos-installed = Installed: { $version }
 yuos-release = Available: { $version }
 yuos-version-pair = Installed: { $current } → Available: { $available }
