@@ -11,7 +11,7 @@ tabs without creating separate App identities.
 | `apps/yuos-browser/app.json` | Unified App identity, permissions and MCP tool contracts |
 | `apps/yuos-browser/search_main.py` | Bounded web and image search through the OS browser bridge |
 | `apps/yuos-browser/web_main.py`, `web_operations.json` | Headless reads, scraping, screenshots, forms and gated AI summaries |
-| `apps/yuos-browser/attached_main.py`, `native_host.py` | Logged-in Helium tab tools and Native Messaging host |
+| `apps/yuos-browser/attached_main.py`, `native_host.py` | Logged-in Helium tab tools, including opening tabs in the running browser, and Native Messaging host |
 | `apps/yuos-browser/server.py` | MCP dispatch for all three tool namespaces |
 | `apps/yuos-browser/launch.py` | Desktop Helium launcher |
 | `extension/` | MV3 service worker, top-frame DOM helpers and Browser AI side panel |

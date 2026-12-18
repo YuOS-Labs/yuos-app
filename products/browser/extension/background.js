@@ -226,6 +226,14 @@ const HANDLERS = {
     return { activated: id };
   },
 
+  "tabs.create": async ({ url }) => {
+    if (typeof url !== "string" || !/^https?:\/\//i.test(url)) {
+      throw new Error("URL must use http or https");
+    }
+    const created = await chrome.tabs.create({ url, active: true });
+    return { opened_tab_id: created.id, url: created.url || url };
+  },
+
   "nav.go": async ({ id, url }) => {
     await chrome.tabs.update(id, { url });
     return { navigated: id, url };

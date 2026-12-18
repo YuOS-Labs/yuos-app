@@ -94,6 +94,18 @@ def tabs_activate(tab_id: int) -> dict[str, object]:
     return result
 
 
+def tabs_open(url: str) -> dict[str, object]:
+    url, _ = _browser_url(url)
+    result = _bridge("tabs.create", url=url)
+    tab_id = result.get("opened_tab_id")
+    if isinstance(tab_id, bool) or not isinstance(tab_id, int) or not 1 <= tab_id <= _MAX_TAB_ID:
+        raise RuntimeError("browser bridge returned an invalid opened tab id")
+    opened_url = result.get("url")
+    if not isinstance(opened_url, str):
+        raise RuntimeError("browser bridge returned an invalid opened tab URL")
+    return {"opened_tab_id": tab_id, "url": opened_url}
+
+
 def navigate(tab_id: int, url: str) -> dict[str, object]:
     tab_id = _tab_id(tab_id)
     url, _ = _browser_url(url)

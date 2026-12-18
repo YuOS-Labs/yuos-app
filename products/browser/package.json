@@ -25,6 +25,7 @@
     }
   ],
   "tests": [
-    "extension/test_contract.py"
+    "extension/test_contract.py",
+    "apps/yuos-browser/test_attached.py"
   ]
 }

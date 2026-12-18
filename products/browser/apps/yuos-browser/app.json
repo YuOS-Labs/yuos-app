@@ -71,6 +71,29 @@
         ]
       },
       {
+        "name": "browser-attached.tabs.open",
+        "summary": {
+          "en": "Open a URL in a new tab in the running Helium window."
+        },
+        "args": [
+          {
+            "name": "url",
+            "kind": "text",
+            "required": true,
+            "binding": "positional"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Open a URL in a new tab in the running Helium window."
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "browser-attached.nav.go",
         "summary": {
           "en": "Navigate a tab to an HTTP or HTTPS URL."

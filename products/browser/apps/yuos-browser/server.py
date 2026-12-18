@@ -25,6 +25,11 @@ def browser_tabs_activate(tab_id: int) -> dict[str, object]:
     return attached_main.tabs_activate(tab_id)
 
 
+@app.tool("browser-attached.tabs.open")
+def browser_tabs_open(url: str) -> dict[str, object]:
+    return attached_main.tabs_open(url)
+
+
 @app.tool("browser-attached.nav.go")
 def browser_navigate(tab_id: int, url: str) -> dict[str, object]:
     return attached_main.navigate(tab_id, url)
