@@ -1,4 +1,4 @@
-"""display-manager — Hyprland output control through hyprctl and logind backlight."""
+"""display-manager — Hyprland output control through Lua IPC and logind backlight."""
 
 import json
 import subprocess
@@ -45,26 +45,26 @@ def _backlights() -> list[dict]:
 
 
 def _rule(monitor: dict, monitors: list[dict]) -> str:
-    """Render one Hyprland `monitor=` rule from `hyprctl -j monitors` state."""
-    if monitor["disabled"]:
-        return f"{monitor['name']},disable"
-    mode = "preferred"
-    if monitor["width"]:
-        mode = f"{monitor['width']}x{monitor['height']}"
-        if monitor["refreshRate"]:
-            mode += f"@{float(monitor['refreshRate']):.3f}"
-    rule = (
-        f"{monitor['name']},{mode},{monitor['x']}x{monitor['y']},{float(monitor['scale']):g},"
-        f"transform,{monitor['transform']},vrr,{int(monitor['vrr'])}"
-    )
-    names = {str(item["id"]): item["name"] for item in monitors}
-    if monitor.get("mirrorOf", "none") in names:
-        rule += f",mirror,{names[monitor['mirrorOf']]}"
-    return rule
+    """Render one Hyprland-Lua `hl.monitor` call, as the Settings window does."""
+    fields = {"output": monitor["name"], "disabled": bool(monitor["disabled"])}
+    if not monitor["disabled"]:
+        fields["mode"] = (
+            f"{monitor['width']}x{monitor['height']}@{float(monitor['refreshRate'] or 60):.3f}"
+            if monitor["width"] else "preferred"
+        )
+        fields["position"] = f"{monitor['x']}x{monitor['y']}"
+        fields["scale"] = f"{float(monitor['scale']):g}"
+        fields["transform"] = int(monitor["transform"])
+        if not isinstance(monitor["vrr"], bool):
+            fields["vrr"] = monitor["vrr"]
+        names = {str(item["id"]): item["name"] for item in monitors}
+        fields["mirror"] = names.get(str(monitor.get("mirrorOf", "none")), "")
+    body = ", ".join(f"{key} = {json.dumps(value)}" for key, value in fields.items())
+    return f"hl.monitor({{ {body} }})"
 
 
-def _keyword_monitor(rule: str) -> None:
-    output = _run("hyprctl", "keyword", "monitor", rule).strip()
+def _eval(script: str) -> None:
+    output = _run("hyprctl", "eval", script).strip()
     if output != "ok":
         raise RuntimeError(output)
 
@@ -90,8 +90,7 @@ def _backup() -> str:
 
 def _apply(rules: list[str]) -> dict:
     token = _backup()
-    for rule in rules:
-        _keyword_monitor(rule)
+    _eval("\n".join(rules))
     return {"applied": rules, "backup_token": token}
 
 
@@ -149,7 +148,9 @@ def mode(
     transform: str | None = None,
 ) -> dict:
     _manage()
-    changes = {"width": width, "height": height, "refreshRate": refresh}
+    changes = {"width": width, "height": height}
+    if refresh is not None:
+        changes["refreshRate"] = refresh
     if adaptive_sync is not None:
         changes["vrr"] = ADAPTIVE_SYNC[adaptive_sync]
     if scale is not None:
@@ -167,14 +168,15 @@ def scale(output: str, scale: float) -> dict:
 
 
 def apply_layout(source: str, confirm: bool) -> dict:
-    """Apply every `monitor = ...` rule from a Hyprland config snippet."""
+    """Apply every `hl.monitor(...)` call from a Hyprland-Lua monitor file."""
     _manage()
-    pass
     rules = [
-        line.split("=", 1)[1].strip()
+        line.strip()
         for line in Path(source).read_text().splitlines()
-        if line.strip().startswith("monitor") and "=" in line
+        if line.strip().startswith("hl.monitor(")
     ]
+    if not rules:
+        raise RuntimeError("no hl.monitor(...) lines in the layout file")
     return _apply(rules)
 
 
@@ -189,8 +191,7 @@ def brightness(backlight: str, percent: int) -> dict:
 def restore(backup_token: str, confirm: bool) -> dict:
     _manage()
     state = json.loads((data_dir() / f"display-{backup_token.lower()}.json").read_text())
-    for rule in state["rules"]:
-        _keyword_monitor(rule)
+    _eval("\n".join(state["rules"]))
     for backlight, value in state["backlights"].items():
         _set_brightness(backlight, value)
     return {"restored": backup_token, "applied": state["rules"]}

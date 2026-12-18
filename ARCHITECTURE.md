@@ -96,7 +96,7 @@ already been published or that every physical device has been exercised.
 | `products/store/` | Complete native Store UI/MCP/resources, shared package catalog and pkg contract; privileged transactions and installed state remain OS-owned |
 | `products/diagnostics/` | Hardware, crash and network diagnostic App contracts; privileged collectors, crash data, DNS-pinned probes and per-domain authority remain OS-owned |
 | `products/storage/` | Storage-management App contract; device validation, UDisks2 execution and read-only filesystem checkers remain OS-owned |
-| `products/settings/` | Complete native Settings UI/workspace/MCP/resources plus eleven management domains under one `yuos-settings` identity; system execution, credentials and account/queue state remain OS-owned |
+| `products/settings/` | Complete native Settings UI/workspace/MCP/resources plus fifteen management domains under one `yuos-settings` identity; system execution, credentials and account/queue state remain OS-owned |
 | `products/security/` | Security inspection, firewall and USB App contracts with separate grants; collectors, nftables/sysfs/udev/UDisks2 execution, durable rules and owner-bound rollback remain OS-owned |
 | `products/maintenance/` | Exact-path configuration and exact-unit service App contracts; validators, atomic writes, systemctl execution, mutation records and rollback remain OS-owned |
 | `products/events-audit/` | Event service client and legacy JSONL activity App; event/audit authority remains OS-owned; `log` still needs typed audit-service integration rather than direct system-audit access |

@@ -223,6 +223,48 @@
             "recovery": "unknown"
           }
         ]
+      },
+      {
+        "name": "power-manager.profile",
+        "summary": {
+          "en": "Set the power profile (performance, balanced or power-saver)"
+        },
+        "args": [
+          {
+            "name": "profile",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "performance",
+              "balanced",
+              "power-saver"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the power profile (performance, balanced or power-saver)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.lock",
+        "summary": {
+          "en": "Lock the screen"
+        },
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Lock the screen"
+            },
+            "recovery": "unknown"
+          }
+        ]
       }
     ]
   }

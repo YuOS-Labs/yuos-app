@@ -1,0 +1,84 @@
+{
+  "id": "time-manager",
+  "version": "0.1.0",
+  "name": {
+    "en": "Time Manager"
+  },
+  "summary": {
+    "en": "Inspect and set the time zone and network time through timedated"
+  },
+  "icon": "⏰",
+  "runtime": "python",
+  "permissions": [],
+  "schema_version": 2,
+  "mcp": {
+    "entry": "server.py",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "time-manager.status",
+        "summary": {
+          "en": "Show the local time, time zone and network time sync"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the local time, time zone and network time sync"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "time-manager.timezone",
+        "summary": {
+          "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+        },
+        "args": [
+          {
+            "name": "timezone",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "time-manager.ntp",
+        "summary": {
+          "en": "Turn automatic network time on or off"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Turn automatic network time on or off"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

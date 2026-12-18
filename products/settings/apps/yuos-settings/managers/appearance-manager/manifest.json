@@ -1,0 +1,87 @@
+{
+  "id": "appearance-manager",
+  "version": "0.1.0",
+  "name": {
+    "en": "Appearance Manager"
+  },
+  "summary": {
+    "en": "Switch light/dark mode and set the wallpaper"
+  },
+  "icon": "🎨",
+  "runtime": "python",
+  "permissions": [
+    "files"
+  ],
+  "schema_version": 2,
+  "mcp": {
+    "entry": "server.py",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "appearance-manager.status",
+        "summary": {
+          "en": "Show the light, dark or automatic appearance mode"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the light, dark or automatic appearance mode"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "appearance-manager.mode",
+        "summary": {
+          "en": "Switch the appearance to light, dark or automatic"
+        },
+        "args": [
+          {
+            "name": "mode",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "light",
+              "dark",
+              "auto"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Switch the appearance to light, dark or automatic"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "appearance-manager.wallpaper",
+        "summary": {
+          "en": "Set the desktop wallpaper from an image file"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the desktop wallpaper from an image file"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

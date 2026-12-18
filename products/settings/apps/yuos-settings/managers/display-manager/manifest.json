@@ -5,7 +5,7 @@
     "en": "Display Manager"
   },
   "summary": {
-    "en": "Control COSMIC output layout, modes, scale, mirroring, rotation, and backlight"
+    "en": "Control Hyprland output layout, modes, scale, mirroring, rotation, and backlight"
   },
   "icon": "🖥",
   "runtime": "python",
@@ -256,7 +256,7 @@
       {
         "name": "display-manager.apply-layout",
         "summary": {
-          "en": "Apply a full cosmic-randr KDL layout"
+          "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
         },
         "args": [
           {
@@ -277,7 +277,7 @@
           {
             "kind": "update",
             "label": {
-              "en": "Apply a full cosmic-randr KDL layout"
+              "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
             },
             "recovery": "unknown",
             "target_arg": "source"

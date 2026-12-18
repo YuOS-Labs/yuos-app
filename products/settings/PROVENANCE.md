@@ -26,7 +26,7 @@ semantics intact. Their shared desktop/first-boot consumers and installed
 ownership remain OS responsibilities. The product installer and Debian list
 no longer supply or remove those authority files.
 
-The eleven management-domain implementations remain under
+The fifteen management-domain implementations remain under
 `apps/yuos-settings/managers/`; their tool namespaces and capability
 requirements are included in the unified `yuos-settings` App manifest. They
 are not separate installed App identities. The native `yuos-settings` binary

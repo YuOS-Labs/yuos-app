@@ -1323,7 +1323,7 @@
       {
         "name": "display-manager.apply-layout",
         "summary": {
-          "en": "Apply a full cosmic-randr KDL layout"
+          "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
         },
         "args": [
           {
@@ -1344,7 +1344,7 @@
           {
             "kind": "update",
             "label": {
-              "en": "Apply a full cosmic-randr KDL layout"
+              "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
             },
             "recovery": "unknown",
             "target_arg": "source"
@@ -1900,6 +1900,48 @@
         ]
       },
       {
+        "name": "power-manager.profile",
+        "summary": {
+          "en": "Set the power profile (performance, balanced or power-saver)"
+        },
+        "args": [
+          {
+            "name": "profile",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "performance",
+              "balanced",
+              "power-saver"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the power profile (performance, balanced or power-saver)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "power-manager.lock",
+        "summary": {
+          "en": "Lock the screen"
+        },
+        "effects": [
+          {
+            "kind": "execute",
+            "label": {
+              "en": "Lock the screen"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "printer-manager.status",
         "summary": {
           "en": "List CUPS printers"
@@ -2373,6 +2415,419 @@
             "kind": "update",
             "label": {
               "en": "Restore an identity backup"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "time-manager.status",
+        "summary": {
+          "en": "Show the local time, time zone and network time sync"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the local time, time zone and network time sync"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "time-manager.timezone",
+        "summary": {
+          "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+        },
+        "args": [
+          {
+            "name": "timezone",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "time-manager.ntp",
+        "summary": {
+          "en": "Turn automatic network time on or off"
+        },
+        "args": [
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "on",
+              "off"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Turn automatic network time on or off"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.status",
+        "summary": {
+          "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.providers",
+        "summary": {
+          "en": "List the providers and models available for one AI modality"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the providers and models available for one AI modality"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.models",
+        "summary": {
+          "en": "List the models offered by a signed-in text provider"
+        },
+        "args": [
+          {
+            "name": "provider",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "openai",
+              "xai",
+              "deepseek",
+              "openrouter",
+              "ollama",
+              "azure",
+              "anthropic",
+              "bedrock",
+              "gemini",
+              "copilot"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the models offered by a signed-in text provider"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.set",
+        "summary": {
+          "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          },
+          {
+            "name": "provider",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "anthropic",
+              "azure",
+              "bedrock",
+              "copilot",
+              "deepseek",
+              "edge",
+              "elevenlabs",
+              "fal",
+              "gemini",
+              "groq",
+              "local",
+              "minimax",
+              "mistral",
+              "ollama",
+              "openai",
+              "openrouter",
+              "system-one-local",
+              "xai"
+            ]
+          },
+          {
+            "name": "model",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "appearance-manager.status",
+        "summary": {
+          "en": "Show the light, dark or automatic appearance mode"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the light, dark or automatic appearance mode"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "appearance-manager.mode",
+        "summary": {
+          "en": "Switch the appearance to light, dark or automatic"
+        },
+        "args": [
+          {
+            "name": "mode",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "light",
+              "dark",
+              "auto"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Switch the appearance to light, dark or automatic"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "appearance-manager.wallpaper",
+        "summary": {
+          "en": "Set the desktop wallpaper from an image file"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Set the desktop wallpaper from an image file"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.list",
+        "summary": {
+          "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.search",
+        "summary": {
+          "en": "Search installable apps on Flathub and in the Debian archive"
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "limit",
+            "kind": "integer",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Search installable apps on Flathub and in the Debian archive"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.install",
+        "summary": {
+          "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+        },
+        "args": [
+          {
+            "name": "source",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "apt",
+              "flatpak"
+            ]
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "scope",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "system",
+              "user"
+            ]
+          },
+          {
+            "name": "remote",
+            "kind": "name",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.uninstall",
+        "summary": {
+          "en": "Uninstall an app; system packages and removals that would take other packages are refused"
+        },
+        "args": [
+          {
+            "name": "source",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "apt",
+              "flatpak"
+            ]
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "scope",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "system",
+              "user"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Uninstall an app; system packages and removals that would take other packages are refused"
             },
             "recovery": "unknown"
           }

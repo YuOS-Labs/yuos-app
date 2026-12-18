@@ -1,4 +1,4 @@
-"""power-manager — UPower status and logind power actions."""
+"""power-manager — UPower status, power profiles and logind power actions."""
 
 import subprocess
 
@@ -24,7 +24,34 @@ def status() -> dict:
             if separator and value.strip():
                 device[key.strip().replace("-", "_").replace(" ", "_")] = value.strip()
         devices.append(device)
-    return {"devices": devices}
+    return {"devices": devices, **_profiles()}
+
+
+def _profiles() -> dict:
+    try:
+        active = _run("powerprofilesctl", "get").strip()
+        listed = _run("powerprofilesctl", "list")
+    except (OSError, RuntimeError):
+        return {"profile": None, "profiles": []}
+    profiles = [
+        line.strip(" *").rstrip(":")
+        for line in listed.splitlines()
+        if line.strip().endswith(":")
+    ]
+    return {"profile": active, "profiles": profiles}
+
+
+def set_profile(profile: str) -> dict:
+    available = _profiles()["profiles"]
+    if profile not in available:
+        raise RuntimeError(f"unknown power profile {profile}; available: {', '.join(available)}")
+    _run("powerprofilesctl", "set", profile)
+    return {"profile": profile}
+
+
+def lock() -> dict:
+    _run("loginctl", "lock-session")
+    return {"locked": True}
 
 
 def request_power(action: str, confirm: bool) -> dict:

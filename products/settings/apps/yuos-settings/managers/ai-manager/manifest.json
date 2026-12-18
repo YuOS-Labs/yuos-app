@@ -1,0 +1,176 @@
+{
+  "id": "ai-manager",
+  "version": "0.1.0",
+  "name": {
+    "en": "AI Manager"
+  },
+  "summary": {
+    "en": "Inspect and switch the Agent's configured models through yu agent setup"
+  },
+  "icon": "✨",
+  "runtime": "python",
+  "permissions": [],
+  "schema_version": 2,
+  "mcp": {
+    "entry": "server.py",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "ai-manager.status",
+        "summary": {
+          "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.providers",
+        "summary": {
+          "en": "List the providers and models available for one AI modality"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the providers and models available for one AI modality"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.models",
+        "summary": {
+          "en": "List the models offered by a signed-in text provider"
+        },
+        "args": [
+          {
+            "name": "provider",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "openai",
+              "xai",
+              "deepseek",
+              "openrouter",
+              "ollama",
+              "azure",
+              "anthropic",
+              "bedrock",
+              "gemini",
+              "copilot"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the models offered by a signed-in text provider"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "ai-manager.set",
+        "summary": {
+          "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+        },
+        "args": [
+          {
+            "name": "modality",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "text",
+              "tts",
+              "stt",
+              "imagegen",
+              "embed",
+              "decision"
+            ]
+          },
+          {
+            "name": "provider",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "anthropic",
+              "azure",
+              "bedrock",
+              "copilot",
+              "deepseek",
+              "edge",
+              "elevenlabs",
+              "fal",
+              "gemini",
+              "groq",
+              "local",
+              "minimax",
+              "mistral",
+              "ollama",
+              "openai",
+              "openrouter",
+              "system-one-local",
+              "xai"
+            ]
+          },
+          {
+            "name": "model",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

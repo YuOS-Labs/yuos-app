@@ -1,8 +1,9 @@
 # Settings
 
 The single `yuos-settings` App combines the native Settings UI with MCP tools
-for eleven management domains: accessibility, audio, Bluetooth, camera,
-display, desktop windows, location, networking, power, printers and users.
+for fifteen management domains: accessibility, AI models, appearance, apps,
+audio, Bluetooth, camera, display, desktop windows, location, networking,
+power, printers, time and users.
 The `*-manager.*` names are tool namespaces, not separate App identities.
 The manifest retains feature-specific capability requirements; the OS
 authorizes each call.

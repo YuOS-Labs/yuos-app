@@ -1,7 +1,7 @@
 # Settings Product
 
-Own the single `yuos-settings` App, its native UI and 91 MCP tools across
-eleven management domains. The `*-manager.*` names are tool namespaces, not
+Own the single `yuos-settings` App, its native UI and 107 MCP tools across
+fifteen management domains. The `*-manager.*` names are tool namespaces, not
 separate App identities. The domain implementations remain organized under
 `apps/yuos-settings/managers/`; each tool retains its declared capability
 requirements. The complete native workspace and resources also live here.
@@ -216,7 +216,7 @@ AccountsService (`CreateUser`, `DeleteUser`, `SetLocked`, `SetShell`,
 there are no identity backups, so `restore` reports that. Tests do not change
 real users, groups or passwords.
 
-Settings organizes interfaces, not a union of authority. The eleven management
+Settings organizes interfaces, not a union of authority. The fifteen management
 domains share the `yuos-settings` App identity, while their tools retain
 separate capability requirements checked by the OS. There are no App-to-App
 calls. Native MCP also exposes `settings.list_pages`, `settings.search` and
@@ -224,6 +224,18 @@ calls. Native MCP also exposes `settings.list_pages`, `settings.search` and
 the installed `/usr/bin/yuos-settings` launcher with the page as its argument.
 Optional page ids are checked against the native CLI's page commands first,
 including its existing magnifier and dock/panel-applet pages.
+
+MCP mirrors the pages' own mechanisms. `display-manager` applies Hyprland-Lua
+`hl.monitor` rules through `hyprctl eval`, like the Displays page.
+`ai-manager` reads and switches each modality's provider and model through
+`yu agent setup`, like the AI pages; keys and sign-in stay in the UI.
+`appearance-manager` writes `com.yuos.Theme.Mode` and sets wallpapers with
+`yuos-settings --set-wallpaper`. `time-manager` uses timedated and
+`power-manager` adds power profiles and lock. `apps-manager` lists installed
+Debian, Yu OS and Flatpak apps, searches Flathub and the Debian archive,
+installs/uninstalls Flatpak apps with `flatpak`, and Debian packages with
+`pkexec apt-get`; it refuses OS packages and removals that would take other
+packages with them.
 
 Four new manifest-authoritative tools are `settings.permissions_list`,
 `settings.permissions_show`, `settings.permissions_request` and
@@ -256,7 +268,7 @@ permission-management service without a separate virtual package. Source develop
 raw socket/file authority or a silent success fallback. No live device/user
 state or independent manager grants are migrated.
 
-The GUI's optional declarations remain independent of MCP and the eleven
+The GUI's optional declarations remain independent of MCP and the fifteen
 management identities. The keyboard page writes the user's compositor
 `xkb_config`; a separate explicit action sets the system/login layout through
 localed `SetX11Keyboard`.

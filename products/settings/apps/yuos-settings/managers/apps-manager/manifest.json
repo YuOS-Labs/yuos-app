@@ -1,0 +1,154 @@
+{
+  "id": "apps-manager",
+  "version": "0.1.0",
+  "name": {
+    "en": "Apps Manager"
+  },
+  "summary": {
+    "en": "List, search, install and uninstall Debian and Flatpak apps"
+  },
+  "icon": "📦",
+  "runtime": "python",
+  "permissions": [
+    "network"
+  ],
+  "schema_version": 2,
+  "mcp": {
+    "entry": "server.py",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "apps-manager.list",
+        "summary": {
+          "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+        },
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.search",
+        "summary": {
+          "en": "Search installable apps on Flathub and in the Debian archive"
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "limit",
+            "kind": "integer",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Search installable apps on Flathub and in the Debian archive"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.install",
+        "summary": {
+          "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+        },
+        "args": [
+          {
+            "name": "source",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "apt",
+              "flatpak"
+            ]
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "scope",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "system",
+              "user"
+            ]
+          },
+          {
+            "name": "remote",
+            "kind": "name",
+            "binding": "flag",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "apps-manager.uninstall",
+        "summary": {
+          "en": "Uninstall an app; system packages and removals that would take other packages are refused"
+        },
+        "args": [
+          {
+            "name": "source",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "apt",
+              "flatpak"
+            ]
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "scope",
+            "kind": "name",
+            "binding": "flag",
+            "required": false,
+            "choices": [
+              "system",
+              "user"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Uninstall an app; system packages and removals that would take other packages are refused"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

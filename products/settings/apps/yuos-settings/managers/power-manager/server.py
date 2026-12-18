@@ -1,6 +1,6 @@
 from yuos_sdk.mcp import App
 
-from main import request_power, status, widget_battery
+from main import lock, request_power, set_profile, status, widget_battery
 
 
 app = App.from_manifest()
@@ -14,6 +14,16 @@ def battery_widget() -> dict:
 @app.tool("power-manager.status")
 def power_status() -> dict:
     return status()
+
+
+@app.tool("power-manager.profile")
+def power_profile(profile: str) -> dict:
+    return set_profile(profile)
+
+
+@app.tool("power-manager.lock")
+def lock_screen() -> dict:
+    return lock()
 
 
 @app.tool("power-manager.suspend")
