@@ -558,8 +558,13 @@ impl App {
         tokio::task::spawn_blocking(move || {
             let desktop_id = desktop_id.strip_suffix(".desktop").unwrap_or(&desktop_id);
             let locales = fde::get_languages_from_env();
+            let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+            let paths = fde::default_paths().chain([
+                home.join(".local/share/flatpak/exports/share/applications"),
+                "/var/lib/flatpak/exports/share/applications".into(),
+            ]);
 
-            let desktop_entries = fde::Iter::new(fde::default_paths())
+            let desktop_entries = fde::Iter::new(paths)
                 .map(|path| fde::DesktopEntry::from_path(path, Some(&locales)))
                 .filter_map(Result::ok)
                 .collect::<Vec<_>>();
