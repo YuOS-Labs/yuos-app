@@ -49,6 +49,9 @@ use crate::subscription::WallpaperEvent;
 const ZOOM: usize = 0;
 const FIT: usize = 1;
 
+/// Read by the native locker: the chosen image path, or empty for the Yu OS default.
+const LOCK_SCREEN_CONFIG: &str = "com.yuos.LockScreen";
+
 const SIMULATED_WIDTH: u16 = 300;
 const SIMULATED_HEIGHT: u16 = 169;
 
@@ -95,6 +98,8 @@ pub enum Message {
     ColorSelect(wallpaper::Color),
     /// Sets the wallpaper fit parameter.
     Fit(usize),
+    /// Switch between desktop and lock screen wallpaper.
+    Target(segmented_button::Entity),
     /// Adds a new custom image to the wallpaper view.
     ImageAdd(Option<Arc<(PathBuf, Image, Image)>>),
     /// Creates an image dialog.
@@ -217,6 +222,12 @@ pub struct Page {
 
     /// Custom image to select once it has been added.
     select_after_add: Option<PathBuf>,
+
+    /// Desktop or lock screen wallpaper.
+    targets: SingleSelectModel,
+
+    /// Lock screen image chosen by the owner; `None` uses the Yu OS default.
+    lock_wallpaper: Option<PathBuf>,
 }
 
 impl page::Page<crate::pages::Message> for Page {
@@ -406,6 +417,15 @@ impl Default for Page {
             trim: None,
             video: crate::display_settings::VideoWallpaper::load(),
             select_after_add: None,
+            targets: {
+                let mut targets = SingleSelectModel::builder()
+                    .insert(|b| b.text(fl!("desktop")))
+                    .insert(|b| b.text(fl!("lock-screen-page")))
+                    .build();
+                targets.activate_position(0);
+                targets
+            },
+            lock_wallpaper: read_lock_wallpaper(),
         };
 
         page.assign_recent_folders();
@@ -452,7 +472,12 @@ impl Page {
     fn cache_display_image(&mut self) {
         self.cached_display_handle = None;
 
+        let lock_screen = self.lock_screen();
         let choice = match self.selection.active {
+            _ if lock_screen => self
+                .lock_selection()
+                .and_then(|id| self.selection.display_images.get(id)),
+
             Choice::Wallpaper(id) => self.selection.display_images.get(id),
 
             Choice::Slideshow => self
@@ -476,7 +501,7 @@ impl Page {
 
         let temp_image;
 
-        let image = match self.selected_fit {
+        let image = match if lock_screen { ZOOM } else { self.selected_fit } {
             ZOOM => {
                 let (w, h) = (image.width(), image.height());
 
@@ -573,6 +598,44 @@ impl Page {
         {
             tracing::error!(%error, "OS did not confirm the background change");
         }
+    }
+
+    fn lock_screen(&self) -> bool {
+        self.targets.position(self.targets.active()) == Some(1)
+    }
+
+    fn lock_selection(&self) -> Option<DefaultKey> {
+        match self.lock_wallpaper {
+            Some(ref path) => self.wallpaper_id_from_path(path),
+            None => self
+                .selection
+                .paths
+                .iter()
+                .find_map(|(id, path)| is_default_wallpaper(path).then_some(id)),
+        }
+    }
+
+    fn select_lock_wallpaper(&mut self, path: PathBuf) {
+        if wallpaper::is_video(&path) {
+            return;
+        }
+        let chosen = (!is_default_wallpaper(&path)).then_some(path);
+        let stored = chosen.clone().unwrap_or_default();
+        match crate::owner_config::Config::new(LOCK_SCREEN_CONFIG, 1) {
+            Ok(config) => {
+                if let Err(why) = crate::owner_config::ConfigSet::set(&config, "wallpaper", stored)
+                {
+                    tracing::error!(?why, "could not save lock screen wallpaper");
+                    return;
+                }
+            }
+            Err(why) => {
+                tracing::error!(?why, "could not open lock screen preferences");
+                return;
+            }
+        }
+        self.lock_wallpaper = chosen;
+        self.cache_display_image();
     }
 
     /// Locate the ID of a wallpaper that's already stored in memory
@@ -880,6 +943,8 @@ impl Page {
                 }
             }
 
+            Message::ChangeCategory(Category::Colors) if self.lock_screen() => {}
+
             Message::ChangeCategory(category) => {
                 return self.change_category(category);
             }
@@ -892,6 +957,14 @@ impl Page {
                     crate::display_settings::sync_wallpaper_color(&color).await;
                     crate::app::Message::None
                 });
+            }
+
+            Message::Target(entity) => {
+                self.targets.activate(entity);
+                if self.lock_screen() && self.categories.selected == Some(Category::Colors) {
+                    self.categories.selected = Some(Category::Wallpapers);
+                }
+                self.cache_display_image();
             }
 
             Message::Fit(selection) => {
@@ -913,6 +986,12 @@ impl Page {
             Message::SameWallpaper(value) => {
                 self.wallpaper_service_config.same_on_all = value;
                 self.wallpaper_service_config.backgrounds.clear();
+            }
+
+            Message::Select(id) if self.lock_screen() => {
+                if let Some(path) = self.selection.paths.get(id).cloned() {
+                    self.select_lock_wallpaper(path);
+                }
             }
 
             Message::Select(id) => {
@@ -1060,7 +1139,12 @@ impl Page {
                     path
                 };
 
-                if wallpaper::is_video(&path) {
+                if self.lock_screen() {
+                    if wallpaper::is_video(&path) {
+                        return Task::none();
+                    }
+                    self.select_after_add = Some(path.clone());
+                } else if wallpaper::is_video(&path) {
                     return self.update(Message::TrimOpen(path));
                 }
 
@@ -1363,7 +1447,15 @@ pub fn settings() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
-            let mut children = Vec::with_capacity(3);
+            let mut children = Vec::with_capacity(5);
+            let lock_screen = page.lock_screen();
+
+            children.push(
+                cosmic::widget::segmented_control::horizontal(&page.targets)
+                    .minimum_button_width(0)
+                    .on_activate(Message::Target)
+                    .into(),
+            );
 
             let mut show_slideshow_toggle = true;
             // Slideshow is enabled if the background path from cosmic-bg is a directory
@@ -1380,6 +1472,8 @@ pub fn settings() -> Section<crate::pages::Message> {
 
             children.push(crate::widget::display_container(
                 match page.selection.active {
+                    _ if lock_screen => page.display_image_view(),
+
                     // Shows wallpaper options, with the slideshow toggle enabled
                     Choice::Slideshow => {
                         slideshow_enabled = true;
@@ -1402,7 +1496,9 @@ pub fn settings() -> Section<crate::pages::Message> {
                 },
             ));
 
-            if page.wallpaper_service_config.same_on_all {
+            if lock_screen {
+                // Lock screen has one image for every display.
+            } else if page.wallpaper_service_config.same_on_all {
                 let element = text::heading(fl!("all-displays"))
                     .align_x(Alignment::Center)
                     .align_y(Alignment::Center)
@@ -1431,65 +1527,67 @@ pub fn settings() -> Section<crate::pages::Message> {
                 |a| crate::app::Message::PageMessage(crate::pages::Message::DesktopWallpaper(a)),
             );
 
-            children.push({
-                let mut column = crate::widget::yuos_list_column()
-                    .add(settings::item::builder(&descriptions[same_label]).toggler(
-                        page.wallpaper_service_config.same_on_all,
-                        Message::SameWallpaper,
-                    ))
-                    .add(settings::item(&descriptions[fit_label], wallpaper_fit));
+            if !lock_screen {
+                children.push({
+                    let mut column = crate::widget::yuos_list_column()
+                        .add(settings::item::builder(&descriptions[same_label]).toggler(
+                            page.wallpaper_service_config.same_on_all,
+                            Message::SameWallpaper,
+                        ))
+                        .add(settings::item(&descriptions[fit_label], wallpaper_fit));
 
-                if let Choice::Wallpaper(key) = page.selection.active
-                    && let Some(path) = page.selection.paths.get(key)
-                    && wallpaper::is_video(path)
-                {
-                    column = column
-                        .add(
-                            settings::item::builder(&descriptions[sound_label])
-                                .toggler(page.video.sound, Message::VideoSound),
-                        )
-                        .add(settings::item(
-                            &descriptions[trim_label],
-                            button::standard(&descriptions[trim_label])
-                                .on_press(Message::TrimOpen(path.clone())),
-                        ));
-                }
+                    if let Choice::Wallpaper(key) = page.selection.active
+                        && let Some(path) = page.selection.paths.get(key)
+                        && wallpaper::is_video(path)
+                    {
+                        column = column
+                            .add(
+                                settings::item::builder(&descriptions[sound_label])
+                                    .toggler(page.video.sound, Message::VideoSound),
+                            )
+                            .add(settings::item(
+                                &descriptions[trim_label],
+                                button::standard(&descriptions[trim_label])
+                                    .on_press(Message::TrimOpen(path.clone())),
+                            ));
+                    }
 
-                if show_slideshow_toggle {
-                    column = column.add(
-                        settings::item::builder(&descriptions[slide_label])
-                            .toggler(slideshow_enabled, Message::Slideshow),
-                    );
-                }
+                    if show_slideshow_toggle {
+                        column = column.add(
+                            settings::item::builder(&descriptions[slide_label])
+                                .toggler(slideshow_enabled, Message::Slideshow),
+                        );
+                    }
 
-                // The rotation frequency dropdown should only be shown when the slideshow is enabled.
-                if slideshow_enabled {
-                    column
-                        .add(settings::item(&descriptions[change_label], {
-                            let dropdown = dropdown(
-                                &page.rotation_options,
-                                Some(page.selected_rotation),
-                                Message::RotationFrequency,
-                            );
-                            #[cfg(feature = "wayland")]
-                            let dropdown = {
-                                dropdown.with_popup(
-                                    cosmic::iced::window::Id::RESERVED,
-                                    Message::Surface,
-                                    |a| {
-                                        crate::app::Message::PageMessage(
-                                            crate::pages::Message::DesktopWallpaper(a),
-                                        )
-                                    },
-                                )
-                            };
-                            dropdown
-                        }))
-                        .into()
-                } else {
-                    column.into()
-                }
-            });
+                    // The rotation frequency dropdown should only be shown when the slideshow is enabled.
+                    if slideshow_enabled {
+                        column
+                            .add(settings::item(&descriptions[change_label], {
+                                let dropdown = dropdown(
+                                    &page.rotation_options,
+                                    Some(page.selected_rotation),
+                                    Message::RotationFrequency,
+                                );
+                                #[cfg(feature = "wayland")]
+                                let dropdown = {
+                                    dropdown.with_popup(
+                                        cosmic::iced::window::Id::RESERVED,
+                                        Message::Surface,
+                                        |a| {
+                                            crate::app::Message::PageMessage(
+                                                crate::pages::Message::DesktopWallpaper(a),
+                                            )
+                                        },
+                                    )
+                                };
+                                dropdown
+                            }))
+                            .into()
+                    } else {
+                        column.into()
+                    }
+                });
+            }
 
             let category_selection =
                 dropdown::multi::dropdown(&page.categories, Message::ChangeCategory);
@@ -1532,7 +1630,9 @@ pub fn settings() -> Section<crate::pages::Message> {
                 Some(Category::Wallpapers | Category::RecentFolder(_)) => {
                     children.push(widgets::wallpaper_select_options(
                         page,
-                        if let Choice::Wallpaper(selection) = page.selection.active {
+                        if lock_screen {
+                            page.lock_selection()
+                        } else if let Choice::Wallpaper(selection) = page.selection.active {
                             Some(selection)
                         } else {
                             None
@@ -1542,7 +1642,7 @@ pub fn settings() -> Section<crate::pages::Message> {
                 }
 
                 // Displays colors and gradients that are available to select from
-                Some(Category::Colors) => {
+                Some(Category::Colors) if !lock_screen => {
                     children.push(widgets::color_select_options(
                         &page.selection,
                         if let Choice::Color(ref color) = page.selection.active {
@@ -1623,4 +1723,17 @@ fn dialog_response(result: Arc<Result<Option<Url>, String>>) -> DialogResponse {
     };
 
     DialogResponse::Path(path)
+}
+
+fn is_default_wallpaper(path: &Path) -> bool {
+    path == Path::new("/usr/share/backgrounds/yuos/yuos-default.jpg")
+        || path
+            .file_name()
+            .is_some_and(|name| name == "00-yuos-default.jpg")
+}
+
+fn read_lock_wallpaper() -> Option<PathBuf> {
+    let config = crate::owner_config::Config::new(LOCK_SCREEN_CONFIG, 1).ok()?;
+    let path: PathBuf = crate::owner_config::ConfigGet::get(&config, "wallpaper").ok()?;
+    (!path.as_os_str().is_empty()).then_some(path)
 }
