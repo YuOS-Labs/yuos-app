@@ -295,8 +295,10 @@ impl Backend for Flatpak {
 
     fn updates(&self) -> Result<Vec<Package>, Box<dyn Error>> {
         let inst = self.installation()?;
-        let packages =
+        let mut packages =
             self.refs_to_packages(inst.list_installed_refs_for_update(Cancellable::NONE)?);
+        // Runtimes update together with the Apps that depend on them.
+        packages.retain(|package| !package.id.is_system());
         Ok(packages)
     }
 
