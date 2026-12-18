@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
-import attached_main
+from test_support import load_local_module
+
+attached_main = load_local_module(Path(__file__).with_name("attached_main.py"), "attached_main")
 
 
 def test_tabs_open_validates_and_opens_canonical_http_url(monkeypatch):
