@@ -106,6 +106,7 @@ already been published or that every physical device has been exercised.
 | `products/media-player/` | Complete native GStreamer UI/MPRIS/MCP/resources; live playback stays product-owned, and owner-bound observation/control authority stays OS-owned |
 | `products/notifications/` | Complete original Layer Shell UI/MCP/config/util and build; explicit signed-GUI presentation IPC resources, durable records, single desktop delivery consumer, shell descriptor and checked cleanup stay OS-owned |
 | `products/wordcraft/`, `products/gridcraft/`, `products/deckcraft/`, `products/pdfcraft/` | Vendored Craft Office (Word, Excel, PowerPoint, PDF) native editors and CLIs; files stay user-selected, System Agent MCP pending |
+| `products/lightcraft/` | Vendored LightCraft photo library and raw developer with a native GUI and headless MCP entry |
 | `products/clipboard/` | Selection App contract and Web selection UI; policy and Wayland authority stay OS-owned |
 | `products/notification-delivery/` | One-shot ntfy/Pushover/Webhook App sources; durable notification state, DND, delivery leases/retries and the separate Rust ntfy adapter/dispatcher remain OS-owned |
 | `tools/stage.py` | Kind-aware assembly of declared App assets and named shared Python library dependencies |
@@ -195,7 +196,7 @@ Source composition distinguishes `products/<name>` (business products) from
 commands retain their meaning; capability selection is explicit, never a
 filesystem fallback. Names cannot collide across kinds. Document Engine owns
 `doc`; Storage SDK owns `db` and `kv`; HTTP owns `net`; AI Helpers owns
-`summarize`. Current manifests declare 49 identities: 44 product App IDs and
+`summarize`. Current manifests declare 50 identities: 45 product App IDs and
 five capability App IDs across four groups (28 Agent and 21 desktop).
 Native preparation remains product-only.
 Source completion does not complete shared-state/backend or identity cutovers,

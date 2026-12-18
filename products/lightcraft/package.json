@@ -1,0 +1,23 @@
+{
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "lightcraft"
+    ]
+  },
+  "apps": [
+    "apps/lightcraft"
+  ],
+  "tests": [],
+  "native": {
+    "lightcraft": "native/lightcraft"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "lightcraft",
+    "program": "lightcraft"
+  },
+  "native_packages": [
+    "lightcraft"
+  ]
+}

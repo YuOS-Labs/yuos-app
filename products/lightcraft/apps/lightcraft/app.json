@@ -1,0 +1,244 @@
+{
+  "id": "lightcraft",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "LightCraft"
+  },
+  "summary": {
+    "en": "Develop and organize photos with non-destructive edits."
+  },
+  "runtime": "binary",
+  "entry": "bin/lightcraft",
+  "permissions": [
+    "files"
+  ],
+  "mcp": {
+    "entry": "bin/lightcraft",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "command_list",
+        "summary": { "en": "List available LightCraft commands and their parameters." },
+        "args": [
+          { "name": "filter", "kind": "text", "label": { "en": "Filter by command id or label." } },
+          { "name": "enabled_only", "kind": "bool", "label": { "en": "Only list commands enabled now." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "List LightCraft commands" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "command_run",
+        "summary": { "en": "Run a LightCraft command by id with JSON parameters." },
+        "args": [
+          { "name": "id", "kind": "text", "required": true, "label": { "en": "Command id from command_list." } },
+          { "name": "params", "kind": "json", "label": { "en": "Command parameters." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Run a LightCraft command" }, "recovery": "unknown" }
+        ]
+      },
+      {
+        "name": "command_batch",
+        "summary": { "en": "Run several LightCraft commands in order." },
+        "args": [
+          { "name": "steps", "kind": "json", "required": true, "label": { "en": "Array of command steps." } },
+          { "name": "stop_on_error", "kind": "bool", "label": { "en": "Stop at the first failing step." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Run a batch of LightCraft commands" }, "recovery": "unknown" }
+        ]
+      },
+      {
+        "name": "doc_inspect",
+        "summary": { "en": "Inspect the current photo library, selection and active photo." },
+        "args": [],
+        "effects": [
+          { "kind": "read", "label": { "en": "Inspect the LightCraft library" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "render_preview",
+        "summary": { "en": "Render a photo preview without writing a file." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
+          { "name": "max_side", "kind": "integer", "label": { "en": "Maximum image edge in pixels." } },
+          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Preview image format." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Render a photo preview" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "import",
+        "summary": { "en": "Import photos or folders into the library." },
+        "args": [
+          { "name": "paths", "kind": "json", "required": true, "label": { "en": "Array of image files or folders." } },
+          { "name": "album", "kind": "integer", "label": { "en": "Album id to add the photos to." } },
+          { "name": "mode", "kind": "text", "choices": ["add", "copy", "move"], "label": { "en": "Import mode; move removes successfully imported originals." } },
+          { "name": "destination", "kind": "path", "label": { "en": "Destination folder for copy or move." } },
+          { "name": "backup", "kind": "path", "label": { "en": "Optional backup folder for copied or moved files." } },
+          { "name": "organize", "kind": "text", "label": { "en": "Folder organization pattern." } },
+          { "name": "onDeleted", "kind": "text", "choices": ["restore", "skip", "fresh"], "label": { "en": "How to handle files already in Recently Deleted." } },
+          { "name": "rename", "kind": "text", "label": { "en": "Imported file-name template." } }
+        ],
+        "effects": [
+          { "kind": "create", "label": { "en": "Add photos to the LightCraft library" }, "recovery": "unknown" },
+          { "kind": "delete", "label": { "en": "Remove source photos when import mode is move" }, "recovery": "unknown" }
+        ]
+      },
+      {
+        "name": "query_photos",
+        "summary": { "en": "Find photos in the current library." },
+        "args": [
+          { "name": "filter", "kind": "json", "label": { "en": "Photo filter." } },
+          { "name": "sort", "kind": "json", "label": { "en": "Sort specification." } },
+          { "name": "offset", "kind": "integer", "label": { "en": "Number of results to skip." } },
+          { "name": "limit", "kind": "integer", "label": { "en": "Maximum number of results." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Query LightCraft photos" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "select_photos",
+        "summary": { "en": "Select photos and set the active photo." },
+        "args": [
+          { "name": "ids", "kind": "json", "required": true, "label": { "en": "Array of photo ids." } },
+          { "name": "active", "kind": "integer", "label": { "en": "Photo id to make active." } },
+          { "name": "mode", "kind": "text", "choices": ["replace", "add", "toggle", "range"], "label": { "en": "Selection update mode." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Change the selected photos" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "list_controls",
+        "summary": { "en": "List photo-development controls and their current values." },
+        "args": [
+          { "name": "section", "kind": "text", "label": { "en": "Limit results to a control section." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "List photo-development controls" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "get_develop",
+        "summary": { "en": "Read the development settings for a photo." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } }
+        ],
+        "effects": [
+          { "kind": "read", "label": { "en": "Read photo-development settings" }, "recovery": "not_applicable" }
+        ]
+      },
+      {
+        "name": "set_develop",
+        "summary": { "en": "Apply photo-development control values or settings." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
+          { "name": "values", "kind": "json", "label": { "en": "Control id to numeric value mapping." } },
+          { "name": "settings", "kind": "json", "label": { "en": "Partial development settings object." } },
+          { "name": "label", "kind": "text", "label": { "en": "History label for settings changes." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Edit photo-development settings" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "apply_preset",
+        "summary": { "en": "Apply a development preset to selected photos." },
+        "args": [
+          { "name": "preset", "kind": "text", "required": true, "label": { "en": "Preset id." } },
+          { "name": "amount", "kind": "number", "label": { "en": "Preset strength from 0 to 200 percent." } },
+          { "name": "ids", "kind": "json", "label": { "en": "Photo ids; defaults to the current selection." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Apply a photo-development preset" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "crop",
+        "summary": { "en": "Set or reset a photo crop and straighten angle." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
+          { "name": "rect", "kind": "json", "label": { "en": "Crop rectangle [x0,y0,x1,y1] in normalized coordinates." } },
+          { "name": "angle", "kind": "number", "label": { "en": "Straightening angle in degrees." } },
+          { "name": "reset", "kind": "bool", "label": { "en": "Reset the crop." } }
+        ],
+        "effects": [
+          { "kind": "update", "label": { "en": "Change the photo crop" }, "recovery": "reversible" }
+        ]
+      },
+      {
+        "name": "render_photo",
+        "summary": { "en": "Render a photo; optionally save the result to a path." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
+          { "name": "size", "kind": "integer", "label": { "en": "Maximum image edge in pixels." } },
+          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Rendered image format." } },
+          { "name": "path", "kind": "path", "label": { "en": "Optional output file path." } }
+        ],
+        "effects": [
+          { "kind": "create", "label": { "en": "Render or save a photo" }, "recovery": "unknown", "target_arg": "path" }
+        ]
+      },
+      {
+        "name": "export",
+        "summary": { "en": "Export one or more developed photos to files." },
+        "args": [
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
+          { "name": "ids", "kind": "json", "label": { "en": "Photo ids to export." } },
+          { "name": "path", "kind": "path", "label": { "en": "Output file path." } },
+          { "name": "dir", "kind": "path", "label": { "en": "Output directory for batch exports." } },
+          { "name": "preset", "kind": "text", "label": { "en": "Export preset id or name." } },
+          { "name": "background", "kind": "bool", "label": { "en": "Run export in the background when supported." } },
+          { "name": "resize", "kind": "json", "label": { "en": "Full resize options." } },
+          { "name": "destinationMode", "kind": "text", "choices": ["specificFolder", "sameAsOriginal"], "label": { "en": "Choose the export destination behavior." } },
+          { "name": "subfolder", "kind": "text", "label": { "en": "Optional subfolder inside the destination." } },
+          { "name": "conflict", "kind": "text", "choices": ["unique", "overwrite", "skip"], "label": { "en": "How to handle output name collisions." } },
+          { "name": "format", "kind": "text", "choices": ["jpeg", "png", "tiff", "psd", "webp", "avif", "jxl", "original", "dng", "rendereddng"], "label": { "en": "Export format." } },
+          { "name": "longEdge", "kind": "integer", "label": { "en": "Output long edge in pixels; zero keeps full size." } },
+          { "name": "shortEdge", "kind": "integer", "label": { "en": "Output short edge in pixels." } },
+          { "name": "width", "kind": "integer", "label": { "en": "Output width in pixels." } },
+          { "name": "height", "kind": "integer", "label": { "en": "Output height in pixels." } },
+          { "name": "fit", "kind": "text", "choices": ["dimensions", "widthHeight"], "label": { "en": "How width and height constrain the output." } },
+          { "name": "megapixels", "kind": "number", "label": { "en": "Output size in megapixels." } },
+          { "name": "percent", "kind": "number", "label": { "en": "Output size as a percentage of the original." } },
+          { "name": "dontEnlarge", "kind": "bool", "label": { "en": "Do not enlarge smaller photos." } },
+          { "name": "ppi", "kind": "integer", "label": { "en": "Print resolution in pixels per inch." } },
+          { "name": "quality", "kind": "integer", "label": { "en": "Lossy output quality from 1 to 100." } },
+          { "name": "jxlLossless", "kind": "bool", "label": { "en": "Use lossless JPEG XL encoding." } },
+          { "name": "jxlEffort", "kind": "text", "choices": ["fast", "normal"], "label": { "en": "JPEG XL encoder effort." } },
+          { "name": "jxlProgressive", "kind": "bool", "label": { "en": "Write progressive JPEG XL output." } },
+          { "name": "limitKb", "kind": "integer", "label": { "en": "Limit JPEG output size in kilobytes." } },
+          { "name": "sharpen", "kind": "text", "choices": ["none", "screen", "matte", "glossy"], "label": { "en": "Output sharpening target." } },
+          { "name": "sharpenAmount", "kind": "text", "choices": ["low", "standard", "high"], "label": { "en": "Output sharpening strength." } },
+          { "name": "naming", "kind": "text", "label": { "en": "Batch export file-name template." } },
+          { "name": "startNumber", "kind": "integer", "label": { "en": "First sequence number in file names." } },
+          { "name": "metadata", "kind": "text", "choices": ["all", "allExceptCamera", "copyright", "none"], "label": { "en": "Metadata to include." } },
+          { "name": "removeLocation", "kind": "bool", "label": { "en": "Remove location metadata." } },
+          { "name": "colorSpace", "kind": "text", "choices": ["srgb", "displayP3", "adobeRgb", "proPhoto", "rec2020"], "label": { "en": "Output color space." } },
+          { "name": "bitDepth", "kind": "integer", "label": { "en": "Output bit depth." } },
+          { "name": "hdr", "kind": "bool", "label": { "en": "Export in HDR when supported." } },
+          { "name": "hdrTransfer", "kind": "text", "choices": ["pq", "hlg"], "label": { "en": "HDR transfer curve." } },
+          { "name": "addToPhotos", "kind": "bool", "label": { "en": "Add the exported files to Apple Photos on macOS." } },
+          { "name": "photosAlbum", "kind": "text", "label": { "en": "Apple Photos album name." } },
+          { "name": "watermark", "kind": "json", "label": { "en": "Optional text or image watermark settings." } },
+          { "name": "tiffCompression", "kind": "text", "choices": ["none", "lzw", "zip"], "label": { "en": "TIFF compression." } },
+          { "name": "pngCompression", "kind": "text", "choices": ["none", "fast", "default", "best"], "label": { "en": "PNG compression." } },
+          { "name": "dngCompression", "kind": "text", "choices": ["lossless", "deflate", "uncompressed", "lossy"], "label": { "en": "DNG compression." } },
+          { "name": "rights", "kind": "json", "label": { "en": "Override rights metadata in exported files." } }
+        ],
+        "effects": [
+          { "kind": "create", "label": { "en": "Write exported photo files" }, "recovery": "unknown", "target_arg": "path" }
+        ]
+      }
+    ]
+  },
+  "desktop": {
+    "exec": "--gui"
+  }
+}
