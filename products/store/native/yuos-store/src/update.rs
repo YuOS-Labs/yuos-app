@@ -495,6 +495,12 @@ impl App {
                     tasks.push(self.update_backend_installed(name.clone(), backend.clone()));
                     tasks.push(self.update_backend_updates(name, backend));
                 }
+                // A package opened from a file now has (or no longer has) its launcher.
+                if self.search_input.starts_with("file:")
+                    || std::path::Path::new(&self.search_input).is_file()
+                {
+                    tasks.push(self.search());
+                }
                 return Task::batch(tasks);
             }
             Message::PendingHandoff(id, request) => {

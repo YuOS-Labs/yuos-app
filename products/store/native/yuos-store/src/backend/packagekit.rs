@@ -131,6 +131,23 @@ fn transaction_handle(
     Ok((details, packages))
 }
 
+/// First `key=` value in the `[Desktop Entry]` group of a desktop file.
+fn desktop_entry_value<'a>(contents: &'a str, key: &str) -> Option<&'a str> {
+    let mut in_entry = false;
+    for line in contents.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            in_entry = line == "[Desktop Entry]";
+        } else if in_entry
+            && let Some((name, value)) = line.split_once('=')
+            && name.trim() == key
+        {
+            return Some(value.trim());
+        }
+    }
+    None
+}
+
 // https://lazka.github.io/pgi-docs/PackageKitGlib-1.0/enums.html#PackageKitGlib.FilterEnum
 #[repr(u64)]
 enum FilterKind {
@@ -183,6 +200,38 @@ impl Packagekit {
             .path(tx_path)?
             .build()?;
         Ok(tx)
+    }
+
+    /// Desktop entries that a local package file installs.
+    fn local_desktop_files(&self, path: &str) -> Result<Vec<String>, Box<dyn Error>> {
+        let tx = self.transaction()?;
+        let inner = tx.inner();
+        let rule = MatchRule::builder()
+            .msg_type(Type::Signal)
+            .interface("org.freedesktop.PackageKit.Transaction")?
+            .path(inner.path())?
+            .build();
+        let iter = MessageIterator::for_match_rule(rule, inner.connection(), None)?;
+        tx.get_files_local(&[path])?;
+        let mut files = Vec::new();
+        for result in iter {
+            let signal = result?;
+            match signal.header().member().map(|member| member.as_str()) {
+                Some("Files") => {
+                    let (_, list) = signal.body().deserialize::<(String, Vec<String>)>()?;
+                    files.extend(list.into_iter().filter(|file| {
+                        file.starts_with("/usr/share/applications/") && file.ends_with(".desktop")
+                    }));
+                }
+                Some("ErrorCode") => {
+                    let (code, details) = signal.body().deserialize::<(u32, String)>()?;
+                    return Err(format!("{details} (code {code})").into());
+                }
+                Some("Finished") => break,
+                _ => {}
+            }
+        }
+        Ok(files)
     }
 
     fn package_transaction(
@@ -362,9 +411,28 @@ impl Backend for Packagekit {
         let tx = self.transaction()?;
         tx.get_details_local(&[path])?;
         let mut packages = self.package_transaction(tx)?;
+        let desktop_files = self.local_desktop_files(path).unwrap_or_else(|err| {
+            log::warn!("failed to list desktop entries in {:?}: {}", path, err);
+            Vec::new()
+        });
+        let installed_entry = desktop_files
+            .iter()
+            .find_map(|file| std::fs::read_to_string(file).ok());
         for package in packages.iter_mut() {
             let info = Arc::make_mut(&mut package.info);
             info.package_paths.push(path.to_string());
+            info.desktop_ids = desktop_files
+                .iter()
+                .filter_map(|file| file.rsplit('/').next().map(str::to_string))
+                .collect();
+            if let Some(entry) = &installed_entry {
+                if let Some(name) = desktop_entry_value(entry, "Name") {
+                    info.name = name.to_string();
+                }
+                if let Some(icon) = desktop_entry_value(entry, "Icon") {
+                    package.icon = widget::icon::from_name(icon).size(128).handle();
+                }
+            }
         }
         Ok(packages)
     }
