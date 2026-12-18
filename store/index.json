@@ -327,14 +327,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-8aaa8b0efc86c6e847b2ad558f4ee2f1f48db717259de8a21afeb7ed7d66f717.tar.gz",
+        "file": "yuos-app-snapshot-3437000616bff98954ceb5a8bf9e153acd589fb0d5163a64b97896552b006276.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "8aaa8b0efc86c6e847b2ad558f4ee2f1f48db717259de8a21afeb7ed7d66f717",
-        "size": 54003223
+        "sha256": "3437000616bff98954ceb5a8bf9e153acd589fb0d5163a64b97896552b006276",
+        "size": 54118939
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "36423fdfe3c723c70671cae83bb81060cef8072e50ee666ff06c50cf09005847"
+        "package_sha256": "6a9c8f49efdf8258f8ddcbbe18fa2f317b0a9dbfdf7d5fa98e64f17c33f64c26"
       },
       "display": {
         "description": "Create and present slide decks; open and save PowerPoint files.",
@@ -350,13 +350,13 @@
         "size": 16861
       },
       "provenance": {
-        "content_digest": "sha256:bf7869ed89b058cb430b1c25672800692d35c6381a8b11ccb379b2dad1bf1910",
+        "content_digest": "sha256:ba4de597580038174ad6ca54695de598ca9aa28e15f3b59266d61e7f5a92503a",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "567ee0001a27f80bac73e6bd07e7af47e5892c11b4e8044bcb450a10db678108"
+        "sha256": "8e792273845a6ba46e3ffa85f86dd2849f1d19589253eefef99e9ee674cdd44f"
       },
-      "release_tag": "yuos-app-deckcraft-v0.1.0.dev2026121701",
-      "release_version": "0.1.0.dev2026121701",
+      "release_tag": "yuos-app-deckcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -368,14 +368,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-ba016644dcb7a0d36bd44d8b2e4b76e03b3a25f41b1e7864ed23822132358435.tar.gz",
+        "file": "yuos-app-snapshot-afe34c7bcc4cabcd6d9838ec8854ad4ea3e0600f52ff842028e2d83df2ed64fd.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "ba016644dcb7a0d36bd44d8b2e4b76e03b3a25f41b1e7864ed23822132358435",
-        "size": 49604819
+        "sha256": "afe34c7bcc4cabcd6d9838ec8854ad4ea3e0600f52ff842028e2d83df2ed64fd",
+        "size": 49714237
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "df8083475a9018b5b1d3f327d098649f96414ab7cba96c8291aca88223688467"
+        "package_sha256": "0aa36df3a5a4572165ea4318cf87cbba19cde21d786092a75b8ca823cb2a83d6"
       },
       "display": {
         "description": "Create and present slide decks; open and save PowerPoint files.",
@@ -391,13 +391,13 @@
         "size": 16861
       },
       "provenance": {
-        "content_digest": "sha256:c974e512a1da81b8e40f88ccbb24fbfa493e6f604118f18f658c6299c984e2cf",
+        "content_digest": "sha256:71246db8d9e56628fd4761bfdd0b9605208e0a982e441d41760c37c4ceba172a",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e26aff119fcd4f48919556b0455a0c8d95ed6a89980a1ba0e4d94e6ae6dec536"
+        "sha256": "21d05a92c772da743e212f27dfddcd8e3ed705a05ddb02b30aa19df39be2242a"
       },
-      "release_tag": "yuos-app-deckcraft-v0.1.0.dev2026121701",
-      "release_version": "0.1.0.dev2026121701",
+      "release_tag": "yuos-app-deckcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -1011,14 +1011,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-c2ae7d360d8167d8b2d2f18af894b1f76a2f12652bfdf2962406f21f64b5dd1b.tar.gz",
+        "file": "yuos-app-snapshot-1eb48b27f1f9b518c3289afe8978ce09bbfc435ca956c2df180b32cc57c85e6c.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "c2ae7d360d8167d8b2d2f18af894b1f76a2f12652bfdf2962406f21f64b5dd1b",
-        "size": 52823604
+        "sha256": "1eb48b27f1f9b518c3289afe8978ce09bbfc435ca956c2df180b32cc57c85e6c",
+        "size": 52875170
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "e5d59dfad85afbadb0d2eaa2397cd4f2e41c545ff9cd5a4b1c16eb2616b9372e"
+        "package_sha256": "1f0728a1ee8a29f5ed8e2e4d4263acbc5a22f3f7da860d35ae56e9299d51d5d9"
       },
       "display": {
         "description": "Develop and organize photos with non-destructive edits.",
@@ -1033,13 +1033,13 @@
         "size": 14520
       },
       "provenance": {
-        "content_digest": "sha256:525b546a3239885e14d9f499b0277deb31c2a0696a512baa43393815b7ec2a8b",
+        "content_digest": "sha256:6d14dd36e1464004a5a6baadec8cbde8c973fe2b746cf010bdbbf4efe86f32b8",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "39d376b6a1da6bddff2bcf26bfbacd58e2fd788d6c2956a5cd565d1acf6e1767"
+        "sha256": "e4d34de0414dd345b695d093fc33d4b0d285c2a676787e6c33d329c131fb0049"
       },
-      "release_tag": "yuos-app-lightcraft-v0.1.0.dev2026121803",
-      "release_version": "0.1.0.dev2026121803",
+      "release_tag": "yuos-app-lightcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -1051,14 +1051,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-09e82509a4f49854416b3d8d97cf930573fbbb18648c92ef590d7bc8755258b3.tar.gz",
+        "file": "yuos-app-snapshot-89df6c6b3c8c09dd36a2c11dc43ebc16e2b14ccaf2624c5142128235a1059cfa.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "09e82509a4f49854416b3d8d97cf930573fbbb18648c92ef590d7bc8755258b3",
-        "size": 48135769
+        "sha256": "89df6c6b3c8c09dd36a2c11dc43ebc16e2b14ccaf2624c5142128235a1059cfa",
+        "size": 48173796
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "b0a49e978a91ccc56109fd7b43e961fdbbdfa16faeab5ffac229e432b7398763"
+        "package_sha256": "c1991c6980db51b1483d5afaa733670d795df1baf4444c6b1211b19f87391f64"
       },
       "display": {
         "description": "Develop and organize photos with non-destructive edits.",
@@ -1073,13 +1073,13 @@
         "size": 14520
       },
       "provenance": {
-        "content_digest": "sha256:195837ae4d58e08d3ab87d24c70036401a3ac35eedc479da5ee2092281b38bdc",
+        "content_digest": "sha256:5f8bc69650ba127c204d1fff99e66d627ba0229daa5e76cbfef98c4384d6b767",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "fcb27454111da30129d52d124373f73a6457771b23ec2d853656d145b9e186a1"
+        "sha256": "8425e914a8f85ffbb602cec3d09da5d1a1988de491c6839931fa7c77935a94e3"
       },
-      "release_tag": "yuos-app-lightcraft-v0.1.0.dev2026121803",
-      "release_version": "0.1.0.dev2026121803",
+      "release_tag": "yuos-app-lightcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -1531,14 +1531,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-17a45b8e7caa11ad0295520dc2d7f4d57bb5fd7014c4cbc4d839302cba5f6768.tar.gz",
+        "file": "yuos-app-snapshot-5e732cfa8aff8e05ec7702540029df2d9f2f3f6675077b89b2d622f4438d3a43.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "17a45b8e7caa11ad0295520dc2d7f4d57bb5fd7014c4cbc4d839302cba5f6768",
-        "size": 73403366
+        "sha256": "5e732cfa8aff8e05ec7702540029df2d9f2f3f6675077b89b2d622f4438d3a43",
+        "size": 73437365
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "9c0f0ede2ccf2915baef05aed266701c9cd069f9642ffa57db2ad9928b71e2d3"
+        "package_sha256": "639ead030d4181d7632e7bf9cf12e37dc2378207b8e96a2c4f8bcc429c31fa80"
       },
       "display": {
         "description": "Write and design documents; open and save Word files.",
@@ -1554,13 +1554,13 @@
         "size": 8089
       },
       "provenance": {
-        "content_digest": "sha256:e7378b3d14af05e8eb1240905f91f045529976e2ed4823d455bc6cb155644211",
+        "content_digest": "sha256:d0e7883537795c9fc52632fc1c6c4b8ca0061c8477c275eec5c8c5c0be57c647",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "a9a75129817d92f8f2b051371e605797e7071e7436582095b765b37f7a835f90"
+        "sha256": "2b3738c98065791a80c3f0b8921b1352d4f82c65f9e61c0841ffd5fc7eccd4b9"
       },
-      "release_tag": "yuos-app-wordcraft-v0.1.0.dev2026121701",
-      "release_version": "0.1.0.dev2026121701",
+      "release_tag": "yuos-app-wordcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -1572,14 +1572,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-34d12ac181dec72efea6bb665706e41ad076a4c4d5ba559b404c819c2f6d7fc6.tar.gz",
+        "file": "yuos-app-snapshot-7b4e8cc39deece0a7bdd5702c9216876a696a333732a0582af937b65cfbc91c1.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "34d12ac181dec72efea6bb665706e41ad076a4c4d5ba559b404c819c2f6d7fc6",
-        "size": 69397210
+        "sha256": "7b4e8cc39deece0a7bdd5702c9216876a696a333732a0582af937b65cfbc91c1",
+        "size": 69418826
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "ac48e5e804b48e01ed9230b08b3684b17a50172866f4856e48e67fe2737f47c4"
+        "package_sha256": "f4c6523e69fd4e51b514b591003a2de5e0874931f79736a51547b26db36b973c"
       },
       "display": {
         "description": "Write and design documents; open and save Word files.",
@@ -1595,13 +1595,13 @@
         "size": 8089
       },
       "provenance": {
-        "content_digest": "sha256:ebc1b80cfcbf0f37dbbe355a6c64768a6a8feeee9c118faf3fbb6cd7b0bc94fb",
+        "content_digest": "sha256:643b2d4f9ddc805dbe02a90ee85dc9dfc3e57bda032f3ea588f634c4ecc8448d",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "a98b4088589d6ccc69d185da93002bd7a12a996c0a4fc62823f2fe45aa1ab843"
+        "sha256": "8168ad6813b53b8179eb54eef543c774946ef2bc1c20e383af2c8b081b1bf16e"
       },
-      "release_tag": "yuos-app-wordcraft-v0.1.0.dev2026121701",
-      "release_version": "0.1.0.dev2026121701",
+      "release_tag": "yuos-app-wordcraft-v0.1.0.dev2026121806",
+      "release_version": "0.1.0.dev2026121806",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2852,9 +2852,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-01T20:37:38Z",
-  "generation": "1797626258",
-  "issued_at": "2026-12-18T20:37:38Z",
+  "expires_at": "2027-01-01T23:04:20Z",
+  "generation": "1797635060",
+  "issued_at": "2026-12-18T23:04:20Z",
   "packages": [
     {
       "apps": [
@@ -3009,6 +3009,26 @@
     },
     {
       "apps": [
+        "deckcraft"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-deckcraft",
+      "sha256": "6a9c8f49efdf8258f8ddcbbe18fa2f317b0a9dbfdf7d5fa98e64f17c33f64c26",
+      "size": 30295852,
+      "version": "0.1.0.dev2026121806"
+    },
+    {
+      "apps": [
+        "deckcraft"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-deckcraft",
+      "sha256": "0aa36df3a5a4572165ea4318cf87cbba19cde21d786092a75b8ca823cb2a83d6",
+      "size": 27016812,
+      "version": "0.1.0.dev2026121806"
+    },
+    {
+      "apps": [
         "crash-doctor",
         "hardware-center",
         "netdiag"
@@ -3160,6 +3180,26 @@
       "sha256": "b0a49e978a91ccc56109fd7b43e961fdbbdfa16faeab5ffac229e432b7398763",
       "size": 28678520,
       "version": "0.1.0.dev2026121803"
+    },
+    {
+      "apps": [
+        "lightcraft"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-lightcraft",
+      "sha256": "1f0728a1ee8a29f5ed8e2e4d4263acbc5a22f3f7da860d35ae56e9299d51d5d9",
+      "size": 33025308,
+      "version": "0.1.0.dev2026121806"
+    },
+    {
+      "apps": [
+        "lightcraft"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-lightcraft",
+      "sha256": "c1991c6980db51b1483d5afaa733670d795df1baf4444c6b1211b19f87391f64",
+      "size": 28669332,
+      "version": "0.1.0.dev2026121806"
     },
     {
       "apps": [
@@ -3355,26 +3395,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-settings",
-      "sha256": "8e36f06f3508f29d0058b4f9249ff2ce87adb77ed05aa275aa29931b929a9895",
-      "size": 13867628,
-      "version": "0.1.0.dev2026121804"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "81e830dee8fc60a37ccef925488ae1cf763ad7f80aa5a39f42e84fb5cc3a5013",
-      "size": 12476888,
-      "version": "0.1.0.dev2026121804"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
       "sha256": "9fb07be510d881eb0a99bad3775050e3e18fb5f1d29aba84cf9bd3b84c503ead",
       "size": 13875280,
       "version": "0.1.0.dev2026121805"
@@ -3498,6 +3518,26 @@
       "sha256": "ac48e5e804b48e01ed9230b08b3684b17a50172866f4856e48e67fe2737f47c4",
       "size": 36713188,
       "version": "0.1.0.dev2026121701"
+    },
+    {
+      "apps": [
+        "wordcraft"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-wordcraft",
+      "sha256": "639ead030d4181d7632e7bf9cf12e37dc2378207b8e96a2c4f8bcc429c31fa80",
+      "size": 40934268,
+      "version": "0.1.0.dev2026121806"
+    },
+    {
+      "apps": [
+        "wordcraft"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-wordcraft",
+      "sha256": "f4c6523e69fd4e51b514b591003a2de5e0874931f79736a51547b26db36b973c",
+      "size": 36717628,
+      "version": "0.1.0.dev2026121806"
     },
     {
       "apps": [
