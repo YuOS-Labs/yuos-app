@@ -1,0 +1,23 @@
+{
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "pdfcraft"
+    ]
+  },
+  "apps": [
+    "apps/pdfcraft"
+  ],
+  "tests": [],
+  "native": {
+    "pdfcraft": "native/pdfcraft"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "pdfcraft",
+    "program": "pdfcraft"
+  },
+  "native_packages": [
+    "pdfcraft"
+  ]
+}

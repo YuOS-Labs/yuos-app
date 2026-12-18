@@ -1,0 +1,19 @@
+{
+  "id": "pdfcraft",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "PdfCraft"
+  },
+  "summary": {
+    "en": "Read, annotate, organize and secure PDFs."
+  },
+  "runtime": "binary",
+  "entry": "bin/pdfcraft",
+  "permissions": [
+    "files"
+  ],
+  "desktop": {
+    "exec": "--gui"
+  }
+}

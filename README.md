@@ -7,7 +7,7 @@ Application products and shared-capability clients for [Yu OS](https://github.co
 - **Core:** [Mail](products/mail/README.md) · [Calendar](products/calendar/README.md) · [Files](products/files/README.md) · [Browser](products/browser/README.md) · [Terminal](products/terminal/README.md) · [Launcher](products/launcher/README.md) · [Editor](products/editor/README.md)
 - **System:** [Settings](products/settings/README.md) · [Store](products/store/README.md) · [Security](products/security/README.md) · [Diagnostics](products/diagnostics/README.md) · [Maintenance](products/maintenance/README.md) · [Storage](products/storage/README.md) · [Backup and Recovery](products/backup-recovery/README.md) · [Containers](products/containers/README.md) · [Events and Audit](products/events-audit/README.md)
 - **Desktop:** [Capture](products/capture/README.md) · [Clipboard](products/clipboard/README.md) · [Notifications](products/notifications/README.md) · [Notification Delivery](products/notification-delivery/README.md) · [Media Player](products/media-player/README.md) · [Home Integration](products/home-integration/README.md) · [Workspace](products/workspace/README.md)
-- **Craft Office:** [WordCraft](products/wordcraft/README.md) · [GridCraft](products/gridcraft/README.md) · [DeckCraft](products/deckcraft/README.md)
+- **Craft Office:** [WordCraft](products/wordcraft/README.md) · [GridCraft](products/gridcraft/README.md) · [DeckCraft](products/deckcraft/README.md) · [PdfCraft](products/pdfcraft/README.md)
 - **Messaging clients:** [Discord, Telegram, Slack, and WhatsApp](products/messaging-channels/README.md)
 - **More Apps:** [Activity Monitor](products/activity-monitor) · [Clock](products/clock) · [Notes](products/notes) · [Voice Memos](products/voice-memos)
 
