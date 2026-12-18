@@ -1,6 +1,7 @@
 yuos-files = 文件管理器
 empty-folder = 空文件夹
 empty-folder-hidden = 空文件夹（包含隐藏项目）
+empty-tag = 没有项目
 no-results = 未找到结果
 folder-permission-denied = 你没有查看此文件夹的权限
 folder-not-found = 此文件夹不存在或不可用

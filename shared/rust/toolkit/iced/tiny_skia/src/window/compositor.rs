@@ -88,6 +88,11 @@ impl crate::graphics::Compositor for Compositor {
         width: u32,
         height: u32,
     ) {
+        // A surface can transiently report a zero size during output or scale changes.
+        if width == 0 || height == 0 {
+            return;
+        }
+
         surface
             .window
             .resize(
@@ -155,6 +160,10 @@ pub fn present(
 ) -> Result<(), compositor::SurfaceError> {
     let physical_size = viewport.physical_size();
 
+    if physical_size.width == 0 || physical_size.height == 0 {
+        return Ok(());
+    }
+
     let mut buffer = surface
         .window
         .buffer_mut()
@@ -199,12 +208,16 @@ pub fn present(
             Rectangle::with_size(viewport.logical_size()),
         );
 
-        let mut pixels = tiny_skia::PixmapMut::from_bytes(
+        // The buffer still has the previous size when the viewport changed before the
+        // surface was reconfigured; let the caller resize it and redraw.
+        let Some(mut pixels) = tiny_skia::PixmapMut::from_bytes(
             bytemuck::cast_slice_mut(&mut buffer),
             physical_size.width,
             physical_size.height,
-        )
-        .expect("Create pixel map");
+        ) else {
+            surface.layer_stack.clear();
+            return Err(compositor::SurfaceError::Outdated);
+        };
 
         renderer.draw(
             &mut pixels,

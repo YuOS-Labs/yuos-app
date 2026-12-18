@@ -219,7 +219,7 @@ fn validate_tag_name(raw: &str) -> Result<String, String> {
     if trimmed.is_empty() {
         return Err("Tag name cannot be empty".into());
     }
-    if trimmed.len() > 64 {
+    if trimmed.chars().count() > 64 {
         return Err("Tag name is too long".into());
     }
     if trimmed.chars().any(char::is_control) {
@@ -552,7 +552,12 @@ pub fn set_tag_color(name: &str, color: TagColor) -> Result<(), String> {
 pub fn rename_tag(old_name: &str, new_name: &str, color: TagColor) -> Result<String, String> {
     let clean = validate_tag_name(new_name)?;
     let (final_name, sidecars) = with_write(|store| {
-        if old_name != clean && store.tags.iter().any(|t| t.name == clean) {
+        if old_name != clean
+            && store
+                .tags
+                .iter()
+                .any(|t| t.name != old_name && t.name.to_lowercase() == clean.to_lowercase())
+        {
             return Err(format!("Tag `{clean}` already exists"));
         }
         let Some(tag) = store.tags.iter_mut().find(|t| t.name == old_name) else {
@@ -613,6 +618,51 @@ pub fn delete_tag(name: &str) -> Result<(), String> {
         write_sidecar_for_path(&path, &next_tags);
     }
     Ok(())
+}
+
+/// Re-key tags after files were renamed or moved so they keep their tags.
+pub fn move_paths(changes: &[(&PathBuf, PathBuf)]) {
+    // The old path no longer exists, so canonicalize its parent instead.
+    let moved_key = |path: &Path| match (path.parent(), path.file_name()) {
+        (Some(parent), Some(name)) => normalize_path_key(parent)
+            .trim_end_matches('/')
+            .to_string()
+            + "/"
+            + &name.to_string_lossy(),
+        _ => normalize_path_key(path),
+    };
+    let mut sidecars: Vec<(PathBuf, Vec<String>)> = Vec::new();
+    let result = with_write(|store| {
+        let mut dirty = false;
+        for (from, to) in changes {
+            let from_key = moved_key(from);
+            let to_key = normalize_path_key(to);
+            let child_prefix = format!("{from_key}/");
+            let keys: Vec<String> = store
+                .paths
+                .keys()
+                .filter(|key| **key == from_key || key.starts_with(&child_prefix))
+                .cloned()
+                .collect();
+            for key in keys {
+                let Some(tags) = store.paths.remove(&key) else { continue };
+                let new_key = format!("{to_key}{}", &key[from_key.len()..]);
+                if key == from_key {
+                    sidecars.push((PathBuf::from(&key), Vec::new()));
+                    sidecars.push((PathBuf::from(&new_key), tags.clone()));
+                }
+                store.paths.insert(new_key, tags);
+                dirty = true;
+            }
+        }
+        Ok(((), dirty))
+    });
+    if let Err(err) = result {
+        log::warn!("failed to move tags: {err}");
+    }
+    for (path, tags) in sidecars {
+        write_sidecar_for_path(&path, &tags);
+    }
 }
 
 pub fn paths_for_tag(tag_name: &str) -> Vec<PathBuf> {

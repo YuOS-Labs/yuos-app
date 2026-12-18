@@ -3,6 +3,7 @@ comment = File manager for the Yu OS desktop
 keywords = Folder;Manager;
 empty-folder = Empty folder
 empty-folder-hidden = Empty folder (has hidden items)
+empty-tag = No items
 no-results = No results found
 folder-permission-denied = You don't have permission to view this folder
 folder-not-found = This folder doesn't exist or is unavailable
@@ -347,7 +348,10 @@ calculating = Calculating...
 ## Finder bars
 show-path-bar = Show Path Bar
 show-status-bar = Show Status Bar
-status-bar-items = {$count} items
+status-bar-items = {$count ->
+    [one] {$count} item
+   *[other] {$count} items
+}
 status-bar-selected = {$count} selected
 status-bar-available = {$size} available
 finder-toolbar-search = Search

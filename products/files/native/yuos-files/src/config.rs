@@ -364,17 +364,17 @@ impl Default for TabConfig {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, CosmicConfigEntry, Deserialize, Serialize)]
 #[serde(default)]
 pub struct ListColumns {
+    pub name: u16,
     pub modified: u16,
     pub size: u16,
-    pub kind: u16,
 }
 
 impl Default for ListColumns {
     fn default() -> Self {
         Self {
+            name: 320,
             modified: 160,
             size: 82,
-            kind: 118,
         }
     }
 }

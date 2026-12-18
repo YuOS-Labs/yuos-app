@@ -288,56 +288,147 @@ fn list_row_appearance(
     style
 }
 
+/// Finder-style "Kind" for an item, derived from its real file name rather than the
+/// wrap-friendly display name, falling back to the MIME type and then "Document".
 fn item_kind_label(item: &Item) -> String {
     if item.metadata.is_dir() {
         return "Folder".to_string();
     }
-    if let Some(ext) = item
-        .display_name
+    let ext = item
+        .name
         .rsplit_once('.')
-        .map(|(_, e)| e.to_ascii_lowercase())
+        .filter(|(stem, _)| !stem.is_empty())
+        .map(|(_, ext)| ext.to_ascii_lowercase());
+    if let Some(kind) = ext.as_deref().and_then(kind_for_extension) {
+        return kind.to_string();
+    }
+    if let Some(kind) = kind_for_mime(item.mime.essence_str()) {
+        return kind.to_string();
+    }
+    if ext.is_none()
+        && let ItemMetadata::Path { metadata, .. } = &item.metadata
+        && metadata.mode() & 0o111 != 0
     {
-        match ext.as_str() {
-            "md" | "markdown" => return "Markdown".to_string(),
-            "xlsx" | "xls" | "csv" => return "Spreadsheet".to_string(),
-            "docx" | "doc" => return "Document".to_string(),
-            "pptx" | "ppt" => return "Presentation".to_string(),
-            "fig" => return "Design file".to_string(),
-            "pdf" => return "PDF document".to_string(),
-            "txt" | "log" => return "Plain text".to_string(),
-            _ => {}
-        }
+        return "Unix executable".to_string();
     }
-    let essence = item.mime.essence_str();
-    match essence {
-        "audio/mpeg" | "audio/mp3" => "MP3 audio".to_string(),
-        "audio/x-aiff" | "audio/aiff" => "AIFF audio".to_string(),
-        "audio/x-wav" | "audio/wav" => "WAV audio".to_string(),
-        "audio/flac" => "FLAC audio".to_string(),
-        "audio/x-caf" => "Core Audio file".to_string(),
-        "image/png" => "PNG image".to_string(),
-        "image/jpeg" => "JPEG image".to_string(),
-        "image/svg+xml" => "SVG image".to_string(),
-        "image/webp" => "WebP image".to_string(),
-        "application/pdf" => "PDF document".to_string(),
-        "application/zip" => "ZIP archive".to_string(),
-        "application/json" => "JSON document".to_string(),
-        "text/markdown" => "Markdown document".to_string(),
-        "text/x-rust" => "Rust source".to_string(),
-        "text/x-python" => "Python script".to_string(),
-        "text/plain" => "Plain text".to_string(),
-        _ => {
-            let sub = item.mime.subtype().as_str().trim_start_matches("x-");
-            let ty = item.mime.type_().as_str();
-            if sub.is_empty() || sub == "octet-stream" {
-                "Document".to_string()
-            } else if ty == "audio" || ty == "video" || ty == "image" {
-                format!("{} {}", sub.to_uppercase(), ty)
-            } else {
-                format!("{} file", sub.to_uppercase())
-            }
+    "Document".to_string()
+}
+
+fn kind_for_extension(ext: &str) -> Option<&'static str> {
+    Some(match ext {
+        "pdf" => "PDF document",
+        "txt" | "text" => "Plain Text Document",
+        "rtf" => "Rich Text Document",
+        "md" | "markdown" => "Markdown document",
+        "log" => "Log File",
+        "csv" => "comma-separated values",
+        "json" => "JSON document",
+        "xml" => "XML document",
+        "html" | "htm" => "HTML document",
+        "doc" | "docx" => "Microsoft Word document",
+        "xls" | "xlsx" => "Microsoft Excel spreadsheet",
+        "ppt" | "pptx" => "Microsoft PowerPoint presentation",
+        "odt" => "OpenDocument text",
+        "ods" => "OpenDocument spreadsheet",
+        "odp" => "OpenDocument presentation",
+        "pages" => "Pages document",
+        "numbers" => "Numbers spreadsheet",
+        "key" => "Keynote presentation",
+        "epub" => "EPUB book",
+        "fig" => "Figma document",
+        "png" => "PNG image",
+        "jpg" | "jpeg" => "JPEG image",
+        "gif" => "GIF image",
+        "heic" | "heif" => "HEIF image",
+        "webp" => "WebP image",
+        "avif" => "AVIF image",
+        "svg" => "SVG image",
+        "tif" | "tiff" => "TIFF image",
+        "bmp" => "Windows BMP image",
+        "ico" => "Windows icon",
+        "psd" => "Adobe Photoshop file",
+        "mp3" => "MP3 audio",
+        "m4a" => "Apple MPEG-4 audio",
+        "aac" => "AAC audio",
+        "wav" => "Waveform audio",
+        "aif" | "aiff" => "AIFF audio",
+        "flac" => "FLAC audio",
+        "ogg" | "oga" => "Ogg audio",
+        "opus" => "Opus audio",
+        "mp4" | "m4v" => "MPEG-4 movie",
+        "mov" => "QuickTime movie",
+        "mkv" => "Matroska video",
+        "webm" => "WebM video",
+        "avi" => "AVI movie",
+        "wmv" => "Windows Media video",
+        "zip" => "ZIP archive",
+        "tar" => "tar archive",
+        "gz" | "tgz" => "gzip compressed archive",
+        "bz2" => "bzip2 compressed archive",
+        "xz" => "XZ compressed archive",
+        "zst" => "Zstandard compressed archive",
+        "7z" => "7-Zip archive",
+        "rar" => "RAR archive",
+        "iso" | "img" | "dmg" => "Disk Image",
+        "deb" => "Debian package",
+        "rpm" => "RPM package",
+        "appimage" => "AppImage application",
+        "flatpakref" => "Flatpak reference",
+        "desktop" => "Application",
+        "rs" => "Rust source",
+        "py" => "Python script",
+        "js" | "mjs" => "JavaScript script",
+        "ts" | "tsx" => "TypeScript source",
+        "c" => "C source",
+        "h" => "C header",
+        "cpp" | "cc" | "cxx" => "C++ source",
+        "hpp" => "C++ header",
+        "go" => "Go source",
+        "java" => "Java source",
+        "swift" => "Swift source",
+        "sh" | "bash" | "zsh" => "Shell script",
+        "lua" => "Lua script",
+        "rb" => "Ruby script",
+        "qml" => "QML document",
+        "css" => "CSS style sheet",
+        "toml" => "TOML document",
+        "yaml" | "yml" => "YAML document",
+        "ini" | "conf" | "cfg" => "Configuration file",
+        "sql" => "SQL script",
+        "ttf" => "TrueType font",
+        "otf" => "OpenType font",
+        "woff" | "woff2" => "Web font",
+        "ics" => "iCalendar file",
+        "vcf" => "vCard",
+        "torrent" => "BitTorrent document",
+        _ => return None,
+    })
+}
+
+fn kind_for_mime(essence: &str) -> Option<&'static str> {
+    Some(match essence {
+        "application/pdf" => "PDF document",
+        "text/plain" => "Plain Text Document",
+        "text/markdown" => "Markdown document",
+        "text/html" => "HTML document",
+        "application/json" => "JSON document",
+        "application/xml" | "text/xml" => "XML document",
+        "image/png" => "PNG image",
+        "image/jpeg" => "JPEG image",
+        "image/gif" => "GIF image",
+        "image/webp" => "WebP image",
+        "image/svg+xml" => "SVG image",
+        "audio/mpeg" => "MP3 audio",
+        "video/mp4" => "MPEG-4 movie",
+        "video/quicktime" => "QuickTime movie",
+        "application/zip" => "ZIP archive",
+        "application/x-shellscript" => "Shell script",
+        "application/x-executable" | "application/x-pie-executable" | "application/x-sharedlib" => {
+            "Unix executable"
         }
-    }
+        "inode/symlink" => "Alias",
+        _ => return None,
+    })
 }
 
 fn button_style(
@@ -1873,22 +1964,33 @@ pub enum Command {
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum ListColumn {
+    Name,
     Modified,
     Size,
-    Kind,
 }
 
 impl ListColumn {
-    pub const fn min_width(self) -> u16 {
+    const fn min_width(self) -> f32 {
         match self {
-            Self::Modified => 90,
-            Self::Size => 56,
-            Self::Kind => 64,
+            Self::Name => 120.0,
+            Self::Modified => 90.0,
+            Self::Size => 56.0,
         }
     }
 }
 
-const NAME_COLUMN_MIN: f32 = 160.0;
+/// Minimum width of the last visible list column, which absorbs the remaining space.
+const LAST_COLUMN_MIN: f32 = 64.0;
+
+/// Resolved list view column widths. The last visible column fills the remaining space.
+#[derive(Clone, Copy)]
+struct ColumnLayout {
+    name: f32,
+    modified: Length,
+    size: Length,
+    show_size: bool,
+    show_kind: bool,
+}
 
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 pub enum ContextSubmenu {
@@ -2593,7 +2695,7 @@ impl Item {
         details = details.push(widget::text::heading(self.name.clone()));
         details = details.push(widget::text::body(fl!(
             "type",
-            mime = self.mime.to_string()
+            mime = item_kind_label(self)
         )));
         let mut settings = Vec::new();
         if let Some(mime_app_cache) = mime_app_cache_opt {
@@ -5369,18 +5471,24 @@ impl Tab {
         w += f32::from(space_s);
 
         // Responsive column widths synchronized with list_view()
-        let (modified_width, size_width, kind_width, show_size, show_kind) =
-            self.list_column_widths(size.width);
+        let ColumnLayout {
+            name: name_width,
+            modified: modified_width,
+            size: size_width,
+            show_size,
+            show_kind,
+        } = self.list_column_widths(size.width);
         let condensed = size.width < 270.0;
 
         let (sort_name, sort_direction, _) = self.sort_options();
-        // Resize handles are 7px wide in place of the 1px row separator, so fixed header
-        // cells give up 6px on the left to stay aligned with the row cells.
+        // Resize handles are 7px wide in place of the 1px row separator, so header cells
+        // after a handle give up 6px on the left to stay aligned with the row cells.
+        let after_handle = |width: Length| match width {
+            Length::Fixed(w) => Length::Fixed((w - 6.0).max(0.0)),
+            other => other,
+        };
         let heading_item = |name: String, width: Length, msg: HeadingOptions| -> Element<'_, Message> {
-            let (width, left) = match width {
-                Length::Fixed(w) => (Length::Fixed((w - 6.0).max(0.0)), 6.0),
-                other => (other, 12.0),
-            };
+            let left = if msg == HeadingOptions::Name { 12.0 } else { 6.0 };
             let mut row = widget::row::with_capacity(3)
                 .align_y(Alignment::Center)
                 .spacing(space_xxxs)
@@ -5436,32 +5544,32 @@ impl Tab {
         };
 
         let mut header_cells: Vec<Element<'_, Message>> = vec![
-            heading_item(fl!("name"), Length::Fill, HeadingOptions::Name),
-            col_sep(ListColumn::Modified),
+            heading_item(fl!("name"), Length::Fixed(name_width), HeadingOptions::Name),
+            col_sep(ListColumn::Name),
             if self.location.is_trash() {
                 heading_item(
                     fl!("trashed-on"),
-                    Length::Fixed(modified_width),
+                    after_handle(modified_width),
                     HeadingOptions::TrashedOn,
                 )
             } else {
                 heading_item(
                     "Date Modified".to_string(),
-                    Length::Fixed(modified_width),
+                    after_handle(modified_width),
                     HeadingOptions::Modified,
                 )
             },
         ];
         if show_size {
-            header_cells.push(col_sep(ListColumn::Size));
+            header_cells.push(col_sep(ListColumn::Modified));
             header_cells.push(heading_item(
                 fl!("size"),
-                Length::Fixed(size_width),
+                after_handle(size_width),
                 HeadingOptions::Size,
             ));
         }
         if show_kind {
-            header_cells.push(col_sep(ListColumn::Kind));
+            header_cells.push(col_sep(ListColumn::Size));
             header_cells.push(
                 widget::container(
                     widget::text::text("Kind")
@@ -5471,7 +5579,7 @@ impl Tab {
                         .wrapping(text::Wrapping::None),
                 )
                 .padding(cosmic::iced::Padding { top: 0.0, bottom: 0.0, left: 6.0, right: 12.0 })
-                .width(Length::Fixed((kind_width - 6.0).max(0.0)))
+                .width(Length::Fill)
                 .align_y(Alignment::Center)
                 .into(),
             );
@@ -5790,6 +5898,7 @@ impl Tab {
                         None if matches!(self.location, Location::Search(..)) => {
                             fl!("no-results")
                         }
+                        None if matches!(self.location, Location::Tag(_)) => fl!("empty-tag"),
                         None => fl!("empty-folder"),
                     })
                     .into(),
@@ -5803,6 +5912,32 @@ impl Tab {
         .into()]))
         .on_press(|_| Message::Click(None))
         .into()
+    }
+
+    /// Keep pinned desktop icon positions attached to items renamed or moved away.
+    pub fn desktop_paths_changed(&mut self, changes: &[(&PathBuf, PathBuf)]) {
+        let Some(dir) = self.location.path_opt() else { return };
+        let mut dirty = false;
+        for (from, to) in changes {
+            if from.parent() != Some(dir.as_path()) {
+                continue;
+            }
+            let Some(from_name) = from.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+                continue;
+            };
+            let Some(pos) = self.desktop_layout.positions.remove(&from_name) else { continue };
+            dirty = true;
+            if to.parent() == Some(dir.as_path())
+                && let Some(to_name) = to.file_name()
+            {
+                self.desktop_layout
+                    .positions
+                    .insert(to_name.to_string_lossy().into_owned(), pos);
+            }
+        }
+        if dirty {
+            self.desktop_layout.save();
+        }
     }
 
     pub fn desktop_auto_arrange(&self) -> bool {
@@ -6280,23 +6415,79 @@ impl Tab {
         (drag_list, mouse_area.into(), true)
     }
 
-    /// Column widths shared by the list header and rows, shrunk to keep the name column usable.
-    fn list_column_widths(&self, width: f32) -> (f32, f32, f32, bool, bool) {
+    /// Fixed (resizable) list columns for a given width: name, then modified and size
+    /// unless they are the last visible column.
+    fn fixed_list_columns(width: f32) -> (bool, bool, &'static [ListColumn]) {
         let show_size = width >= 390.0;
         let show_kind = width >= 540.0;
+        let fixed: &[ListColumn] = if show_kind {
+            &[ListColumn::Name, ListColumn::Modified, ListColumn::Size]
+        } else if show_size {
+            &[ListColumn::Name, ListColumn::Modified]
+        } else {
+            &[ListColumn::Name]
+        };
+        (show_size, show_kind, fixed)
+    }
+
+    fn stored_column_width(&self, column: ListColumn) -> f32 {
         let columns = self.config.columns;
-        let mut modified = f32::from(columns.modified);
-        let mut size = if show_size { f32::from(columns.size) } else { 0.0 };
-        let mut kind = if show_kind { f32::from(columns.kind) } else { 0.0 };
-        let room = (width - NAME_COLUMN_MIN).max(0.0);
-        let total = modified + size + kind;
-        if total > room && total > 0.0 {
-            let scale = room / total;
-            modified *= scale;
-            size *= scale;
-            kind *= scale;
+        f32::from(match column {
+            ListColumn::Name => columns.name,
+            ListColumn::Modified => columns.modified,
+            ListColumn::Size => columns.size,
+        })
+    }
+
+    /// Column widths shared by the list header and rows, scaled down when they do not fit.
+    fn list_column_widths(&self, width: f32) -> ColumnLayout {
+        let (show_size, show_kind, fixed) = Self::fixed_list_columns(width);
+        let total: f32 = fixed.iter().map(|&c| self.stored_column_width(c)).sum();
+        let room = (width - LAST_COLUMN_MIN - 3.0).max(0.0);
+        let scale = if total > room && total > 0.0 { room / total } else { 1.0 };
+        let fixed_width = |column: ListColumn| {
+            if fixed.contains(&column) {
+                Length::Fixed(self.stored_column_width(column) * scale)
+            } else {
+                Length::Fill
+            }
+        };
+        ColumnLayout {
+            name: self.stored_column_width(ListColumn::Name) * scale,
+            modified: fixed_width(ListColumn::Modified),
+            size: fixed_width(ListColumn::Size),
+            show_size,
+            show_kind,
         }
-        (modified, size, kind, show_size, show_kind)
+    }
+
+    /// Resizes `column` (the one left of the dragged divider) by `dx` from `origin`, keeping
+    /// the last visible column at least at its minimum width.
+    pub fn resize_list_column(
+        &self,
+        column: ListColumn,
+        origin: crate::config::ListColumns,
+        dx: f32,
+    ) -> crate::config::ListColumns {
+        let width = self.size_opt.get().map_or(0.0, |size| size.width);
+        let (_, _, fixed) = Self::fixed_list_columns(width);
+        let stored = |c: ListColumn| {
+            f32::from(match c {
+                ListColumn::Name => origin.name,
+                ListColumn::Modified => origin.modified,
+                ListColumn::Size => origin.size,
+            })
+        };
+        let others: f32 = fixed.iter().filter(|&&c| c != column).map(|&c| stored(c)).sum();
+        let max = (width - LAST_COLUMN_MIN - 3.0 - others).max(column.min_width());
+        let resized = (stored(column) + dx).clamp(column.min_width(), max).round() as u16;
+        let mut columns = origin;
+        match column {
+            ListColumn::Name => columns.name = resized,
+            ListColumn::Modified => columns.modified = resized,
+            ListColumn::Size => columns.size = resized,
+        }
+        columns
     }
 
     pub fn list_view(
@@ -6318,8 +6509,13 @@ impl Tab {
 
         let size = self.size_opt.get().unwrap_or_else(|| Size::new(0.0, 0.0));
         // Responsive column widths synchronized with location_view()
-        let (modified_width, size_width, kind_width, show_size, show_kind) =
-            self.list_column_widths(size.width);
+        let ColumnLayout {
+            name: name_width,
+            modified: modified_width,
+            size: size_width,
+            show_size,
+            show_kind,
+        } = self.list_column_widths(size.width);
         let condensed = size.width < 270.0;
         let is_search = matches!(self.location, Location::Search(..) | Location::Tag(..));
         let icon_size: u16 = 16;
@@ -6522,14 +6718,14 @@ impl Tab {
                             .spacing(8),
                         )
                         .padding([0, 12])
-                        .width(Length::Fill);
+                        .width(Length::Fixed(name_width));
 
                         let mut cells: Vec<Element<'_, Message>> = vec![
                             name_col.into(),
                             widget::space::horizontal().width(Length::Fixed(1.0)).into(),
                             widget::container(cell_text(modified_text.clone()))
                                 .padding([0, 12])
-                                .width(Length::Fixed(modified_width))
+                                .width(modified_width)
                                 .align_y(Alignment::Center)
                                 .into(),
                         ];
@@ -6538,7 +6734,7 @@ impl Tab {
                             cells.push(
                                 widget::container(cell_text(size_text.clone()))
                                     .padding([0, 12])
-                                    .width(Length::Fixed(size_width))
+                                    .width(size_width)
                                     .align_y(Alignment::Center)
                                     .into(),
                             );
@@ -6548,7 +6744,7 @@ impl Tab {
                             cells.push(
                                 widget::container(cell_text(kind_text.to_string()))
                                     .padding([0, 12])
-                                    .width(Length::Fixed(kind_width))
+                                    .width(Length::Fill)
                                     .align_y(Alignment::Center)
                                     .into(),
                             );
@@ -6567,14 +6763,14 @@ impl Tab {
                             .spacing(8),
                         )
                         .padding([0, 12])
-                        .width(Length::Fill);
+                        .width(Length::Fixed(name_width));
 
                         let mut cells: Vec<Element<'_, Message>> = vec![
                             name_cell.into(),
                             widget::space::horizontal().width(Length::Fixed(1.0)).into(),
                             widget::container(cell_text(modified_text.clone()))
                                 .padding([0, 12])
-                                .width(Length::Fixed(modified_width))
+                                .width(modified_width)
                                 .align_y(Alignment::Center)
                                 .into(),
                         ];
@@ -6583,7 +6779,7 @@ impl Tab {
                             cells.push(
                                 widget::container(cell_text(size_text.clone()))
                                     .padding([0, 12])
-                                    .width(Length::Fixed(size_width))
+                                    .width(size_width)
                                     .align_y(Alignment::Center)
                                     .into(),
                             );
@@ -6593,7 +6789,7 @@ impl Tab {
                             cells.push(
                                 widget::container(cell_text(kind_text.to_string()))
                                     .padding([0, 12])
-                                    .width(Length::Fixed(kind_width))
+                                    .width(Length::Fill)
                                     .align_y(Alignment::Center)
                                     .into(),
                             );
@@ -6683,10 +6879,10 @@ impl Tab {
                                 .width(Length::Fill)
                                 .into(),
                                 widget::text::body(modified_text.clone())
-                                    .width(Length::Fixed(modified_width))
+                                    .width(Length::Shrink)
                                     .into(),
                                 widget::text::body(size_text.clone())
-                                    .width(Length::Fixed(size_width))
+                                    .width(Length::Shrink)
                                     .into(),
                             ])
                             .align_y(Alignment::Center)
@@ -6702,10 +6898,10 @@ impl Tab {
                                     .width(Length::Fill)
                                     .into(),
                                 widget::text(modified_text)
-                                    .width(Length::Fixed(modified_width))
+                                    .width(Length::Shrink)
                                     .into(),
                                 widget::text::body(size_text)
-                                    .width(Length::Fixed(size_width))
+                                    .width(Length::Shrink)
                                     .into(),
                             ])
                             .align_y(Alignment::Center)
@@ -7061,7 +7257,7 @@ impl Tab {
         let mut dir_size_error: Option<String> = None;
 
         for item in selected_items.iter() {
-            *mime_type_counts.entry(item.mime.to_string()).or_insert(0) += 1;
+            *mime_type_counts.entry(item_kind_label(item)).or_insert(0) += 1;
 
             if let Some(metadata) = item.file_metadata() {
                 if metadata.is_dir() {

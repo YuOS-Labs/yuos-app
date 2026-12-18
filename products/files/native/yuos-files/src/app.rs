@@ -535,6 +535,7 @@ pub enum Message {
     TabConfig(TabConfig),
     TabMessage(Option<Entity>, tab::Message),
     TabNew,
+    FreeSpace(PathBuf, Option<u64>),
     TabRescan(
         Entity,
         Location,
@@ -1078,6 +1079,9 @@ pub struct App {
     active_splitter: Option<SplitterKind>,
     /// Cursor x and column widths when a list column drag started.
     column_drag: Option<(f32, crate::config::ListColumns)>,
+    /// Available bytes for the last scanned directory, looked up off the UI thread.
+    free_space: Option<(PathBuf, u64)>,
+    sidebar_dirs_cache: std::cell::RefCell<FxHashMap<PathBuf, Vec<(PathBuf, bool)>>>,
     agent: AgentChat,
     sidebar_expanded: FxHashSet<PathBuf>,
     sidebar_recents_expanded: bool,
@@ -1747,21 +1751,29 @@ impl App {
                     }
                 }
 
-                // If a favorite for a path has been renamed or moved, update it.
-                if let Operation::Rename { ref from, ref to } = op {
-                    if self.update_favorites([(from, to)].as_slice()) {
-                        commands.push(self.update_config());
-                    }
-                } else if let Operation::Move {
-                    ref paths, ref to, ..
-                } = op
-                {
-                    let path_changes: Box<[_]> = paths
+                // Favorites, tags and pinned desktop icons follow renamed or moved paths.
+                let path_changes: Vec<(&PathBuf, PathBuf)> = match op {
+                    Operation::Rename { ref from, ref to } => vec![(from, to.clone())],
+                    Operation::Move {
+                        ref paths, ref to, ..
+                    } => paths
                         .iter()
                         .filter_map(|from| from.file_name().map(|name| (from, to.join(name))))
-                        .collect();
+                        .collect(),
+                    _ => Vec::new(),
+                };
+                if !path_changes.is_empty() {
                     if self.update_favorites(&path_changes) {
                         commands.push(self.update_config());
+                    }
+                    crate::yuos_glue::tags::move_paths(&path_changes);
+                    let entities: Vec<Entity> = self.tab_model.iter().collect();
+                    for entity in entities {
+                        if let Some(tab) = self.tab_model.data_mut::<Tab>(entity)
+                            && matches!(tab.mode, tab::Mode::Desktop)
+                        {
+                            tab.desktop_paths_changed(&path_changes);
+                        }
                     }
                 }
 
@@ -3124,13 +3136,15 @@ impl App {
                 FinderSidebarActionKind::RemoveFromRecents,
             ));
         }
-        if matches!(location, Location::Recents) && tab::has_recents() {
+        if matches!(location, Location::Recents)
+            && self.home_dashboard.as_ref().is_some_and(|data| !data.recents.is_empty())
+        {
             items.push(make_item(
                 fl!("clear-recents-history"),
                 FinderSidebarActionKind::ClearRecents,
             ));
         }
-        if matches!(location, Location::Trash) && !Trash::is_empty() {
+        if matches!(location, Location::Trash) {
             items.push(make_item(
                 fl!("empty-trash"),
                 FinderSidebarActionKind::EmptyTrash,
@@ -3138,6 +3152,68 @@ impl App {
         }
 
         Some(items)
+    }
+
+    /// Visible subfolders of a sidebar tree node with whether each has subfolders itself.
+    /// Cached so the sidebar does not read the disk on every redraw; cleared on rescans.
+    fn sidebar_children(&self, dir: &Path) -> Vec<(PathBuf, bool)> {
+        if let Some(children) = self.sidebar_dirs_cache.borrow().get(dir) {
+            return children.clone();
+        }
+        let visible_dirs = |dir: &Path| -> Vec<PathBuf> {
+            let mut dirs: Vec<PathBuf> = fs::read_dir(dir)
+                .map(|entries| {
+                    entries
+                        .filter_map(Result::ok)
+                        .filter(|e| {
+                            e.file_name().to_str().is_some_and(|n| !n.starts_with('.'))
+                                && e.path().is_dir()
+                        })
+                        .map(|e| e.path())
+                        .collect()
+                })
+                .unwrap_or_default();
+            dirs.sort();
+            dirs
+        };
+        let mut children: Vec<PathBuf> = Vec::new();
+        let limit = if dir == home_dir() {
+            for name in ["Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Videos"] {
+                let candidate = dir.join(name);
+                if candidate.is_dir() {
+                    children.push(candidate);
+                }
+            }
+            children.len() + 6
+        } else {
+            8
+        };
+        for path in visible_dirs(dir) {
+            if children.len() >= limit {
+                break;
+            }
+            if !children.contains(&path) {
+                children.push(path);
+            }
+        }
+        let children: Vec<(PathBuf, bool)> = children
+            .into_iter()
+            .map(|child| {
+                let has_children = fs::read_dir(&child).is_ok_and(|mut it| {
+                    it.any(|e| {
+                        e.ok().is_some_and(|e| {
+                            e.file_name().to_str().is_some_and(|n| !n.starts_with('.'))
+                                && e.path().is_dir()
+                        })
+                    })
+                });
+                (child, has_children)
+            })
+            .collect();
+        self.sidebar_dirs_cache
+            .borrow_mut()
+            .insert(dir.to_path_buf(), children.clone());
+        children
     }
 
     fn finder_sidebar(&self) -> Element<'_, Message> {
@@ -3344,47 +3420,11 @@ impl App {
         ));
 
         if home_expanded {
-            let mut subdirs: Vec<PathBuf> = Vec::new();
-            for std_name in ["Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"] {
-                let candidate = home.join(std_name);
-                if candidate.is_dir() && !subdirs.contains(&candidate) {
-                    subdirs.push(candidate);
-                }
-            }
-            if let Ok(entries) = fs::read_dir(&home) {
-                let mut extra: Vec<PathBuf> = entries
-                    .filter_map(Result::ok)
-                    .map(|e| e.path())
-                    .filter(|p| {
-                        p.is_dir()
-                            && p.file_name()
-                                .and_then(|n| n.to_str())
-                                .is_some_and(|n| !n.starts_with('.'))
-                            && !subdirs.contains(p)
-                    })
-                    .collect();
-                extra.sort();
-                for e in extra.into_iter().take(6) {
-                    subdirs.push(e);
-                }
-            }
-            for child in subdirs {
+            for (child, has_grandchildren) in self.sidebar_children(&home) {
                 let child_name = child
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                let has_grandchildren = fs::read_dir(&child)
-                    .map(|mut it| {
-                        it.any(|e| {
-                            e.ok().is_some_and(|e| {
-                                e.path().is_dir()
-                                    && e.file_name()
-                                        .to_str()
-                                        .is_some_and(|s| !s.starts_with('.'))
-                            })
-                        })
-                    })
-                    .unwrap_or(false);
                 let child_expanded = self.sidebar_expanded.contains(&child);
                 let child_active = active_path.as_ref() == Some(&child);
                 let child_ico = match child_name.as_str() {
@@ -3406,19 +3446,8 @@ impl App {
                     Location::Path(child.clone()),
                     child_active,
                 ));
-                if child_expanded && let Ok(g_entries) = fs::read_dir(&child) {
-                    let mut grandchildren: Vec<PathBuf> = g_entries
-                        .filter_map(Result::ok)
-                        .map(|e| e.path())
-                        .filter(|p| {
-                            p.is_dir()
-                                && p.file_name()
-                                    .and_then(|n| n.to_str())
-                                    .is_some_and(|n| !n.starts_with('.'))
-                        })
-                        .collect();
-                    grandchildren.sort();
-                    for gchild in grandchildren.into_iter().take(8) {
+                if child_expanded {
+                    for (gchild, _) in self.sidebar_children(&child) {
                         let gname = gchild
                             .file_name()
                             .map(|n| n.to_string_lossy().into_owned())
@@ -3945,15 +3974,24 @@ impl App {
             ));
 
         let search_term = self.search_get();
-        let search_inner = widget::text_input(
+        let searchable = self.tab_model.active_data::<Tab>().is_some_and(|tab| {
+            tab.location.path_opt().is_some()
+                || matches!(
+                    tab.location,
+                    Location::Recents | Location::Trash | Location::Search(..)
+                )
+        });
+        let mut search_inner = widget::text_input(
             fl!("finder-toolbar-search"),
             search_term.unwrap_or(""),
         )
         .size(12.5)
         .style(theme::TextInput::EditableText)
         .width(Length::Fill)
-        .id(self.search_id.clone())
-        .on_input(Message::SearchInput);
+        .id(self.search_id.clone());
+        if searchable {
+            search_inner = search_inner.on_input(Message::SearchInput);
+        }
 
         let mut search_row = widget::row::with_capacity(3)
             .align_y(Alignment::Center)
@@ -4046,6 +4084,13 @@ impl App {
 
     fn finder_action_strip(&self) -> Element<'_, Message> {
         let has_selection = self.selected_paths(None).next().is_some();
+        let can_delete = has_selection
+            || self.tab_model.active_data::<Tab>().is_some_and(|tab| {
+                tab.location.is_trash()
+                    && tab
+                        .items_opt()
+                        .is_some_and(|items| items.iter().any(|item| item.selected))
+            });
         let in_real_dir = self
             .tab_model
             .active_data::<Tab>()
@@ -4082,7 +4127,7 @@ impl App {
             act_btn("folder-new", in_real_dir, Message::NewItem(None, true)),
             act_btn("paste", can_paste, Message::Paste(None)),
             sep(),
-            act_btn("trash", has_selection, Message::Delete(None)),
+            act_btn("trash", can_delete, Message::Delete(None)),
             act_btn("rename", has_selection, Message::Rename(None)),
             act_btn("compress", has_selection, Message::Compress(None)),
             act_btn("preview", has_selection, Message::Preview(None)),
@@ -4501,8 +4546,10 @@ impl App {
             self.tab_model.active_data::<Tab>()
             && let Some(items) = tab.items_opt()
         {
-            let total = items.len();
-            let selected = items.iter().filter(|i| i.selected).count();
+            let show_hidden = tab.config.show_hidden;
+            let visible = items.iter().filter(|i| show_hidden || !i.hidden);
+            let total = visible.clone().count();
+            let selected = visible.filter(|i| i.selected).count();
             let counts = if selected > 0 {
                 format!(
                     "{}, {}",
@@ -4512,11 +4559,12 @@ impl App {
             } else {
                 fl!("status-bar-items", count = total)
             };
-            let label = match tab
-                .location
-                .path_opt()
-                .and_then(|p| finder_free_space(p.as_path()))
-            {
+            let label = match tab.location.path_opt().and_then(|path| {
+                self.free_space
+                    .as_ref()
+                    .filter(|(cached, _)| cached == path)
+                    .map(|(_, bytes)| *bytes)
+            }) {
                 Some(bytes) => format!(
                     "{counts}, {}",
                     fl!("status-bar-available", size = tab::format_size(bytes))
@@ -5146,6 +5194,8 @@ impl Application for App {
             ai_drawer_width: 292.0,
             active_splitter: None,
             column_drag: None,
+            free_space: None,
+            sidebar_dirs_cache: Default::default(),
             agent: AgentChat::load(),
             sidebar_expanded: {
                 let mut set = FxHashSet::default();
@@ -5354,7 +5404,9 @@ impl Application for App {
             ));
         }
 
-        if matches!(location_opt, Some(Location::Recents)) && tab::has_recents() {
+        if matches!(location_opt, Some(Location::Recents))
+            && self.home_dashboard.as_ref().is_some_and(|data| !data.recents.is_empty())
+        {
             items.push(cosmic::widget::menu::Item::Button(
                 fl!("clear-recents-history"),
                 None,
@@ -5362,7 +5414,7 @@ impl Application for App {
             ));
         }
 
-        if matches!(location_opt, Some(Location::Trash)) && !Trash::is_empty() {
+        if matches!(location_opt, Some(Location::Trash)) {
             items.push(cosmic::widget::menu::Item::Button(
                 fl!("empty-trash"),
                 None,
@@ -5770,15 +5822,14 @@ impl Application for App {
                         let Some((origin_x, origin)) = self.column_drag else {
                             return Task::none();
                         };
-                        // Dragging a divider resizes the column on its right; the name column fills the rest.
-                        let mut columns = origin;
-                        let width = match column {
-                            tab::ListColumn::Modified => &mut columns.modified,
-                            tab::ListColumn::Size => &mut columns.size,
-                            tab::ListColumn::Kind => &mut columns.kind,
+                        // Like Finder, a divider resizes the column on its left; the last column fills the rest.
+                        let Some(columns) = self
+                            .tab_model
+                            .active_data::<Tab>()
+                            .map(|tab| tab.resize_list_column(column, origin, cursor_x - origin_x))
+                        else {
+                            return Task::none();
                         };
-                        let resized = f32::from(*width) - (cursor_x - origin_x);
-                        *width = resized.clamp(f32::from(column.min_width()), 480.0).round() as u16;
                         let mut config = self.config.tab;
                         config.columns = columns;
                         let tabs: Box<[_]> = self.tab_model.iter().collect();
@@ -5797,6 +5848,7 @@ impl Application for App {
                 }
             }
             Message::SidebarToggleExpand(path) => {
+                self.sidebar_dirs_cache.borrow_mut().clear();
                 if !self.sidebar_expanded.remove(&path) {
                     self.sidebar_expanded.insert(path);
                 }
@@ -6293,11 +6345,9 @@ impl Application for App {
                         if output.status.success() {
                             Ok(())
                         } else {
-                            Err(format!(
-                                "{}: {}",
-                                output.status,
-                                String::from_utf8_lossy(&output.stderr).trim(),
-                            ))
+                            let stderr = String::from_utf8_lossy(&output.stderr);
+                            let reason = stderr.lines().rev().find(|line| !line.trim().is_empty());
+                            Err(reason.map_or_else(|| output.status.to_string(), |line| line.trim().to_string()))
                         }
                     },
                     |result| cosmic::Action::App(Message::WallpaperResult(result)),
@@ -6480,6 +6530,11 @@ impl Application for App {
                                 crate::yuos_glue::tags::create_tag(&name, color, &apply_to)
                             {
                                 log::warn!("failed to create tag: {err}");
+                                tasks.push(
+                                    self.toasts
+                                        .push(widget::toaster::Toast::new(err))
+                                        .map(cosmic::Action::App),
+                                );
                             }
                             self.sidebar_tags_expanded = true;
                             tasks.push(self.rescan_tag_tabs());
@@ -6507,7 +6562,14 @@ impl Application for App {
                                     }
                                     tasks.push(self.rescan_tag_tabs());
                                 }
-                                Err(err) => log::warn!("failed to rename tag: {err}"),
+                                Err(err) => {
+                                    log::warn!("failed to rename tag: {err}");
+                                    tasks.push(
+                                        self.toasts
+                                            .push(widget::toaster::Toast::new(err))
+                                            .map(cosmic::Action::App),
+                                    );
+                                }
                             }
                         }
                         DialogPage::NewWorkspace { name, paths } => {
@@ -8156,6 +8218,10 @@ impl Application for App {
                 };
                 return self.open_tab(location, true, None);
             }
+            Message::FreeSpace(path, bytes) => {
+                self.sidebar_dirs_cache.borrow_mut().clear();
+                self.free_space = bytes.map(|bytes| (path, bytes));
+            }
             Message::TabRescan(
                 entity,
                 mut location,
@@ -8182,7 +8248,20 @@ impl Application for App {
                         tab.sort_name = sort.0;
                         tab.sort_direction = sort.1;
 
-                        let mut tasks = Vec::with_capacity(2);
+                        let mut tasks = Vec::with_capacity(3);
+
+                        if let Some(path) = location.path_opt().cloned() {
+                            tasks.push(Task::future(async move {
+                                let lookup = path.clone();
+                                let bytes = tokio::task::spawn_blocking(move || {
+                                    finder_free_space(&lookup)
+                                })
+                                .await
+                                .ok()
+                                .flatten();
+                                cosmic::action::app(Message::FreeSpace(path, bytes))
+                            }));
+                        }
 
                         if let Some(selection_paths) = selection_paths {
                             tab.select_paths(selection_paths);
