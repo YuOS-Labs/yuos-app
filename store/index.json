@@ -2534,14 +2534,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-f12fe03dbd5b9818095a7f22b215cb18fec8a5141860450e913b2e2cec616110.tar.gz",
+        "file": "yuos-app-snapshot-f558600ad323d79fe7c0e736123a74dd8c74e7040e3881a278c72b6a0e08d74a.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "f12fe03dbd5b9818095a7f22b215cb18fec8a5141860450e913b2e2cec616110",
-        "size": 22799340
+        "sha256": "f558600ad323d79fe7c0e736123a74dd8c74e7040e3881a278c72b6a0e08d74a",
+        "size": 22801757
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "48926f0c38ef1419a4f795e1374cc5c6ad2f2e7f69f024d200f1c3a1e690023e"
+        "package_sha256": "17b2dec7028077cc54253f40f81b99d5110f5523d6d61dcf2a0212cdb19bbd2c"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -2558,13 +2558,13 @@
         "size": 68688
       },
       "provenance": {
-        "content_digest": "sha256:0552cbb4a58434cf60f3af05eb3eb86f4e3677f6e9c0325e08e834b3d6e12663",
+        "content_digest": "sha256:80c8d5ad66e692bd53df0ac94e58d754d84c38e14da05cb151b68174a0e19d05",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "725df5588b1d78b08d30e344b6e6129befcec83dcc7adf4b2b82c5a3a88bcb21"
+        "sha256": "2afa07a47f8aea7f33c8bec6ce0392acca925399bcbabbcc12e88c58bea645c3"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121903",
-      "release_version": "0.1.0.dev2026121903",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026121904",
+      "release_version": "0.1.0.dev2026121904",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2576,14 +2576,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-7dee5bbde2b949a7b23c71800054766d375edaffe7111d27d9fc91708f545596.tar.gz",
+        "file": "yuos-app-snapshot-76166c042e2338e0044ea748457d820298178d41e78d69d94041e7d2786f8ed9.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "7dee5bbde2b949a7b23c71800054766d375edaffe7111d27d9fc91708f545596",
-        "size": 21544330
+        "sha256": "76166c042e2338e0044ea748457d820298178d41e78d69d94041e7d2786f8ed9",
+        "size": 21543234
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "c0f1031acb28695913e99c6462bc363025086dc113d5cda90db266a16ec82cb4"
+        "package_sha256": "3b4677794ca5713bdc3cad134627ef279070a7691a7f37f11ac50a35912323af"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -2600,13 +2600,13 @@
         "size": 68688
       },
       "provenance": {
-        "content_digest": "sha256:7f18139109d18aba9aed6e0aafab0e9e0e3362f26b76474c61d50df7ffeed015",
+        "content_digest": "sha256:ad8c500891205978c516b667f84708ee53883ca76b58acfc9420ea5c9e386fbd",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "0e0dd8b297bb5d58e821178d953bb0370f78ae65ad2401ed9d69733b0ed9f243"
+        "sha256": "43e9c1bc226dc7f32545451dadc4dd6bd3bbf807166c5123768dba5cfda2e498"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026121903",
-      "release_version": "0.1.0.dev2026121903",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026121904",
+      "release_version": "0.1.0.dev2026121904",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2852,9 +2852,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-02T02:31:37Z",
-  "generation": "1797647497",
-  "issued_at": "2026-12-19T02:31:37Z",
+  "expires_at": "2027-01-02T06:15:54Z",
+  "generation": "1797660954",
+  "issued_at": "2026-12-19T06:15:54Z",
   "packages": [
     {
       "apps": [
@@ -3355,26 +3355,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-settings",
-      "sha256": "15982b321beef38125eab4ecfced0f7350c122646bc22262889a16c7adf91230",
-      "size": 13940544,
-      "version": "0.1.0.dev2026121902"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "d518bff1b810dea01dc8e566e5eb2f8b2d4d48df5ece4ea878eec1df15cccf1f",
-      "size": 12442460,
-      "version": "0.1.0.dev2026121902"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
       "sha256": "48926f0c38ef1419a4f795e1374cc5c6ad2f2e7f69f024d200f1c3a1e690023e",
       "size": 13943568,
       "version": "0.1.0.dev2026121903"
@@ -3388,6 +3368,26 @@
       "sha256": "c0f1031acb28695913e99c6462bc363025086dc113d5cda90db266a16ec82cb4",
       "size": 12457496,
       "version": "0.1.0.dev2026121903"
+    },
+    {
+      "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-settings",
+      "sha256": "17b2dec7028077cc54253f40f81b99d5110f5523d6d61dcf2a0212cdb19bbd2c",
+      "size": 13914068,
+      "version": "0.1.0.dev2026121904"
+    },
+    {
+      "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-settings",
+      "sha256": "3b4677794ca5713bdc3cad134627ef279070a7691a7f37f11ac50a35912323af",
+      "size": 12457048,
+      "version": "0.1.0.dev2026121904"
     },
     {
       "apps": [
