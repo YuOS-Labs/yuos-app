@@ -46,6 +46,8 @@ pub struct State {
     rollback_versions: Vec<(String, String)>,
     automatic_updates: bool,
     automatic_restart: bool,
+    /// `VERSION` from `/etc/os-release`.
+    current_version: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -163,6 +165,12 @@ async fn request<const LOGIN: bool>(action: Action, mut state: State) -> Result<
     let conn = zbus::Connection::system()
         .await
         .map_err(|why| why.to_string())?;
+    state.current_version = std::fs::read_to_string("/etc/os-release").ok().and_then(|release| {
+        release
+            .lines()
+            .find_map(|line| line.strip_prefix("VERSION="))
+            .map(|version| version.trim_matches('"').to_string())
+    });
     let mut policy = None;
     match action {
         Action::Status | Action::EnableAutomaticLogin | Action::DisableAutomaticLogin => {}
@@ -379,15 +387,22 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                 }
             };
             content = content.add(text::body(status));
+            if let Some(version) = &state.current_version {
+                content = content.add(settings::flex_item(
+                    fl!("yuos-update-current-version"),
+                    text::body(version),
+                ));
+            }
             let os_version = state.updates.iter().flatten().find_map(|id| {
                 let mut fields = id.split(';');
-                matches!(fields.next(), Some("yuos-core" | "yuos-desktop"))
-                    .then(|| fields.next())
-                    .flatten()
+                (fields.next() == Some("yuos-base")).then(|| fields.next()).flatten()
             });
             if let Some(version) = os_version {
                 let version = version.split_once(':').map_or(version, |(_, version)| version);
-                content = content.add(settings::flex_item("Yu OS", text::body(version)));
+                content = content.add(settings::flex_item(
+                    fl!("yuos-update-new-version"),
+                    text::body(version),
+                ));
             }
             if state.prepared {
                 content = content.add(text::body(fl!("yuos-update-save-work")));
@@ -466,7 +481,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                 if let Some((_, version)) = state
                     .rollback_versions
                     .iter()
-                    .find(|(package, _)| matches!(package.as_str(), "yuos-core" | "yuos-desktop"))
+                    .find(|(package, _)| package == "yuos-base")
                 {
                     let version = version.split_once(':').map_or(version.as_str(), |(_, version)| version);
                     rollback = rollback.description(format!("Yu OS {version}"));
