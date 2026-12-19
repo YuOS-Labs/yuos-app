@@ -2,9 +2,11 @@
 //! Sign-in via Yu OS boot login (`yuos-desktop-login`) and system updates through PackageKit.
 
 use crate::widget::text;
+use cosmic::iced::Length;
 use cosmic::widget::{button, settings};
 use cosmic::{Apply, Task};
 use futures::StreamExt;
+use futures::channel::mpsc::UnboundedSender;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
 use zbus::zvariant::OwnedObjectPath;
@@ -54,6 +56,7 @@ pub struct State {
 pub enum Message {
     Run(Action),
     Loaded(u64, Result<State, String>),
+    Progress(u64, u32),
     ConfirmRestart(bool),
 }
 
@@ -65,13 +68,27 @@ pub struct MachinePage<const LOGIN: bool> {
     busy: bool,
     revision: u64,
     confirm_restart: bool,
+    /// The running action and its PackageKit percentage, when known.
+    activity: Option<Action>,
+    progress: Option<u32>,
 }
 
 pub type SignInPage = MachinePage<true>;
 pub type UpdatesPage = MachinePage<false>;
 
-/// Runs one PackageKit transaction and returns the package IDs it reported.
-async fn packagekit<B>(conn: &zbus::Connection, method: &str, body: &B) -> Result<Vec<String>, String>
+enum Event {
+    Signal(zbus::Message),
+    Percent(u32),
+}
+
+/// Runs one PackageKit transaction and returns the package IDs it reported,
+/// sending the transaction's percentage to `progress` as it changes.
+async fn packagekit<B>(
+    conn: &zbus::Connection,
+    method: &str,
+    body: &B,
+    progress: &UnboundedSender<u32>,
+) -> Result<Vec<String>, String>
 where
     B: serde::Serialize + zbus::zvariant::DynamicType,
 {
@@ -94,17 +111,33 @@ where
         .call::<_, _, ()>("SetHints", &(vec!["interactive=true"],))
         .await
         .map_err(|why| why.to_string())?;
-    let mut signals = transaction
+    let signals = transaction
         .receive_all_signals()
         .await
-        .map_err(|why| why.to_string())?;
+        .map_err(|why| why.to_string())?
+        .map(Event::Signal);
+    let percentages = transaction
+        .receive_property_changed::<u32>("Percentage")
+        .await
+        .filter_map(|change| async move { change.get().await.ok() })
+        .map(Event::Percent);
+    let mut events = std::pin::pin!(futures::stream::select(signals, percentages));
     transaction
         .call_method(method, body)
         .await
         .map_err(|why| why.to_string())?;
     let mut packages = Vec::new();
     let mut error = None;
-    while let Some(signal) = signals.next().await {
+    while let Some(event) = events.next().await {
+        let signal = match event {
+            // PackageKit reports 101 while the percentage is unknown.
+            Event::Percent(percent) if percent <= 100 => {
+                let _ = progress.unbounded_send(percent);
+                continue;
+            }
+            Event::Percent(_) => continue,
+            Event::Signal(signal) => signal,
+        };
         let header = signal.header();
         match header.member().map(|member| member.as_str()) {
             Some("Package") => {
@@ -146,7 +179,11 @@ async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
     .map_err(|why| why.to_string())
 }
 
-async fn request<const LOGIN: bool>(action: Action, mut state: State) -> Result<State, String> {
+async fn request<const LOGIN: bool>(
+    action: Action,
+    mut state: State,
+    progress: UnboundedSender<u32>,
+) -> Result<State, String> {
     if LOGIN {
         let action_name = match action {
             Action::EnableAutomaticLogin => "enable-automatic-login",
@@ -175,12 +212,13 @@ async fn request<const LOGIN: bool>(action: Action, mut state: State) -> Result<
     match action {
         Action::Status | Action::EnableAutomaticLogin | Action::DisableAutomaticLogin => {}
         Action::CheckUpdates => {
-            packagekit(&conn, "RefreshCache", &(false,)).await?;
-            state.updates = Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,)).await?);
+            packagekit(&conn, "RefreshCache", &(false,), &progress).await?;
+            state.updates =
+                Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
         }
         Action::PrepareUpdates => {
             let ids = state.updates.clone().unwrap_or_default();
-            packagekit(&conn, "UpdatePackages", &(DOWNLOAD_FLAGS, ids)).await?;
+            packagekit(&conn, "UpdatePackages", &(DOWNLOAD_FLAGS, ids), &progress).await?;
         }
         Action::RestartForUpdates => {
             offline(&conn)
@@ -297,15 +335,20 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
     fn start(&mut self, action: Action) -> Task<pages::Message> {
         self.busy = true;
         self.error = None;
+        self.activity = Some(action);
+        self.progress = None;
         self.revision += 1;
         let revision = self.revision;
         let state = self.state.clone();
-        Task::future(async move {
+        let (sender, receiver) = futures::channel::mpsc::unbounded();
+        let progress = receiver.map(move |percent| message::<LOGIN>(Message::Progress(revision, percent)));
+        let done = futures::stream::once(async move {
             message::<LOGIN>(Message::Loaded(
                 revision,
-                request::<LOGIN>(action, state).await,
+                request::<LOGIN>(action, state, sender).await,
             ))
-        })
+        });
+        Task::stream(futures::stream::select(progress, done))
     }
 
     pub fn update(&mut self, input: Message) -> Task<pages::Message> {
@@ -324,6 +367,9 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     Err(error) => self.error = Some(error),
                 }
             }
+            Message::Progress(revision, percent) if revision == self.revision => {
+                self.progress = Some(percent);
+            }
             Message::ConfirmRestart(confirm) => self.confirm_restart = confirm,
             _ => {}
         }
@@ -336,7 +382,23 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             content = content.add(text::body(error));
         }
         if self.busy {
-            content = content.add(text::caption(fl!("yuos-settings-working")));
+            let label = match self.activity {
+                Some(Action::CheckUpdates) => fl!("yuos-update-checking"),
+                Some(Action::PrepareUpdates) => fl!("yuos-update-downloading"),
+                _ => fl!("yuos-settings-working"),
+            };
+            let mut activity = cosmic::widget::column::with_capacity(2)
+                .spacing(8)
+                .push(text::body(label));
+            if let Some(percent) = self.progress {
+                activity = activity.push(
+                    cosmic::iced::widget::progress_bar(0.0..=100.0, percent as f32)
+                        .length(Length::Fill)
+                        .girth(Length::Fixed(6.0))
+                        .class(crate::theme::progress_bar_style()),
+                );
+            }
+            content = content.add(activity);
         }
         if !self.loaded {
             if !self.busy {
