@@ -50,6 +50,12 @@ Responses contain labels, refs, sensitivity classification, and a
 `value_present` boolean, but never password, OTP, payment, hidden-token, or
 ordinary typed input values.
 
+Yu AI also offers local password saving and user-initiated autofill on
+HTTP/HTTPS pages. Credentials are stored in the signed-in user's GNOME
+Keyring through the OS Native Messaging host; they are not sent to Browser AI.
+Incognito windows are excluded, and saved credentials are matched to the exact
+page origin before they can be filled.
+
 ## Loading
 
 The `yuos-app-browser` package installs the extension at
@@ -58,6 +64,8 @@ separate chat Native Messaging host and its registration at
 `/usr/lib/yuos/browser-chat-native-host` and
 `/etc/chromium/native-messaging-hosts/com.yuos.browser_chat.json`. The
 registration authorizes the extension ID derived from this manifest's key.
+It also installs `com.yuos.passwords`, which uses `secret-tool` to save and
+retrieve credentials from GNOME Keyring.
 Browser APT upgrades update the extension and its launcher together; reload
 the extension/browser normally after an update.
 

@@ -730,7 +730,7 @@ async function handlePasswordMessage(msg, sender) {
     case "get_pending": {
       const stored = await chrome.storage.session.get(pendingKey);
       const entry = stored[pendingKey];
-      if (!entry || Date.now() > entry.expiresAt) {
+      if (!entry || entry.origin !== origin || Date.now() > entry.expiresAt) {
         if (entry) await chrome.storage.session.remove(pendingKey).catch(() => {});
         return { pending: null };
       }
@@ -747,7 +747,7 @@ async function handlePasswordMessage(msg, sender) {
     case "commit_pending": {
       const stored = await chrome.storage.session.get(pendingKey);
       const entry = stored[pendingKey];
-      if (!entry || Date.now() > entry.expiresAt) {
+      if (!entry || entry.origin !== origin || Date.now() > entry.expiresAt) {
         await chrome.storage.session.remove(pendingKey).catch(() => {});
         throw new Error("no pending password to save");
       }

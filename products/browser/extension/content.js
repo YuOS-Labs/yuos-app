@@ -702,6 +702,8 @@
         try {
           chrome.runtime.sendMessage(payload, (resp) => {
             if (chrome.runtime.lastError || !resp || !resp.ok) {
+              const error = chrome.runtime.lastError?.message || resp?.error;
+              if (error) console.warn("[Yu AI passwords] request failed:", error);
               resolve(null);
             } else {
               resolve(resp.result);
