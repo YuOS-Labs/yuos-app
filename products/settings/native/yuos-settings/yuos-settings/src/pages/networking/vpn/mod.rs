@@ -223,7 +223,7 @@ impl page::Page<crate::pages::Message> for Page {
                 let reason = crate::widget::text::body(message.as_str()).wrapping(Wrapping::Word);
 
                 let primary_action =
-                    widget::button::standard(fl!("ok")).on_press(Message::CancelDialog);
+                    crate::widget::standard_button(fl!("ok")).on_press(Message::CancelDialog);
 
                 widget::dialog()
                     .title(fl!("vpn-error"))
@@ -244,7 +244,7 @@ impl page::Page<crate::pages::Message> for Page {
                 ..
             } => {
                 let username = username.as_ref().map(|username| {
-                    widget::text_input(fl!("username"), username.as_str())
+                    crate::widget::text_field(fl!("username"), username.as_str())
                         .on_input(Message::UsernameUpdate)
                 });
 
@@ -280,14 +280,14 @@ impl page::Page<crate::pages::Message> for Page {
                     .apply(Element::from);
 
                 let primary_action =
-                    widget::button::suggested(fl!("connect")).on_press(if error.is_some() {
+                    crate::widget::suggested_button(fl!("connect")).on_press(if error.is_some() {
                         Message::RetryWithPassword
                     } else {
                         Message::ConnectWithPassword
                     });
 
                 let secondary_action =
-                    widget::button::standard(fl!("cancel")).on_press(Message::CancelDialog);
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 widget::dialog()
                     .title(if let Some(error_kind) = err_kind {
@@ -309,15 +309,15 @@ impl page::Page<crate::pages::Message> for Page {
             }
 
             VpnDialog::WireGuardName(device, ..) => {
-                let input = widget::text_input("", device.as_str()).on_input(|input| {
+                let input = crate::widget::text_field("", device.as_str()).on_input(|input| {
                     Message::WireGuardDeviceInput(input.replace(|c: char| !c.is_alphanumeric(), ""))
                 });
 
                 let primary_action =
-                    widget::button::suggested(fl!("connect")).on_press(Message::WireGuardConfig);
+                    crate::widget::suggested_button(fl!("connect")).on_press(Message::WireGuardConfig);
 
                 let secondary_action =
-                    widget::button::standard(fl!("cancel")).on_press(Message::CancelDialog);
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 widget::dialog()
                     .title(fl!("wireguard-dialog"))
@@ -331,11 +331,11 @@ impl page::Page<crate::pages::Message> for Page {
             }
 
             VpnDialog::RemoveProfile(uuid) => {
-                let primary_action = widget::button::destructive(fl!("remove"))
+                let primary_action = crate::widget::destructive_button(fl!("remove"))
                     .on_press(Message::RemoveProfile(uuid.clone()));
 
                 let secondary_action =
-                    widget::button::standard(fl!("cancel")).on_press(Message::CancelDialog);
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 widget::dialog()
                     .title(fl!("remove-connection-dialog"))
@@ -351,7 +351,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
         Some(
-            widget::button::standard(fl!("add-network"))
+            crate::widget::standard_button(fl!("add-network"))
                 .trailing_icon(icon::from_name("window-pop-out-symbolic"))
                 .on_press(Message::AddNetwork)
                 .apply(widget::container)

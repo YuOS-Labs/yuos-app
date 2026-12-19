@@ -1832,7 +1832,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             } else {
                 provider.default_model.clone()
             };
-            let custom_input = widget::text_input(placeholder, state.custom_model.as_str())
+            let custom_input = crate::widget::text_field(placeholder, state.custom_model.as_str())
                 .on_input(Message::CustomModelInput)
                 .style(crate::theme::text_input())
                 .size(13.0)
@@ -1865,7 +1865,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
 
             match state.key_mode {
                 KeyMode::Stored => {
-                    let secret_input = widget::text_input("", &state.api_key_input)
+                    let secret_input = crate::widget::text_field("", &state.api_key_input)
                         .password()
                         .on_input(Message::ApiKeyInput)
                         .style(crate::theme::text_input())
@@ -1878,7 +1878,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
                 }
                 KeyMode::EnvVar => {
                     let env_input =
-                        widget::text_input(provider.default_env.as_str(), &state.env_var_input)
+                        crate::widget::text_field(provider.default_env.as_str(), &state.env_var_input)
                             .on_input(Message::EnvVarInput)
                             .style(crate::theme::text_input())
                             .size(13.0)
@@ -1907,7 +1907,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             };
             let key_for_msg = field.key.clone();
             let on_input = move |v: String| Message::ExtraFieldInput(key_for_msg.clone(), v);
-            let mut input = widget::text_input(field.placeholder.as_str(), value)
+            let mut input = crate::widget::text_field(field.placeholder.as_str(), value)
                 .on_input(on_input)
                 .style(crate::theme::text_input())
                 .size(13.0)

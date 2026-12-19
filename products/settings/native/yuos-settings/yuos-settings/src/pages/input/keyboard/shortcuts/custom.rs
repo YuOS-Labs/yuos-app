@@ -423,13 +423,13 @@ impl Page {
     }
 
     fn add_keybinding_context(&self) -> Element<'_, Message> {
-        let name_input = widget::text_input("", &self.add_shortcut.name)
+        let name_input = crate::widget::text_field("", &self.add_shortcut.name)
             .padding([6, 12])
             .on_input(Message::NameInput)
             .on_submit(|_| Message::NameSubmit)
             .id(self.name_id.clone());
 
-        let task_input = widget::text_input("", &self.add_shortcut.task)
+        let task_input = crate::widget::text_field("", &self.add_shortcut.task)
             .padding([6, 12])
             .on_input(Message::TaskInput)
             .on_submit(|_| Message::EditCombination)
@@ -480,7 +480,7 @@ impl Page {
             .add(input_fields)
             .add(keys);
 
-        let add_keybinding_button = widget::button::standard(fl!("add-another-keybinding"))
+        let add_keybinding_button = crate::widget::standard_button(fl!("add-another-keybinding"))
             .on_press(Message::AddShortcut)
             .apply(widget::container)
             .width(Length::Fill)
@@ -529,9 +529,9 @@ impl page::Page<crate::pages::Message> for Page {
     fn dialog(&self) -> Option<Element<'_, crate::pages::Message>> {
         // Check if a new shortcut is being added that requires a replace dialog.
         if let Some((binding, _action, action_str)) = self.replace_dialog.last() {
-            let primary_action = button::suggested(fl!("replace")).on_press(Message::ReplaceApply);
+            let primary_action = crate::widget::suggested_button(fl!("replace")).on_press(Message::ReplaceApply);
 
-            let secondary_action = button::standard(fl!("cancel")).on_press(Message::ReplaceCancel);
+            let secondary_action = crate::widget::standard_button(fl!("cancel")).on_press(Message::ReplaceCancel);
 
             let dialog = widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
@@ -721,7 +721,7 @@ fn shortcuts() -> Section<crate::pages::Message> {
                 page.model.view().map(Message::Shortcut)
             };
 
-            let add_shortcut = widget::button::standard(fl!("custom-shortcuts", "add"))
+            let add_shortcut = crate::widget::standard_button(fl!("custom-shortcuts", "add"))
                 .on_press(Message::ShortcutContext)
                 .apply(widget::container)
                 .width(Length::Fill)

@@ -167,7 +167,7 @@ impl Page {
                 .draft
                 .as_deref()
                 .map_or(Cow::Owned(limit), Cow::Borrowed);
-            let mut input = widget::text_input("", value).width(Length::Fixed(200.0));
+            let mut input = crate::widget::text_field("", value).width(Length::Fixed(200.0));
             if ready {
                 input = input.on_input(Message::Edit);
             }
@@ -192,7 +192,7 @@ impl Page {
             {
                 content = content.add(text::caption(fl!("ai-budget-invalid")));
             }
-            content = content.add(button::suggested(fl!("save")).on_press_maybe(
+            content = content.add(crate::widget::suggested_button(fl!("save")).on_press_maybe(
                 (ready && self.changed_limit().is_some()).then_some(Message::Save),
             ));
         }
@@ -206,7 +206,7 @@ impl Page {
             }));
         }
         content = content.add(
-            button::standard(fl!("ai-budget-refresh"))
+            crate::widget::standard_button(fl!("ai-budget-refresh"))
                 .on_press_maybe(ready.then_some(Message::Refresh)),
         );
         content.into()

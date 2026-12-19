@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::process::Stdio;
 
 use cosmic::iced::{Alignment, Length, clipboard};
-use cosmic::widget::{self, button, column, container, row, settings, space, text_input};
+use cosmic::widget::{self, button, column, container, row, settings, space};
 use cosmic::{Element, Task};
 use serde::Deserialize;
 use slotmap::SlotMap;
@@ -56,15 +56,16 @@ pub enum Message {
     DraftUsername(String),
     DraftPassword(String),
     DraftTogglePassword,
-    DraftCycleAgentAccess,
+    DraftAgentAccess(String),
     SaveNew,
     Saved(Result<(), String>),
     ToggleReveal { namespace: String, name: String },
     Revealed { key: String, result: Result<String, String> },
     CopySecret { namespace: String, name: String },
     Copied { key: String, result: Result<String, String> },
-    CycleAccess { namespace: String, name: String, next: String },
+    SetAccess { namespace: String, name: String, access: String },
     Delete { namespace: String, name: String },
+    Menu(Option<String>),
     AuthPassword(String),
     AuthSubmit,
     AuthCancel,
@@ -94,6 +95,7 @@ pub struct Page {
     admin_unlocked: bool,
     auth: Option<AuthPrompt>,
     copied_key: Option<String>,
+    menu: Option<String>,
     notice: Option<String>,
     error: Option<String>,
 }
@@ -102,14 +104,6 @@ static ADMIN_INPUT: std::sync::LazyLock<widget::Id> = std::sync::LazyLock::new(w
 
 fn item_key(namespace: &str, name: &str) -> String {
     format!("{namespace}/{name}")
-}
-
-fn next_agent_access(current: Option<&str>) -> &'static str {
-    match current.unwrap_or("deny") {
-        "deny" => "ask",
-        "ask" => "allow",
-        _ => "deny",
-    }
 }
 
 fn agent_access_label(access: &str) -> String {
@@ -448,10 +442,7 @@ impl Page {
             Message::DraftUsername(v) => self.draft_username = v,
             Message::DraftPassword(v) => self.draft_password = v,
             Message::DraftTogglePassword => self.draft_show_password = !self.draft_show_password,
-            Message::DraftCycleAgentAccess => {
-                self.draft_agent_access =
-                    next_agent_access(Some(self.draft_agent_access.as_str())).into();
-            }
+            Message::DraftAgentAccess(access) => self.draft_agent_access = access,
             Message::SaveNew => {
                 let (origin, host) = match normalize_site_input(&self.draft_site) {
                     Ok(pair) => pair,
@@ -556,18 +547,19 @@ impl Page {
                 }
                 Err(err) => self.error = Some(err),
             },
-            Message::CycleAccess {
+            Message::SetAccess {
                 namespace,
                 name,
-                next,
+                access,
             } => {
+                self.menu = None;
                 self.error = None;
                 return Task::future(async move {
                     let res = run_yu_credential(
                         &[
                             "set-access".into(),
                             name,
-                            next,
+                            access,
                             "--namespace".into(),
                             namespace,
                         ],
@@ -578,7 +570,9 @@ impl Page {
                     pages::Message::Passwords(Message::ActionDone(res))
                 });
             }
+            Message::Menu(key) => self.menu = key,
             Message::Delete { namespace, name } => {
+                self.menu = None;
                 let key = item_key(&namespace, &name);
                 self.revealed.remove(&key);
                 self.error = None;
@@ -656,268 +650,320 @@ impl Page {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let mut root = column::with_capacity(6).spacing(16).width(Length::Fill);
+        let mut root = column::with_capacity(6).spacing(20).width(Length::Fill);
 
-        // Top toolbar: search + add button
-        let mut search = text_input::search_input(fl!("passwords-search"), &self.search)
+        let mut search = crate::widget::search_field(fl!("passwords-search"), &self.search)
             .on_input(Message::SearchChanged)
             .width(Length::Fill);
         if !self.search.is_empty() {
             search = search.on_clear(Message::SearchChanged(String::new()));
         }
-
-        let toolbar = row::with_capacity(2)
-            .spacing(8)
-            .align_y(Alignment::Center)
-            .push(search)
-            .push(
-                button::suggested(if self.adding {
-                    fl!("cancel")
-                } else {
-                    fl!("passwords-add")
-                })
-                .on_press(Message::ToggleAdd),
-            );
-
-        root = root.push(toolbar);
+        let add = if self.adding {
+            crate::widget::standard_button(fl!("cancel"))
+        } else {
+            crate::widget::suggested_button(fl!("passwords-add"))
+        };
+        root = root.push(
+            row::with_capacity(2)
+                .spacing(8)
+                .align_y(Alignment::Center)
+                .push(search)
+                .push(add.on_press(Message::ToggleAdd)),
+        );
 
         if let Some(error) = &self.error {
-            root = root.push(text::body(error));
+            root = root.push(text::caption(error).class(crate::theme::danger_text()));
         } else if let Some(notice) = &self.notice {
             root = root.push(text::caption(notice).class(crate::theme::secondary_text()));
         }
 
         if self.adding {
-            let access = if self.draft_agent_access.is_empty() {
-                "deny"
-            } else {
-                self.draft_agent_access.as_str()
-            };
-            let form = crate::widget::yuos_list_column()
-                .add(settings::flex_item(
-                    fl!("passwords-site"),
-                    widget::text_input("https://example.com", &self.draft_site)
-                        .on_input(Message::DraftSite)
-                        .width(Length::Fixed(280.0)),
-                ))
-                .add(settings::flex_item(
-                    fl!("passwords-username"),
-                    widget::text_input("user@example.com", &self.draft_username)
-                        .on_input(Message::DraftUsername)
-                        .width(Length::Fixed(280.0)),
-                ))
-                .add(settings::flex_item(
-                    fl!("passwords-password"),
-                    widget::text_input::secure_input(
-                        "",
-                        &self.draft_password,
-                        Some(Message::DraftTogglePassword),
-                        !self.draft_show_password,
-                    )
-                    .on_input(Message::DraftPassword)
-                    .width(Length::Fixed(280.0)),
-                ))
-                .add(settings::flex_item(
-                    fl!("passwords-agent-access"),
-                    button::standard(agent_access_label(access))
-                        .on_press(Message::DraftCycleAgentAccess),
-                ))
-                .add(
-                    row::with_capacity(2)
-                        .push(space().width(Length::Fill))
-                        .push(button::suggested(fl!("save")).on_press(Message::SaveNew))
-                        .align_y(Alignment::Center),
-                );
-            root = root.push(form);
+            root = root.push(self.add_form());
         }
 
-        // Website Logins
-        let filtered_logins: Vec<&CredentialItem> = self
+        let logins: Vec<Element<'_, Message>> = self
             .snapshot
             .logins
             .iter()
             .filter(|item| self.matches_search(item))
+            .map(|item| self.render_login_row(item))
             .collect();
-
-        let mut logins_block = column::with_capacity(2).spacing(8);
-        logins_block = logins_block.push(
-            container(
-                text::caption_heading(fl!("passwords-logins"))
-                    .class(crate::theme::secondary_text()),
-            )
-            .padding([0, 4]),
-        );
-        if filtered_logins.is_empty() {
-            logins_block = logins_block.push(crate::widget::yuos_list_column().add(
-                text::caption(if self.loading {
-                    fl!("passwords-loading")
-                } else {
-                    fl!("passwords-empty")
-                })
-                .class(crate::theme::secondary_text()),
-            ));
+        let empty = if self.loading {
+            fl!("passwords-loading")
         } else {
-            let mut list = crate::widget::yuos_list_column();
-            for item in filtered_logins {
-                list = list.add(self.render_login_row(item));
-            }
-            logins_block = logins_block.push(list);
-        }
-        root = root.push(logins_block);
+            fl!("passwords-empty")
+        };
+        root = root.push(group(fl!("passwords-logins"), logins, Some(empty)));
 
-        // System & Agent Credentials
-        let filtered_others: Vec<&CredentialItem> = self
+        let others: Vec<Element<'_, Message>> = self
             .snapshot
             .others
             .iter()
             .filter(|item| self.matches_search(item))
+            .map(|item| self.render_generic_row(item))
             .collect();
-
-        if !filtered_others.is_empty() {
-            let mut others_block = column::with_capacity(2).spacing(8);
-            others_block = others_block.push(
-                container(
-                    text::caption_heading(fl!("passwords-credentials"))
-                        .class(crate::theme::secondary_text()),
-                )
-                .padding([0, 4]),
-            );
-            let mut list = crate::widget::yuos_list_column();
-            for item in filtered_others {
-                list = list.add(self.render_generic_row(item));
-            }
-            others_block = others_block.push(list);
-            root = root.push(others_block);
+        if !others.is_empty() {
+            root = root.push(group(fl!("passwords-credentials"), others, None));
         }
 
         root.into()
     }
 
+    fn add_form(&self) -> Element<'_, Message> {
+        let access = if self.draft_agent_access.is_empty() {
+            "deny"
+        } else {
+            self.draft_agent_access.as_str()
+        };
+        let choices = ["allow", "ask", "deny"].into_iter().map(|option| {
+            button::custom(text::caption(agent_access_label(option)))
+                .padding([3, 10])
+                .selected(access == option)
+                .class(crate::theme::segment_button(access == option))
+                .on_press(Message::DraftAgentAccess(option.into()))
+                .into()
+        });
+        let access_control = container(row::with_children(choices).spacing(2))
+            .padding(2)
+            .class(crate::theme::segment_track());
+
+        crate::widget::yuos_list_column()
+            .add(settings::flex_item(
+                fl!("passwords-site"),
+                crate::widget::text_field("https://example.com", &self.draft_site)
+                    .on_input(Message::DraftSite)
+                    .width(Length::Fixed(280.0)),
+            ))
+            .add(settings::flex_item(
+                fl!("passwords-username"),
+                crate::widget::text_field("user@example.com", &self.draft_username)
+                    .on_input(Message::DraftUsername)
+                    .width(Length::Fixed(280.0)),
+            ))
+            .add(settings::flex_item(
+                fl!("passwords-password"),
+                widget::text_input::secure_input(
+                    "",
+                    &self.draft_password,
+                    Some(Message::DraftTogglePassword),
+                    !self.draft_show_password,
+                )
+                .style(crate::theme::text_input())
+                .size(13.0)
+                .on_input(Message::DraftPassword)
+                .width(Length::Fixed(280.0)),
+            ))
+            .add(settings::flex_item(fl!("passwords-agent-access"), access_control))
+            .add(
+                row::with_capacity(2)
+                    .push(space().width(Length::Fill))
+                    .push(crate::widget::suggested_button(fl!("save")).on_press(Message::SaveNew))
+                    .align_y(Alignment::Center),
+            )
+            .into()
+    }
+
     fn render_login_row<'a>(&'a self, item: &'a CredentialItem) -> Element<'a, Message> {
-        let key = item_key(&item.namespace, &item.name);
-        let revealed = self.revealed.get(&key);
-        let copied = self.copied_key.as_deref() == Some(key.as_str());
         let title = item
             .title
             .as_deref()
             .or(item.origin.as_deref())
             .unwrap_or(&item.name);
-        let subtitle = match (item.username.as_deref(), item.origin.as_deref()) {
-            (Some(u), Some(o)) if !u.is_empty() => format!("{u} · {o}"),
-            (Some(u), _) if !u.is_empty() => u.to_string(),
-            (_, Some(o)) => o.to_string(),
-            _ => item.name.clone(),
-        };
-        let access = item.agent_access.as_deref().unwrap_or("deny");
-        let next = next_agent_access(Some(access)).to_string();
+        let subtitle = item
+            .username
+            .as_deref()
+            .filter(|username| !username.is_empty())
+            .or(item.origin.as_deref())
+            .unwrap_or_default()
+            .to_owned();
+        let initial = title
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_default();
+        self.render_row(
+            item,
+            crate::widget::row_tile(text::heading(initial)),
+            title,
+            subtitle,
+            Some(item.agent_access.as_deref().unwrap_or("deny")),
+        )
+    }
 
-        let mut left = column::with_capacity(3)
+    fn render_generic_row<'a>(&'a self, item: &'a CredentialItem) -> Element<'a, Message> {
+        let glyph = widget::icon::from_name("dialog-password-symbolic")
+            .size(16)
+            .symbolic(true)
+            .icon();
+        self.render_row(
+            item,
+            crate::widget::row_tile(glyph),
+            &item.name,
+            item.namespace.clone(),
+            None,
+        )
+    }
+
+    fn render_row<'a>(
+        &'a self,
+        item: &'a CredentialItem,
+        tile: Element<'a, Message>,
+        title: &'a str,
+        subtitle: String,
+        access: Option<&'a str>,
+    ) -> Element<'a, Message> {
+        let key = item_key(&item.namespace, &item.name);
+        let revealed = self.revealed.get(&key);
+        let copied = self.copied_key.as_deref() == Some(key.as_str());
+        let namespace = || item.namespace.clone();
+        let name = || item.name.clone();
+
+        let mut label = column::with_capacity(3)
             .spacing(2)
             .width(Length::Fill)
             .push(text::body(title))
             .push(text::caption(subtitle).class(crate::theme::secondary_text()));
         if let Some(secret) = revealed {
-            left = left.push(text::monotext(secret));
+            label = label.push(text::monotext(secret));
         }
 
-        let actions = row::with_capacity(4)
-            .spacing(6)
-            .align_y(Alignment::Center)
-            .push(button::standard(agent_access_label(access)).on_press(Message::CycleAccess {
-                namespace: item.namespace.clone(),
-                name: item.name.clone(),
-                next,
-            }))
-            .push(
-                button::standard(if copied {
-                    fl!("passwords-copied")
-                } else {
-                    fl!("passwords-copy")
-                })
-                .on_press(Message::CopySecret {
-                    namespace: item.namespace.clone(),
-                    name: item.name.clone(),
-                }),
-            )
-            .push(
-                button::standard(if revealed.is_some() {
-                    fl!("passwords-hide")
-                } else {
-                    fl!("passwords-show")
-                })
-                .on_press(Message::ToggleReveal {
-                    namespace: item.namespace.clone(),
-                    name: item.name.clone(),
-                }),
-            )
-            .push(button::destructive(fl!("passwords-delete")).on_press(Message::Delete {
-                namespace: item.namespace.clone(),
-                name: item.name.clone(),
-            }));
-
-        row::with_capacity(2)
-            .spacing(12)
-            .align_y(Alignment::Center)
-            .push(left)
-            .push(actions)
-            .into()
-    }
-
-    fn render_generic_row<'a>(&'a self, item: &'a CredentialItem) -> Element<'a, Message> {
-        let key = item_key(&item.namespace, &item.name);
-        let revealed = self.revealed.get(&key);
-        let copied = self.copied_key.as_deref() == Some(key.as_str());
-        let protection = if item.key_source.as_deref() == Some("secret-service") {
-            "Keyring"
+        let copy = crate::widget::icon_action(if copied {
+            "object-select-symbolic"
         } else {
-            "Legacy"
+            "edit-copy-symbolic"
+        })
+        .tooltip(if copied {
+            fl!("passwords-copied")
+        } else {
+            fl!("passwords-copy")
+        })
+        .on_press(Message::CopySecret {
+            namespace: namespace(),
+            name: name(),
+        });
+        let reveal = crate::widget::icon_action(if revealed.is_some() {
+            "view-conceal-symbolic"
+        } else {
+            "view-reveal-symbolic"
+        })
+        .tooltip(if revealed.is_some() {
+            fl!("passwords-hide")
+        } else {
+            fl!("passwords-show")
+        })
+        .on_press(Message::ToggleReveal {
+            namespace: namespace(),
+            name: name(),
+        });
+
+        let more = crate::widget::icon_action("view-more-symbolic");
+        let more: Element<'a, Message> = if self.menu.as_deref() == Some(key.as_str()) {
+            let mut menu = column::with_capacity(6).width(Length::Fixed(200.0));
+            if let Some(current) = access {
+                menu = menu.push(
+                    container(
+                        text::caption(fl!("passwords-agent-access"))
+                            .class(crate::theme::secondary_text()),
+                    )
+                    .padding([4, 8]),
+                );
+                for option in ["allow", "ask", "deny"] {
+                    menu = menu.push(menu_item(
+                        agent_access_label(option),
+                        current == option,
+                        false,
+                        Message::SetAccess {
+                            namespace: namespace(),
+                            name: name(),
+                            access: option.into(),
+                        },
+                    ));
+                }
+                menu = menu.push(container(widget::divider::horizontal::light()).padding([4, 0]));
+            }
+            menu = menu.push(menu_item(
+                fl!("passwords-delete"),
+                false,
+                true,
+                Message::Delete {
+                    namespace: namespace(),
+                    name: name(),
+                },
+            ));
+            widget::popover(more.on_press(Message::Menu(None)))
+                .position(widget::popover::Position::Bottom)
+                .on_close(Message::Menu(None))
+                .popup(
+                    container(menu)
+                        .padding(4)
+                        .class(cosmic::theme::Container::Dropdown),
+                )
+                .into()
+        } else {
+            more.on_press(Message::Menu(Some(key.clone()))).into()
         };
-        let subtitle = format!("{} · Tier {} · {}", item.namespace, item.min_tier, protection);
 
-        let mut left = column::with_capacity(3)
-            .spacing(2)
-            .width(Length::Fill)
-            .push(text::body(&item.name))
-            .push(text::caption(subtitle).class(crate::theme::secondary_text()));
-        if let Some(secret) = revealed {
-            left = left.push(text::monotext(secret));
-        }
-
-        let actions = row::with_capacity(3)
-            .spacing(6)
-            .align_y(Alignment::Center)
-            .push(
-                button::standard(if copied {
-                    fl!("passwords-copied")
-                } else {
-                    fl!("passwords-copy")
-                })
-                .on_press(Message::CopySecret {
-                    namespace: item.namespace.clone(),
-                    name: item.name.clone(),
-                }),
-            )
-            .push(
-                button::standard(if revealed.is_some() {
-                    fl!("passwords-hide")
-                } else {
-                    fl!("passwords-show")
-                })
-                .on_press(Message::ToggleReveal {
-                    namespace: item.namespace.clone(),
-                    name: item.name.clone(),
-                }),
-            )
-            .push(button::destructive(fl!("passwords-delete")).on_press(Message::Delete {
-                namespace: item.namespace.clone(),
-                name: item.name.clone(),
-            }));
-
-        row::with_capacity(2)
+        row::with_capacity(5)
             .spacing(12)
             .align_y(Alignment::Center)
-            .push(left)
-            .push(actions)
+            .push(tile)
+            .push(label)
+            .push(copy)
+            .push(reveal)
+            .push(more)
             .into()
     }
+}
+
+fn group<'a>(
+    title: String,
+    rows: Vec<Element<'a, Message>>,
+    empty: Option<String>,
+) -> Element<'a, Message> {
+    let mut list = crate::widget::yuos_list_column();
+    if rows.is_empty()
+        && let Some(empty) = empty
+    {
+        list = list.add(text::caption(empty).class(crate::theme::secondary_text()));
+    }
+    for row in rows {
+        list = list.add(row);
+    }
+    column::with_capacity(2)
+        .spacing(8)
+        .push(
+            container(text::caption_heading(title).class(crate::theme::secondary_text()))
+                .padding([0, 4]),
+        )
+        .push(list)
+        .into()
+}
+
+fn menu_item<'a>(
+    label: String,
+    checked: bool,
+    destructive: bool,
+    message: Message,
+) -> Element<'a, Message> {
+    let mark: Element<'a, Message> = if checked {
+        widget::icon::from_name("object-select-symbolic")
+            .size(14)
+            .symbolic(true)
+            .icon()
+            .into()
+    } else {
+        space().width(Length::Fixed(14.0)).into()
+    };
+    button::custom(
+        row::with_capacity(2)
+            .spacing(8)
+            .align_y(Alignment::Center)
+            .push(mark)
+            .push(text::body(label)),
+    )
+    .width(Length::Fill)
+    .padding([5, 8])
+    .class(crate::theme::menu_item_button(destructive))
+    .on_press(message)
+    .into()
 }

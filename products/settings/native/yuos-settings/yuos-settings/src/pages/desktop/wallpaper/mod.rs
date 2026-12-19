@@ -316,9 +316,9 @@ impl page::Page<crate::pages::Message> for Page {
             .title(fl!("video-wallpaper", "trim-title"))
             .control(trim.view())
             .primary_action(
-                button::suggested(fl!("video-wallpaper", "apply")).on_press(Message::TrimApply),
+                crate::widget::suggested_button(fl!("video-wallpaper", "apply")).on_press(Message::TrimApply),
             )
-            .secondary_action(button::standard(fl!("cancel")).on_press(Message::TrimCancel))
+            .secondary_action(crate::widget::standard_button(fl!("cancel")).on_press(Message::TrimCancel))
             .width(Length::Fixed(600.0))
             .into();
         Some(element.map(crate::pages::Message::DesktopWallpaper))
@@ -1547,7 +1547,7 @@ pub fn settings() -> Section<crate::pages::Message> {
                             )
                             .add(settings::item(
                                 &descriptions[trim_label],
-                                button::standard(&descriptions[trim_label])
+                                crate::widget::standard_button(&descriptions[trim_label])
                                     .on_press(Message::TrimOpen(path.clone())),
                             ));
                     }

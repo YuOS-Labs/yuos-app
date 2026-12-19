@@ -130,7 +130,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
         let content = row::with_capacity(1)
-            .push(button::standard(fl!("add-applet")).on_press(Message::AddAppletDrawer))
+            .push(crate::widget::standard_button(fl!("add-applet")).on_press(Message::AddAppletDrawer))
             .apply(container)
             .width(Length::Fill)
             .align_x(Alignment::End)
@@ -143,7 +143,7 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, pages::Message>> {
         Some(match self.context {
             Some(ContextDrawerVariant::AddApplet) => {
-                let search_input = text_input::search_input(fl!("search-applets"), &self.search)
+                let search_input = crate::widget::search_field(fl!("search-applets"), &self.search)
                     .on_input(Message::Search)
                     .on_paste(Message::Search)
                     .width(Length::Fixed(312.0))

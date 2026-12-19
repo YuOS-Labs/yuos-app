@@ -393,11 +393,11 @@ impl page::Page<crate::pages::Message> for Page {
             .title(fl!("dialog", "title"))
             .body(fl!("dialog", "change-prompt", time = self.dialog_countdown))
             .primary_action(
-                widget::button::suggested(fl!("dialog", "keep-changes"))
+                crate::widget::suggested_button(fl!("dialog", "keep-changes"))
                     .on_press(pages::Message::Displays(Message::DialogComplete)),
             )
             .secondary_action(
-                widget::button::standard(fl!("dialog", "revert-settings"))
+                crate::widget::standard_button(fl!("dialog", "revert-settings"))
                     .on_press(pages::Message::Displays(Message::DialogCancel)),
             )
             .into();
@@ -1339,7 +1339,7 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
                     widget::row::with_capacity(3)
                         .push(widget::space().width(Length::Fill))
                         .push(
-                            widget::button::standard(fl!("display", "discard")).on_press_maybe(
+                            crate::widget::standard_button(fl!("display", "discard")).on_press_maybe(
                                 (page.arrangement_dirty()
                                     && !page.arrangement_busy
                                     && page.dialog.is_none())
@@ -1347,7 +1347,7 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
                             ),
                         )
                         .push(
-                            widget::button::suggested(fl!("display", "apply")).on_press_maybe(
+                            crate::widget::suggested_button(fl!("display", "apply")).on_press_maybe(
                                 (page.arrangement_dirty()
                                     && !page.arrangement_busy
                                     && page.dialog.is_none())

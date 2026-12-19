@@ -209,10 +209,10 @@ impl Model {
             && let Some(shortcut) = model.bindings.get(id)
         {
             let primary_action =
-                button::suggested(fl!("replace")).on_press(ShortcutMessage::ApplyReplace);
+                crate::widget::suggested_button(fl!("replace")).on_press(ShortcutMessage::ApplyReplace);
 
             let secondary_action =
-                button::standard(fl!("cancel")).on_press(ShortcutMessage::CancelReplace);
+                crate::widget::standard_button(fl!("cancel")).on_press(ShortcutMessage::CancelReplace);
 
             let dialog = widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
@@ -835,12 +835,12 @@ fn context_drawer<'a>(
     let reset_keybinding_button = if model.modified == 0 || show_action {
         None
     } else {
-        let button = widget::button::standard(fl!("reset-to-default"))
+        let button = crate::widget::standard_button(fl!("reset-to-default"))
             .on_press(ShortcutMessage::ResetBindings);
         Some(button)
     };
 
-    let add_keybinding_button = widget::button::standard(fl!("add-another-keybinding"))
+    let add_keybinding_button = crate::widget::standard_button(fl!("add-another-keybinding"))
         .id(add_keybindings_id)
         .on_press_maybe(if model.bindings.iter().any(|(_, b)| !b.is_saved) {
             None

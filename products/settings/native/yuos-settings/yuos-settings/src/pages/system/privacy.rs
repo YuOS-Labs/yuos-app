@@ -388,7 +388,7 @@ impl Page {
                 .spacing(12)
                 .align_y(Alignment::Center)
                 .push(
-                    button::standard(fl!("privacy-back"))
+                    crate::widget::standard_button(fl!("privacy-back"))
                         .on_press(Message::OpenCategory(None)),
                 )
                 .push(text::title4(category.title()));
@@ -457,13 +457,13 @@ impl Page {
             )
             .add(
                 settings::item::builder(fl!("privacy-clear-recent")).control(
-                    button::standard(fl!("privacy-clear-action"))
+                    crate::widget::standard_button(fl!("privacy-clear-action"))
                         .on_press(Message::ClearRecent),
                 ),
             )
             .add(
                 settings::item::builder(fl!("privacy-clear-thumbnails")).control(
-                    button::standard(fl!("privacy-clear-action"))
+                    crate::widget::standard_button(fl!("privacy-clear-action"))
                         .on_press(Message::ClearThumbnails),
                 ),
             );

@@ -95,7 +95,7 @@ impl page::Page<crate::pages::Message> for Page {
         let content = row::with_capacity(2)
             .spacing(space_xxs)
             .push(
-                button::standard(fl!("add-applet"))
+                crate::widget::standard_button(fl!("add-applet"))
                     .on_press(Message(applets_inner::Message::AddAppletDrawer)),
             )
             .apply(container)

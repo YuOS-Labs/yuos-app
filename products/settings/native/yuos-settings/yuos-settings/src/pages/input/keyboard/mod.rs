@@ -283,7 +283,7 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         self.context.as_ref().map(|context| match context {
             Context::ShowInputSourcesContext => {
-                let search = widget::search_input("", &self.input_source_search)
+                let search = crate::widget::search_field("", &self.input_source_search)
                     .on_input(Message::InputSourceSearch)
                     .on_clear(Message::InputSourceSearch(String::new()))
                     .apply(Element::from)
@@ -754,7 +754,7 @@ fn input_sources() -> Section<crate::pages::Message> {
                 }
             }
 
-            let add_input_source = widget::button::standard(fl!("keyboard-sources", "add"))
+            let add_input_source = crate::widget::standard_button(fl!("keyboard-sources", "add"))
                 .on_press(Message::ShowInputSourcesContext);
 
             widget::column::with_capacity(2)
@@ -762,7 +762,7 @@ fn input_sources() -> Section<crate::pages::Message> {
                 .push(section)
                 .push(settings::item::builder(fl!("keyboard-system-defaults"))
                     .description(fl!("keyboard-system-defaults-description"))
-                    .control(widget::button::standard(fl!("keyboard-system-defaults-apply"))
+                    .control(crate::widget::standard_button(fl!("keyboard-system-defaults-apply"))
                         .on_press_maybe((!page.system_pending).then_some(Message::ApplySystemKeyboard))))
                 .push_maybe(page.system_notice.as_ref().map(crate::widget::text::body))
                 .push(

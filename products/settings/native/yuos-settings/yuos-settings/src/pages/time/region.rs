@@ -167,7 +167,7 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         Some(match self.context.as_ref()? {
             ContextView::AddLanguage => {
-                let search = widget::search_input("", &self.add_language_search)
+                let search = crate::widget::search_field("", &self.add_language_search)
                     .on_input(Message::AddLanguageSearch)
                     .on_clear(Message::AddLanguageSearch(String::new()))
                     .apply(Element::from)
@@ -181,7 +181,7 @@ impl page::Page<crate::pages::Message> for Page {
 
                 if self.language_selector_available {
                     let install_additional_button =
-                        widget::button::standard(fl!("install-additional-languages"))
+                        crate::widget::standard_button(fl!("install-additional-languages"))
                             .on_press(Message::InstallAdditionalLanguages)
                             .apply(widget::container)
                             .width(Length::Fill)
@@ -195,7 +195,7 @@ impl page::Page<crate::pages::Message> for Page {
                 }
             }
             ContextView::Region => {
-                let search = widget::search_input("", &self.add_language_search)
+                let search = crate::widget::search_field("", &self.add_language_search)
                     .on_input(Message::AddLanguageSearch)
                     .on_clear(Message::AddLanguageSearch(String::new()))
                     .apply(Element::from)
@@ -552,7 +552,7 @@ mod preferred_languages {
                 }
 
                 let add_language_button =
-                    widget::button::standard(&section.descriptions[add_lang_txt])
+                    crate::widget::standard_button(&section.descriptions[add_lang_txt])
                         .on_press(Message::AddLanguageContext)
                         .apply(widget::container)
                         .width(Length::Fill)

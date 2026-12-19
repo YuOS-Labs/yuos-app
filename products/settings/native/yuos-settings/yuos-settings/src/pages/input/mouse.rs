@@ -263,7 +263,7 @@ fn long_right_press() -> Section<crate::pages::Message> {
             if LONG_RIGHT_PRESS_ACTIONS[input.long_right_press_action] == "custom" {
                 column = column.add(
                     settings::item::builder(&descriptions[prompt]).flex_control(
-                        widget::text_input(
+                        crate::widget::text_field(
                             &descriptions[prompt_placeholder],
                             &input.long_right_press_prompt,
                         )

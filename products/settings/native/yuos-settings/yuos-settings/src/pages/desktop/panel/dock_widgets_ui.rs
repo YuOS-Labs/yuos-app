@@ -613,7 +613,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                                 ("°C", bar.dock_weather_unit != "f", inner::Message::DockWeatherUnit("c")),
                                 ("°F", bar.dock_weather_unit == "f", inner::Message::DockWeatherUnit("f")),
                             ]);
-                            let city_input = widget::text_input(&d[auto_loc_label], &bar.dock_weather_location)
+                            let city_input = crate::widget::text_field(&d[auto_loc_label], &bar.dock_weather_location)
                                 .on_input(inner::Message::DockWeatherLocationInput)
                                 .on_submit(|_| inner::Message::DockWeatherLocationApply)
                                 .style(crate::theme::text_input())

@@ -241,10 +241,10 @@ impl page::Page<crate::pages::Message> for Page {
                     .spacing(theme::spacing().space_xxs);
 
                 let confirm_button =
-                    widget::button::suggested(fl!("confirm")).on_press(Message::PinConfirm);
+                    crate::widget::suggested_button(fl!("confirm")).on_press(Message::PinConfirm);
 
                 let cancel_button =
-                    widget::button::standard(fl!("cancel")).on_press(Message::PinCancel);
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::PinCancel);
 
                 let dialog = widget::dialog()
                     .title(fl!("bluetooth-confirm-pin"))
@@ -740,7 +740,7 @@ fn status() -> Section<crate::pages::Message> {
                 message: Message,
             ) -> Element<'a, crate::pages::Message> {
                 widget::settings::item::builder(description)
-                    .control(widget::button::suggested(label).on_press(message.into()))
+                    .control(crate::widget::suggested_button(label).on_press(message.into()))
                     .apply(|control| Element::from(crate::widget::yuos_section().add(control)))
             }
 

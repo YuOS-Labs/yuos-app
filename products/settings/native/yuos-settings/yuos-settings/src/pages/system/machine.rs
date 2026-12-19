@@ -399,12 +399,12 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                             enabled,
                         ))
                         .add(
-                            button::standard(fl!("cancel"))
+                            crate::widget::standard_button(fl!("cancel"))
                                 .on_press(Message::ConfirmRestart(false)),
                         );
                 } else {
                     content = content.add(
-                        button::suggested(fl!("yuos-update-restart"))
+                        crate::widget::suggested_button(fl!("yuos-update-restart"))
                             .on_press_maybe(enabled.then_some(Message::ConfirmRestart(true))),
                     );
                 }
@@ -484,7 +484,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
     }
 
     fn button(&self, label: String, action: Action, enabled: bool) -> cosmic::Element<'_, Message> {
-        button::standard(label)
+        crate::widget::standard_button(label)
             .on_press_maybe(enabled.then_some(Message::Run(action)))
             .into()
     }

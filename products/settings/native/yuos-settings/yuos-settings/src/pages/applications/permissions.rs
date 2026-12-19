@@ -190,11 +190,11 @@ impl State {
             row::with_capacity(2)
                 .spacing(12)
                 .push(
-                    button::standard(crate::fl!("app-permissions-refresh"))
+                    crate::widget::standard_button(crate::fl!("app-permissions-refresh"))
                         .on_press(Message::Refresh),
                 )
                 .push(
-                    button::standard(crate::fl!("app-permissions-cancel"))
+                    crate::widget::standard_button(crate::fl!("app-permissions-cancel"))
                         .on_press(Message::Cancel),
                 ),
         );
@@ -236,11 +236,11 @@ impl State {
                 if !self.busy {
                     let mut buttons = row::with_capacity(2).spacing(8);
                     if permission.enabled != Some(true) {
-                        buttons = buttons.push(button::standard(crate::fl!("app-permissions-request"))
+                        buttons = buttons.push(crate::widget::standard_button(crate::fl!("app-permissions-request"))
                             .on_press(Message::Change(permission.permission_id.clone(), true)));
                     }
                     if permission.enabled != Some(false) {
-                        buttons = buttons.push(button::standard(crate::fl!("app-permissions-revoke"))
+                        buttons = buttons.push(crate::widget::standard_button(crate::fl!("app-permissions-revoke"))
                             .on_press(Message::Change(permission.permission_id.clone(), false)));
                     }
                     content = content.push(buttons);

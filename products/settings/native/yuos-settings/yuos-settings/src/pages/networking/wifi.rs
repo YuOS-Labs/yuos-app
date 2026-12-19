@@ -223,7 +223,7 @@ impl page::Page<crate::pages::Message> for Page {
                 let mut control_col = column::with_capacity(4).spacing(8);
                 if *hidden {
                     control_col = control_col.push(
-                        widget::text_input::text_input(fl!("network-name"), ssid.as_ref())
+                        crate::widget::text_field(fl!("network-name"), ssid.as_ref())
                             .style(crate::theme::text_input())
                             .size(13.0)
                             .on_input(Message::SsidUpdate)
@@ -232,7 +232,7 @@ impl page::Page<crate::pages::Message> for Page {
                 }
                 if let Some(identity) = identity {
                     control_col = control_col.push(
-                        widget::text_input::text_input(fl!("identity"), identity)
+                        crate::widget::text_field(fl!("identity"), identity)
                             .style(crate::theme::text_input())
                             .size(13.0)
                             .on_input(Message::IdentityUpdate)
@@ -1341,7 +1341,7 @@ fn devices_view() -> Section<crate::pages::Message> {
                     );
 
                     if show_search {
-                        let search_input = widget::search_input("", &page.search_query)
+                        let search_input = crate::widget::search_field("", &page.search_query)
                             .style(crate::theme::text_input())
                             .size(13.0)
                             .on_input(Message::SearchQuery)

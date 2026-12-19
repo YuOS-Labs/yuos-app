@@ -321,7 +321,7 @@ pub(crate) fn add_panel<
         .descriptions(descriptions)
         .view::<P>(move |_binder, _page, section| {
             let descriptions = &section.descriptions;
-            button::standard(&descriptions[reset_to_default])
+            crate::widget::standard_button(&descriptions[reset_to_default])
                 .on_press(Message::FullReset)
                 .apply(Element::from)
                 .map(msg_map)
@@ -347,7 +347,7 @@ pub fn reset_button<
             if inner.system_default == inner.panel_config {
                 Element::from(space())
             } else {
-                button::standard(&descriptions[reset_to_default])
+                crate::widget::standard_button(&descriptions[reset_to_default])
                     .on_press(Message::ResetPanel)
                     .into()
             }

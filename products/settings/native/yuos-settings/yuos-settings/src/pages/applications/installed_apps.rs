@@ -85,8 +85,8 @@ impl page::Page<crate::pages::Message> for Page {
                 .title(fl!("installed-apps-confirm", name = app.name.as_str()))
                 .icon(app_icon(&app.icon, 64))
                 .body(body)
-                .primary_action(button::destructive(fl!("installed-apps-uninstall")).on_press(Message::Confirm.into()))
-                .secondary_action(button::standard(fl!("cancel")).on_press(Message::Cancel.into()))
+                .primary_action(crate::widget::destructive_button(fl!("installed-apps-uninstall")).on_press(Message::Confirm.into()))
+                .secondary_action(crate::widget::standard_button(fl!("cancel")).on_press(Message::Cancel.into()))
                 .apply(Element::from),
         )
     }
@@ -187,7 +187,7 @@ fn list() -> Section<crate::pages::Message> {
                     row = row.push(text::body(fl!("installed-apps-uninstalling")));
                 } else if app.removable {
                     row = row.push(
-                        button::standard(fl!("installed-apps-uninstall"))
+                        crate::widget::standard_button(fl!("installed-apps-uninstall"))
                             .on_press_maybe(page.busy.is_none().then(|| Message::Uninstall(index).into())),
                     );
                 }

@@ -124,16 +124,16 @@ impl page::Page<crate::pages::Message> for Page {
                 .title(fl!("network-and-wireless"))
                 .body(error)
                 .primary_action(
-                    widget::button::standard(fl!("close")).on_press(Message::CancelDialog),
+                    crate::widget::standard_button(fl!("close")).on_press(Message::CancelDialog),
                 )
                 .apply(Element::from)
                 .map(crate::pages::Message::Wired),
             WiredDialog::RemoveProfile(uuid) => {
-                let primary_action = widget::button::destructive(fl!("remove"))
+                let primary_action = crate::widget::destructive_button(fl!("remove"))
                     .on_press(Message::RemoveProfile(uuid.clone()));
 
                 let secondary_action =
-                    widget::button::standard(fl!("cancel")).on_press(Message::CancelDialog);
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 widget::dialog()
                     .title(fl!("remove-connection-dialog"))
@@ -149,7 +149,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn header_view(&self) -> Option<cosmic::Element<'_, crate::pages::Message>> {
         Some(
-            widget::button::standard(fl!("add-network", "profile"))
+            crate::widget::standard_button(fl!("add-network", "profile"))
                 .trailing_icon(icon::from_name("window-pop-out-symbolic"))
                 .on_press(Message::AddNetwork)
                 .apply(widget::container)

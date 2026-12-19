@@ -52,6 +52,64 @@ pub fn color_picker_context_view<'a, Message: Clone + 'static>(
         .apply(Element::from)
 }
 
+fn compact_button<'a, Message>(
+    button: button::TextButton<'a, Message>,
+) -> button::TextButton<'a, Message> {
+    button.height(28.0).padding([0, 12]).font_size(13)
+}
+
+pub fn standard_button<'a, Message>(
+    label: impl Into<Cow<'a, str>>,
+) -> button::TextButton<'a, Message> {
+    compact_button(button::standard(label)).class(crate::theme::secondary_button())
+}
+
+pub fn suggested_button<'a, Message>(
+    label: impl Into<Cow<'a, str>>,
+) -> button::TextButton<'a, Message> {
+    compact_button(button::suggested(label)).class(crate::theme::primary_button())
+}
+
+pub fn destructive_button<'a, Message>(
+    label: impl Into<Cow<'a, str>>,
+) -> button::TextButton<'a, Message> {
+    compact_button(button::destructive(label)).class(crate::theme::danger_soft_button())
+}
+
+pub fn text_field<'a, Message: Clone + 'static>(
+    placeholder: impl Into<Cow<'a, str>>,
+    value: impl Into<Cow<'a, str>>,
+) -> widget::TextInput<'a, Message> {
+    widget::text_input(placeholder, value)
+        .style(crate::theme::text_input())
+        .size(13.0)
+}
+
+pub fn search_field<'a, Message: Clone + 'static>(
+    placeholder: impl Into<Cow<'a, str>>,
+    value: impl Into<Cow<'a, str>>,
+) -> widget::TextInput<'a, Message> {
+    widget::search_input(placeholder, value)
+        .style(crate::theme::search_input())
+        .size(13.0)
+}
+
+/// Ghost icon button for row actions.
+pub fn icon_action<'a, Message>(icon_name: &'static str) -> button::IconButton<'a, Message> {
+    button::icon(icon::from_name(icon_name).symbolic(true)).class(crate::theme::tool_button())
+}
+
+/// Rounded tile holding a row's leading glyph.
+pub fn row_tile<'a, Message: 'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+    container(content)
+        .width(Length::Fixed(32.0))
+        .height(Length::Fixed(32.0))
+        .align_x(Alignment::Center)
+        .align_y(Alignment::Center)
+        .class(crate::theme::icon_tile())
+        .into()
+}
+
 #[must_use]
 pub fn yuos_section<'a, Message: Clone + 'static>() -> SettingsSection<'a, Message> {
     yuos_section_with_capacity(4)

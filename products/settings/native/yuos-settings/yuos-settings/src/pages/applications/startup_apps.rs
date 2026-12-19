@@ -114,7 +114,7 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         match &self.context {
             Some(Context::AddApplication(directory_type)) => {
-                let search = widget::search_input("", &self.application_search)
+                let search = crate::widget::search_field("", &self.application_search)
                     .on_input(|i| Message::ApplicationSearch(i).into())
                     .on_clear(Message::ApplicationSearch(String::new()).into())
                     .apply(Element::from);
@@ -175,7 +175,7 @@ impl page::Page<crate::pages::Message> for Page {
                     .icon(icon::from_name("dialog-warning").size(64))
                     .body(fl!("startup-apps", "remove-dialog-description"))
                     .primary_action(
-                        button::suggested(fl!("remove")).on_press(
+                        crate::widget::suggested_button(fl!("remove")).on_press(
                             Message::RemoveStartupApplication(
                                 target_directory_type.clone(),
                                 app_to_remove.clone(),
@@ -185,7 +185,7 @@ impl page::Page<crate::pages::Message> for Page {
                         ),
                     )
                     .secondary_action(
-                        button::standard(fl!("cancel"))
+                        crate::widget::standard_button(fl!("cancel"))
                             .on_press(Message::CancelRemoveStartupApplication.into()),
                     )
                     .apply(Element::from),
@@ -419,7 +419,7 @@ fn apps() -> Section<crate::pages::Message> {
                         }
                     }
 
-                    let add_startup_app = widget::button::standard(fl!("startup-apps", "add"))
+                    let add_startup_app = crate::widget::standard_button(fl!("startup-apps", "add"))
                         .on_press(Message::ShowApplicationSidebar(directory_type.clone()).into());
 
                     view = view.push(section).push(

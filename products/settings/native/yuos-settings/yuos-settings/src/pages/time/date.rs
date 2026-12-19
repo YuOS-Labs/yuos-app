@@ -174,7 +174,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         if self.timezone_context {
-            let search = widget::search_input("", &self.timezone_search)
+            let search = crate::widget::search_field("", &self.timezone_search)
                 .on_input(Message::TimezoneSearch)
                 .on_clear(Message::TimezoneSearch(String::new()))
                 .apply(Element::from)

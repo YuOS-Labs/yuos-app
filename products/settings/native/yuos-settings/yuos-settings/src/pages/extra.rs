@@ -10,7 +10,7 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use cosmic::Task;
-use cosmic::widget::{button, dropdown, settings, text_input};
+use cosmic::widget::{dropdown, settings};
 use serde_json::Value;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -283,7 +283,7 @@ impl<S: Spec> Page<S> {
                     }),
                 )),
                 Row::Button { label, .. } => column.add(
-                    button::standard(label)
+                    crate::widget::standard_button(label)
                         .on_press_maybe((!self.busy).then_some(Message::Press(index))),
                 ),
                 Row::Text {
@@ -293,7 +293,7 @@ impl<S: Spec> Page<S> {
                     ..
                 } => column.add(settings::item(
                     label,
-                    text_input(placeholder, self.drafts.get(&index).unwrap_or(value))
+                    crate::widget::text_field(placeholder, self.drafts.get(&index).unwrap_or(value))
                         .width(cosmic::iced::Length::Fixed(240.0))
                         .on_input(move |value| Message::Edit(index, value))
                         .on_submit(|_| Message::Apply),
@@ -302,7 +302,7 @@ impl<S: Spec> Page<S> {
         }
         if !self.drafts.is_empty() {
             column = column.add(
-                button::suggested(fl!("apply"))
+                crate::widget::suggested_button(fl!("apply"))
                     .on_press_maybe((!self.busy).then_some(Message::Apply)),
             );
         }

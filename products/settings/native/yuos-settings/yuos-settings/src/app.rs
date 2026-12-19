@@ -103,7 +103,7 @@ impl SettingsApp {
         .class(crate::theme::tool_button())
         .on_press(Message::AskYu);
 
-        let mut search = text_input::search_input("Search", &self.search_input)
+        let mut search = crate::widget::search_field("Search", &self.search_input)
             .id(self.search_id.clone())
             .size(12.5)
             .on_input(Message::SearchChanged)

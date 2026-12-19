@@ -771,8 +771,8 @@ impl page::Page<crate::pages::Message> for Page {
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
         let content = row::with_capacity(2)
             .spacing(self.theme_manager.builder().spacing.space_xxs)
-            .push(button::standard(fl!("import")).on_press(Message::StartImport))
-            .push(button::standard(fl!("export")).on_press(Message::StartExport))
+            .push(crate::widget::standard_button(fl!("import")).on_press(Message::StartImport))
+            .push(crate::widget::standard_button(fl!("export")).on_press(Message::StartExport))
             .apply(container)
             .width(Length::Fill)
             .align_x(Alignment::End)
@@ -937,7 +937,7 @@ pub fn reset_button() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
             if page.can_reset {
-                button::standard(&descriptions[reset_to_default])
+                crate::widget::standard_button(&descriptions[reset_to_default])
                     .on_press(Message::Reset)
                     .into()
             } else {

@@ -652,7 +652,7 @@ pub fn text_input() -> theme::TextInput {
         };
         cosmic::widget::text_input::Appearance {
             background: Background::Color(bg),
-            border_radius: 6.0.into(),
+            border_radius: 8.0.into(),
             border_width: if focused { 1.5 } else { 1.0 },
             border_offset: None,
             border_color,
@@ -681,6 +681,59 @@ pub fn text_input() -> theme::TextInput {
     }
 }
 
+/// Filled, borderless search field; the accent ring appears on focus.
+#[must_use]
+pub fn search_input() -> theme::TextInput {
+    let make = |theme: &Theme, focused: bool| {
+        let fill = if is_dark(theme) {
+            Color::from_rgba(1.0, 1.0, 1.0, 0.07)
+        } else {
+            Color::from_rgba(0.0, 0.0, 0.0, 0.05)
+        };
+        cosmic::widget::text_input::Appearance {
+            background: Background::Color(fill),
+            border_radius: 8.0.into(),
+            border_width: if focused { 1.5 } else { 0.0 },
+            border_offset: None,
+            border_color: if focused {
+                accent_color(theme)
+            } else {
+                Color::TRANSPARENT
+            },
+            label_color: fg_secondary(theme),
+            placeholder_color: fg_tertiary(theme),
+            selected_text_color: Color::WHITE,
+            icon_color: Some(fg_tertiary(theme)),
+            text_color: Some(fg_primary(theme)),
+            selected_fill: accent_color(theme),
+        }
+    };
+    theme::TextInput::Custom {
+        active: Box::new(move |theme| make(theme, false)),
+        error: Box::new(move |theme| make(theme, false)),
+        hovered: Box::new(move |theme| make(theme, false)),
+        focused: Box::new(move |theme| make(theme, true)),
+        disabled: Box::new(move |theme| make(theme, false)),
+    }
+}
+
+#[must_use]
+pub fn icon_tile() -> theme::Container<'static> {
+    theme::Container::custom(|theme| cosmic::widget::container::Style {
+        text_color: Some(accent_color(theme)),
+        icon_color: Some(accent_color(theme)),
+        background: Some(Background::Color(Color {
+            a: 0.14,
+            ..accent_color(theme)
+        })),
+        border: Border {
+            radius: 8.0.into(),
+            ..Default::default()
+        },
+        ..Default::default()
+    })
+}
+
 #[must_use]
 pub fn primary_button() -> theme::Button {
     let style = |focused: bool, theme: &Theme, hovered: bool, disabled: bool| {
@@ -698,7 +751,7 @@ pub fn primary_button() -> theme::Button {
         };
         cosmic::widget::button::Style {
             background: Some(Background::Color(bg)),
-            border_radius: 6.0.into(),
+            border_radius: 8.0.into(),
             border_width: 0.0,
             border_color: Color::TRANSPARENT,
             outline_color: base,
@@ -738,7 +791,7 @@ pub fn secondary_button() -> theme::Button {
         };
         cosmic::widget::button::Style {
             background: Some(Background::Color(bg)),
-            border_radius: 6.0.into(),
+            border_radius: 8.0.into(),
             border_width: 0.0,
             border_color: Color::TRANSPARENT,
             outline_color: accent_color(theme),
@@ -779,7 +832,7 @@ pub fn danger_soft_button() -> theme::Button {
         };
         cosmic::widget::button::Style {
             background: Some(Background::Color(bg)),
-            border_radius: 6.0.into(),
+            border_radius: 8.0.into(),
             border_width: 0.0,
             border_color: Color::TRANSPARENT,
             outline_color: red,

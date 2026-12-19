@@ -303,7 +303,7 @@ impl page::Page<crate::pages::Message> for Page {
         let dialog_element = match dialog {
             Dialog::AddNewUser(user) => {
                 let full_name_input = widget::container(
-                    widget::text_input("", &user.full_name)
+                    crate::widget::text_field("", &user.full_name)
                         .label(&self.fullname_label)
                         .on_input(|value| {
                             Message::Dialog(Some(Dialog::AddNewUser(User {
@@ -314,7 +314,7 @@ impl page::Page<crate::pages::Message> for Page {
                 );
 
                 let username_input = widget::container(
-                    widget::text_input("", &user.username)
+                    crate::widget::text_field("", &user.username)
                         .label(&self.username_label)
                         .on_input(|value| {
                             Message::Dialog(Some(Dialog::AddNewUser(User {
@@ -391,12 +391,12 @@ impl page::Page<crate::pages::Message> for Page {
                     ))
                 };
 
-                let add_user_button = widget::button::suggested(fl!("add-user"))
+                let add_user_button = crate::widget::suggested_button(fl!("add-user"))
                     .on_press_maybe(complete_maybe)
                     .apply(Element::from);
 
                 let cancel_button =
-                    widget::button::standard(fl!("cancel")).on_press(Message::Dialog(None));
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::Dialog(None));
 
                 widget::dialog()
                     .title(fl!("add-user"))
@@ -475,12 +475,12 @@ impl page::Page<crate::pages::Message> for Page {
                     Some(Message::SaveNewPassword(user.clone()))
                 };
 
-                let save_button = widget::button::suggested(fl!("save"))
+                let save_button = crate::widget::suggested_button(fl!("save"))
                     .on_press_maybe(complete_maybe)
                     .apply(Element::from);
 
                 let cancel_button =
-                    widget::button::standard(fl!("cancel")).on_press(Message::Dialog(None));
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::Dialog(None));
 
                 widget::dialog()
                     .title(fl!("change-password"))
@@ -935,7 +935,7 @@ fn user_list() -> Section<crate::pages::Message> {
                         .on_submit(move |_| Message::ApplyEdit(idx, EditorField::Username))
                         .on_unfocus(Message::ApplyEdit(idx, EditorField::Username));
 
-                    let password = widget::button::standard(fl!("change-password"))
+                    let password = crate::widget::standard_button(fl!("change-password"))
                         .on_press(Message::Dialog(Some(Dialog::UpdatePassword(user.clone()))))
                         .apply(Element::from);
 
@@ -1067,7 +1067,7 @@ fn user_list() -> Section<crate::pages::Message> {
                         if page.users.len() > 1 {
                             user_list = user_list.add(settings::item_row(vec![
                                 horizontal().width(Length::Fill).into(),
-                                widget::button::destructive(crate::fl!("remove-user"))
+                                crate::widget::destructive_button(crate::fl!("remove-user"))
                                     .on_press(Message::SelectedUserDelete(user.id))
                                     .into(),
                             ]));
@@ -1083,7 +1083,7 @@ fn user_list() -> Section<crate::pages::Message> {
                 .spacing(space_xxs)
                 .width(Length::Fill);
 
-            let add_user = widget::button::standard(crate::fl!("add-user"))
+            let add_user = crate::widget::standard_button(crate::fl!("add-user"))
                 .on_press(Message::Dialog(Some(Dialog::AddNewUser(User::default()))))
                 .apply(widget::container)
                 .width(Length::Fill)

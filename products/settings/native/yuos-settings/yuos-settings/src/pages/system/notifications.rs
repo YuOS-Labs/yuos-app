@@ -232,9 +232,9 @@ impl Page {
             let start = self.quiet_start.as_deref().unwrap_or_default();
             let end = self.quiet_end.as_deref().unwrap_or_default();
             let mut start_input =
-                widget::text_input("HH:MM", Cow::Borrowed(start)).width(Length::Fixed(160.0));
+                crate::widget::text_field("HH:MM", Cow::Borrowed(start)).width(Length::Fixed(160.0));
             let mut end_input =
-                widget::text_input("HH:MM", Cow::Borrowed(end)).width(Length::Fixed(160.0));
+                crate::widget::text_field("HH:MM", Cow::Borrowed(end)).width(Length::Fixed(160.0));
             if ready {
                 start_input = start_input.on_input(Message::EditQuietStart);
                 end_input = end_input.on_input(Message::EditQuietEnd);
@@ -281,7 +281,7 @@ impl Page {
                 content = content.add(text::caption(fl!("notifications-invalid-time")));
             }
             content = content.add(
-                button::suggested(fl!("save"))
+                crate::widget::suggested_button(fl!("save"))
                     .on_press_maybe((ready && self.changed().is_some()).then_some(Message::Save)),
             );
         }
@@ -295,7 +295,7 @@ impl Page {
             }));
         }
         content = content.add(
-            button::standard(fl!("notifications-refresh"))
+            crate::widget::standard_button(fl!("notifications-refresh"))
                 .on_press_maybe(ready.then_some(Message::Refresh)),
         );
         content.into()
