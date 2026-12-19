@@ -17,8 +17,12 @@ const PACKAGEKIT: &str = "org.freedesktop.PackageKit";
 const PACKAGEKIT_PATH: &str = "/org/freedesktop/PackageKit";
 /// PackageKit filter `none`.
 const FILTER_NONE: u64 = 1 << 1;
-/// PackageKit transaction flags `only-trusted | only-download` (prepares an offline update).
-const DOWNLOAD_FLAGS: u64 = (1 << 1) | (1 << 3);
+/// PackageKit transaction flag `only-trusted`.
+const ONLY_TRUSTED: u64 = 1 << 1;
+/// PackageKit statuses after downloading: install, update, cleanup, test commit, commit.
+const INSTALLING: [u32; 5] = [9, 10, 11, 15, 16];
+/// Debian's marker for installed updates that take effect after a restart.
+const REBOOT_REQUIRED: &str = "/run/reboot-required";
 
 #[derive(Clone, Copy, Debug)]
 pub enum Action {
@@ -26,7 +30,7 @@ pub enum Action {
     EnableAutomaticLogin,
     DisableAutomaticLogin,
     CheckUpdates,
-    PrepareUpdates,
+    InstallUpdates,
     RestartForUpdates,
     RollbackUpdates,
     RestartForRollback,
@@ -43,7 +47,10 @@ pub struct State {
     automatic_login_user: Option<String>,
     /// PackageKit package IDs with available updates; `None` until checked.
     updates: Option<Vec<String>>,
+    /// Automatic updates downloaded an update that installs at the next restart.
     prepared: bool,
+    /// Installed updates finish at the next restart.
+    restart_required: bool,
     rollback_ready: bool,
     rollback_versions: Vec<(String, String)>,
     automatic_updates: bool,
@@ -56,8 +63,13 @@ pub struct State {
 pub enum Message {
     Run(Action),
     Loaded(u64, Result<State, String>),
-    Progress(u64, u32),
-    ConfirmRestart(bool),
+    Progress(u64, Progress),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Progress {
+    Percent(u32),
+    Installing,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -67,10 +79,10 @@ pub struct MachinePage<const LOGIN: bool> {
     error: Option<String>,
     busy: bool,
     revision: u64,
-    confirm_restart: bool,
-    /// The running action and its PackageKit percentage, when known.
+    /// The running action and its PackageKit progress, when known.
     activity: Option<Action>,
     progress: Option<u32>,
+    installing: bool,
 }
 
 pub type SignInPage = MachinePage<true>;
@@ -79,15 +91,16 @@ pub type UpdatesPage = MachinePage<false>;
 enum Event {
     Signal(zbus::Message),
     Percent(u32),
+    Status(u32),
 }
 
 /// Runs one PackageKit transaction and returns the package IDs it reported,
-/// sending the transaction's percentage to `progress` as it changes.
+/// sending the transaction's progress as it changes.
 async fn packagekit<B>(
     conn: &zbus::Connection,
     method: &str,
     body: &B,
-    progress: &UnboundedSender<u32>,
+    progress: &UnboundedSender<Progress>,
 ) -> Result<Vec<String>, String>
 where
     B: serde::Serialize + zbus::zvariant::DynamicType,
@@ -121,7 +134,15 @@ where
         .await
         .filter_map(|change| async move { change.get().await.ok() })
         .map(Event::Percent);
-    let mut events = std::pin::pin!(futures::stream::select(signals, percentages));
+    let statuses = transaction
+        .receive_property_changed::<u32>("Status")
+        .await
+        .filter_map(|change| async move { change.get().await.ok() })
+        .map(Event::Status);
+    let mut events = std::pin::pin!(futures::stream::select(
+        signals,
+        futures::stream::select(percentages, statuses),
+    ));
     transaction
         .call_method(method, body)
         .await
@@ -132,10 +153,14 @@ where
         let signal = match event {
             // PackageKit reports 101 while the percentage is unknown.
             Event::Percent(percent) if percent <= 100 => {
-                let _ = progress.unbounded_send(percent);
+                let _ = progress.unbounded_send(Progress::Percent(percent));
                 continue;
             }
-            Event::Percent(_) => continue,
+            Event::Status(status) if INSTALLING.contains(&status) => {
+                let _ = progress.unbounded_send(Progress::Installing);
+                continue;
+            }
+            Event::Percent(_) | Event::Status(_) => continue,
             Event::Signal(signal) => signal,
         };
         let header = signal.header();
@@ -157,16 +182,6 @@ where
     error.map_or(Ok(packages), Err)
 }
 
-async fn offline(conn: &zbus::Connection) -> zbus::Result<zbus::Proxy<'static>> {
-    zbus::Proxy::new(
-        conn,
-        PACKAGEKIT,
-        PACKAGEKIT_PATH,
-        "org.freedesktop.PackageKit.Offline",
-    )
-    .await
-}
-
 /// Calls Yu OS machine settings (`yuos-desktop-login` and automatic update policy).
 async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
     yuos_sdk::yu_call_json_async_with_binary(
@@ -182,7 +197,7 @@ async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
 async fn request<const LOGIN: bool>(
     action: Action,
     mut state: State,
-    progress: UnboundedSender<u32>,
+    progress: UnboundedSender<Progress>,
 ) -> Result<State, String> {
     if LOGIN {
         let action_name = match action {
@@ -216,17 +231,16 @@ async fn request<const LOGIN: bool>(
             state.updates =
                 Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
         }
-        Action::PrepareUpdates => {
+        Action::InstallUpdates => {
             let ids = state.updates.clone().unwrap_or_default();
-            packagekit(&conn, "UpdatePackages", &(DOWNLOAD_FLAGS, ids), &progress).await?;
+            packagekit(&conn, "UpdatePackages", &(ONLY_TRUSTED, ids), &progress).await?;
+            state.updates =
+                Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
+        }
+        Action::RestartForUpdates if state.prepared => {
+            system_settings("restart-for-updates").await?;
         }
         Action::RestartForUpdates => {
-            offline(&conn)
-                .await
-                .map_err(|why| why.to_string())?
-                .call::<_, _, ()>("Trigger", &("reboot",))
-                .await
-                .map_err(|why| why.to_string())?;
             zbus::Proxy::new(
                 &conn,
                 "org.freedesktop.login1",
@@ -262,20 +276,16 @@ async fn request<const LOGIN: bool>(
         }
     }
 
-    state.prepared = offline(&conn)
-        .await
-        .map_err(|why| why.to_string())?
-        .get_property("UpdatePrepared")
-        .await
-        .map_err(|why| why.to_string())?;
+    state.restart_required = std::path::Path::new(REBOOT_REQUIRED).exists();
     let policy = match policy {
         Some(policy) => policy,
         None => system_settings("status").await?,
     };
     state.automatic_updates = policy["updates"]["automatic_updates"] == true;
     state.automatic_restart = policy["updates"]["automatic_restart"] == true;
-    state.rollback_ready =
-        policy["updates"]["ready"] == true && policy["updates"]["rollback_pending"] == true;
+    let ready = policy["updates"]["ready"] == true;
+    state.rollback_ready = ready && policy["updates"]["rollback_pending"] == true;
+    state.prepared = ready && !state.rollback_ready;
     state.rollback_versions = policy["updates"]["rollback"]["packages"]
         .as_object()
         .map(|map| {
@@ -324,11 +334,6 @@ impl<const LOGIN: bool> page::Page<pages::Message> for MachinePage<LOGIN> {
             self.start(Action::Status)
         }
     }
-
-    fn on_leave(&mut self) -> Task<pages::Message> {
-        self.confirm_restart = false;
-        Task::none()
-    }
 }
 
 impl<const LOGIN: bool> MachinePage<LOGIN> {
@@ -337,11 +342,13 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
         self.error = None;
         self.activity = Some(action);
         self.progress = None;
+        self.installing = false;
         self.revision += 1;
         let revision = self.revision;
         let state = self.state.clone();
         let (sender, receiver) = futures::channel::mpsc::unbounded();
-        let progress = receiver.map(move |percent| message::<LOGIN>(Message::Progress(revision, percent)));
+        let progress =
+            receiver.map(move |progress| message::<LOGIN>(Message::Progress(revision, progress)));
         let done = futures::stream::once(async move {
             message::<LOGIN>(Message::Loaded(
                 revision,
@@ -353,10 +360,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
 
     pub fn update(&mut self, input: Message) -> Task<pages::Message> {
         match input {
-            Message::Run(action) if !self.busy => {
-                self.confirm_restart = false;
-                return self.start(action);
-            }
+            Message::Run(action) if !self.busy => return self.start(action),
             Message::Loaded(revision, result) if revision == self.revision => {
                 self.busy = false;
                 match result {
@@ -367,10 +371,10 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     Err(error) => self.error = Some(error),
                 }
             }
-            Message::Progress(revision, percent) if revision == self.revision => {
-                self.progress = Some(percent);
-            }
-            Message::ConfirmRestart(confirm) => self.confirm_restart = confirm,
+            Message::Progress(revision, progress) if revision == self.revision => match progress {
+                Progress::Percent(percent) => self.progress = Some(percent),
+                Progress::Installing => self.installing = true,
+            },
             _ => {}
         }
         Task::none()
@@ -384,7 +388,8 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
         if self.busy {
             let label = match self.activity {
                 Some(Action::CheckUpdates) => fl!("yuos-update-checking"),
-                Some(Action::PrepareUpdates) => fl!("yuos-update-downloading"),
+                Some(Action::InstallUpdates) if self.installing => fl!("yuos-update-installing"),
+                Some(Action::InstallUpdates) => fl!("yuos-update-downloading"),
                 _ => fl!("yuos-settings-working"),
             };
             let mut activity = cosmic::widget::column::with_capacity(2)
@@ -441,6 +446,8 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             let enabled = !self.busy;
             let status = if state.prepared {
                 fl!("yuos-update-ready")
+            } else if state.restart_required {
+                fl!("yuos-update-restart-required")
             } else {
                 match &state.updates {
                     None => fl!("yuos-update-unchecked"),
@@ -466,25 +473,11 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     text::body(version),
                 ));
             }
-            if state.prepared {
-                content = content.add(text::body(fl!("yuos-update-save-work")));
-                if self.confirm_restart {
-                    content = content
-                        .add(self.button(
-                            fl!("yuos-update-restart"),
-                            Action::RestartForUpdates,
-                            enabled,
-                        ))
-                        .add(
-                            crate::widget::standard_button(fl!("cancel"))
-                                .on_press(Message::ConfirmRestart(false)),
-                        );
-                } else {
-                    content = content.add(
-                        crate::widget::suggested_button(fl!("yuos-update-restart"))
-                            .on_press_maybe(enabled.then_some(Message::ConfirmRestart(true))),
-                    );
-                }
+            if state.prepared || state.restart_required {
+                content = content.add(text::body(fl!("yuos-update-save-work"))).add(
+                    crate::widget::suggested_button(fl!("yuos-update-restart"))
+                        .on_press_maybe(enabled.then_some(Message::Run(Action::RestartForUpdates))),
+                );
             } else {
                 content = content.add(self.button(
                     fl!("yuos-update-check"),
@@ -492,11 +485,10 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     enabled,
                 ));
                 if state.updates.as_ref().is_some_and(|updates| !updates.is_empty()) {
-                    content = content.add(self.button(
-                        fl!("yuos-update-download"),
-                        Action::PrepareUpdates,
-                        enabled,
-                    ));
+                    content = content.add(
+                        crate::widget::suggested_button(fl!("yuos-update-install"))
+                            .on_press_maybe(enabled.then_some(Message::Run(Action::InstallUpdates))),
+                    );
                 }
             }
             content = content.add(
