@@ -379,11 +379,15 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                 }
             };
             content = content.add(text::body(status));
-            for id in state.updates.iter().flatten() {
+            let os_version = state.updates.iter().flatten().find_map(|id| {
                 let mut fields = id.split(';');
-                let name = fields.next().unwrap_or_default();
-                let version = fields.next().unwrap_or_default();
-                content = content.add(settings::flex_item(name, text::body(version)));
+                matches!(fields.next(), Some("yuos-core" | "yuos-desktop"))
+                    .then(|| fields.next())
+                    .flatten()
+            });
+            if let Some(version) = os_version {
+                let version = version.split_once(':').map_or(version, |(_, version)| version);
+                content = content.add(settings::flex_item("Yu OS", text::body(version)));
             }
             if state.prepared {
                 content = content.add(text::body(fl!("yuos-update-save-work")));
@@ -458,20 +462,21 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     ))
                     .add(self.button(fl!("cancel"), Action::CancelRollback, enabled));
             } else if !state.rollback_versions.is_empty() {
-                let summary = state
+                let mut rollback = settings::item::builder(fl!("yuos-update-rollback"));
+                if let Some((_, version)) = state
                     .rollback_versions
                     .iter()
-                    .map(|(pkg, ver)| format!("{pkg} {ver}"))
-                    .collect::<Vec<_>>()
-                    .join(", ");
+                    .find(|(package, _)| matches!(package.as_str(), "yuos-core" | "yuos-desktop"))
+                {
+                    let version = version.split_once(':').map_or(version.as_str(), |(_, version)| version);
+                    rollback = rollback.description(format!("Yu OS {version}"));
+                }
                 content = content.add(
-                    settings::item::builder(fl!("yuos-update-rollback"))
-                        .description(summary)
-                        .flex_control(self.button(
-                            fl!("yuos-update-rollback"),
-                            Action::RollbackUpdates,
-                            enabled && !state.prepared,
-                        )),
+                    rollback.flex_control(self.button(
+                        fl!("yuos-update-rollback"),
+                        Action::RollbackUpdates,
+                        enabled && !state.prepared,
+                    )),
                 );
             }
         }
