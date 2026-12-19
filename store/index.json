@@ -1702,7 +1702,7 @@
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "56aa1e8c6d59850e27f0f37bed135e512569bd333938a02e415b211fac53f7b7"
+        "package_sha256": "fa8694339bc0545cbca4ceb8a99a1c64530c7d4256331d216d61378b322d34f7"
       },
       "display": {
         "description": "Helium desktop browser, attached tab automation, headless web reads, and web search",
@@ -1723,8 +1723,8 @@
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
         "sha256": "113cf9fba7f865c909e5a04a074b5d14b704b458e6acf690232f20690860e941"
       },
-      "release_tag": "yuos-app-browser-v0.1.0.dev2026121803",
-      "release_version": "0.1.0.dev2026121803",
+      "release_tag": "yuos-app-browser-v0.1.0.dev2026121906",
+      "release_version": "0.1.0.dev2026121906",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2852,9 +2852,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-02T06:32:43Z",
-  "generation": "1797661963",
-  "issued_at": "2026-12-19T06:32:43Z",
+  "expires_at": "2027-01-02T08:04:59Z",
+  "generation": "1797667499",
+  "issued_at": "2026-12-19T08:04:59Z",
   "packages": [
     {
       "apps": [
@@ -2896,6 +2896,16 @@
       "sha256": "56aa1e8c6d59850e27f0f37bed135e512569bd333938a02e415b211fac53f7b7",
       "size": 69672,
       "version": "0.1.0.dev2026121803"
+    },
+    {
+      "apps": [
+        "yuos-browser"
+      ],
+      "architecture": "all",
+      "package": "yuos-app-browser",
+      "sha256": "fa8694339bc0545cbca4ceb8a99a1c64530c7d4256331d216d61378b322d34f7",
+      "size": 69912,
+      "version": "0.1.0.dev2026121906"
     },
     {
       "apps": [
@@ -3348,26 +3358,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "17b2dec7028077cc54253f40f81b99d5110f5523d6d61dcf2a0212cdb19bbd2c",
-      "size": 13914068,
-      "version": "0.1.0.dev2026121904"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "3b4677794ca5713bdc3cad134627ef279070a7691a7f37f11ac50a35912323af",
-      "size": 12457048,
-      "version": "0.1.0.dev2026121904"
     },
     {
       "apps": [
