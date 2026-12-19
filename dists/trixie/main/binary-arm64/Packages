@@ -724,6 +724,28 @@ Size: 12454860
 SHA256: 29994dc0eef644cd449ae9cac93d5a54e3d83bf5b3c3557a30b6aee9dc00cece
 SHA512: e9508cf27557a13c86d17a21427aa8db8ae527e7aa80cba6d3297d2da04300f1d8304034c6d9bf983317fbb125306ef65d9a16a11c804611daa01e0b1df497b6
 
+Package: yuos-app-settings
+Version: 0.1.0.dev2026121901
+Architecture: arm64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - settings (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-settings
+X-YuOS-Product: settings
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 401527a6db235f953de9fbc6eb7cffdca42b555c
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026121901_arm64.deb
+Size: 12441148
+SHA256: 23c84cc164168c80a4b792f70f7d578579d253050f975c6fa164577e07e1bbcc
+SHA512: c8c2b595dbb25ff9be85dfb4b1b2a51ccc9e22bd2fe54d89f63e1a4645f349789c2209c2fa7c1a5ac9f8d775a3ff29df43e7129ec8df6eb26f16c501c3aa79af
+
 Package: yuos-app-storage
 Version: 0.1.0.dev2026121104
 Architecture: all
@@ -767,28 +789,6 @@ Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026112902_all.deb
 Size: 20472
 SHA256: 1f7b658a2ddbdbaf10beaa4e18fd68d5a8295096c0e87d2c6814e44b738714a3
 SHA512: 8529caba5e50a694dd070fc88f232d5fa1989d81fba7457a8d2b91fe7d6b1c4685bd6c6048873396ae5753c1ef9fab0eb629a72d2bb7588c1cc9c619e6494bad
-
-Package: yuos-app-store
-Version: 0.1.0.dev2026121804
-Architecture: arm64
-Depends: appstream, flatpak, gir1.2-flatpak-1.0, libc6 (>= 2.39), libflatpak0 (>= 1.4), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.32.0), libxkbcommon0 (>= 0.5.0), packagekit, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)
-Description: Yu OS Applications - store (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-store
-X-YuOS-Product: store
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: d5ceed163457daa345aba7aade7904ffcc140cce
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-store/yuos-app-store_0.1.0.dev2026121804_arm64.deb
-Size: 10448412
-SHA256: f0bb4564963d54e9784e66a21c6b46dc4772752bed3c10bceab9e2b30d650886
-SHA512: 740441acb5901c814f4876b506248478af9590e5db27c39bc951c82c4274646abf6903a9d6f499749e55411e6e8fae98740a9585c8af627acb9e353c8eebae8a
 
 Package: yuos-app-store
 Version: 0.1.0.dev2026121807
