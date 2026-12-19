@@ -91,7 +91,6 @@ pub enum Message {
 pub enum ErrorKind {
     Config,
     Connect,
-    ConnectionEditor,
     ConnectionSettings,
     DbusConnection,
     UpdatingState,
@@ -105,7 +104,6 @@ impl ErrorKind {
         match self {
             ErrorKind::Config => fl!("vpn-error", "config"),
             ErrorKind::Connect => fl!("vpn-error", "connect"),
-            ErrorKind::ConnectionEditor => fl!("vpn-error", "connection-editor"),
             ErrorKind::ConnectionSettings => fl!("vpn-error", "connection-settings"),
             ErrorKind::DbusConnection => fl!("dbus-connection-error"),
             ErrorKind::UpdatingState => fl!("vpn-error", "updating-state"),
@@ -580,18 +578,9 @@ impl Page {
             Message::Settings(uuid) => {
                 self.close_popup_and_apply_updates();
 
-                return cosmic::task::future(async move {
-                    super::nm_edit_connection(uuid.as_ref())
-                        .then(|res| async move {
-                            match res {
-                                Ok(_) => Message::Refresh,
-                                Err(why) => {
-                                    Message::Error(ErrorKind::ConnectionEditor, why.to_string())
-                                }
-                            }
-                        })
-                        .await
-                });
+                return cosmic::task::message(crate::app::Message::from(
+                    super::Message::OpenConnection(uuid.to_string()),
+                ));
             }
             Message::Refresh => {
                 if let Some(NmState { ref conn, .. }) = self.nm_state {

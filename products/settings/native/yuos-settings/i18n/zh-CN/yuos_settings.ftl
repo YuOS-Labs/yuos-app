@@ -1397,3 +1397,23 @@ desktop-icons-size-spacing = 图标大小与间距
 desktop-icons-size = 图标大小
 desktop-icons-grid-spacing = 网格间距
 
+
+apply = 应用
+network-connection = 连接
+network-connection-description = IP 地址、DNS 等连接详情。
+network-ip-address = IP 地址
+network-router = 路由器
+network-dns = DNS
+network-ipv6-address = IPv6 地址
+network-mac-address = MAC 地址
+network-speed = 连接速率
+network-autoconnect = 自动连接
+network-metered = 按流量计费的连接
+network-private-address = 私有 Wi-Fi 地址
+network-configure-ipv4 = 配置 IPv4
+network-configure-ipv6 = 配置 IPv6
+network-automatic-dhcp = 自动（DHCP）
+network-manual = 手动
+network-automatic = 自动
+network-off = 关闭
+network-dns-servers = DNS 服务器

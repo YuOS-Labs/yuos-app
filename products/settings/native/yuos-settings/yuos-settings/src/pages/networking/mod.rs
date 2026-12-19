@@ -1,6 +1,7 @@
 // Copyright 2024 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
+pub mod connection;
 pub mod vpn;
 pub mod wifi;
 pub mod wired;
@@ -20,13 +21,12 @@ use slotmap::SlotMap;
 
 pub type SecretSender = Arc<tokio::sync::Mutex<Option<tokio::sync::oneshot::Sender<SecureString>>>>;
 
-static NM_CONNECTION_EDITOR: &str = "nm-connection-editor";
-
 #[derive(Debug, Default)]
 pub struct Page {
     entity: page::Entity,
     nm_task: Option<tokio::sync::oneshot::Sender<()>>,
     devices: Vec<Arc<network_manager::devices::DeviceInfo>>,
+    connection: page::Entity,
     vpn: page::Entity,
     wifi: page::Entity,
     wired: page::Entity,
@@ -44,6 +44,8 @@ pub enum Message {
         page: page::Entity,
         device: Option<DeviceVariant>,
     },
+    /// Open the settings of a connection profile.
+    OpenConnection(String),
     /// Update the devices lists
     UpdateDevices(Vec<Arc<network_manager::devices::DeviceInfo>>),
 }
@@ -264,11 +266,13 @@ impl page::AutoBind<crate::pages::Message> for Page {
     fn sub_pages(
         mut page: yuos_settings_page::Insert<crate::pages::Message>,
     ) -> yuos_settings_page::Insert<crate::pages::Message> {
+        let connection = page.sub_page_with_id::<connection::Page>();
         let vpn = page.sub_page_with_id::<vpn::Page>();
         let wifi = page.sub_page_with_id::<wifi::Page>();
         let wired = page.sub_page_with_id::<wired::Page>();
 
         let model = page.model.page_mut::<Self>().unwrap();
+        model.connection = connection;
         model.vpn = vpn;
         model.wifi = wifi;
         model.wired = wired;
@@ -311,6 +315,11 @@ impl Page {
                 }
 
                 return cosmic::Task::batch(tasks);
+            }
+
+            Message::OpenConnection(uuid) => {
+                connection::select(&uuid);
+                return cosmic::task::message(crate::app::Message::Page(self.connection));
             }
 
             Message::UpdateDevices(devices) => {
@@ -369,26 +378,6 @@ async fn nm_add_vpn_file<P: AsRef<OsStr>>(type_: &str, path: P) -> Result<(), St
     tokio::process::Command::new("nmcli")
         .args(["connection", "import", "type", type_, "file"])
         .arg(path)
-        .output()
-        .await
-        .apply(crate::utils::map_stderr_output)
-}
-
-async fn nm_add_wired() -> Result<(), String> {
-    nm_connection_editor(&["--type=802-3-ethernet", "-c"]).await
-}
-
-async fn nm_add_wifi() -> Result<(), String> {
-    nm_connection_editor(&["--type=802-11-wireless", "-c"]).await
-}
-
-async fn nm_edit_connection(uuid: &str) -> Result<(), String> {
-    nm_connection_editor(&[&["--edit=", uuid].concat()]).await
-}
-
-async fn nm_connection_editor(args: &[&str]) -> Result<(), String> {
-    tokio::process::Command::new(NM_CONNECTION_EDITOR)
-        .args(args)
         .output()
         .await
         .apply(crate::utils::map_stderr_output)

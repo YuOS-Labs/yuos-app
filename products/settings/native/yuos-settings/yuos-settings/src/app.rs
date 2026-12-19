@@ -1673,6 +1673,8 @@ impl SettingsApp {
         route!(system::sharing::Sharing);
         route!(system::online_accounts::OnlineAccounts);
         route!(system::firewall::Firewall);
+        #[cfg(feature = "page-networking")]
+        route!(networking::connection::ConnectionSettings);
         route!(system::security::Security);
         route!(system::printers::Printers);
         route!(system::storage::Storage);

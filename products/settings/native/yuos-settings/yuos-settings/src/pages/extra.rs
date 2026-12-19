@@ -5,11 +5,12 @@
 //! Each page implements [`Spec`] and lists its rows. Toggles, choices and
 //! buttons run off the UI thread and then reload the page.
 
+use std::collections::BTreeMap;
 use std::marker::PhantomData;
 use std::sync::Arc;
 
 use cosmic::Task;
-use cosmic::widget::{button, dropdown, settings};
+use cosmic::widget::{button, dropdown, settings, text_input};
 use serde_json::Value;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -38,6 +39,12 @@ pub enum Row {
     Button {
         label: String,
         run: Run,
+    },
+    Text {
+        label: String,
+        value: String,
+        placeholder: String,
+        set: Arc<dyn Fn(String) -> Result<(), String> + Send + Sync>,
     },
 }
 
@@ -82,6 +89,20 @@ impl Row {
         }
     }
 
+    pub fn text(
+        label: String,
+        value: impl Into<String>,
+        placeholder: String,
+        set: impl Fn(String) -> Result<(), String> + Send + Sync + 'static,
+    ) -> Self {
+        Self::Text {
+            label,
+            value: value.into(),
+            placeholder,
+            set: Arc::new(set),
+        }
+    }
+
     /// Boolean stored in the live shell configuration.
     pub fn shell_toggle(label: String, key: &'static str, default: bool) -> Self {
         Self::toggle(label, shell_config::get_bool(key, default), move |value| {
@@ -120,6 +141,8 @@ pub enum Message {
     Toggle(usize, bool),
     Choose(usize, usize),
     Press(usize),
+    Edit(usize, String),
+    Apply,
     Done(Result<String, String>),
 }
 
@@ -127,6 +150,7 @@ pub struct Page<S: Spec> {
     rows: Vec<Row>,
     busy: bool,
     status: Option<String>,
+    drafts: BTreeMap<usize, String>,
     spec: PhantomData<S>,
 }
 
@@ -136,6 +160,7 @@ impl<S: Spec> Default for Page<S> {
             rows: Vec::new(),
             busy: false,
             status: None,
+            drafts: BTreeMap::new(),
             spec: PhantomData,
         }
     }
@@ -164,6 +189,7 @@ impl<S: Spec> page::Page<pages::Message> for Page<S> {
     fn on_enter(&mut self) -> Task<pages::Message> {
         self.rows = S::rows();
         self.status = None;
+        self.drafts.clear();
         Task::none()
     }
 }
@@ -189,6 +215,25 @@ impl<S: Spec> Page<S> {
                 Some(Row::Button { run, .. }) => run.clone(),
                 _ => return Task::none(),
             },
+            Message::Edit(index, value) => {
+                self.drafts.insert(index, value);
+                return Task::none();
+            }
+            Message::Apply => {
+                let edits: Vec<_> = std::mem::take(&mut self.drafts)
+                    .into_iter()
+                    .filter_map(|(index, value)| match self.rows.get(index) {
+                        Some(Row::Text { set, .. }) => Some((set.clone(), value)),
+                        _ => None,
+                    })
+                    .collect();
+                Arc::new(move || {
+                    for (set, value) in &edits {
+                        set(value.trim().to_owned())?;
+                    }
+                    Ok(String::new())
+                })
+            }
             Message::Done(result) => {
                 self.busy = false;
                 self.status = match result {
@@ -196,6 +241,7 @@ impl<S: Spec> Page<S> {
                     Ok(text) | Err(text) => Some(text),
                 };
                 self.rows = S::rows();
+                self.drafts.clear();
                 return Task::none();
             }
         };
@@ -240,7 +286,25 @@ impl<S: Spec> Page<S> {
                     button::standard(label)
                         .on_press_maybe((!self.busy).then_some(Message::Press(index))),
                 ),
+                Row::Text {
+                    label,
+                    value,
+                    placeholder,
+                    ..
+                } => column.add(settings::item(
+                    label,
+                    text_input(placeholder, self.drafts.get(&index).unwrap_or(value))
+                        .width(cosmic::iced::Length::Fixed(240.0))
+                        .on_input(move |value| Message::Edit(index, value))
+                        .on_submit(|_| Message::Apply),
+                )),
             };
+        }
+        if !self.drafts.is_empty() {
+            column = column.add(
+                button::suggested(fl!("apply"))
+                    .on_press_maybe((!self.busy).then_some(Message::Apply)),
+            );
         }
         if let Some(status) = &self.status {
             column = column.add(text::body(status));

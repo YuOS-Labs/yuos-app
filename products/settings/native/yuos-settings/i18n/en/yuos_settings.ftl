@@ -1562,3 +1562,23 @@ desktop-icons-size-spacing = Icon size and spacing
 desktop-icons-size = Icon size
 desktop-icons-grid-spacing = Grid spacing
 
+
+apply = Apply
+network-connection = Connection
+network-connection-description = IP address, DNS and other connection details.
+network-ip-address = IP address
+network-router = Router
+network-dns = DNS
+network-ipv6-address = IPv6 address
+network-mac-address = MAC address
+network-speed = Link speed
+network-autoconnect = Connect automatically
+network-metered = Metered connection
+network-private-address = Private Wi-Fi address
+network-configure-ipv4 = Configure IPv4
+network-configure-ipv6 = Configure IPv6
+network-automatic-dhcp = Automatic (DHCP)
+network-manual = Manual
+network-automatic = Automatic
+network-off = Off
+network-dns-servers = DNS servers

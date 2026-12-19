@@ -22,7 +22,7 @@ pub type ConnectionId = Arc<str>;
 pub enum Message {
     /// Activate a connection
     Activate(ConnectionId),
-    /// Add a network connection with nm-connection-editor
+    /// Add a connection profile for the selected adapter.
     AddNetwork,
     /// Cancels an active dialog.
     CancelDialog,
@@ -269,10 +269,21 @@ impl Page {
             Message::NetworkManager(_event) => (),
 
             Message::AddNetwork => {
+                let Some(device) = self.active_device.clone() else {
+                    return Task::none();
+                };
+                let name = format!("{} {}", fl!("wired"), device.known_connections.len() + 1);
                 return cosmic::task::future(async move {
-                    _ = super::nm_add_wired().await;
-                    // TODO: Update when iced is rebased to use then method.
-                    Message::Refresh
+                    match tokio::process::Command::new("nmcli")
+                        .args(["connection", "add", "type", "ethernet", "ifname"])
+                        .args([device.interface.as_str(), "con-name", &name])
+                        .output()
+                        .await
+                        .apply(crate::utils::map_stderr_output)
+                    {
+                        Ok(()) => Message::Refresh,
+                        Err(why) => Message::Error(why),
+                    }
                 });
             }
 
@@ -336,11 +347,9 @@ impl Page {
             Message::Settings(uuid) => {
                 self.close_popup_and_apply_updates();
 
-                return cosmic::task::future(async move {
-                    _ = super::nm_edit_connection(uuid.as_ref()).await;
-                    // TODO: Update when iced is rebased to use then method.
-                    Message::Refresh
-                });
+                return cosmic::task::message(crate::app::Message::from(
+                    super::Message::OpenConnection(uuid.to_string()),
+                ));
             }
 
             Message::Refresh => {

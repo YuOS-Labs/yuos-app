@@ -953,6 +953,7 @@ impl NetworkManagerState {
         interface: Option<String>,
     ) -> Result<(), Error> {
         secret_tx = secret_tx.filter(|tx| !tx.is_closed());
+        let password = password.filter(|pass| !pass.is_empty());
         let nm = NetworkManager::new(conn).await?;
 
         for c in nm.active_connections().await.unwrap_or_default() {
@@ -979,6 +980,17 @@ impl NetworkManagerState {
                 ]),
             ),
         ]);
+
+        if !self
+            .wireless_access_points
+            .iter()
+            .any(|ap| ap.ssid.as_ref() == ssid)
+        {
+            conn_settings
+                .get_mut("802-11-wireless")
+                .unwrap()
+                .insert("hidden", Value::Bool(true));
+        }
 
         if let Some(identity) = identity {
             let mut eap_settings = HashMap::from([

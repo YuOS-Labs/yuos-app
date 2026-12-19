@@ -32,7 +32,7 @@ pub static SECURE_INPUT_WIFI: LazyLock<widget::Id> = LazyLock::new(widget::Id::u
 
 #[derive(Clone, Debug)]
 pub enum Message {
-    /// Add a network connection with nm-connection-editor
+    /// Join a hidden network by name.
     AddNetwork,
     /// Cancels a dialog.
     CancelDialog,
@@ -68,6 +68,8 @@ pub enum Message {
     QRCodeRequest(network_manager::SSID),
     /// Selects a device to display connections from
     SelectDevice(Arc<network_manager::devices::DeviceInfo>),
+    /// Update the network name of a hidden network.
+    SsidUpdate(String),
     /// Opens settings page for the access point.
     Settings(network_manager::SSID),
     /// Identity submitted from the dialog
@@ -107,6 +109,7 @@ enum WiFiDialog {
         identity: Option<String>,
         password: SecureString,
         password_hidden: bool,
+        hidden: bool,
         error: Option<String>,
         tx: SecretSender,
     },
@@ -189,6 +192,7 @@ impl page::Page<crate::pages::Message> for Page {
                 password,
                 identity,
                 password_hidden,
+                hidden,
                 error,
                 ..
             } => {
@@ -216,7 +220,16 @@ impl page::Page<crate::pages::Message> for Page {
                     Message::CancelDialog,
                 );
 
-                let mut control_col = column::with_capacity(3).spacing(8);
+                let mut control_col = column::with_capacity(4).spacing(8);
+                if *hidden {
+                    control_col = control_col.push(
+                        widget::text_input::text_input(fl!("network-name"), ssid.as_ref())
+                            .style(crate::theme::text_input())
+                            .size(13.0)
+                            .on_input(Message::SsidUpdate)
+                            .on_submit(|_| Message::FocusSecureInput),
+                    );
+                }
                 if let Some(identity) = identity {
                     control_col = control_col.push(
                         widget::text_input::text_input(fl!("identity"), identity)
@@ -235,9 +248,18 @@ impl page::Page<crate::pages::Message> for Page {
                     );
                 }
 
+                let title = if *hidden {
+                    fl!("add-network")
+                } else {
+                    ssid.to_string()
+                };
                 widget::dialog()
-                    .title(ssid.as_ref())
-                    .body(fl!("auth-dialog", "wifi-description"))
+                    .title(title)
+                    .body(if *hidden {
+                        String::new()
+                    } else {
+                        fl!("auth-dialog", "wifi-description")
+                    })
                     .control(control_col)
                     .primary_action(primary_action)
                     .secondary_action(secondary_action)
@@ -385,6 +407,7 @@ impl Page {
                                 identity,
                                 password: SecureString::from(""),
                                 password_hidden: true,
+                        hidden: false,
                                 error: Some(fl!("auth-dialog", "wifi-failed")),
                                 tx: Arc::new(Mutex::new(None)),
                             });
@@ -407,6 +430,7 @@ impl Page {
                                     .then(String::new),
                                 password: SecureString::from(""),
                                 password_hidden: true,
+                        hidden: false,
                                 error: Some(fl!("auth-dialog", "wifi-failed")),
                                 tx: Arc::new(Mutex::new(None)),
                             });
@@ -502,7 +526,20 @@ impl Page {
                 return cosmic::task::message(crate::app::Message::OpenContextDrawer(self.entity));
             }
             Message::AddNetwork => {
-                tokio::task::spawn(super::nm_add_wifi());
+                self.dialog = Some(WiFiDialog::Password {
+                    ssid: network_manager::SSID::from(""),
+                    identity: None,
+                    password: SecureString::from(""),
+                    password_hidden: true,
+                    hidden: true,
+                    error: None,
+                    tx: Arc::new(Mutex::new(None)),
+                });
+            }
+            Message::SsidUpdate(name) => {
+                if let Some(WiFiDialog::Password { ref mut ssid, .. }) = self.dialog {
+                    *ssid = network_manager::SSID::from(name);
+                }
             }
             Message::Connect(ssid) => {
                 if let Some(nm) = self.nm_state.as_mut() {
@@ -551,6 +588,7 @@ impl Page {
                         identity: matches!(ap.network_type, NetworkType::EAP).then(String::new),
                         password: SecureString::from(""),
                         password_hidden: true,
+                        hidden: false,
                         error: None,
                         tx: Arc::new(Mutex::new(None)),
                     });
@@ -566,6 +604,10 @@ impl Page {
                 }
             }
             Message::ConnectWithPassword => {
+                if matches!(&self.dialog, Some(WiFiDialog::Password { ssid, .. }) if ssid.trim().is_empty())
+                {
+                    return Task::none();
+                }
                 let Some(dialog) = self.dialog.take() else {
                     return Task::none();
                 };
@@ -666,10 +708,10 @@ impl Page {
             Message::Settings(ssid) => {
                 self.close_popup_and_apply_updates();
 
-                if let Some(uuid) = self.ssid_to_uuid.get(ssid.as_ref()).cloned() {
-                    tokio::task::spawn(
-                        async move { super::nm_edit_connection(uuid.as_ref()).await },
-                    );
+                if let Some(uuid) = self.ssid_to_uuid.get(ssid.as_ref()) {
+                    return task::message(crate::app::Message::from(
+                        super::Message::OpenConnection(uuid.to_string()),
+                    ));
                 }
             }
             Message::SubmitIdentity => {
@@ -748,6 +790,7 @@ impl Page {
                         ssid,
                         password: previous,
                         password_hidden: true,
+                        hidden: false,
                         identity: matches!(ap.network_type, NetworkType::EAP).then(String::new),
                         error: None,
                         tx,
@@ -773,6 +816,7 @@ impl Page {
                         self.dialog = Some(WiFiDialog::Password {
                             password,
                             password_hidden: true,
+                        hidden: false,
                             tx: Arc::new(Mutex::new(None)),
                             ssid,
                             identity,
