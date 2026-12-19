@@ -155,7 +155,8 @@ impl Page {
 
     fn view(&self) -> cosmic::Element<'_, Message> {
         let ready = self.pending.is_none();
-        let mut content = crate::widget::yuos_list_column().add(text::body(fl!("ai-budget-help")));
+        let mut card = None;
+        let mut save: Option<cosmic::Element<'_, Message>> = None;
         if let Some(status) = &self.confirmed {
             let limit = status.monthly_units.to_string();
             let saved_limit = if status.monthly_units == 0 {
@@ -171,18 +172,18 @@ impl Page {
             if ready {
                 input = input.on_input(Message::Edit);
             }
-            content = content
+            let mut content = crate::widget::yuos_list_column()
                 .add(settings::flex_item(
                     fl!("ai-budget-period"),
-                    text::body(&status.period),
+                    text::body(&status.period).class(crate::theme::secondary_text()),
                 ))
                 .add(settings::flex_item(
                     fl!("ai-budget-used"),
-                    text::body(status.units_used.to_string()),
+                    text::body(status.units_used.to_string()).class(crate::theme::secondary_text()),
                 ))
                 .add(settings::flex_item(
                     fl!("ai-budget-saved-limit"),
-                    text::body(saved_limit),
+                    text::body(saved_limit).class(crate::theme::secondary_text()),
                 ))
                 .add(settings::flex_item(fl!("ai-budget-limit"), input));
             if self
@@ -190,25 +191,36 @@ impl Page {
                 .as_deref()
                 .is_some_and(|value| parse_limit(value).is_none())
             {
-                content = content.add(text::caption(fl!("ai-budget-invalid")));
+                content = content
+                    .add(text::caption(fl!("ai-budget-invalid")).class(crate::theme::danger_text()));
             }
-            content = content.add(crate::widget::suggested_button(fl!("save")).on_press_maybe(
-                (ready && self.changed_limit().is_some()).then_some(Message::Save),
-            ));
+            card = Some(content);
+            save = Some(
+                crate::widget::suggested_button(fl!("save"))
+                    .on_press_maybe((ready && self.changed_limit().is_some()).then_some(Message::Save))
+                    .into(),
+            );
         }
-        if let Some(error) = &self.error {
-            content = content.add(text::body(error));
-        }
-        if let Some(action) = self.pending {
-            content = content.add(text::caption(match action {
-                Request::AiBudgetStatus => fl!("ai-budget-loading"),
-                Request::AiBudgetApply { .. } => fl!("ai-budget-saving"),
-            }));
-        }
-        content = content.add(
-            crate::widget::standard_button(fl!("ai-budget-refresh"))
-                .on_press_maybe(ready.then_some(Message::Refresh)),
-        );
-        content.into()
+        let refresh: cosmic::Element<'_, Message> = crate::widget::standard_button(fl!("ai-budget-refresh"))
+            .on_press_maybe(ready.then_some(Message::Refresh))
+            .into();
+        widget::column::with_capacity(5)
+            .spacing(8)
+            .push_maybe(card)
+            .push(text::caption(fl!("ai-budget-help")).class(crate::theme::secondary_text()))
+            .push_maybe(
+                self.error
+                    .as_ref()
+                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+            )
+            .push_maybe(self.pending.map(|action| {
+                text::caption(match action {
+                    Request::AiBudgetStatus => fl!("ai-budget-loading"),
+                    Request::AiBudgetApply { .. } => fl!("ai-budget-saving"),
+                })
+                .class(crate::theme::secondary_text())
+            }))
+            .push(crate::widget::button_bar(std::iter::once(refresh).chain(save)))
+            .into()
     }
 }

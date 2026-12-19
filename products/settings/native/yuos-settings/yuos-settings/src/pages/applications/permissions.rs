@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 use crate::widget::text;
-use cosmic::widget::{button, column, dropdown, row};
+use cosmic::widget::{column, dropdown, settings};
 use cosmic::{Element, Task};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -182,72 +182,70 @@ impl State {
     }
 
     pub fn view(&self) -> Element<'_, Message> {
-        let mut content = column::with_capacity(16)
-            .spacing(12)
-            .push(text::title3(crate::fl!("app-permissions")))
-            .push(text::body(crate::fl!("app-permissions-description")));
-        content = content.push(
-            row::with_capacity(2)
-                .spacing(12)
-                .push(
-                    crate::widget::standard_button(crate::fl!("app-permissions-refresh"))
-                        .on_press(Message::Refresh),
-                )
-                .push(
-                    crate::widget::standard_button(crate::fl!("app-permissions-cancel"))
-                        .on_press(Message::Cancel),
-                ),
-        );
-        if self.busy {
-            content = content.push(text::body(crate::fl!("app-permissions-loading")));
-        }
-        if let Some(error) = &self.error {
-            content = content.push(text::body(error));
-        }
-        if let Some(notice) = &self.notice {
-            content = content.push(text::body(notice));
-        }
-        if !self.apps.is_empty() {
-            content = content.push(dropdown(&self.apps, self.selected, Message::Select));
-        } else if !self.busy {
-            content = content.push(text::body(crate::fl!("app-permissions-empty")));
-        }
+        let caption = |content: String| text::caption(content).class(crate::theme::secondary_text());
+        let card = (!self.apps.is_empty()).then(|| {
+            let mut card = crate::widget::yuos_list_column().add(settings::item(
+                crate::fl!("app-permissions-app"),
+                dropdown(&self.apps, self.selected, Message::Select),
+            ));
+            for permission in self.details.iter().flat_map(|details| &details.permissions) {
+                let id = &permission.permission_id;
+                let detail = if permission.target.is_empty() {
+                    permission.description.clone()
+                } else {
+                    format!("{} · {}", permission.description, permission.target)
+                };
+                card = card.add(
+                    settings::item::builder(&permission.label)
+                        .description(detail)
+                        .control(crate::widget::segmented_control([
+                            (
+                                crate::fl!("app-permissions-request"),
+                                permission.enabled == Some(true),
+                                Message::Change(id.clone(), true),
+                            ),
+                            (
+                                crate::fl!("app-permissions-revoke"),
+                                permission.enabled == Some(false),
+                                Message::Change(id.clone(), false),
+                            ),
+                        ])),
+                );
+            }
+            if self.details.as_ref().is_some_and(|details| details.permissions.is_empty()) {
+                card = card.add(caption(crate::fl!("app-permissions-no-choices")));
+            }
+            card
+        });
+        let mut content = column::with_capacity(8)
+            .spacing(8)
+            .push_maybe(card)
+            .push(caption(crate::fl!("app-permissions-description")))
+            .push_maybe(
+                (self.apps.is_empty() && !self.busy)
+                    .then(|| caption(crate::fl!("app-permissions-empty"))),
+            )
+            .push_maybe(self.busy.then(|| caption(crate::fl!("app-permissions-loading"))))
+            .push_maybe(
+                self.error
+                    .as_ref()
+                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+            )
+            .push_maybe(self.notice.as_ref().map(|notice| caption(notice.clone())));
         for entry in &self.quarantined {
-            content = content.push(text::body(format!(
+            content = content.push(caption(format!(
                 "{}: {entry}",
                 crate::fl!("app-permissions-quarantined")
             )));
         }
-        if let Some(details) = &self.details {
-            if details.permissions.is_empty() {
-                content = content.push(text::body(crate::fl!("app-permissions-no-choices")));
-            }
-            for permission in &details.permissions {
-                let selection = match permission.enabled {
-                    Some(true) => crate::fl!("app-permissions-request"),
-                    Some(false) => crate::fl!("app-permissions-revoke"),
-                    None => crate::fl!("app-permissions-unknown"),
-                };
-                content = content
-                    .push(text::title4(&permission.label))
-                    .push(text::body(&permission.description))
-                    .push(text::body(&permission.target))
-                    .push(text::body(selection));
-                if !self.busy {
-                    let mut buttons = row::with_capacity(2).spacing(8);
-                    if permission.enabled != Some(true) {
-                        buttons = buttons.push(crate::widget::standard_button(crate::fl!("app-permissions-request"))
-                            .on_press(Message::Change(permission.permission_id.clone(), true)));
-                    }
-                    if permission.enabled != Some(false) {
-                        buttons = buttons.push(crate::widget::standard_button(crate::fl!("app-permissions-revoke"))
-                            .on_press(Message::Change(permission.permission_id.clone(), false)));
-                    }
-                    content = content.push(buttons);
-                }
-            }
-        }
-        content.into()
+        let action = if self.busy {
+            crate::widget::standard_button(crate::fl!("app-permissions-cancel")).on_press(Message::Cancel)
+        } else {
+            crate::widget::standard_button(crate::fl!("app-permissions-refresh")).on_press(Message::Refresh)
+        };
+        content
+            .push(crate::widget::button_bar([Element::from(action)]))
+            .into()
     }
 }
 

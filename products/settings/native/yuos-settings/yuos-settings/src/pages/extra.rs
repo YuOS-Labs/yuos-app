@@ -10,7 +10,8 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 
 use cosmic::Task;
-use cosmic::widget::{dropdown, settings};
+use cosmic::widget::list::list_column::IntoListItem;
+use cosmic::widget::{column, container, dropdown, settings};
 use serde_json::Value;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -259,15 +260,28 @@ impl<S: Spec> Page<S> {
     }
 
     fn view(&self) -> cosmic::Element<'_, Message> {
-        let mut column = crate::widget::yuos_list_column();
+        let mut page = column::with_capacity(4).spacing(20);
+        let mut group = Group::default();
         for (index, row) in self.rows.iter().enumerate() {
-            column = match row {
-                Row::Heading(title) => column.add(text::heading(title)),
-                Row::Info(label, value) => {
-                    column.add(settings::item(label, text::body(value)))
+            let button = matches!(row, Row::Button { .. });
+            if matches!(row, Row::Heading(_)) || (!button && !group.bar.is_empty()) {
+                page = page.push_maybe(std::mem::take(&mut group).finish());
+            }
+            match row {
+                Row::Heading(title) => group.heading = Some(title.as_str()),
+                Row::Button { label, .. } => group.bar.push(
+                    crate::widget::standard_button(label)
+                        .on_press_maybe((!self.busy).then_some(Message::Press(index)))
+                        .into(),
+                ),
+                Row::Info(label, value) => group.add(settings::item(
+                    label,
+                    text::body(value).class(crate::theme::secondary_text()),
+                )),
+                Row::Note(note) => {
+                    group.add(text::caption(note).class(crate::theme::secondary_text()));
                 }
-                Row::Note(note) => column.add(text::caption(note)),
-                Row::Toggle { label, value, .. } => column.add(
+                Row::Toggle { label, value, .. } => group.add(
                     settings::item::builder(label)
                         .toggler(*value, move |value| Message::Toggle(index, value)),
                 ),
@@ -276,39 +290,70 @@ impl<S: Spec> Page<S> {
                     options,
                     selected,
                     ..
-                } => column.add(settings::item(
+                } => group.add(settings::item(
                     label,
                     dropdown(options, *selected, move |choice| {
                         Message::Choose(index, choice)
                     }),
                 )),
-                Row::Button { label, .. } => column.add(
-                    crate::widget::standard_button(label)
-                        .on_press_maybe((!self.busy).then_some(Message::Press(index))),
-                ),
                 Row::Text {
                     label,
                     value,
                     placeholder,
                     ..
-                } => column.add(settings::item(
+                } => group.add(settings::item(
                     label,
                     crate::widget::text_field(placeholder, self.drafts.get(&index).unwrap_or(value))
                         .width(cosmic::iced::Length::Fixed(240.0))
                         .on_input(move |value| Message::Edit(index, value))
                         .on_submit(|_| Message::Apply),
                 )),
-            };
+            }
         }
         if !self.drafts.is_empty() {
-            column = column.add(
+            group.bar.push(
                 crate::widget::suggested_button(fl!("apply"))
-                    .on_press_maybe((!self.busy).then_some(Message::Apply)),
+                    .on_press_maybe((!self.busy).then_some(Message::Apply))
+                    .into(),
             );
         }
-        if let Some(status) = &self.status {
-            column = column.add(text::body(status));
+        page.push_maybe(group.finish())
+            .push_maybe(self.status.as_ref().map(|status| {
+                container(text::caption(status).class(crate::theme::secondary_text()))
+                    .padding([0, 4])
+            }))
+            .into()
+    }
+}
+
+/// A titled card followed by the buttons that act on it.
+#[derive(Default)]
+struct Group<'a> {
+    heading: Option<&'a str>,
+    card: Option<cosmic::widget::ListColumn<'a, Message>>,
+    bar: Vec<cosmic::Element<'a, Message>>,
+}
+
+impl<'a> Group<'a> {
+    fn add(&mut self, item: impl IntoListItem<'a, Message>) {
+        let card = self.card.take().unwrap_or_else(crate::widget::yuos_list_column);
+        self.card = Some(card.add(item));
+    }
+
+    fn finish(self) -> Option<cosmic::Element<'a, Message>> {
+        if self.card.is_none() && self.bar.is_empty() {
+            return None;
         }
-        column.into()
+        Some(
+            column::with_capacity(3)
+                .spacing(8)
+                .push_maybe(
+                    self.heading
+                        .map(|title| container(text::heading(title).size(13.0)).padding([0, 4])),
+                )
+                .push_maybe(self.card)
+                .push_maybe((!self.bar.is_empty()).then(|| crate::widget::button_bar(self.bar)))
+                .into(),
+        )
     }
 }

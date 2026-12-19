@@ -2,6 +2,19 @@ use std::{future::Future, io, process};
 
 use futures::future::select;
 
+/// Installed Yu OS version from os-release, e.g. `0.1.0 (r20261219.10)`.
+pub fn os_version() -> Option<String> {
+    let release = std::fs::read_to_string("/etc/os-release").ok()?;
+    let version = release
+        .lines()
+        .find_map(|line| line.strip_prefix("VERSION="))?
+        .trim_matches('"');
+    Some(match version.split_once('+') {
+        Some((base, build)) => format!("{base} ({build})"),
+        None => version.to_owned(),
+    })
+}
+
 /// Normalize the labeling of displays across settings pages.
 pub fn display_name(name: &str, model: &str) -> String {
     if name.starts_with("eDP-") || name.starts_with("LVDS-") || name.starts_with("DSI-") {

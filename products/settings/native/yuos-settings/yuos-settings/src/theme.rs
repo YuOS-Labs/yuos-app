@@ -594,11 +594,7 @@ pub fn display_container_screen() -> theme::Container<'static> {
 #[must_use]
 pub fn danger_text() -> theme::Text {
     theme::Text::Custom(|theme| cosmic::iced::widget::text::Style {
-        color: Some(if is_dark(theme) {
-            Color::from_rgb8(0xFF, 0x45, 0x3A)
-        } else {
-            Color::from_rgb8(0xFF, 0x3B, 0x30)
-        }),
+        color: Some(danger_color(theme)),
     })
 }
 
@@ -692,7 +688,7 @@ pub fn search_input() -> theme::TextInput {
         };
         cosmic::widget::text_input::Appearance {
             background: Background::Color(fill),
-            border_radius: 8.0.into(),
+            border_radius: 999.0.into(),
             border_width: if focused { 1.5 } else { 0.0 },
             border_offset: None,
             border_color: if focused {
@@ -734,124 +730,91 @@ pub fn icon_tile() -> theme::Container<'static> {
     })
 }
 
-#[must_use]
-pub fn primary_button() -> theme::Button {
-    let style = |focused: bool, theme: &Theme, hovered: bool, disabled: bool| {
-        let base = accent_color(theme);
-        let bg = if disabled {
-            Color { a: 0.38, ..base }
-        } else if hovered {
-            Color::from_rgb(
-                (base.r * 0.90).max(0.0),
-                (base.g * 0.90).max(0.0),
-                (base.b * 0.94).max(0.0),
-            )
-        } else {
-            base
-        };
-        cosmic::widget::button::Style {
-            background: Some(Background::Color(bg)),
-            border_radius: 8.0.into(),
-            border_width: 0.0,
-            border_color: Color::TRANSPARENT,
-            outline_color: base,
-            outline_width: if focused { 1.5 } else { 0.0 },
-            text_color: Some(Color::WHITE),
-            icon_color: Some(Color::WHITE),
-            ..Default::default()
-        }
-    };
-    theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(focused, theme, false, false)),
-        hovered: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        pressed: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        disabled: Box::new(move |theme| style(false, theme, false, true)),
+fn danger_color(theme: &Theme) -> Color {
+    if is_dark(theme) {
+        Color::from_rgb8(0xFF, 0x45, 0x3A)
+    } else {
+        DANGER
     }
 }
 
-#[must_use]
-pub fn secondary_button() -> theme::Button {
-    let style = |focused: bool, theme: &Theme, hovered: bool, disabled: bool| {
+#[derive(Clone, Copy)]
+enum Push {
+    Plain,
+    Prominent,
+    Destructive,
+}
+
+/// macOS push button: a capsule that stands out from the card it sits on.
+fn push_button(kind: Push) -> theme::Button {
+    let style = move |focused: bool, theme: &Theme, hovered: bool, pressed: bool, disabled: bool| {
         let dark = is_dark(theme);
-        let fg = if disabled {
-            fg_tertiary(theme)
+        let accent = accent_color(theme);
+        let (mut background, border, mut fg) = if let Push::Prominent = kind {
+            let shade = if pressed { 0.84 } else if hovered { 0.92 } else { 1.0 };
+            (
+                Color::from_rgb(accent.r * shade, accent.g * shade, accent.b * shade),
+                Color::TRANSPARENT,
+                Color::WHITE,
+            )
         } else {
-            fg_primary(theme)
-        };
-        let bg = if dark {
-            if hovered && !disabled {
-                Color::from_rgb8(0x44, 0x44, 0x4A)
+            let background = match (dark, pressed, hovered) {
+                (true, true, _) => Color::from_rgba(1.0, 1.0, 1.0, 0.22),
+                (true, false, true) => Color::from_rgba(1.0, 1.0, 1.0, 0.18),
+                (true, false, false) => Color::from_rgba(1.0, 1.0, 1.0, 0.13),
+                (false, true, _) => Color::from_rgb8(0xE8, 0xE8, 0xEA),
+                (false, false, true) => Color::from_rgb8(0xF3, 0xF3, 0xF5),
+                (false, false, false) => Color::WHITE,
+            };
+            let border = if dark {
+                Color::from_rgba(1.0, 1.0, 1.0, 0.06)
             } else {
-                Color::from_rgb8(0x38, 0x38, 0x3E)
-            }
-        } else if hovered && !disabled {
-            Color::from_rgb8(0xDE, 0xDE, 0xE1)
-        } else {
-            Color::from_rgb8(0xE8, 0xE8, 0xEB)
+                Color::from_rgba(0.0, 0.0, 0.0, 0.13)
+            };
+            let fg = if let Push::Destructive = kind {
+                danger_color(theme)
+            } else {
+                fg_primary(theme)
+            };
+            (background, border, fg)
         };
+        if disabled {
+            background.a *= 0.5;
+            fg.a *= 0.45;
+        }
         cosmic::widget::button::Style {
-            background: Some(Background::Color(bg)),
-            border_radius: 8.0.into(),
-            border_width: 0.0,
-            border_color: Color::TRANSPARENT,
-            outline_color: accent_color(theme),
-            outline_width: if focused { 1.5 } else { 0.0 },
+            background: Some(Background::Color(background)),
+            border_radius: 999.0.into(),
+            border_width: if border.a > 0.0 { 1.0 } else { 0.0 },
+            border_color: border,
+            outline_color: Color { a: 0.5, ..accent },
+            outline_width: if focused { 3.0 } else { 0.0 },
             text_color: Some(fg),
             icon_color: Some(fg),
             ..Default::default()
         }
     };
     theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(focused, theme, false, false)),
-        hovered: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        pressed: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        disabled: Box::new(move |theme| style(false, theme, false, true)),
+        active: Box::new(move |focused, theme| style(focused, theme, false, false, false)),
+        hovered: Box::new(move |focused, theme| style(focused, theme, true, false, false)),
+        pressed: Box::new(move |focused, theme| style(focused, theme, true, true, false)),
+        disabled: Box::new(move |theme| style(false, theme, false, false, true)),
     }
 }
 
-/// macOS Tahoe destructive push button: soft neutral pill with system red label.
+#[must_use]
+pub fn primary_button() -> theme::Button {
+    push_button(Push::Prominent)
+}
+
+#[must_use]
+pub fn secondary_button() -> theme::Button {
+    push_button(Push::Plain)
+}
+
 #[must_use]
 pub fn danger_soft_button() -> theme::Button {
-    let style = |focused: bool, theme: &Theme, hovered: bool, disabled: bool| {
-        let dark = is_dark(theme);
-        let red = if dark {
-            Color::from_rgb8(0xFF, 0x45, 0x3A)
-        } else {
-            Color::from_rgb8(0xFF, 0x3B, 0x30)
-        };
-        let bg = if dark {
-            if hovered && !disabled {
-                Color::from_rgb8(0x44, 0x44, 0x4A)
-            } else {
-                Color::from_rgb8(0x38, 0x38, 0x3E)
-            }
-        } else if hovered && !disabled {
-            Color::from_rgb8(0xDE, 0xDE, 0xE1)
-        } else {
-            Color::from_rgb8(0xE8, 0xE8, 0xEB)
-        };
-        cosmic::widget::button::Style {
-            background: Some(Background::Color(bg)),
-            border_radius: 8.0.into(),
-            border_width: 0.0,
-            border_color: Color::TRANSPARENT,
-            outline_color: red,
-            outline_width: if focused { 1.5 } else { 0.0 },
-            text_color: Some(if disabled {
-                Color { a: 0.42, ..red }
-            } else {
-                red
-            }),
-            icon_color: Some(red),
-            ..Default::default()
-        }
-    };
-    theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(focused, theme, false, false)),
-        hovered: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        pressed: Box::new(move |focused, theme| style(focused, theme, true, false)),
-        disabled: Box::new(move |theme| style(false, theme, false, true)),
-    }
+    push_button(Push::Destructive)
 }
 
 #[must_use]

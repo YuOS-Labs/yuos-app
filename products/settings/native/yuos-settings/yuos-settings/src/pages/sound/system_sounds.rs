@@ -42,7 +42,14 @@ impl Spec for SystemSounds {
 
     fn rows() -> Vec<Row> {
         let on = !flag("sounds-off").exists();
-        let mut rows = vec![Row::toggle(fl!("system-sounds-enable"), on, set("sounds-off"))];
+        let mut rows = vec![
+            Row::toggle(fl!("system-sounds-enable"), on, set("sounds-off")),
+            Row::toggle(
+                fl!("system-sounds-startup"),
+                !flag("startup-sound-off").exists(),
+                set("startup-sound-off"),
+            ),
+        ];
         if on {
             rows.push(Row::button(fl!("system-sounds-test"), || {
                 crate::shell_config::run(
@@ -52,11 +59,6 @@ impl Spec for SystemSounds {
                 .map(|_| String::new())
             }));
         }
-        rows.push(Row::toggle(
-            fl!("system-sounds-startup"),
-            !flag("startup-sound-off").exists(),
-            set("startup-sound-off"),
-        ));
         rows
     }
 }

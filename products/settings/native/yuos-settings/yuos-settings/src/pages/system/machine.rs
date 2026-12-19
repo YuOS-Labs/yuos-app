@@ -2,9 +2,9 @@
 //! Sign-in via Yu OS boot login (`yuos-desktop-login`) and system updates through PackageKit.
 
 use crate::widget::text;
-use cosmic::iced::Length;
-use cosmic::widget::{button, settings};
-use cosmic::{Apply, Task};
+use cosmic::Task;
+use cosmic::iced::{Alignment, Length};
+use cosmic::widget::{column, container, row, settings};
 use futures::StreamExt;
 use futures::channel::mpsc::UnboundedSender;
 use slotmap::SlotMap;
@@ -55,8 +55,6 @@ pub struct State {
     rollback_versions: Vec<(String, String)>,
     automatic_updates: bool,
     automatic_restart: bool,
-    /// `VERSION` from `/etc/os-release`.
-    current_version: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -83,6 +81,7 @@ pub struct MachinePage<const LOGIN: bool> {
     activity: Option<Action>,
     progress: Option<u32>,
     installing: bool,
+    version: Option<String>,
 }
 
 pub type SignInPage = MachinePage<true>;
@@ -217,12 +216,6 @@ async fn request<const LOGIN: bool>(
     let conn = zbus::Connection::system()
         .await
         .map_err(|why| why.to_string())?;
-    state.current_version = std::fs::read_to_string("/etc/os-release").ok().and_then(|release| {
-        release
-            .lines()
-            .find_map(|line| line.strip_prefix("VERSION="))
-            .map(|version| version.trim_matches('"').to_string())
-    });
     let mut policy = None;
     match action {
         Action::Status | Action::EnableAutomaticLogin | Action::DisableAutomaticLogin => {}
@@ -328,6 +321,7 @@ impl<const LOGIN: bool> page::Page<pages::Message> for MachinePage<LOGIN> {
     }
 
     fn on_enter(&mut self) -> Task<pages::Message> {
+        self.version = crate::utils::os_version();
         if self.busy {
             Task::none()
         } else {
@@ -381,175 +375,220 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
     }
 
     fn view(&self) -> cosmic::Element<'_, Message> {
-        let mut content = crate::widget::yuos_list_column();
-        if let Some(error) = &self.error {
-            content = content.add(text::body(error));
-        }
-        if self.busy {
-            let label = match self.activity {
-                Some(Action::CheckUpdates) => fl!("yuos-update-checking"),
-                Some(Action::InstallUpdates) if self.installing => fl!("yuos-update-installing"),
-                Some(Action::InstallUpdates) => fl!("yuos-update-downloading"),
-                _ => fl!("yuos-settings-working"),
-            };
-            let mut activity = cosmic::widget::column::with_capacity(2)
-                .spacing(8)
-                .push(text::body(label));
-            if let Some(percent) = self.progress {
-                activity = activity.push(
-                    cosmic::iced::widget::progress_bar(0.0..=100.0, percent as f32)
-                        .length(Length::Fill)
-                        .girth(Length::Fixed(6.0))
-                        .class(crate::theme::progress_bar_style()),
-                );
-            }
-            content = content.add(activity);
-        }
-        if !self.loaded {
-            if !self.busy {
-                content =
-                    content.add(self.button(fl!("yuos-settings-refresh"), Action::Status, true));
-            }
-            return content.apply(cosmic::Element::from);
-        }
-        let state = &self.state;
         if LOGIN {
+            self.sign_in_view()
+        } else {
+            self.updates_view()
+        }
+    }
+
+    fn sign_in_view(&self) -> cosmic::Element<'_, Message> {
+        let state = &self.state;
+        let card = self.loaded.then(|| {
             let description = match state.automatic_login_user.as_deref() {
+                _ if self.busy => fl!("yuos-settings-working"),
                 Some(user) => fl!("yuos-login-on", user = user),
                 None => fl!("yuos-login-off"),
             };
-            let (label, action) =
-                if state.automatic_login_user.as_deref() == Some(state.current_user.as_str()) {
-                    (fl!("yuos-login-disable"), Action::DisableAutomaticLogin)
-                } else {
-                    (fl!("yuos-login-enable"), Action::EnableAutomaticLogin)
-                };
-            content = content
-                .add(text::body(fl!("yuos-sign-in-description")))
-                .add(
-                    settings::item::builder(fl!("yuos-auto-login"))
-                        .description(description)
-                        .flex_control(self.button(label, action, !self.busy)),
-                );
-            if state
-                .automatic_login_user
-                .as_deref()
-                .is_some_and(|user| user != state.current_user)
-            {
-                content = content.add(self.button(
-                    fl!("yuos-login-disable"),
-                    Action::DisableAutomaticLogin,
-                    !self.busy,
-                ));
+            crate::widget::yuos_list_column().add(
+                settings::item::builder(fl!("yuos-auto-login"))
+                    .description(description)
+                    .toggler_maybe(
+                        state.automatic_login_user.is_some(),
+                        (!self.busy).then_some(|on| {
+                            Message::Run(if on {
+                                Action::EnableAutomaticLogin
+                            } else {
+                                Action::DisableAutomaticLogin
+                            })
+                        }),
+                    ),
+            )
+        });
+        let status = match &self.error {
+            Some(error) => Some(text::caption(error).class(crate::theme::danger_text())),
+            None if self.busy && !self.loaded => {
+                Some(text::caption(fl!("yuos-settings-working")).class(crate::theme::secondary_text()))
             }
-        } else {
-            let enabled = !self.busy;
-            let status = if state.prepared {
+            None => None,
+        };
+        column::with_capacity(4)
+            .spacing(8)
+            .push_maybe(card)
+            .push(text::caption(fl!("yuos-sign-in-description")).class(crate::theme::secondary_text()))
+            .push_maybe(status)
+            .push_maybe((!self.loaded && !self.busy).then(|| {
+                crate::widget::button_bar([self.button(
+                    fl!("yuos-settings-refresh"),
+                    Action::Status,
+                    true,
+                )])
+            }))
+            .into()
+    }
+
+    fn updates_view(&self) -> cosmic::Element<'_, Message> {
+        let state = &self.state;
+        let enabled = !self.busy;
+        let pending = state.updates.as_ref().is_some_and(|updates| !updates.is_empty());
+        let restart = state.prepared || state.restart_required;
+        let new_version = state.updates.iter().flatten().find_map(|id| {
+            let mut fields = id.split(';');
+            let version = (fields.next() == Some("yuos-base")).then(|| fields.next())??;
+            Some(version.split_once(':').map_or(version, |(_, version)| version))
+        });
+
+        let status = match self.activity {
+            _ if !self.busy => None,
+            Some(Action::CheckUpdates) => Some(fl!("yuos-update-checking")),
+            Some(Action::InstallUpdates) if self.installing => Some(fl!("yuos-update-installing")),
+            Some(Action::InstallUpdates) => Some(fl!("yuos-update-downloading")),
+            _ => Some(fl!("yuos-settings-working")),
+        }
+        .unwrap_or_else(|| {
+            if state.prepared {
                 fl!("yuos-update-ready")
             } else if state.restart_required {
                 fl!("yuos-update-restart-required")
-            } else {
-                match &state.updates {
+            } else if !pending {
+                match state.updates {
+                    Some(_) => fl!("yuos-update-current"),
                     None => fl!("yuos-update-unchecked"),
-                    Some(updates) if updates.is_empty() => fl!("yuos-update-current"),
-                    Some(_) => fl!("yuos-update-available"),
                 }
-            };
-            content = content.add(text::body(status));
-            if let Some(version) = &state.current_version {
-                content = content.add(settings::flex_item(
-                    fl!("yuos-update-current-version"),
-                    text::body(version),
-                ));
-            }
-            let os_version = state.updates.iter().flatten().find_map(|id| {
-                let mut fields = id.split(';');
-                (fields.next() == Some("yuos-base")).then(|| fields.next()).flatten()
-            });
-            if let Some(version) = os_version {
-                let version = version.split_once(':').map_or(version, |(_, version)| version);
-                content = content.add(settings::flex_item(
-                    fl!("yuos-update-new-version"),
-                    text::body(version),
-                ));
-            }
-            if state.prepared || state.restart_required {
-                content = content.add(text::body(fl!("yuos-update-save-work"))).add(
-                    crate::widget::suggested_button(fl!("yuos-update-restart"))
-                        .on_press_maybe(enabled.then_some(Message::Run(Action::RestartForUpdates))),
-                );
+            } else if let Some(version) = new_version {
+                fl!("yuos-update-new-available", version = version)
             } else {
-                content = content.add(self.button(
-                    fl!("yuos-update-check"),
-                    Action::CheckUpdates,
-                    enabled,
-                ));
-                if state.updates.as_ref().is_some_and(|updates| !updates.is_empty()) {
-                    content = content.add(
-                        crate::widget::suggested_button(fl!("yuos-update-install"))
-                            .on_press_maybe(enabled.then_some(Message::Run(Action::InstallUpdates))),
-                    );
-                }
+                fl!("yuos-update-available")
             }
-            content = content.add(
-                settings::item::builder(fl!("yuos-update-automatic"))
-                    .description(fl!("yuos-update-automatic-help"))
+        });
+
+        let title = match &self.version {
+            Some(version) => format!("Yu OS {version}"),
+            None => "Yu OS".to_owned(),
+        };
+        let progress = self.progress.filter(|_| self.busy).map(|percent| {
+            container(
+                cosmic::iced::widget::progress_bar(0.0..=100.0, percent as f32)
+                    .length(Length::Fill)
+                    .girth(Length::Fixed(6.0))
+                    .class(crate::theme::progress_bar_style()),
+            )
+            .padding([6, 0, 0, 0])
+        });
+        let info = column::with_capacity(5)
+            .spacing(2)
+            .width(Length::Fill)
+            .push(text::title3(title).size(16.0))
+            .push(text::body(status).class(crate::theme::secondary_text()))
+            .push_maybe((restart && enabled).then(|| {
+                text::caption(fl!("yuos-update-save-work")).class(crate::theme::secondary_text())
+            }))
+            .push_maybe(
+                self.error
+                    .as_ref()
+                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+            )
+            .push_maybe(progress);
+        let action = if self.busy {
+            None
+        } else if !self.loaded {
+            Some(self.button(fl!("yuos-settings-refresh"), Action::Status, true))
+        } else if restart {
+            Some(self.prominent(fl!("yuos-update-restart"), Action::RestartForUpdates))
+        } else if pending {
+            Some(self.prominent(fl!("yuos-update-install"), Action::InstallUpdates))
+        } else {
+            Some(self.button(fl!("yuos-update-check"), Action::CheckUpdates, true))
+        };
+        let hero = container(
+            row::with_capacity(3)
+                .spacing(16)
+                .align_y(Alignment::Center)
+                .push(crate::widget::yuos_mark_tile())
+                .push(info)
+                .push_maybe(action),
+        )
+        .width(Length::Fill)
+        .padding(18)
+        .class(crate::theme::section_card());
+
+        let mut page = column::with_capacity(3).spacing(20).push(hero);
+        if !self.loaded {
+            return page.into();
+        }
+
+        let mut automatic = crate::widget::yuos_list_column().add(
+            settings::item::builder(fl!("yuos-update-automatic"))
+                .description(fl!("yuos-update-automatic-help"))
+                .toggler_maybe(
+                    state.automatic_updates,
+                    enabled.then_some(|on| {
+                        Message::Run(if on {
+                            Action::EnableAutomaticUpdates
+                        } else {
+                            Action::DisableAutomaticUpdates
+                        })
+                    }),
+                ),
+        );
+        if state.automatic_updates {
+            automatic = automatic.add(
+                settings::item::builder(fl!("yuos-update-auto-restart"))
+                    .description(fl!("yuos-update-auto-restart-help"))
                     .toggler_maybe(
-                        state.automatic_updates,
+                        state.automatic_restart,
                         enabled.then_some(|on| {
                             Message::Run(if on {
-                                Action::EnableAutomaticUpdates
+                                Action::EnableAutomaticRestart
                             } else {
-                                Action::DisableAutomaticUpdates
+                                Action::DisableAutomaticRestart
                             })
                         }),
                     ),
             );
-            if state.automatic_updates {
-                content = content.add(
-                    settings::item::builder(fl!("yuos-update-auto-restart"))
-                        .description(fl!("yuos-update-auto-restart-help"))
-                        .toggler_maybe(
-                            state.automatic_restart,
-                            enabled.then_some(|on| {
-                                Message::Run(if on {
-                                    Action::EnableAutomaticRestart
-                                } else {
-                                    Action::DisableAutomaticRestart
-                                })
-                            }),
-                        ),
-                );
-            }
-            if state.rollback_ready {
-                content = content
-                    .add(text::body(fl!("yuos-update-rollback-ready")))
-                    .add(self.button(
-                        fl!("yuos-update-rollback-restart"),
-                        Action::RestartForRollback,
-                        enabled,
-                    ))
-                    .add(self.button(fl!("cancel"), Action::CancelRollback, enabled));
-            } else if !state.rollback_versions.is_empty() {
-                let mut rollback = settings::item::builder(fl!("yuos-update-rollback"));
-                if let Some((_, version)) = state
-                    .rollback_versions
-                    .iter()
-                    .find(|(package, _)| package == "yuos-base")
-                {
-                    let version = version.split_once(':').map_or(version.as_str(), |(_, version)| version);
-                    rollback = rollback.description(format!("Yu OS {version}"));
-                }
-                content = content.add(
-                    rollback.flex_control(self.button(
-                        fl!("yuos-update-rollback"),
-                        Action::RollbackUpdates,
-                        enabled && !state.prepared,
-                    )),
-                );
-            }
         }
-        content.apply(cosmic::Element::from)
+        page = page.push(automatic);
+
+        if state.rollback_ready {
+            page = page.push(
+                crate::widget::yuos_list_column().add(
+                    settings::item::builder(fl!("yuos-update-rollback"))
+                        .description(fl!("yuos-update-rollback-ready"))
+                        .control(
+                            row::with_capacity(2)
+                                .spacing(8)
+                                .push(self.button(fl!("cancel"), Action::CancelRollback, enabled))
+                                .push(self.button(
+                                    fl!("yuos-update-rollback-restart"),
+                                    Action::RestartForRollback,
+                                    enabled,
+                                )),
+                        ),
+                ),
+            );
+        } else if !state.rollback_versions.is_empty() {
+            let mut rollback = settings::item::builder(fl!("yuos-update-rollback"));
+            if let Some((_, version)) = state
+                .rollback_versions
+                .iter()
+                .find(|(package, _)| package == "yuos-base")
+            {
+                let version = version.split_once(':').map_or(version.as_str(), |(_, version)| version);
+                rollback = rollback.description(format!("Yu OS {version}"));
+            }
+            page = page.push(crate::widget::yuos_list_column().add(rollback.control(self.button(
+                fl!("yuos-update-rollback-action"),
+                Action::RollbackUpdates,
+                enabled && !state.prepared,
+            ))));
+        }
+        page.into()
+    }
+
+    fn prominent(&self, label: String, action: Action) -> cosmic::Element<'_, Message> {
+        crate::widget::suggested_button(label)
+            .on_press(Message::Run(action))
+            .into()
     }
 
     fn button(&self, label: String, action: Action, enabled: bool) -> cosmic::Element<'_, Message> {

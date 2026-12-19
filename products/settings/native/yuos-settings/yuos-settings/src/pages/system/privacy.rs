@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use cosmic::iced::Alignment;
-use cosmic::widget::{button, icon, row, settings, toggler};
+use cosmic::widget::{button, column, icon, list, row, settings, toggler};
 use cosmic::{Apply, Element, Task};
 use serde_json::{Value, json};
 use slotmap::SlotMap;
@@ -375,25 +375,25 @@ impl Page {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let mut content = crate::widget::yuos_list_column();
-        if let Some(error) = &self.error {
-            content = content.add(text::body(error));
-        }
-        if let Some(status) = &self.status {
-            content = content.add(text::body(status));
-        }
+        let note = self
+            .error
+            .as_ref()
+            .map(|error| text::caption(error).class(crate::theme::danger_text()))
+            .or_else(|| {
+                self.status
+                    .as_ref()
+                    .map(|status| text::caption(status).class(crate::theme::secondary_text()))
+            });
 
         if let Some(category) = self.selected {
-            let header = row::with_capacity(2)
-                .spacing(12)
-                .align_y(Alignment::Center)
-                .push(
-                    crate::widget::standard_button(fl!("privacy-back"))
-                        .on_press(Message::OpenCategory(None)),
-                )
-                .push(text::title4(category.title()));
-            content = content.add(header);
-
+            let back = button::icon(icon::from_name("go-previous-symbolic"))
+                .extra_small()
+                .padding(0)
+                .label(fl!("privacy-back"))
+                .spacing(4)
+                .class(button::ButtonClass::Link)
+                .on_press(Message::OpenCategory(None));
+            let mut content = crate::widget::yuos_list_column();
             let mut matched = false;
             for (idx, entry) in self.entries.iter().enumerate() {
                 if entry.category != category {
@@ -411,9 +411,17 @@ impl Page {
                 );
             }
             if !matched {
-                content = content.add(text::body(fl!("privacy-empty-category")));
+                content = content.add(
+                    text::body(fl!("privacy-empty-category")).class(crate::theme::secondary_text()),
+                );
             }
-            return content.apply(Element::from);
+            return column::with_capacity(4)
+                .spacing(8)
+                .push(back)
+                .push(text::title3(category.title()))
+                .push(content)
+                .push_maybe(note)
+                .into();
         }
 
         let mut perms_section = crate::widget::yuos_section().title(fl!("privacy"));
@@ -440,12 +448,17 @@ impl Page {
                         row::with_capacity(2)
                             .spacing(8)
                             .align_y(Alignment::Center)
-                            .push(text::body(badge))
+                            .push(text::body(badge).class(crate::theme::secondary_text()))
                             .push(
-                                button::icon(icon::from_name("go-next-symbolic"))
-                                    .on_press(Message::OpenCategory(Some(category))),
+                                icon::from_name("go-next-symbolic")
+                                    .size(15)
+                                    .symbolic(true)
+                                    .icon()
+                                    .class(crate::theme::tertiary_icon()),
                             ),
-                    ),
+                    )
+                    .apply(list::button)
+                    .on_press(Message::OpenCategory(Some(category))),
             );
         }
 
@@ -468,10 +481,12 @@ impl Page {
                 ),
             );
 
-        content
-            .add(perms_section)
-            .add(history_section)
-            .apply(Element::from)
+        column::with_capacity(3)
+            .spacing(20)
+            .push(perms_section)
+            .push(history_section)
+            .push_maybe(note)
+            .into()
     }
 }
 

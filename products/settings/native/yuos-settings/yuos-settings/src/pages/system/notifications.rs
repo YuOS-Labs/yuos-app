@@ -226,8 +226,8 @@ impl Page {
 
     fn view(&self) -> cosmic::Element<'_, Message> {
         let ready = self.pending.is_none();
-        let mut content =
-            crate::widget::yuos_list_column().add(text::body(fl!("notifications-settings-help")));
+        let mut card = None;
+        let mut save: Option<cosmic::Element<'_, Message>> = None;
         if let Some(preferences) = &self.draft {
             let start = self.quiet_start.as_deref().unwrap_or_default();
             let end = self.quiet_end.as_deref().unwrap_or_default();
@@ -239,7 +239,7 @@ impl Page {
                 start_input = start_input.on_input(Message::EditQuietStart);
                 end_input = end_input.on_input(Message::EditQuietEnd);
             }
-            content = content
+            let mut content = crate::widget::yuos_list_column()
                 .add(
                     settings::item::builder(fl!("notifications-web")).toggler_maybe(
                         preferences.web_enabled,
@@ -267,7 +267,10 @@ impl Page {
                     fl!("notifications-quiet-end"),
                     end_input,
                 ))
-                .add(text::caption(fl!("notifications-quiet-time-help")))
+                .add(
+                    text::caption(fl!("notifications-quiet-time-help"))
+                        .class(crate::theme::secondary_text()),
+                )
                 .add(
                     settings::item::builder(fl!("notifications-critical-bypass")).toggler_maybe(
                         preferences.critical_bypasses_dnd,
@@ -275,29 +278,45 @@ impl Page {
                     ),
                 );
             if preferences.ntfy_topic.is_none() {
-                content = content.add(text::caption(fl!("notifications-ntfy-requires-topic")));
+                content = content.add(
+                    text::caption(fl!("notifications-ntfy-requires-topic"))
+                        .class(crate::theme::secondary_text()),
+                );
             }
             if self.edited_preferences().is_none() {
-                content = content.add(text::caption(fl!("notifications-invalid-time")));
+                content = content.add(
+                    text::caption(fl!("notifications-invalid-time")).class(crate::theme::danger_text()),
+                );
             }
-            content = content.add(
+            card = Some(content);
+            save = Some(
                 crate::widget::suggested_button(fl!("save"))
-                    .on_press_maybe((ready && self.changed().is_some()).then_some(Message::Save)),
+                    .on_press_maybe((ready && self.changed().is_some()).then_some(Message::Save))
+                    .into(),
             );
         }
-        if let Some(error) = &self.error {
-            content = content.add(text::body(error));
-        }
-        if let Some(action) = &self.pending {
-            content = content.add(text::caption(match action {
-                Request::NotificationPreferencesStatus => fl!("notifications-loading"),
-                Request::NotificationPreferencesApply { .. } => fl!("notifications-saving"),
-            }));
-        }
-        content = content.add(
-            crate::widget::standard_button(fl!("notifications-refresh"))
-                .on_press_maybe(ready.then_some(Message::Refresh)),
-        );
-        content.into()
+        let refresh: cosmic::Element<'_, Message> = crate::widget::standard_button(fl!("notifications-refresh"))
+            .on_press_maybe(ready.then_some(Message::Refresh))
+            .into();
+        widget::column::with_capacity(5)
+            .spacing(8)
+            .push_maybe(card)
+            .push(
+                text::caption(fl!("notifications-settings-help")).class(crate::theme::secondary_text()),
+            )
+            .push_maybe(
+                self.error
+                    .as_ref()
+                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+            )
+            .push_maybe(self.pending.as_ref().map(|action| {
+                text::caption(match action {
+                    Request::NotificationPreferencesStatus => fl!("notifications-loading"),
+                    Request::NotificationPreferencesApply { .. } => fl!("notifications-saving"),
+                })
+                .class(crate::theme::secondary_text())
+            }))
+            .push(crate::widget::button_bar(std::iter::once(refresh).chain(save)))
+            .into()
     }
 }

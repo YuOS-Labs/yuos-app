@@ -55,7 +55,44 @@ pub fn color_picker_context_view<'a, Message: Clone + 'static>(
 fn compact_button<'a, Message>(
     button: button::TextButton<'a, Message>,
 ) -> button::TextButton<'a, Message> {
-    button.height(28.0).padding([0, 12]).font_size(13)
+    button.height(26.0).padding([0, 14]).font_size(13)
+}
+
+/// Buttons placed under a card, aligned to the trailing edge like macOS.
+pub fn button_bar<'a, Message: 'static>(
+    buttons: impl IntoIterator<Item = Element<'a, Message>>,
+) -> Element<'a, Message> {
+    buttons
+        .into_iter()
+        .fold(row::with_capacity(4).push(horizontal()), |bar, button| bar.push(button))
+        .spacing(8)
+        .align_y(Alignment::Center)
+        .width(Length::Fill)
+        .into()
+}
+
+/// The Yu OS mark on its 48pt tile, as in the System overview.
+pub fn yuos_mark_tile<'a, Message: 'a>() -> Element<'a, Message> {
+    container(yuos_mark(26.0))
+        .width(Length::Fixed(48.0))
+        .height(Length::Fixed(48.0))
+        .align_x(Alignment::Center)
+        .align_y(Alignment::Center)
+        .class(crate::theme::device_mark_box())
+        .into()
+}
+
+pub fn yuos_mark<'a, Message: 'a>(size: f32) -> Element<'a, Message> {
+    widget::svg(widget::svg::Handle::from_memory(
+        if cosmic::theme::is_dark() {
+            include_bytes!("../../res/yuos-symbol-dark.svg").as_slice()
+        } else {
+            include_bytes!("../../res/yuos-symbol.svg").as_slice()
+        },
+    ))
+    .width(Length::Fixed(size))
+    .height(Length::Fixed(size))
+    .into()
 }
 
 pub fn standard_button<'a, Message>(
@@ -171,8 +208,8 @@ pub fn yuos_list_column<'a, Message: Clone + 'static>() -> widget::ListColumn<'a
         .style(crate::theme::section_card())
 }
 
-pub fn segmented_control<'a, Message: Clone + 'static>(
-    choices: impl IntoIterator<Item = (&'a str, bool, Message)>,
+pub fn segmented_control<'a, Message: Clone + 'static, Label: Into<Cow<'a, str>> + 'a>(
+    choices: impl IntoIterator<Item = (Label, bool, Message)>,
 ) -> Element<'a, Message> {
     let buttons = choices.into_iter().map(|(label, selected, message)| {
         button::custom(text::caption(label))

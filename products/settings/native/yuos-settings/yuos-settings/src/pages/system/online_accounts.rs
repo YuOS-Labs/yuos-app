@@ -88,8 +88,8 @@ impl Spec for OnlineAccounts {
             }
         }
         rows.push(Row::Heading(fl!("online-accounts-mail")));
-        rows.push(Row::button(fl!("online-accounts-mail-open"), || launch("yuos-mail")));
         rows.push(Row::Note(fl!("online-accounts-note")));
+        rows.push(Row::button(fl!("online-accounts-mail-open"), || launch("yuos-mail")));
         rows
     }
 }

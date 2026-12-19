@@ -80,6 +80,7 @@ pub struct SettingsApp {
     user_avatar: Option<cosmic::widget::image::Handle>,
     device_label: String,
     kernel_label: String,
+    os_version: String,
 }
 
 impl SettingsApp {
@@ -613,6 +614,7 @@ impl cosmic::Application for SettingsApp {
             user_avatar,
             device_label,
             kernel_label,
+            os_version: crate::utils::os_version().unwrap_or_default(),
         };
 
         #[cfg(feature = "page-networking")]
@@ -1951,6 +1953,7 @@ impl SettingsApp {
                         .map(|s| Cow::Owned(s.clone()))
                         .unwrap_or(Cow::Borrowed("")),
                     "users" => Cow::Borrowed(self.user_name.as_str()),
+                    "system-updates" => Cow::Borrowed(self.os_version.as_str()),
                     _ => Cow::Borrowed(""),
                 };
                 list.add(crate::widget::page_list_item(
@@ -1965,12 +1968,7 @@ impl SettingsApp {
     }
 
     fn system_hero_card(&self) -> Element<'_, Message> {
-        let mark = container(yuos_symbol(26.0))
-            .width(Length::Fixed(48.0))
-            .height(Length::Fixed(48.0))
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center)
-            .class(crate::theme::device_mark_box());
+        let mark = crate::widget::yuos_mark_tile();
 
         let subtitle = if self.kernel_label.is_empty() {
             self.device_label.clone()
@@ -2143,16 +2141,7 @@ async fn load_accounts_profile() -> Message {
 }
 
 fn yuos_symbol<'a>(size: f32) -> Element<'a, Message> {
-    cosmic::widget::svg(cosmic::widget::svg::Handle::from_memory(
-        if cosmic::theme::is_dark() {
-            include_bytes!("../res/yuos-symbol-dark.svg").as_slice()
-        } else {
-            include_bytes!("../res/yuos-symbol.svg").as_slice()
-        },
-    ))
-    .width(Length::Fixed(size))
-    .height(Length::Fixed(size))
-    .into()
+    crate::widget::yuos_mark(size)
 }
 
 fn sidebar_icon_svg(id: &str) -> Option<&'static [u8]> {
