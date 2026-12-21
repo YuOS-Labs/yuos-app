@@ -2852,9 +2852,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-02T08:04:59Z",
-  "generation": "1797667499",
-  "issued_at": "2026-12-19T08:04:59Z",
+  "expires_at": "2027-01-04T15:42:06Z",
+  "generation": "1797867726",
+  "issued_at": "2026-12-21T15:42:06Z",
   "packages": [
     {
       "apps": [
@@ -2886,16 +2886,6 @@
       "sha256": "2a4120973c5b45ed0251b1011ec86be3abe0baf54f1e3780a2ab7ad83c0ec291",
       "size": 18820,
       "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "yuos-browser"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-browser",
-      "sha256": "56aa1e8c6d59850e27f0f37bed135e512569bd333938a02e415b211fac53f7b7",
-      "size": 69672,
-      "version": "0.1.0.dev2026121803"
     },
     {
       "apps": [
