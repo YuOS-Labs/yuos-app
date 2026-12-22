@@ -724,6 +724,28 @@ Size: 13909076
 SHA256: da07360b5afb6b76232f6868e17bf46e651101ec1e92b1c020cbd9cb2ae3f28c
 SHA512: 66427b3403205de6d09bab8370768f63350c2dc522c8edd60f6ca85162e970d95bdceb14c49cead889e72f834eb716f4f507b9a53c9d333b4c5554900043cbc9
 
+Package: yuos-app-settings
+Version: 0.1.0.dev2026122201
+Architecture: amd64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261205.03)
+Description: Yu OS Applications - settings (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-settings
+X-YuOS-Product: settings
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 0311cc36a53d153e66c73d6e612c708642fa9e7e
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026122201_amd64.deb
+Size: 13925560
+SHA256: d60c6834a25bf9ab6eadb00976b44641827b5917283eede2a398c829595d36df
+SHA512: c79abbc9f0bd352d2ba7d4a0c8ef1044e574b26114971c6c93f8ba9e85c030aed3d0fcba4a544abe3d85b836a1fc9ce0183381ca300a69bbdfd7e8a1ba352c34
+
 Package: yuos-app-storage
 Version: 0.1.0.dev2026121104
 Architecture: all
