@@ -85,10 +85,12 @@ pub struct SettingsApp {
 
 const SIDEBAR_GROUPS: &[&[&str]] = &[
     &["wifi", "bluetooth", "network-and-wireless", "power"],
-    &["general", "accessibility", "appearance", "agent", "desktop", "display", "wallpaper"],
+    &["general", "accessibility", "appearance", "desktop", "display", "wallpaper"],
+    &["agent"],
     &["notifications", "sound"],
     &["lock-screen", "privacy", "users", "passwords"],
-    &["online-accounts", "applications"],
+    &["online-accounts"],
+    &["applications"],
     &["keyboard", "mouse", "touchpad", "printers"],
 ];
 
