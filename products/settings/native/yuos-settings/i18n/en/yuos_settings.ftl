@@ -1449,6 +1449,7 @@ night-light-warmth-max = Maximum
 storage = Storage
 storage-description = Disk usage and Trash.
 storage-usage = { $used } of { $size } used
+storage-untitled = Untitled drive
 storage-trash = Trash
 storage-trash-empty = Empty
 storage-empty-trash = Empty Trash

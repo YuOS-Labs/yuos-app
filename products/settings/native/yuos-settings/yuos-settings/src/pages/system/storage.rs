@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+use std::path::Path;
+
+use serde_json::Value;
+
 use crate::pages::extra::{Row, Spec};
 use crate::shell_config;
 
@@ -18,46 +22,7 @@ impl Spec for Storage {
     }
 
     fn rows() -> Vec<Row> {
-        let mut rows = Vec::new();
-        let df = shell_config::run(
-            "df",
-            &[
-                "-B1",
-                "--output=source,size,used,target",
-                "-t", "ext4", "-t", "btrfs", "-t", "xfs", "-t", "vfat",
-                "-t", "exfat", "-t", "ntfs3", "-t", "f2fs",
-            ],
-        )
-        .unwrap_or_default();
-        let mut seen = Vec::new();
-        for line in df.lines().skip(1) {
-            let fields: Vec<&str> = line.split_whitespace().collect();
-            let [source, size, used, ref mount @ ..] = fields[..] else {
-                continue;
-            };
-            let mount = mount.join(" ");
-            // The startup disk and the user's own drives; system partitions stay hidden.
-            let name = if mount == "/" {
-                "Yu OS".to_owned()
-            } else if ["/media/", "/run/media/", "/mnt/"].iter().any(|dir| mount.starts_with(dir)) {
-                mount.rsplit('/').next().unwrap_or_default().to_owned()
-            } else {
-                continue;
-            };
-            let (Ok(size), Ok(used)) = (size.parse::<u64>(), used.parse::<u64>()) else {
-                continue;
-            };
-            if size == 0 || seen.contains(&source) {
-                continue;
-            }
-            seen.push(source);
-            rows.push(Row::meter(
-                name,
-                fl!("storage-usage", used = bytes(used), size = bytes(size)),
-                used as f32 / size as f32,
-            ));
-        }
-
+        let mut rows = drives();
         let trash = dirs::data_dir().unwrap_or_default().join("Trash/files");
         let empty = std::fs::read_dir(&trash).map_or(true, |mut entries| entries.next().is_none());
         if empty {
@@ -74,6 +39,53 @@ impl Spec for Storage {
         }
         rows
     }
+}
+
+/// The startup disk, then the user's own drives; system partitions stay hidden.
+fn drives() -> Vec<Row> {
+    let inventory: Value = shell_config::run(
+        "lsblk",
+        &["-Jlb", "-o", "LABEL,FSSIZE,FSUSED,MOUNTPOINTS"],
+    )
+    .ok()
+    .and_then(|out| serde_json::from_str(&out).ok())
+    .unwrap_or_default();
+    let mut rows = Vec::new();
+    for device in inventory["blockdevices"].as_array().into_iter().flatten() {
+        let mounts: Vec<&Path> = device["mountpoints"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(Path::new)
+            .collect();
+        let startup = mounts.contains(&Path::new("/"));
+        let own = ["/media", "/run/media", "/mnt"]
+            .iter()
+            .any(|dir| mounts.iter().any(|mount| mount.starts_with(dir)));
+        if !startup && !own {
+            continue;
+        }
+        let (Some(size), Some(used)) = (device["fssize"].as_u64(), device["fsused"].as_u64())
+        else {
+            continue;
+        };
+        let name = if startup {
+            "Yu OS".to_owned()
+        } else {
+            match device["label"].as_str().map(str::trim) {
+                Some(label) if !label.is_empty() => label.to_owned(),
+                _ => fl!("storage-untitled"),
+            }
+        };
+        let row = Row::meter(
+            name,
+            fl!("storage-usage", used = bytes(used), size = bytes(size)),
+            used as f32 / size.max(1) as f32,
+        );
+        rows.insert(if startup { 0 } else { rows.len() }, row);
+    }
+    rows
 }
 
 /// Decimal sizes as macOS shows them, e.g. `57.5 GB`, `1 TB`.

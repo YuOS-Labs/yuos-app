@@ -88,7 +88,7 @@ brightness indicator and the shell's status alerts.
 
 **Displays → Night light** writes `~/.config/hypr/yuos-night-light.{json,frag,lua}`, adds one `-- yuos-night-light` loader line to the user `hyprland.lua`, and applies it live with Hyprland IPC `eval`. The Lua script sets `decoration.screen_shader` and checks the 19:00–07:00 schedule every minute.
 
-**System → Storage** lists real disk mounts from `df` (one row per device) and the Trash size, and empties the Trash with `gio trash --empty`.
+**System → Storage** reads `lsblk`: the startup disk as Yu OS, then drives mounted under `/media`, `/run/media` or `/mnt` by volume label ("Untitled drive" without one), each with a usage bar. System partitions and mount paths are never shown. The Trash row shows its size, and `gio trash --empty` empties it.
 
 **System → Printers** lists CUPS queues from `lpstat`, sets the user default printer with `lpoptions -d`, prints the CUPS test page with `lp`, and opens `system-config-printer` to add printers.
 

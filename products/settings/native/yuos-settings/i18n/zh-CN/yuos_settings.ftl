@@ -1283,6 +1283,7 @@ night-light-warmth-max = 最暖
 storage = 存储
 storage-description = 磁盘用量和回收站。
 storage-usage = 已使用 { $used }，共 { $size }
+storage-untitled = 未命名磁盘
 storage-trash = 回收站
 storage-trash-empty = 空
 storage-empty-trash = 清空回收站
