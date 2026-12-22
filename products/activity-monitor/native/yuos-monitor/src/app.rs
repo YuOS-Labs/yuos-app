@@ -197,6 +197,8 @@ async fn send_process_signals(pids: Vec<u32>, sig: Signal) -> Result<(Vec<u32>, 
         for &pid in &pids {
             match process::signal(pid, sig) {
                 Ok(()) => any_ok = true,
+                // The password prompt was closed: stop here, nothing to report.
+                Err(e) if e.is_denied() => return Ok((Vec::new(), sig)),
                 Err(e) => {
                     if first_err.is_none() {
                         first_err = Some(e.to_string());
