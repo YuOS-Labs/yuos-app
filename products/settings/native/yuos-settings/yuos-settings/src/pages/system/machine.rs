@@ -227,6 +227,10 @@ async fn request<const LOGIN: bool>(
         Action::InstallUpdates => {
             let ids = state.updates.clone().unwrap_or_default();
             packagekit(&conn, "UpdatePackages", &(ONLY_TRUSTED, ids), &progress).await?;
+            if state.prepared {
+                // The prepared update is older than what is now installed.
+                policy = Some(system_settings("cancel-updates").await?);
+            }
             state.updates =
                 Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
         }
@@ -446,19 +450,18 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             _ => Some(fl!("yuos-settings-working")),
         }
         .unwrap_or_else(|| {
-            if state.prepared {
+            if let Some(version) = new_version {
+                fl!("yuos-update-new-available", version = version)
+            } else if pending {
+                fl!("yuos-update-available")
+            } else if state.prepared {
                 fl!("yuos-update-ready")
             } else if state.restart_required {
                 fl!("yuos-update-restart-required")
-            } else if !pending {
-                match state.updates {
-                    Some(_) => fl!("yuos-update-current"),
-                    None => fl!("yuos-update-unchecked"),
-                }
-            } else if let Some(version) = new_version {
-                fl!("yuos-update-new-available", version = version)
+            } else if state.updates.is_some() {
+                fl!("yuos-update-current")
             } else {
-                fl!("yuos-update-available")
+                fl!("yuos-update-unchecked")
             }
         });
 
@@ -489,16 +492,26 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     .map(|error| text::caption(error).class(crate::theme::danger_text())),
             )
             .push_maybe(progress);
-        let action = if self.busy {
-            None
+        let check = || self.button(fl!("yuos-update-check"), Action::CheckUpdates, true);
+        let install = || self.prominent(fl!("yuos-update-install"), Action::InstallUpdates);
+        let restart_label = fl!("yuos-update-restart");
+        let actions = if self.busy {
+            Vec::new()
         } else if !self.loaded {
-            Some(self.button(fl!("yuos-settings-refresh"), Action::Status, true))
-        } else if restart {
-            Some(self.prominent(fl!("yuos-update-restart"), Action::RestartForUpdates))
-        } else if pending {
-            Some(self.prominent(fl!("yuos-update-install"), Action::InstallUpdates))
+            vec![self.button(fl!("yuos-settings-refresh"), Action::Status, true)]
         } else {
-            Some(self.button(fl!("yuos-update-check"), Action::CheckUpdates, true))
+            match (restart, pending) {
+                (true, true) => vec![
+                    self.button(restart_label, Action::RestartForUpdates, true),
+                    install(),
+                ],
+                (true, false) => vec![
+                    check(),
+                    self.prominent(restart_label, Action::RestartForUpdates),
+                ],
+                (false, true) => vec![install()],
+                (false, false) => vec![check()],
+            }
         };
         let hero = container(
             row::with_capacity(3)
@@ -506,7 +519,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                 .align_y(Alignment::Center)
                 .push(crate::widget::yuos_mark_tile())
                 .push(info)
-                .push_maybe(action),
+                .push_maybe((!actions.is_empty()).then(|| row::with_children(actions).spacing(8))),
         )
         .width(Length::Fill)
         .padding(18)
