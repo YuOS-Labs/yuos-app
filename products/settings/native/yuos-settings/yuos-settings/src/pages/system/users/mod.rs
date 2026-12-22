@@ -918,12 +918,52 @@ fn user_list() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
             let space_xxs = cosmic::theme::spacing().space_xxs;
+            let viewer_is_admin = page
+                .users
+                .iter()
+                .any(|user| user.id == page.current_user_id && user.is_admin);
 
             let users_list = page
                 .users
                 .iter()
                 .enumerate()
                 .map(|(idx, user)| {
+                    let account_type = text::caption(if user.is_admin {
+                        &descriptions[user_type_admin]
+                    } else {
+                        &descriptions[user_type_standard]
+                    });
+
+                    let profile_icon_handle = user
+                        .profile_icon
+                        .clone()
+                        .unwrap_or_else(|| page.default_icon.clone());
+
+                    let fullname_text = text::body(if !user.full_name.is_empty() {
+                        &user.full_name
+                    } else {
+                        &user.username
+                    });
+
+                    // Standard accounts see other accounts the way macOS shows them: read-only.
+                    if !viewer_is_admin && user.id != page.current_user_id {
+                        return Element::from(crate::widget::yuos_list_column().add(
+                            settings::item_row(vec![
+                                widget::row::with_capacity(2)
+                                    .push(profile_icon_handle.icon().size(40))
+                                    .push(
+                                        column::with_capacity(2)
+                                            .push(fullname_text)
+                                            .push(account_type),
+                                    )
+                                    .align_y(Alignment::Center)
+                                    .spacing(space_xxs)
+                                    .width(Length::Fill)
+                                    .into(),
+                            ]),
+                        ));
+                    }
+
                     let expanded =
                         matches!(page.selected_user_idx, Some(user_idx) if user_idx == idx);
 
@@ -948,23 +988,6 @@ fn user_list() -> Section<crate::pages::Message> {
                     .on_input(move |name| Message::Edit(idx, EditorField::FullName, name))
                     .on_submit(move |_| Message::ApplyEdit(idx, EditorField::FullName))
                     .on_unfocus(Message::ApplyEdit(idx, EditorField::FullName));
-
-                    let fullname_text = text::body(if !user.full_name.is_empty() {
-                        &user.full_name
-                    } else {
-                        &user.username
-                    });
-
-                    let account_type = text::caption(if user.is_admin {
-                        &descriptions[user_type_admin]
-                    } else {
-                        &descriptions[user_type_standard]
-                    });
-
-                    let profile_icon_handle = user
-                        .profile_icon
-                        .clone()
-                        .unwrap_or_else(|| page.default_icon.clone());
 
                     let profile_icon = widget::button::icon(profile_icon_handle)
                         .large()
@@ -1049,7 +1072,11 @@ fn user_list() -> Section<crate::pages::Message> {
                         user_list = user_list
                             .add(settings::item(&page.fullname_label, fullname))
                             .add(settings::item(&page.username_label, username))
-                            .add(settings::item(&page.password_label, password))
+                            .add(settings::item(&page.password_label, password));
+                    }
+
+                    if expanded && viewer_is_admin {
+                        user_list = user_list
                             .add(settings::item_row(vec![
                                 column::with_capacity(2)
                                     .push(text::body(crate::fl!("administrator")))
