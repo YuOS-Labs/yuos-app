@@ -17,7 +17,8 @@ cosmic-config files (`com.yuos.*` IDs). Network, Wi-Fi and VPN use
 NetworkManager over D-Bus with the NetworkManager secret agent for password
 prompts; adding or editing a profile opens `nm-connection-editor`, and VPN
 import, username and fallback-cipher changes use `nmcli`. Bluetooth uses BlueZ
-(`org.bluez`) and starts `bluetooth.service` with `systemctl`. Sound uses
+(`org.bluez`), starts it through its D-Bus name and enables a disabled
+`bluetooth.service` with `systemctl`. Sound uses
 PipeWire. Power reads UPower, sets profiles through power-profiles-daemon (or
 system76-power), and saves AC/battery lid-close and power-button choices in `com.yuos.Idle`;
 the Hyprland session config performs the selected action. Accessibility uses AT-SPI, the
@@ -25,8 +26,9 @@ COSMIC accessibility Wayland protocol and the Settings Daemon config. Date,
 time zone and NTP use
 timedated; locale and the login keyboard layout use localed; the per-user
 language uses AccountsService; the hostname uses hostnamed. Users use
-AccountsService with the `org.freedesktop.accounts.user-administration` polkit
-action. Displays read Hyprland's JSON monitor IPC and apply monitor tables through
+AccountsService, which asks for the current password to change the person's own
+and for an administrator's password otherwise. Closing a password prompt leaves
+the setting as it was and is not shown as an error. Displays read Hyprland's JSON monitor IPC and apply monitor tables through
 Lua IPC, preserving exact refresh rates. Arrangement dragging edits a fitted
 preview only; Apply commits the layout in one IPC request, with timed confirmation
 and rollback. Confirmed arrangements are saved in `~/.config/hypr/yuos-monitors.lua`
@@ -282,6 +284,7 @@ Privileged changes are authorized by polkit for the local active session:
 `set-ntp`, `org.freedesktop.locale1.set-locale`, `set-keyboard`,
 `org.freedesktop.hostname1.set-static-hostname`,
 `org.freedesktop.accounts.user-administration`,
+`org.freedesktop.accounts.change-own-password`,
 `org.freedesktop.accounts.change-own-user-data`,
 `org.freedesktop.accounts.set-login-option`,
 `net.hadess.PowerProfiles.switch-profile`,

@@ -18,15 +18,13 @@ use pwhash::{bcrypt, md5_crypt, sha256_crypt, sha512_crypt};
 use regex::Regex;
 use slotmap::SlotMap;
 use std::{
-    collections::HashMap,
     fs::File,
-    future::Future,
     io::{BufRead, BufReader},
     path::{Path, PathBuf},
     sync::Arc,
 };
 use url::Url;
-use zbus_polkit::policykit1::CheckAuthorizationFlags;
+use zbus::zvariant::{DynamicDeserialize, DynamicType, OwnedObjectPath};
 
 const DEFAULT_ICON_FILE: &str = "/usr/share/yuos/avatars/robot.png";
 const BUILTIN_AVATARS: &[&str] = &[
@@ -37,7 +35,6 @@ const BUILTIN_AVATARS: &[&str] = &[
     "/usr/share/yuos/avatars/robot.png",
     "/usr/share/yuos/avatars/star.png",
 ];
-const USERS_ADMIN_POLKIT_POLICY_ID: &str = "org.freedesktop.accounts.user-administration";
 
 // AccountsService has a hard limit of 1MB for icon files
 // https://gitlab.freedesktop.org/accountsservice/accountsservice/-/blob/main/src/user.c#L3131
@@ -266,17 +263,14 @@ async fn apply_profile_image(uid: u64, path: PathBuf) -> Message {
         Err(why) => return Message::Error(why.to_string()),
     };
 
-    let result = request_permission_on_denial(&conn, || {
-        user.set_icon_file(icon_path.to_str().unwrap())
-    })
-    .await;
-
-    if let Err(why) = result {
-        return Message::Error(why.to_string());
+    match change(user.inner(), "SetIconFile", &(icon_path.to_str().unwrap(),)).await {
+        Ok(Some(())) => {
+            let matched = match_builtin_avatar(&path).unwrap_or_else(|| path.clone());
+            Message::LoadedIcon(uid, matched, icon::from_path(path))
+        }
+        Ok(None) => Message::None,
+        Err(why) => Message::Error(why.to_string()),
     }
-
-    let matched = match_builtin_avatar(&path).unwrap_or_else(|| path.clone());
-    Message::LoadedIcon(uid, matched, icon::from_path(path))
 }
 
 impl page::Page<crate::pages::Message> for Page {
@@ -679,14 +673,12 @@ impl Page {
                                         let conn = zbus::Connection::system().await?;
                                         let user =
                                             accounts_zbus::UserProxy::from_uid(&conn, uid).await?;
-                                        request_permission_on_denial(&conn, || {
-                                            user.set_real_name(&full_name)
-                                        })
-                                        .await
+                                        change(user.inner(), "SetRealName", &(full_name,)).await
                                     }
                                     .await;
                                     match result {
-                                        Ok(()) => Message::None,
+                                        Ok(Some(())) => Message::None,
+                                        Ok(None) => Self::reload().await,
                                         Err(why) => Message::Error(why.to_string()),
                                     }
                                 });
@@ -702,14 +694,12 @@ impl Page {
                                         let conn = zbus::Connection::system().await?;
                                         let user =
                                             accounts_zbus::UserProxy::from_uid(&conn, uid).await?;
-                                        request_permission_on_denial(&conn, || {
-                                            user.set_user_name(&username)
-                                        })
-                                        .await
+                                        change(user.inner(), "SetUserName", &(username,)).await
                                     }
                                     .await;
                                     match result {
-                                        Ok(()) => Message::None,
+                                        Ok(Some(())) => Message::None,
+                                        Ok(None) => Self::reload().await,
                                         Err(why) => Message::Error(why.to_string()),
                                     }
                                 });
@@ -729,14 +719,11 @@ impl Page {
                     let result = async {
                         let conn = zbus::Connection::system().await?;
                         let user = accounts_zbus::UserProxy::from_uid(&conn, uid).await?;
-                        request_permission_on_denial(&conn, || {
-                            user.set_password(&password_hashed, "")
-                        })
-                        .await
+                        change::<_, ()>(user.inner(), "SetPassword", &(password_hashed, "")).await
                     }
                     .await;
                     match result {
-                        Ok(()) => Message::None,
+                        Ok(_) => Message::None,
                         Err(why) => Message::Error(why.to_string()),
                     }
                 });
@@ -776,16 +763,11 @@ impl Page {
                         Err(why) => return Message::Error(why.to_string()),
                     };
 
-                    let result = request_permission_on_denial(&conn, || {
-                        accounts.delete_user(uid as i64, false)
-                    })
-                    .await;
-
-                    if let Err(why) = result {
-                        return Message::Error(why.to_string());
+                    match change(accounts.inner(), "DeleteUser", &(uid as i64, false)).await {
+                        Ok(Some(())) => Message::DeletedUser(uid),
+                        Ok(None) => Message::None,
+                        Err(why) => Message::Error(why.to_string()),
                     }
-
-                    Message::DeletedUser(uid)
                 });
             }
 
@@ -813,23 +795,21 @@ impl Page {
                         Err(why) => return Message::Error(why.to_string()),
                     };
 
-                    let user_result = request_permission_on_denial(&conn, || {
-                        accounts.create_user(&username, &full_name, if is_admin { 1 } else { 0 })
-                    })
-                    .await;
-
-                    let user_object_path = match user_result {
-                        Ok(path) => path,
-
-                        Err(why) => {
-                            return Message::Error(why.to_string());
-                        }
-                    };
+                    let account = (username, full_name, i32::from(is_admin));
+                    let user_object_path: OwnedObjectPath =
+                        match change(accounts.inner(), "CreateUser", &account).await {
+                            Ok(Some(path)) => path,
+                            Ok(None) => return Message::None,
+                            Err(why) => return Message::Error(why.to_string()),
+                        };
 
                     let password_hashed = hash_password(&password);
                     match accounts_zbus::UserProxy::new(&conn, user_object_path).await {
                         Ok(user) => {
-                            if let Err(why) = user.set_password(&password_hashed, "").await {
+                            let password = (password_hashed, "");
+                            if let Err(why) =
+                                change::<_, ()>(user.inner(), "SetPassword", &password).await
+                            {
                                 return Message::Error(why.to_string());
                             }
                             _ = user.set_icon_file(DEFAULT_ICON_FILE).await
@@ -854,16 +834,11 @@ impl Page {
                         Err(why) => return Message::Error(why.to_string()),
                     };
 
-                    let result = request_permission_on_denial(&conn, || async {
-                        user.set_account_type(if is_admin { 1 } else { 0 }).await
-                    })
-                    .await;
-
-                    if let Err(why) = result {
-                        return Message::Error(why.to_string());
+                    match change(user.inner(), "SetAccountType", &(i32::from(is_admin),)).await {
+                        Ok(Some(())) => Message::ChangedAccountType(uid, is_admin),
+                        Ok(None) => Message::None,
+                        Err(why) => Message::Error(why.to_string()),
                     }
-
-                    Message::ChangedAccountType(uid, is_admin)
                 });
             }
         };
@@ -1126,21 +1101,6 @@ fn user_list() -> Section<crate::pages::Message> {
         })
 }
 
-async fn check_authorization(conn: &zbus::Connection) -> anyhow::Result<()> {
-    let proxy = zbus_polkit::policykit1::AuthorityProxy::new(conn).await?;
-    let subject = zbus_polkit::policykit1::Subject::new_for_owner(std::process::id(), None, None)?;
-    proxy
-        .check_authorization(
-            &subject,
-            USERS_ADMIN_POLKIT_POLICY_ID,
-            &HashMap::new(),
-            CheckAuthorizationFlags::AllowUserInteraction.into(),
-            "",
-        )
-        .await?;
-    Ok(())
-}
-
 fn uid_range() -> (u64, u64) {
     let (mut min, mut max) = (1000, 60000);
     let Ok(file) = std::fs::File::open("/etc/login.defs") else {
@@ -1179,29 +1139,19 @@ fn uid_range() -> (u64, u64) {
     (min, max)
 }
 
-async fn request_permission_on_denial<T, Fun, Fut>(
-    conn: &zbus::Connection,
-    action: Fun,
-) -> zbus::Result<T>
+/// Calls AccountsService and lets it ask for the password the change needs: the
+/// current one for the person's own password, otherwise an administrator's.
+/// `None` means that no valid password was entered, so nothing changed.
+async fn change<B, R>(proxy: &zbus::Proxy<'_>, method: &str, body: &B) -> zbus::Result<Option<R>>
 where
-    Fun: Fn() -> Fut,
-    Fut: Future<Output = zbus::Result<T>>,
+    B: serde::Serialize + DynamicType,
+    R: for<'d> DynamicDeserialize<'d>,
 {
-    match action().await {
-        Ok(value) => Ok(value),
-        Err(why) => {
-            if permission_was_denied(&why) {
-                _ = check_authorization(conn).await;
-                action().await
-            } else {
-                Err(why)
-            }
-        }
+    let interactive = zbus::proxy::MethodFlags::AllowInteractiveAuth.into();
+    match proxy.call_with_flags(method, interactive, body).await {
+        Err(why) if crate::utils::not_authorized(&why) => Ok(None),
+        result => result,
     }
-}
-
-fn permission_was_denied(result: &zbus::Error) -> bool {
-    matches!(result, zbus::Error::MethodError(name, _, _) if name.as_str() == "org.freedesktop.Accounts.Error.PermissionDenied")
 }
 
 // TODO: Should we allow deprecated methods?

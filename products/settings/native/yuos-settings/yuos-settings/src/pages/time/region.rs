@@ -245,10 +245,11 @@ impl Page {
                     let region = region.lang_code.clone();
 
                     return cosmic::task::future(async move {
-                        if let Err(why) = set_locale(lang, region.clone()).await {
-                            return Message::Error(format!("{why:#}"));
+                        match set_locale(lang, region.clone()).await {
+                            Ok(()) => update_time_settings_after_region_change(region),
+                            Err(why) if not_authorized(&why) => (),
+                            Err(why) => return Message::Error(format!("{why:#}")),
                         }
-                        update_time_settings_after_region_change(region);
 
                         Message::Refresh(Arc::new(page_reload().await))
                     });
@@ -349,17 +350,19 @@ impl Page {
                         let region = self.region.clone();
 
                         return cosmic::task::future(async move {
-                            if let Err(why) = set_locale(
-                                language.lang_code.clone(),
-                                region.unwrap_or(language).lang_code.clone(),
-                            )
-                            .await
-                            {
-                                return Message::Error(format!("{why:#}"));
+                            let set = async {
+                                set_locale(
+                                    language.lang_code.clone(),
+                                    region.unwrap_or(language).lang_code.clone(),
+                                )
+                                .await?;
+                                // Set the LANGUAGE variable via AccountsService
+                                set_user_language(language_list).await
                             }
-
-                            // Set the LANGUAGE variable via AccountsService
-                            if let Err(why) = set_user_language(language_list).await {
+                            .await;
+                            if let Err(why) = set
+                                && !not_authorized(&why)
+                            {
                                 return Message::Error(format!("{why:#}"));
                             }
 
@@ -857,6 +860,11 @@ fn popover_menu_row(
         .class(cosmic::theme::Button::MenuItem)
         .on_press(Message::SourceContext(message(id)))
         .apply(Element::from)
+}
+
+/// No valid password was entered, so the locale stays as it was.
+fn not_authorized(why: &eyre::Report) -> bool {
+    why.downcast_ref().is_some_and(crate::utils::not_authorized)
 }
 
 /// Sets the system locale using D-Bus instead of localectl for OpenRC compatibility.

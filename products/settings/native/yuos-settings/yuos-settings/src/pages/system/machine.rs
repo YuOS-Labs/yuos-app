@@ -19,6 +19,8 @@ const PACKAGEKIT_PATH: &str = "/org/freedesktop/PackageKit";
 const FILTER_NONE: u64 = 1 << 1;
 /// PackageKit transaction flag `only-trusted`.
 const ONLY_TRUSTED: u64 = 1 << 1;
+/// PackageKit error `not-authorized`.
+const NOT_AUTHORIZED: u32 = 48;
 /// PackageKit statuses after downloading: install, update, cleanup, test commit, commit.
 const INSTALLING: [u32; 5] = [9, 10, 11, 15, 16];
 /// Debian's marker for installed updates that take effect after a restart.
@@ -170,9 +172,9 @@ where
                 packages.push(id);
             }
             Some("ErrorCode") => {
-                let (_, details): (u32, String) =
+                let (code, details): (u32, String) =
                     signal.body().deserialize().map_err(|why| why.to_string())?;
-                error = Some(details);
+                error = Some(if code == NOT_AUTHORIZED { String::new() } else { details });
             }
             Some("Finished") => break,
             _ => {}
@@ -190,9 +192,11 @@ async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
         ["__system-settings", action],
     )
     .await
-    .map_err(|why| why.to_string())
+    .map_err(|why| if why.is_denied() { String::new() } else { why.to_string() })
 }
 
+/// Runs `action` and reads the new state. The error is empty when no valid
+/// password was entered: nothing changed, and there is nothing to report.
 async fn request<const LOGIN: bool>(
     action: Action,
     mut state: State,
@@ -248,7 +252,9 @@ async fn request<const LOGIN: bool>(
             .map_err(|why| why.to_string())?
             .call::<_, _, ()>("Reboot", &(true,))
             .await
-            .map_err(|why| why.to_string())?;
+            .map_err(|why| {
+                if crate::utils::not_authorized(&why) { String::new() } else { why.to_string() }
+            })?;
         }
         Action::EnableAutomaticUpdates => {
             policy = Some(system_settings("enable-automatic-updates").await?)
@@ -366,7 +372,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                         self.state = state;
                         self.loaded = true;
                     }
-                    Err(error) => self.error = Some(error),
+                    Err(error) => self.error = (!error.is_empty()).then_some(error),
                 }
             }
             Message::Progress(revision, progress) if revision == self.revision => match progress {

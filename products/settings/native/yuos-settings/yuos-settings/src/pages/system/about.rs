@@ -106,7 +106,7 @@ impl Page {
 
             Message::Error(why) => {
                 self.hostname_input = self.info.device_name.clone();
-                self.error = Some(why);
+                self.error = (!why.is_empty()).then_some(why);
             }
 
             Message::HostnameSuccess(name) => {
@@ -178,6 +178,7 @@ async fn set_hostname(hostname: String) -> Message {
 }
 
 /// Implementation of hostname setting that uses Result for cleaner error handling.
+/// The error is empty when no valid password was entered.
 async fn set_hostname_impl(hostname: &str) -> Result<(), String> {
     let connection = zbus::Connection::system()
         .await
@@ -188,9 +189,15 @@ async fn set_hostname_impl(hostname: &str) -> Result<(), String> {
         .map_err(|e| format!("failed to connect to org.freedesktop.hostname1: {}", e))?;
 
     hostname1
-        .set_static_hostname(hostname, false)
+        .set_static_hostname(hostname, true)
         .await
-        .map_err(|e| format!("failed to set static hostname: {}", e))?;
+        .map_err(|e| {
+            if crate::utils::not_authorized(&e) {
+                String::new()
+            } else {
+                format!("failed to set static hostname: {}", e)
+            }
+        })?;
 
     Ok(())
 }

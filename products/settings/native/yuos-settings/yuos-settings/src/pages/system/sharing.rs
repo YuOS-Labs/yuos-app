@@ -22,7 +22,7 @@ impl Spec for Sharing {
             .is_ok_and(|out| out.trim() == "active");
         let mut rows = vec![Row::toggle(fl!("sharing-ssh"), ssh, |on| {
             let action = if on { "enable" } else { "disable" };
-            shell_config::run("pkexec", &["systemctl", action, "--now", "ssh"]).map(|_| ())
+            shell_config::run_as_root(&["systemctl", action, "--now", "ssh"])
         })];
         if ssh {
             let user = std::env::var("USER").unwrap_or_default();

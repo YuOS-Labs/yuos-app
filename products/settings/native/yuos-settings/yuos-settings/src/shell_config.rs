@@ -69,6 +69,21 @@ pub fn set(key: &str, value: Value) -> Result<(), String> {
     std::fs::write(path, format!("{text}\n")).map_err(|e| e.to_string())
 }
 
+/// Run a command as root once an administrator enters their password. Closing
+/// the prompt changes nothing and is not an error.
+pub fn run_as_root(args: &[&str]) -> Result<(), String> {
+    let output = Command::new("pkexec")
+        .args(args)
+        .output()
+        .map_err(|e| format!("pkexec: {e}"))?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    match output.status.code() {
+        Some(0 | 126) => Ok(()),
+        Some(127) if stderr.contains("Not authorized") => Ok(()),
+        _ => Err(stderr.trim().to_owned()),
+    }
+}
+
 /// Run a command and return trimmed stdout, or the error output on failure.
 pub fn run(program: &str, args: &[&str]) -> Result<String, String> {
     let output = Command::new(program)

@@ -687,7 +687,9 @@ impl Page {
 
             Message::ServiceActivate => {
                 return cosmic::task::future(async {
-                    systemd::activate_bluetooth().await;
+                    if let Err(why) = systemd::activate_bluetooth().await {
+                        tracing::error!(?why, "failed to start bluetooth");
+                    }
                     tokio::time::sleep(Duration::from_secs(3)).await;
 
                     match zbus::Connection::system().await {
@@ -758,7 +760,7 @@ fn status() -> Section<crate::pages::Message> {
                 return bluetooth_service_issue(
                     fl!("bluetooth", "inactive"),
                     fl!("activate"),
-                    Message::ServiceEnable,
+                    Message::ServiceActivate,
                 );
             }
 
@@ -1014,11 +1016,14 @@ impl page::AutoBind<crate::pages::Message> for Page {}
 mod systemd {
     use futures::FutureExt;
 
-    pub fn activate_bluetooth() -> impl Future<Output = ()> + Send {
-        tokio::process::Command::new("systemctl")
-            .args(["start", "bluetooth"])
-            .status()
-            .map(|_| ())
+    /// Starts BlueZ through its D-Bus name, which needs no password.
+    pub async fn activate_bluetooth() -> zbus::Result<()> {
+        let bus = zbus::Connection::system().await?;
+        zbus::fdo::DBusProxy::new(&bus)
+            .await?
+            .start_service_by_name("org.bluez".try_into()?, 0)
+            .await?;
+        Ok(())
     }
 
     pub fn enable_bluetooth() -> impl Future<Output = ()> + Send {

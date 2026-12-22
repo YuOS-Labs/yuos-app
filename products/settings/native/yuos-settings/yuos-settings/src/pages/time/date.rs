@@ -246,8 +246,6 @@ impl Page {
             }
 
             Message::Timezone(timezone_id) => {
-                self.timezone = Some(timezone_id);
-
                 if let Some(timezone) = self.timezone_list.get(timezone_id).cloned() {
                     return cosmic::Task::future(async move {
                         let client = match zbus::Connection::system().await {
@@ -265,7 +263,8 @@ impl Page {
                         };
 
                         match timedate_proxy.set_timezone(&timezone, true).await {
-                            Ok(_) => Message::UpdateTime,
+                            Ok(_) => Message::UpdateTime(timezone_id),
+                            Err(why) if crate::utils::not_authorized(&why) => Message::None,
                             Err(why) => Message::Error(why.to_string()),
                         }
                     })
@@ -281,8 +280,12 @@ impl Page {
                 return cosmic::task::message(crate::pages::Message::CloseContextDrawer);
             }
 
-            Message::UpdateTime => {
-                self.set_ntp(true);
+            Message::UpdateTime(timezone_id) => {
+                self.timezone = Some(timezone_id);
+                self.error = None;
+                if !self.ntp_enabled {
+                    self.set_ntp(true);
+                }
                 self.update_local_time();
                 self.timezone_context = false;
                 return cosmic::task::message(crate::pages::Message::CloseContextDrawer);
@@ -371,7 +374,7 @@ pub enum Message {
     Timezone(usize),
     TimezoneContext,
     TimezoneSearch(String),
-    UpdateTime,
+    UpdateTime(usize),
     Surface(surface::Action),
 }
 

@@ -1206,11 +1206,11 @@ passwords-delete = 删除
 passwords-site-required = 请输入网站地址
 passwords-site-invalid = 网站地址无效
 passwords-password-required = 请输入密码
-passwords-admin-title = 输入管理员密码
-passwords-admin-body = 查看或复制已保存的密码需要管理员密码。
-passwords-admin-password = 密码
-passwords-admin-unlock = 解锁
-passwords-admin-wrong = 密码不正确，请重试。
+passwords-unlock-title = 输入登录密码
+passwords-unlock-body = 查看或复制已保存的密码需要你的登录密码。
+passwords-unlock-password = 密码
+passwords-unlock-confirm = 解锁
+passwords-unlock-wrong = 密码不正确，请重试。
 
 ## Battery
 battery-page = 电池

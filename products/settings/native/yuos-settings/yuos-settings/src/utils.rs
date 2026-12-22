@@ -26,6 +26,17 @@ pub fn display_name(name: &str, model: &str) -> String {
     }
 }
 
+/// Did the person close the password prompt, or enter no valid password?
+/// Nothing changed then, and the prompt already told them.
+pub fn not_authorized(error: &zbus::Error) -> bool {
+    matches!(error, zbus::Error::MethodError(name, ..) if matches!(
+        name.as_str(),
+        "org.freedesktop.DBus.Error.AccessDenied"
+            | "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired"
+            | "org.freedesktop.Accounts.Error.PermissionDenied"
+    ))
+}
+
 /// Spawn a background tasks and forward its messages
 pub fn forward_event_loop<M: 'static + Send, T: Future<Output = ()> + Send + 'static>(
     event_loop: impl FnOnce(futures::channel::mpsc::Sender<M>) -> T + Send + 'static,

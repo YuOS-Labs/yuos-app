@@ -472,8 +472,11 @@ impl Page {
                             )
                             .await
                     }
-                    .await
-                    .map_err(|why| why.to_string());
+                    .await;
+                    let result = match result {
+                        Err(why) if !crate::utils::not_authorized(&why) => Err(why.to_string()),
+                        _ => Ok(()),
+                    };
                     crate::pages::Message::Keyboard(Message::SystemKeyboardFinished(result))
                 })
                 .map(crate::Message::PageMessage)
