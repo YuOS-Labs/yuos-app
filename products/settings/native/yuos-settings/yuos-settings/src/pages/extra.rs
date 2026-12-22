@@ -25,6 +25,12 @@ type Run = Arc<dyn Fn() -> Result<String, String> + Send + Sync>;
 pub enum Row {
     Heading(String),
     Info(String, String),
+    /// Label and value above a usage bar; `fraction` is in `0.0..=1.0`.
+    Meter {
+        label: String,
+        value: String,
+        fraction: f32,
+    },
     Note(String),
     Toggle {
         label: String,
@@ -52,6 +58,14 @@ pub enum Row {
 impl Row {
     pub fn info(label: String, value: impl Into<String>) -> Self {
         Self::Info(label, value.into())
+    }
+
+    pub fn meter(label: String, value: impl Into<String>, fraction: f32) -> Self {
+        Self::Meter {
+            label,
+            value: value.into(),
+            fraction,
+        }
     }
 
     pub fn toggle(
@@ -278,6 +292,25 @@ impl<S: Spec> Page<S> {
                     label,
                     text::body(value).class(crate::theme::secondary_text()),
                 )),
+                Row::Meter {
+                    label,
+                    value,
+                    fraction,
+                } => group.add(
+                    column::with_capacity(2)
+                        .spacing(10)
+                        .padding([6, 0])
+                        .push(settings::item(
+                            label,
+                            text::body(value).class(crate::theme::secondary_text()),
+                        ))
+                        .push(
+                            cosmic::iced::widget::progress_bar(0.0..=1.0, *fraction)
+                                .length(cosmic::iced::Length::Fill)
+                                .girth(cosmic::iced::Length::Fixed(6.0))
+                                .class(crate::theme::progress_bar_style()),
+                        ),
+                ),
                 Row::Note(note) => {
                     group.add(text::caption(note).class(crate::theme::secondary_text()));
                 }

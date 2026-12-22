@@ -18,12 +18,12 @@ impl Spec for Storage {
     }
 
     fn rows() -> Vec<Row> {
-        let mut rows = vec![Row::Heading(fl!("storage-disks"))];
+        let mut rows = Vec::new();
         let df = shell_config::run(
             "df",
             &[
-                "-h",
-                "--output=source,target,size,used,avail,pcent",
+                "-B1",
+                "--output=source,size,used,target",
                 "-t", "ext4", "-t", "btrfs", "-t", "xfs", "-t", "vfat",
                 "-t", "exfat", "-t", "ntfs3", "-t", "f2fs",
             ],
@@ -31,38 +31,62 @@ impl Spec for Storage {
         .unwrap_or_default();
         let mut seen = Vec::new();
         for line in df.lines().skip(1) {
-            let [source, target, size, used, avail, percent] = line.split_whitespace().collect::<Vec<_>>()[..] else {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let [source, size, used, ref mount @ ..] = fields[..] else {
                 continue;
             };
-            if seen.contains(&source) {
+            let mount = mount.join(" ");
+            // The startup disk and the user's own drives; system partitions stay hidden.
+            let name = if mount == "/" {
+                "Yu OS".to_owned()
+            } else if ["/media/", "/run/media/", "/mnt/"].iter().any(|dir| mount.starts_with(dir)) {
+                mount.rsplit('/').next().unwrap_or_default().to_owned()
+            } else {
+                continue;
+            };
+            let (Ok(size), Ok(used)) = (size.parse::<u64>(), used.parse::<u64>()) else {
+                continue;
+            };
+            if size == 0 || seen.contains(&source) {
                 continue;
             }
             seen.push(source);
-            rows.push(Row::info(
-                target.to_owned(),
-                fl!(
-                    "storage-usage",
-                    used = used,
-                    size = size,
-                    avail = avail,
-                    percent = percent
-                ),
+            rows.push(Row::meter(
+                name,
+                fl!("storage-usage", used = bytes(used), size = bytes(size)),
+                used as f32 / size as f32,
             ));
         }
-        let trash = dirs::data_dir()
-            .unwrap_or_default()
-            .join("Trash/files");
-        let trash_size = shell_config::run("du", &["-sh", &trash.to_string_lossy()])
-            .ok()
-            .and_then(|out| out.split_whitespace().next().map(str::to_owned))
-            .unwrap_or_else(|| "0".to_owned());
-        rows.push(Row::Heading(fl!("storage-trash")));
-        rows.push(Row::info(fl!("storage-trash-size"), trash_size));
-        rows.push(Row::button(fl!("storage-empty-trash"), || {
-            shell_config::run("gio", &["trash", "--empty"]).map(|_| fl!("storage-trash-emptied"))
-        }));
+
+        let trash = dirs::data_dir().unwrap_or_default().join("Trash/files");
+        let empty = std::fs::read_dir(&trash).map_or(true, |mut entries| entries.next().is_none());
+        if empty {
+            rows.push(Row::info(fl!("storage-trash"), fl!("storage-trash-empty")));
+        } else {
+            let size = shell_config::run("du", &["-sb", &trash.to_string_lossy()])
+                .ok()
+                .and_then(|out| out.split_whitespace().next()?.parse().ok())
+                .unwrap_or(0);
+            rows.push(Row::info(fl!("storage-trash"), bytes(size)));
+            rows.push(Row::button(fl!("storage-empty-trash"), || {
+                shell_config::run("gio", &["trash", "--empty"]).map(|_| String::new())
+            }));
+        }
         rows
     }
+}
+
+/// Decimal sizes as macOS shows them, e.g. `57.5 GB`, `1 TB`.
+fn bytes(count: u64) -> String {
+    const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
+    let mut value = count as f64;
+    let mut unit = 0;
+    while value >= 1000.0 && unit < UNITS.len() - 1 {
+        value /= 1000.0;
+        unit += 1;
+    }
+    let value = format!("{value:.1}");
+    format!("{} {}", value.trim_end_matches(".0"), UNITS[unit])
 }
 
 pub type Page = crate::pages::extra::Page<Storage>;

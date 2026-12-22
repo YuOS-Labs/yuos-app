@@ -1282,12 +1282,10 @@ night-light-warmth-max = 最暖
 ## Storage page
 storage = 存储
 storage-description = 磁盘用量和回收站。
-storage-disks = 磁盘
-storage-usage = 已用 { $used } / { $size }（{ $percent }），可用 { $avail }
+storage-usage = 已使用 { $used }，共 { $size }
 storage-trash = 回收站
-storage-trash-size = 大小
+storage-trash-empty = 空
 storage-empty-trash = 清空回收站
-storage-trash-emptied = 回收站已清空。
 
 ## Printers page
 printers = 打印机
