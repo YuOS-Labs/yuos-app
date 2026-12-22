@@ -184,7 +184,7 @@ where
 }
 
 /// Calls Yu OS machine settings (`yuos-desktop-login` and automatic update policy).
-async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
+pub async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
     yuos_sdk::yu_call_json_async_with_binary(
         "/usr/local/bin/yu",
         "settings",

@@ -24,7 +24,8 @@ system76-power), and saves AC/battery lid-close and power-button choices in `com
 the Hyprland session config performs the selected action. Accessibility uses AT-SPI, the
 COSMIC accessibility Wayland protocol and the Settings Daemon config. Date,
 time zone and NTP use
-timedated; locale and the login keyboard layout use localed; the per-user
+timedated, and the automatic time zone switch `yu __system-settings`; locale and
+the login keyboard layout use localed; the per-user
 language uses AccountsService; the hostname uses hostnamed. Users use
 AccountsService, which asks for the current password to change the person's own
 and for an administrator's password otherwise. Closing a password prompt leaves

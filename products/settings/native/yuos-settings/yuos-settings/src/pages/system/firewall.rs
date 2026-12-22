@@ -68,21 +68,16 @@ fn ruleset(state: State) -> String {
 }
 
 fn apply(state: State) -> Result<(), String> {
-    let path = dirs::runtime_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("yuos-firewall.nft");
-    std::fs::write(&path, ruleset(state)).map_err(|e| e.to_string())?;
     let enable = if state.on { "enable" } else { "disable" };
-    let result = shell_config::run_as_root(&[
+    // Not through a file: another program could swap it while the prompt waits.
+    shell_config::run_as_root(&[
         "/bin/sh",
         "-c",
         &format!(
-            "install -m 644 \"$0\" {CONFIG} && /usr/sbin/nft -f {CONFIG} && systemctl {enable} nftables"
+            "umask 022 && printf %s \"$0\" > {CONFIG} && /usr/sbin/nft -f {CONFIG} && systemctl {enable} nftables"
         ),
-        &path.to_string_lossy(),
-    ]);
-    let _ = std::fs::remove_file(path);
-    result
+        &ruleset(state),
+    ])
 }
 
 impl Spec for Firewall {

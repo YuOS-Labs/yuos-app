@@ -7,9 +7,11 @@ use cosmic::{
     app::ContextDrawer,
     cosmic_config::{self, ConfigGet, ConfigSet},
     iced::core::text::Wrapping,
+    iced::{Subscription, stream},
     surface,
     widget::{self, dropdown, settings},
 };
+use futures::{SinkExt, StreamExt, channel::mpsc};
 use yuos_settings_page::{self as page, Section, section};
 use icu::{
     calendar::{Gregorian, types::Weekday, week},
@@ -21,11 +23,19 @@ use icu::{
     locale::{Locale, preferences::extensions::unicode::keywords::HourCycle},
 };
 use slotmap::{Key, SlotMap};
+use std::path::Path;
 pub use timedate_zbus::TimeDateProxy;
 use tracing::error;
 
 crate::cache_dynamic_lazy! {
     static WEEKDAYS: [String; 4] = [fl!("time-format", "friday"), fl!("time-format", "saturday"), fl!("time-format", "sunday"), fl!("time-format", "monday")];
+}
+
+/// Whether Yu OS follows the location, or `None` where it cannot.
+fn automatic_timezone() -> Option<bool> {
+    Path::new("/usr/libexec/yuos-automatic-timezone")
+        .exists()
+        .then(|| Path::new("/etc/yuos/automatic-timezone").exists())
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +54,7 @@ pub struct Page {
     ntp_enabled: bool,
     show_date_in_top_panel: bool,
     timezone_context: bool,
+    automatic_timezone: Option<bool>,
     local_time: Option<DateTime<Gregorian>>,
     timezone: Option<usize>,
     timezone_list: Vec<String>,
@@ -113,6 +124,7 @@ impl Default for Page {
             show_date_in_top_panel,
             timezone: None,
             timezone_context: false,
+            automatic_timezone: None,
             timezone_list: Vec::new(),
             timezone_search: String::new(),
         }
@@ -141,7 +153,28 @@ impl page::Page<crate::pages::Message> for Page {
             .description(fl!("xdg-entry-date-time-comment"))
     }
 
+    fn subscription(&self, _core: &cosmic::Core) -> Subscription<crate::pages::Message> {
+        Subscription::run(|| {
+            stream::channel(1, |mut sender: mpsc::Sender<Message>| async move {
+                let Ok(client) = zbus::Connection::system().await else {
+                    return;
+                };
+                let Ok(timedate_proxy) = TimeDateProxy::new(&client).await else {
+                    return;
+                };
+                let mut changes = timedate_proxy.receive_timezone_changed().await;
+                while let Some(change) = changes.next().await {
+                    if let Ok(timezone) = change.get().await {
+                        _ = sender.send(Message::TimezoneChanged(timezone)).await;
+                    }
+                }
+            })
+        })
+        .map(crate::pages::Message::DateAndTime)
+    }
+
     fn on_enter(&mut self) -> Task<crate::pages::Message> {
+        self.automatic_timezone = automatic_timezone();
         cosmic::Task::future(async move {
             let client = match zbus::Connection::system().await {
                 Ok(client) => client,
@@ -245,6 +278,24 @@ impl Page {
                 self.timezone_search = text;
             }
 
+            Message::AutomaticTimezone(enable) => {
+                self.automatic_timezone = Some(enable);
+                self.error = None;
+                return cosmic::Task::future(async move {
+                    let action = if enable {
+                        "enable-automatic-timezone"
+                    } else {
+                        "disable-automatic-timezone"
+                    };
+                    match crate::pages::system::machine::system_settings(action).await {
+                        Ok(_) => Message::None,
+                        Err(why) => Message::Error(why),
+                    }
+                })
+                .map(crate::pages::Message::DateAndTime)
+                .map(crate::Message::PageMessage);
+            }
+
             Message::Timezone(timezone_id) => {
                 if let Some(timezone) = self.timezone_list.get(timezone_id).cloned() {
                     return cosmic::Task::future(async move {
@@ -276,6 +327,7 @@ impl Page {
             Message::Error(why) => {
                 tracing::error!(why, "failed to set timezone");
                 self.error = Some(why);
+                self.automatic_timezone = automatic_timezone();
                 self.timezone_context = false;
                 return cosmic::task::message(crate::pages::Message::CloseContextDrawer);
             }
@@ -289,6 +341,11 @@ impl Page {
                 self.update_local_time();
                 self.timezone_context = false;
                 return cosmic::task::message(crate::pages::Message::CloseContextDrawer);
+            }
+
+            Message::TimezoneChanged(timezone) => {
+                self.timezone = self.timezone_list.iter().position(|tz| *tz == timezone);
+                self.update_local_time();
             }
 
             Message::Refresh(info) => {
@@ -364,6 +421,7 @@ impl Page {
 
 #[derive(Clone, Debug)]
 pub enum Message {
+    AutomaticTimezone(bool),
     Error(String),
     MilitaryTime(bool),
     ShowSeconds(bool),
@@ -372,6 +430,7 @@ pub enum Message {
     Refresh(Info),
     ShowDate(bool),
     Timezone(usize),
+    TimezoneChanged(String),
     TimezoneContext,
     TimezoneSearch(String),
     UpdateTime(usize),
@@ -468,27 +527,37 @@ fn format() -> Section<crate::pages::Message> {
 fn timezone() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         time_zone = fl!("time-zone");
+        automatic = fl!("time-zone", "auto");
     });
 
     Section::default()
         .title(fl!("time-zone"))
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
-            crate::widget::yuos_section()
+            let title = &section.descriptions[time_zone];
+            let current = crate::widget::text::body(
+                page.timezone
+                    .map(|id| &*page.timezone_list[id])
+                    .unwrap_or_default(),
+            )
+            .wrapping(Wrapping::Word);
+            let list = crate::widget::yuos_section()
                 .title(&section.title)
-                // Time zone select
-                .add(crate::widget::go_next_with_item(
-                    &section.descriptions[time_zone],
-                    crate::widget::text::body(
-                        page.timezone
-                            .map(|id| &*page.timezone_list[id])
-                            .unwrap_or_default(),
-                    )
-                    .wrapping(Wrapping::Word),
+                .add_maybe(page.automatic_timezone.map(|enabled| {
+                    settings::item::builder(&section.descriptions[automatic])
+                        .toggler(enabled, Message::AutomaticTimezone)
+                }));
+            if page.automatic_timezone == Some(true) {
+                list.add(settings::item::builder(title).control(current))
+            } else {
+                list.add(crate::widget::go_next_with_item(
+                    title,
+                    current,
                     Message::TimezoneContext,
                 ))
-                .apply(cosmic::Element::from)
-                .map(crate::pages::Message::DateAndTime)
+            }
+            .apply(cosmic::Element::from)
+            .map(crate::pages::Message::DateAndTime)
         })
 }
 
