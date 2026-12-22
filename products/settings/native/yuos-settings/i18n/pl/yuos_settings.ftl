@@ -743,7 +743,6 @@ open-workspaces-view = Otwarcie podglądu obszarów roboczych
 
 ## Time & Language
 
-time = Czas i język
 time-date = Data i godzina
     .auto = Ustaw automatycznie
     .auto-ntp = Czas i data ustawią się automatycznie po wybraniu strefy czasowej
@@ -825,7 +824,6 @@ legacy-app-scaling = Skalowanie aplikacji systemu okien X11
 
 ## System
 
-system = System i konta
 
 ## System: About
 

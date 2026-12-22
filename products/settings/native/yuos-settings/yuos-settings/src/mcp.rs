@@ -59,7 +59,12 @@ const PAGES: &[(&str, &str, &str)] = &[
         "Displays",
         "Resolution, refresh rate, scaling, night light.",
     ),
-    ("input", "Input", "Keyboard, mouse, touchpad master switch."),
+    (
+        "general",
+        "General",
+        "About, software update, storage, date & time, language & region, login items, sharing, backup.",
+    ),
+    ("input", "Input", "Opens Keyboard."),
     ("keyboard", "Keyboard", "Layouts, repeat rate, shortcuts."),
     (
         "legacy-applications",
@@ -85,7 +90,7 @@ const PAGES: &[(&str, &str, &str)] = &[
     ("text-size", "Text size", "Scale desktop and app text."),
     ("system-sounds", "System sounds", "Desktop event sounds and the startup sound."),
     ("backup", "Backup", "Back up the home folder to an external drive, daily or now."),
-    ("privacy", "Privacy", "Location, camera, microphone, screen recording, files, accessibility, notifications, and file history."),
+    ("privacy", "Privacy & Security", "Location, camera, microphone, screen recording, files, accessibility, notifications, and file history."),
     ("sharing", "Sharing", "Remote login (SSH) and how to connect."),
     ("online-accounts", "Online Accounts", "Google and Microsoft sign-in and mail accounts."),
     ("firewall", "Firewall", "Block incoming connections; allow SSH or AirDrop."),
@@ -130,12 +135,8 @@ const PAGES: &[(&str, &str, &str)] = &[
         "Output device, input device, volume profiles.",
     ),
     ("startup-apps", "Startup Apps", "What launches at login."),
-    (
-        "system",
-        "System & Accounts",
-        "User accounts, password, root.",
-    ),
-    ("time", "Time & Language", "Locale + clock combined."),
+    ("system", "System", "Opens General."),
+    ("time", "Time & Language", "Opens General."),
     (
         "touchpad",
         "Touchpad",

@@ -6,7 +6,10 @@ separate App identities. The domain implementations remain organized under
 `apps/yuos-settings/managers/`; each tool retains its declared capability
 requirements. The complete native workspace and resources also live here.
 Native presentation uses App-local Noto Sans SC text presets, compact category
-navigation and hairline-grouped sections on the normal page background. The Appearance page keeps its existing
+navigation and hairline-grouped sections on the normal page background. The
+sidebar follows the macOS System Settings groups: General holds About,
+Software Update, Storage, Date & Time, Language & Region, Login Items, Sharing
+and Backup. The Appearance page keeps its existing
 theme, roundness and density messages behind the compact controls. These
 presentation choices do not write owner preferences or add device authority;
 all settings still use their existing authenticated clients and error states.
@@ -49,20 +52,20 @@ binds changes to the displayed App revision, and reloads the actual state
 after a change. The shared MCP client cannot submit these owner decisions.
 Exact secret and icon-file authority remain separate requirements.
 
-**Sign-in** sets greetd automatic login through `yu __system-settings`
-(`yuos-desktop-login`). **System Updates** refreshes and lists updates and
+**Users → Sign-in** sets greetd automatic login through `yu __system-settings`
+(`yuos-desktop-login`). **General → Software Update** refreshes and lists updates and
 downloads them as a prepared offline update through PackageKit; **Restart and
 install** calls PackageKit `Offline.Trigger("reboot")` and logind `Reboot`.
 The automatic update/restart policy also uses `yu __system-settings`. These
 controls are not exposed through MCP.
 
-**System & accounts → AI Budget** uses the same protected Settings transport
+**Agent → AI Budget** uses the same protected Settings transport
 to show the owner's confirmed aggregate App AI usage and edit the monthly
 limit in whole units (0 is unlimited). Usage storage, alerts and enforcement
 stay in the OS; this page does not change Activity or system Agent budgets
 and is not an MCP operation.
 
-**System → Notifications & Focus** uses the protected Settings transport to
+**Notifications** uses the protected Settings transport to
 edit the owner's notification channels and scheduled quiet hours. Quiet-hour
 times are stored and displayed in UTC; durable DND remains separate from
 temporary popup mute.
@@ -83,7 +86,7 @@ Surface `Smart Charging`, `80%`) on both Power and Battery pages through
 `yu __system-settings`, and sets the shell's low-battery warning level
 and charger toasts.
 
-**System → Lock Screen** shows the idle lock time, toggles lock before sleep
+**Lock Screen** shows the idle lock time, toggles lock before sleep
 and the audio inhibitor in the shell configuration, and locks through logind.
 
 **Desktop → Widgets & Alerts** controls the desktop clock, the volume and
@@ -91,21 +94,21 @@ brightness indicator and the shell's status alerts.
 
 **Displays → Night light** writes `~/.config/hypr/yuos-night-light.{json,frag,lua}`, adds one `-- yuos-night-light` loader line to the user `hyprland.lua`, and applies it live with Hyprland IPC `eval`. The Lua script sets `decoration.screen_shader` and checks the 19:00–07:00 schedule every minute.
 
-**System → Storage** reads `lsblk`: the startup disk as Yu OS, then drives mounted under `/media`, `/run/media` or `/mnt` by volume label ("Untitled drive" without one), each with a usage bar. System partitions and mount paths are never shown. The Trash row shows its size, and `gio trash --empty` empties it.
+**General → Storage** reads `lsblk`: the startup disk as Yu OS, then drives mounted under `/media`, `/run/media` or `/mnt` by volume label ("Untitled drive" without one), each with a usage bar. System partitions and mount paths are never shown. The Trash row shows its size, and `gio trash --empty` empties it.
 
-**System → Printers** lists CUPS queues from `lpstat`, sets the user default printer with `lpoptions -d`, prints the CUPS test page with `lp`, and opens `system-config-printer` to add printers.
+**Printers** lists CUPS queues from `lpstat`, sets the user default printer with `lpoptions -d`, prints the CUPS test page with `lp`, and opens `system-config-printer` to add printers.
 
-**System → Device security** reports Secure Boot (`mokutil --sb-state`), TPM (`/sys/class/tpm`), root disk encryption (`lsblk` crypt layer), AppArmor and kernel lockdown, and checks firmware updates with `fwupdmgr get-updates --json`.
+**Privacy & Security → Device security** reports Secure Boot (`mokutil --sb-state`), TPM (`/sys/class/tpm`), root disk encryption (`lsblk` crypt layer), AppArmor and kernel lockdown, and checks firmware updates with `fwupdmgr get-updates --json`.
 
-**System → Firewall** generates an inbound-blocking nftables ruleset (optionally allowing SSH and AirDrop on `awdl0`), installs it as `/etc/nftables.conf` with `pkexec`, and enables or disables `nftables.service`. Rows of every generic page now apply off the UI thread, so password prompts do not freeze Settings.
+**Network → Firewall** generates an inbound-blocking nftables ruleset (optionally allowing SSH and AirDrop on `awdl0`), installs it as `/etc/nftables.conf` with `pkexec`, and enables or disables `nftables.service`. Rows of every generic page now apply off the UI thread, so password prompts do not freeze Settings.
 
-**System → Online Accounts** shows whether Google and Microsoft are connected (`GOOGLE_REFRESH_TOKEN`/`MICROSOFT_REFRESH_TOKEN` in credential namespace `default`). Sign in opens `yuos-term -e yu credential oauth-login <provider>` through Hyprland; Sign out revokes the access and refresh tokens. Open Mail launches Yu Mail for IMAP/SMTP accounts.
+**Online Accounts** shows whether Google and Microsoft are connected (`GOOGLE_REFRESH_TOKEN`/`MICROSOFT_REFRESH_TOKEN` in credential namespace `default`). Sign in opens `yuos-term -e yu credential oauth-login <provider>` through Hyprland; Sign out revokes the access and refresh tokens. Open Mail launches Yu Mail for IMAP/SMTP accounts.
 
-**System → Sharing** turns remote login on or off with `pkexec systemctl enable|disable --now ssh` and shows the `ssh user@address` command for each IPv4 address.
+**General → Sharing** turns remote login on or off with `pkexec systemctl enable|disable --now ssh` and shows the `ssh user@address` command for each IPv4 address.
 
-**System → Privacy** sets GTK file history (`org.gnome.desktop.privacy` `remember-recent-files` and `recent-files-max-age`) and clears `recently-used.xbel` and the thumbnail cache.
+**Privacy & Security** sets GTK file history (`org.gnome.desktop.privacy` `remember-recent-files` and `recent-files-max-age`) and clears `recently-used.xbel` and the thumbnail cache.
 
-**System → Backup** rsyncs the home folder (excluding cache and Trash) to `Yu OS Backup/<user>` on a mounted external drive, shows the last backup time, runs on demand, and can enable a daily `yuos-backup.timer` systemd user timer.
+**General → Backup** rsyncs the home folder (excluding cache and Trash) to `Yu OS Backup/<user>` on a mounted external drive, shows the last backup time, runs on demand, and can enable a daily `yuos-backup.timer` systemd user timer.
 
 **Sound → System sounds** turns desktop event sounds and the startup sound on or off; the shell (`services/Sounds.qml`) skips playback while `~/.config/yuos/sounds-off` or `startup-sound-off` exists.
 

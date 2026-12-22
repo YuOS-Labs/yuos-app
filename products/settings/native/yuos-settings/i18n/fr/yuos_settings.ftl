@@ -670,7 +670,6 @@ open-workspaces-view = Ouvrir l'aperçu des espaces de travail
 
 ## Time & Language
 
-time = Heure et langue
 time-date = Date et heure
     .auto = Régler automatiquement
     .auto-ntp = La date et l'heure seront mises à jour automatiquement lorsque le fuseau horaire sera défini
@@ -703,7 +702,6 @@ region = Région
 
 ## System
 
-system = Système et comptes
 
 ## System: About
 

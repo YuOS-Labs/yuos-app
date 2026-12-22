@@ -433,7 +433,6 @@ bluetooth-adapters = Bluetooth-adaptrar
 
 ## Datum, tid & språk
 
-time = Tid & språk
 time-date = Datum & tid
     .auto = Ställ in automatiskt
     .auto-ntp = Datum och tid uppdateras automatisk när tidszon är satt
@@ -480,7 +479,6 @@ sound-applications = Program
 
 ## System
 
-system = System & konton
 
 ## System: Om
 

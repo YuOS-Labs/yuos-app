@@ -847,7 +847,11 @@ impl Page {
     }
 }
 
-impl page::AutoBind<crate::pages::Message> for Page {}
+impl page::AutoBind<crate::pages::Message> for Page {
+    fn sub_pages(page: page::Insert<crate::pages::Message>) -> page::Insert<crate::pages::Message> {
+        page.sub_page::<super::machine::SignInPage>()
+    }
+}
 
 fn avatar_button_style(selected: bool) -> cosmic::theme::Button {
     let style = move |focused: bool, theme: &cosmic::Theme, hovered: bool| {

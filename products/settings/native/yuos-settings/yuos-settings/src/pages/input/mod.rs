@@ -426,7 +426,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
     fn sub_pages(page: page::Insert<crate::pages::Message>) -> page::Insert<crate::pages::Message> {
         let insert = page
             .sub_page::<keyboard::Page>()
-            .sub_page::<input_method::Page>()
             .sub_page::<mouse::Page>();
 
         if system_has_touchpad() {

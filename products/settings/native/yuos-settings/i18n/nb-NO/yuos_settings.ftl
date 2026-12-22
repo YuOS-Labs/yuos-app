@@ -195,7 +195,6 @@ about-device = Enhetsnavn
     .desc = Dette navnet vises til andre nettverk- eller Bluetooth-enheter.
 about = Om
     .desc = Enhetsnavn, maskinvareinformasjon, operativsystemstandarer.
-system = System og Kontoer
 window-management = Vinduhåndtering
     .desc = Handling for Super-tasten, vinduskontroll og ekstra alternativer for vinduorganisering.
 power = Strøm og batteri

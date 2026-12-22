@@ -678,8 +678,6 @@ open-workspaces-view = Åbn oversigt over arbejdsområder
 
 ## Time & Language
 
-time = Tid & Sprog
-    .desc = N/A
 time-date = Dato & Tid
     .desc = Tidszone, automatiske urindstillinger og noget tidsformatering.
     .auto = Indstil automatisk
@@ -765,7 +763,6 @@ legacy-app-scaling = Skalering af X11 vinduessystemapplikationer
 
 ## System
 
-system = System & Konti
 
 ## System: Om
 

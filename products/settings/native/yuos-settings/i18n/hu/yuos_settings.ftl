@@ -730,7 +730,6 @@ open-workspaces-view = Munkaterületek áttekintésének megnyitása
 
 ## Time & Language
 
-time = Idő és nyelv
 time-date = Dátum és idő
     .auto = Beállítás automatikusan
     .auto-ntp = A dátum és idő automatikusan frissül, ha az időzóna be van állítva
@@ -812,7 +811,6 @@ legacy-app-scaling = X11-ablakrendszer alkalmazásméretezés
 
 ## System
 
-system = Rendszer és fiókok
 
 ## System: About
 

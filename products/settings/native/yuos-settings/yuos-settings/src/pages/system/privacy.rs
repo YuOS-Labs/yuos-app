@@ -490,14 +490,18 @@ impl Page {
     }
 }
 
-impl page::AutoBind<pages::Message> for Page {}
+impl page::AutoBind<pages::Message> for Page {
+    fn sub_pages(page: page::Insert<pages::Message>) -> page::Insert<pages::Message> {
+        page.sub_page::<super::security::Page>()
+    }
+}
 
 impl page::Page<pages::Message> for Page {
     fn set_id(&mut self, _: page::Entity) {}
 
     fn info(&self) -> page::Info {
         page::Info::new("privacy", "preferences-system-privacy-symbolic")
-            .title(fl!("privacy"))
+            .title(fl!("privacy-security"))
             .description(fl!("privacy-description"))
     }
 

@@ -312,8 +312,6 @@ workspaces-orientation = ワークスペース方向
 
 ## Time & Language
 
-time = 日付と時刻
-    .desc = N/A
 time-date = 日付と時刻
     .desc = 時間帯、自動的なクロック設定、時刻形式
     .auto = 自動設定
@@ -357,7 +355,6 @@ sound-applications = アプリケーション
 
 ## System
 
-system = システムとアカウント
 
 ## System: About
 

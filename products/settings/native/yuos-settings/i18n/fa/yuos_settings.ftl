@@ -100,8 +100,6 @@ online-accounts = حساب‌های آنلاین
 
 ## Time & Language
 
-time = زمان و زبان
-    .desc = ندارد
 time-date = تاریخ و زمان
     .desc = منطقه زمانی، تنظیمات ساعت خودکار و برخی قالب‌بندی‌های زمانی.
     .auto = تنظیم خودکار
@@ -136,7 +134,6 @@ sound-applications = برنامه‌ها
 
 ## System
 
-system = سیستم و حساب‌ها
 
 ## System: About
 

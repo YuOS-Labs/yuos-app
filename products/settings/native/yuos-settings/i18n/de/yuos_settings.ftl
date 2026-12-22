@@ -677,7 +677,6 @@ open-workspaces-view = Arbeitsflächenübersicht öffnen
 
 ## Time & Language
 
-time = Uhrzeit & Sprache
 time-date = Datum & Uhrzeit
     .auto = Automatisch festlegen
     .auto-ntp = Datum & Uhrzeit werden automatisch aktualisiert, wenn die Zeitzone eingestellt ist
@@ -753,7 +752,6 @@ legacy-app-scaling = Anwendungsskalierung des X11-Fenstersystems
 
 ## System
 
-system = System & Konten
 
 ## System: Über
 

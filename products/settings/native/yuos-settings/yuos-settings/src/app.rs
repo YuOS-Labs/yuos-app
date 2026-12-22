@@ -23,7 +23,7 @@ use crate::pages::networking;
 use crate::pages::power;
 #[cfg(feature = "page-sound")]
 use crate::pages::sound;
-use crate::pages::{self, system, time};
+use crate::pages::{self, general, system, time};
 use crate::subscription::desktop_files;
 use crate::widget::{search_header, text};
 #[cfg(feature = "wayland")]
@@ -83,15 +83,30 @@ pub struct SettingsApp {
     os_version: String,
 }
 
+const SIDEBAR_GROUPS: &[&[&str]] = &[
+    &["wifi", "bluetooth", "network-and-wireless", "power"],
+    &["general", "accessibility", "appearance", "agent", "desktop", "display", "wallpaper"],
+    &["notifications", "sound"],
+    &["lock-screen", "privacy", "users", "passwords"],
+    &["online-accounts", "applications"],
+    &["keyboard", "mouse", "touchpad", "printers"],
+];
+
 impl SettingsApp {
-    fn sidebar(&self) -> Element<'_, Message> {
-        let mut active_root = self.active_page;
-        while let Some(parent) = self.pages.info[active_root].parent {
-            active_root = parent;
+    fn sidebar_entry_for(&self, page: page::Entity) -> Option<page::Entity> {
+        let mut current = Some(page);
+        while let Some(id) = current {
+            let info = &self.pages.info[id];
+            if SIDEBAR_GROUPS.iter().any(|group| group.contains(&info.id.as_ref())) {
+                return Some(id);
+            }
+            current = info.parent;
         }
-        let active = &self.pages.info[self.active_page];
-        let child_visible = active.parent == Some(active_root)
-            && (self.pages.info[active_root].id == "desktop" || active.id == "wifi");
+        None
+    }
+
+    fn sidebar(&self) -> Element<'_, Message> {
+        let active_entry = self.sidebar_entry_for(self.active_page);
 
         let ask_yu = button::custom(
             container(yuos_symbol(17.0))
@@ -125,9 +140,17 @@ impl SettingsApp {
         .padding([0, 12])
         .align_y(Alignment::Center);
 
-        let mut entries = column::with_capacity(28).spacing(1);
-        for (id, info) in self.pages.info.iter().filter(|(_, info)| info.parent.is_none()) {
-            if matches!(info.id.as_ref(), "desktop" | "input-devices" | "time") {
+        let mut entries = column::with_capacity(32).spacing(1);
+        let mut first_group = true;
+        for group in SIDEBAR_GROUPS {
+            let ids: Vec<_> = group
+                .iter()
+                .filter_map(|id| self.pages.find_page_by_id(id).map(|(entity, _)| entity))
+                .collect();
+            if ids.is_empty() {
+                continue;
+            }
+            if !first_group {
                 entries = entries.push(
                     container(
                         cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()),
@@ -135,27 +158,12 @@ impl SettingsApp {
                     .padding([5, 4]),
                 );
             }
-            entries = entries.push(self.sidebar_entry(
-                id,
-                false,
-                id == active_root && !child_visible && !self.search_active,
-            ));
-            if let Some(children) = self.pages.sub_pages(id) {
-                let show_children = (info.id == "desktop" && active_root == id)
-                    || children
-                        .iter()
-                        .any(|&child| self.pages.info[child].id == "wifi" && child == self.active_page);
-                if show_children {
-                    for &child in children {
-                        if info.id == "desktop" || self.pages.info[child].id == "wifi" {
-                            entries = entries.push(self.sidebar_entry(
-                                child,
-                                true,
-                                child == self.active_page && !self.search_active,
-                            ));
-                        }
-                    }
-                }
+            first_group = false;
+            for id in ids {
+                entries = entries.push(self.sidebar_entry(
+                    id,
+                    Some(id) == active_entry && !self.search_active,
+                ));
             }
         }
 
@@ -217,7 +225,7 @@ impl SettingsApp {
         .width(Length::Fill)
         .padding(0)
         .class(crate::theme::profile_button())
-        .on_press(Message::OpenSystem);
+        .on_press(Message::OpenUsers);
 
         container(
             column::with_capacity(4)
@@ -232,60 +240,52 @@ impl SettingsApp {
         .into()
     }
 
-    fn sidebar_entry(&self, id: page::Entity, child: bool, selected: bool) -> Element<'_, Message> {
+    fn sidebar_entry(&self, id: page::Entity, selected: bool) -> Element<'_, Message> {
         let info = &self.pages.info[id];
-        let label = if child {
-            if selected {
-                text::heading(info.title.as_str()).size(12.5)
-            } else {
-                text::body(info.title.as_str()).size(12.5)
-            }
-        } else if selected {
+        let label = if selected {
             text::heading(info.title.as_str()).size(13.0)
         } else {
             text::body(info.title.as_str()).size(13.0)
         };
-        let mut content = row::with_capacity(2)
+        let glyph: Element<'_, Message> = if info.id.as_ref() == "agent" {
+            yuos_symbol(15.0)
+        } else {
+            match sidebar_icon_svg(info.id.as_ref()) {
+                Some(svg) => icon::from_svg_bytes(svg)
+                    .symbolic(true)
+                    .icon()
+                    .size(16)
+                    .class(crate::theme::sidebar_icon(selected))
+                    .into(),
+                None => icon::from_name(info.icon_name.as_ref())
+                    .symbolic(true)
+                    .icon()
+                    .size(16)
+                    .class(crate::theme::sidebar_icon(selected))
+                    .into(),
+            }
+        };
+        let content = row::with_capacity(2)
             .align_y(Alignment::Center)
-            .spacing(9);
-        if !child {
-            let glyph: Element<'_, Message> = if info.id.as_ref() == "agent" {
-                yuos_symbol(15.0)
-            } else {
-                match sidebar_icon_svg(info.id.as_ref()) {
-                    Some(svg) => icon::from_svg_bytes(svg)
-                        .symbolic(true)
-                        .icon()
-                        .size(16)
-                        .class(crate::theme::sidebar_icon(selected))
-                        .into(),
-                    None => icon::from_name(info.icon_name.as_ref())
-                        .symbolic(true)
-                        .icon()
-                        .size(16)
-                        .class(crate::theme::sidebar_icon(selected))
-                        .into(),
-                }
-            };
-            content = content.push(
+            .spacing(9)
+            .push(
                 container(glyph)
                     .width(Length::Fixed(18.0))
                     .align_x(Alignment::Center)
                     .align_y(Alignment::Center),
-            );
-        }
-        content = content.push(label);
+            )
+            .push(label);
         button::custom(
             container(content)
                 .width(Length::Fill)
-                .height(Length::Fixed(if child { 25.0 } else { 29.0 }))
-                .padding(if child { [0, 10, 0, 34] } else { [0, 10, 0, 10] })
+                .height(Length::Fixed(29.0))
+                .padding([0, 10, 0, 10])
                 .align_y(Alignment::Center),
         )
         .padding(0)
         .width(Length::Fill)
         .selected(selected)
-        .class(crate::theme::navigation_button(selected, child))
+        .class(crate::theme::navigation_button(selected, false))
         .on_press(Message::SidebarPage(id))
         .into()
     }
@@ -296,7 +296,10 @@ impl SettingsApp {
 
         let left: Element<'_, Message> = if self.search_active && !self.search_input.is_empty() {
             text::title3("Search").size(15.5).into()
-        } else if let Some(parent) = page_info.parent {
+        } else if let Some(parent) = page_info
+            .parent
+            .filter(|_| self.sidebar_entry_for(self.active_page) != Some(self.active_page))
+        {
             let parent_title = self.pages.info[parent].title.as_str();
             let current_title = page.title().unwrap_or(page_info.title.as_str());
             let back = button::custom(
@@ -454,7 +457,7 @@ impl SettingsApp {
             #[cfg(feature = "wayland")]
             PageCommands::DockApplet => self.pages.page_id::<desktop::dock::applets::Page>(),
             #[cfg(feature = "page-input")]
-            PageCommands::Input => self.pages.page_id::<input::Page>(),
+            PageCommands::Input => self.pages.page_id::<input::keyboard::Page>(),
             #[cfg(feature = "page-input")]
             PageCommands::InputMethod => self.pages.page_id::<input::input_method::Page>(),
             #[cfg(feature = "page-input")]
@@ -502,8 +505,9 @@ impl SettingsApp {
             PageCommands::Sound => self.pages.page_id::<sound::Page>(),
             PageCommands::InstalledApps => self.pages.page_id::<applications::installed_apps::Page>(),
             PageCommands::StartupApps => self.pages.page_id::<applications::startup_apps::Page>(),
-            PageCommands::System => self.pages.page_id::<system::Page>(),
-            PageCommands::Time => self.pages.page_id::<time::Page>(),
+            PageCommands::General | PageCommands::System | PageCommands::Time => {
+                self.pages.page_id::<general::Page>()
+            }
             #[cfg(feature = "page-input")]
             PageCommands::Touchpad => self.pages.page_id::<input::touchpad::Page>(),
             #[cfg(feature = "page-users")]
@@ -560,7 +564,7 @@ pub enum Message {
     SetWindowTitle,
     Surface(surface::Action),
     ToggleDarkMode,
-    OpenSystem,
+    OpenUsers,
     UserProfileLoaded {
         name: Option<String>,
         avatar: Option<std::path::PathBuf>,
@@ -621,23 +625,31 @@ impl cosmic::Application for SettingsApp {
         app.insert_page::<networking::Page>();
         #[cfg(feature = "page-bluetooth")]
         app.insert_page::<bluetooth::Page>();
-        let desktop_id = app.insert_page::<desktop::Page>().id();
-        #[cfg(feature = "page-display")]
-        app.insert_page::<display::Page>();
-        #[cfg(feature = "page-sound")]
-        app.insert_page::<sound::Page>();
         #[cfg(feature = "page-power")]
         app.insert_page::<power::Page>();
-        #[cfg(feature = "page-input")]
-        app.insert_page::<input::Page>();
-        app.insert_page::<applications::Page>();
-        #[cfg(feature = "page-agent")]
-        app.insert_page::<agent::Page>();
-        app.insert_page::<passwords::Page>();
-        app.insert_page::<time::Page>();
+        let general_id = app.insert_page::<general::Page>().id();
         #[cfg(feature = "page-accessibility")]
         app.insert_page::<accessibility::Page>();
-        app.insert_page::<system::Page>();
+        app.insert_page::<appearance::Page>();
+        #[cfg(feature = "page-agent")]
+        app.insert_page::<agent::Page>();
+        app.insert_page::<desktop::Page>();
+        #[cfg(feature = "page-display")]
+        app.insert_page::<display::Page>();
+        app.insert_page::<desktop::wallpaper::Page>();
+        app.insert_page::<system::notifications::Page>();
+        #[cfg(feature = "page-sound")]
+        app.insert_page::<sound::Page>();
+        app.insert_page::<system::lock_screen::Page>();
+        app.insert_page::<system::privacy::Page>();
+        #[cfg(feature = "page-users")]
+        app.insert_page::<system::users::Page>();
+        app.insert_page::<passwords::Page>();
+        app.insert_page::<system::online_accounts::Page>();
+        app.insert_page::<applications::Page>();
+        #[cfg(feature = "page-input")]
+        app.insert_page::<input::Page>();
+        app.insert_page::<system::printers::Page>();
 
         let active_id = match flags.sub_command {
             Some(p) => app.subtask_to_page(&p),
@@ -647,9 +659,10 @@ impl cosmic::Application for SettingsApp {
                     app.pages
                         .find_page_by_id(&app.last_active_page)
                         .map(|(id, _info)| id)
+                        .filter(|&id| app.sidebar_entry_for(id).is_some())
                 }),
         }
-        .unwrap_or(desktop_id);
+        .unwrap_or(general_id);
 
         let task = Task::batch([
             cosmic::command::set_theme(crate::owner_config::theme()
@@ -1427,8 +1440,8 @@ impl cosmic::Application for SettingsApp {
                         .map(Into::into);
                 }
             }
-            Message::OpenSystem => {
-                if let Some(id) = self.pages.page_id::<system::Page>() {
+            Message::OpenUsers => {
+                if let Some((id, _)) = self.pages.find_page_by_id("users") {
                     return self.activate_page(id);
                 }
             }
@@ -1747,21 +1760,19 @@ impl SettingsApp {
             }
         }
 
-        if page_info.id == "applications" {
+        if matches!(page_info.id.as_ref(), "applications" | "users" | "privacy") {
             if let Some(sub_pages) = self.pages.sub_pages(self.active_page) {
-                sections_column.push(
-                    column::with_capacity(2)
-                        .push(
-                            container(
-                                text::caption_heading(fl!("application-settings"))
-                                    .class(crate::theme::secondary_text()),
-                            )
-                            .padding([0, 4]),
+                let mut block = column::with_capacity(2).spacing(8);
+                if page_info.id == "applications" {
+                    block = block.push(
+                        container(
+                            text::caption_heading(fl!("application-settings"))
+                                .class(crate::theme::secondary_text()),
                         )
-                        .push(self.sub_page_list(sub_pages))
-                        .spacing(8)
-                        .into(),
-                );
+                        .padding([0, 4]),
+                    );
+                }
+                sections_column.push(block.push(self.sub_page_list(sub_pages)).into());
             }
         }
 
@@ -1937,22 +1948,12 @@ impl SettingsApp {
     }
 
     fn sub_page_list(&self, sub_pages: &[page::Entity]) -> Element<'_, Message> {
-        let appearance_summary = self
-            .pages
-            .page::<appearance::Page>()
-            .map(appearance::Page::mode_summary);
-
         sub_pages
             .iter()
             .copied()
             .fold(crate::widget::yuos_list_column(), |list, entity| {
                 let sub_page = &self.pages.info[entity];
                 let trailing: Cow<'_, str> = match sub_page.id.as_ref() {
-                    "appearance" => appearance_summary
-                        .as_ref()
-                        .map(|s| Cow::Owned(s.clone()))
-                        .unwrap_or(Cow::Borrowed("")),
-                    "users" => Cow::Borrowed(self.user_name.as_str()),
                     "system-updates" => Cow::Borrowed(self.os_version.as_str()),
                     _ => Cow::Borrowed(""),
                 };
@@ -2003,21 +2004,10 @@ impl SettingsApp {
         let active_id = self.pages.info[self.active_page].id.as_ref();
         let mut blocks: Vec<Element<'_, Message>> = Vec::with_capacity(3);
 
-        if active_id == "desktop" {
-            if let Some(appearance_page) = self.pages.page::<appearance::Page>() {
-                blocks.push(
-                    appearance_page
-                        .quick_appearance_card()
-                        .map(Message::PageMessage),
-                );
-            }
-            blocks.push(self.sub_page_list(sub_pages));
-        } else if active_id == "system" {
+        if active_id == "general" {
             blocks.push(self.system_hero_card());
-            blocks.push(self.sub_page_list(sub_pages));
-        } else {
-            blocks.push(self.sub_page_list(sub_pages));
         }
+        blocks.push(self.sub_page_list(sub_pages));
 
         scrollable(self.page_container(column::with_children(blocks).spacing(20)))
             .height(Length::Fill)
@@ -2146,19 +2136,29 @@ fn yuos_symbol<'a>(size: f32) -> Element<'a, Message> {
 
 fn sidebar_icon_svg(id: &str) -> Option<&'static [u8]> {
     Some(match id {
-        "network-and-wireless" => include_bytes!("../res/sidebar-icons/wifi.svg").as_slice(),
+        "wifi" => include_bytes!("../res/sidebar-icons/wifi.svg").as_slice(),
         "bluetooth" => include_bytes!("../res/sidebar-icons/bluetooth.svg").as_slice(),
+        "network-and-wireless" => include_bytes!("../res/sidebar-icons/globe.svg").as_slice(),
+        "power" => include_bytes!("../res/sidebar-icons/battery-charging.svg").as_slice(),
+        "general" => include_bytes!("../res/sidebar-icons/settings.svg").as_slice(),
         "accessibility" => include_bytes!("../res/sidebar-icons/accessibility.svg").as_slice(),
+        "appearance" => include_bytes!("../res/sidebar-icons/sun-moon.svg").as_slice(),
+        "agent" => include_bytes!("../res/sidebar-icons/sparkles.svg").as_slice(),
         "desktop" => include_bytes!("../res/sidebar-icons/app-window.svg").as_slice(),
         "display" => include_bytes!("../res/sidebar-icons/monitor.svg").as_slice(),
+        "wallpaper" => include_bytes!("../res/sidebar-icons/image.svg").as_slice(),
+        "notifications" => include_bytes!("../res/sidebar-icons/bell.svg").as_slice(),
         "sound" => include_bytes!("../res/sidebar-icons/volume-2.svg").as_slice(),
-        "power" => include_bytes!("../res/sidebar-icons/battery-charging.svg").as_slice(),
-        "input-devices" => include_bytes!("../res/sidebar-icons/keyboard.svg").as_slice(),
-        "applications" => include_bytes!("../res/sidebar-icons/layout-grid.svg").as_slice(),
-        "agent" => include_bytes!("../res/sidebar-icons/sparkles.svg").as_slice(),
+        "lock-screen" => include_bytes!("../res/sidebar-icons/lock.svg").as_slice(),
+        "privacy" => include_bytes!("../res/sidebar-icons/hand.svg").as_slice(),
+        "users" => include_bytes!("../res/sidebar-icons/users.svg").as_slice(),
         "passwords" => include_bytes!("../res/sidebar-icons/key-round.svg").as_slice(),
-        "time" => include_bytes!("../res/sidebar-icons/languages.svg").as_slice(),
-        "system" => include_bytes!("../res/sidebar-icons/users.svg").as_slice(),
+        "online-accounts" => include_bytes!("../res/sidebar-icons/at-sign.svg").as_slice(),
+        "applications" => include_bytes!("../res/sidebar-icons/layout-grid.svg").as_slice(),
+        "keyboard" => include_bytes!("../res/sidebar-icons/keyboard.svg").as_slice(),
+        "mouse" => include_bytes!("../res/sidebar-icons/mouse.svg").as_slice(),
+        "touchpad" => include_bytes!("../res/sidebar-icons/touchpad.svg").as_slice(),
+        "printers" => include_bytes!("../res/sidebar-icons/printer.svg").as_slice(),
         _ => return None,
     })
 }

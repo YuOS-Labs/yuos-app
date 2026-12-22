@@ -232,14 +232,6 @@ fn accent_swatches_row<'a>(page: &'a Page) -> Element<'a, Message> {
         .into()
 }
 
-pub(crate) fn quick_section<'a>(page: &'a Page) -> Element<'a, Message> {
-    crate::widget::yuos_section_with_capacity(2)
-        .title(fl!("appearance"))
-        .add(mode_cards_row(page))
-        .add(accent_swatches_row(page))
-        .into()
-}
-
 #[allow(clippy::too_many_lines)]
 pub fn section() -> Section<crate::pages::Message> {
     let (descriptions, label_keys) = i18n();

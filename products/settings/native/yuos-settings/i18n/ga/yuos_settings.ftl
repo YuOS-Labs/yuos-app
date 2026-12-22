@@ -671,7 +671,6 @@ open-workspaces-view = Oscail radharc spásanna oibre
 
 ## Time & Language
 
-time = Am & teanga
 time-date = Dáta & am
     .auto = Socraigh go huathoibríoch
     .auto-ntp = Nuashonrófar an dáta agus an t-am go huathoibríoch nuair a shocrófar an crios ama
@@ -753,7 +752,6 @@ legacy-app-scaling = Scálú feidhmchlár córas fuinneoige X11
 
 ## System
 
-system = Córas & cuntais
 
 ## System: About
 

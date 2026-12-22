@@ -714,7 +714,6 @@ open-workspaces-view = نظرة عامة على مساحات العمل المف
 
 ## Time & Language
 
-time = الوقت واللغة
 time-date = التاريخ والوقت
     .auto = عيِّن آليًا
     .auto-ntp = سيحدَّث التاريخ والوقت الآلي عند تعيين المنطقة الزمنية
@@ -796,7 +795,6 @@ legacy-app-scaling = مقياس تطبيقات نظام النوافذ اكس11
 
 ## System
 
-system = النظام والحسابات
 
 ## System: About
 

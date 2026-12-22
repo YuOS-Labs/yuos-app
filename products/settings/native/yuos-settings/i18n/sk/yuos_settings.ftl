@@ -755,8 +755,6 @@ open-workspaces-view = Otvoriť prehľad pracovných priestorov
 
 ## Čas & Jazyk
 
-time = Čas & Jazyk
-    .desc = N/A
 time-date = Dátum & Čas
     .desc = Časové pásmo, automatické nastavenie hodín a niektoré formáty času.
     .auto = Nastaviť automaticky
@@ -842,7 +840,6 @@ legacy-app-scaling = Škálovanie X11 aplikácií
 
 ## Systém
 
-system = Systém & Účty
 
 ## Systém: O aplikácii
 

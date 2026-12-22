@@ -688,8 +688,6 @@ open-workspaces-view = Otvori pregled radnih prostora
 
 ## Time & Language
 
-time = Vreme i jezik
-    .desc = N/A
 time-date = Datum i vreme
     .desc = Vremenska zona, automatska podešavanja sata i formatiranje vremena.
     .auto = Podesi automatski
@@ -775,7 +773,6 @@ legacy-app-scaling = Skaliranje aplikacija X11 sistema prozora
 
 ## System
 
-system = Sistem i nalozi
 
 ## System: About
 

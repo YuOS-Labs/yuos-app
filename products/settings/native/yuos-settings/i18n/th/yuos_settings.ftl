@@ -654,8 +654,6 @@ open-workspaces-view = เปิดภาพรวมพื้นที่ทำ
 
 ## Time & Language
 
-time = เวลาและภาษา
-    .desc = N/A
 time-date = วันที่และเวลา
     .desc = โซนเวลา การตั้งค่านาฬิกาอัตโนมัติ และรูปแบบเวลา
     .auto = ตั้งโดยอัตโนมัติ
@@ -741,7 +739,6 @@ legacy-app-scaling = การขยายแอพลิเคชั่นท�
 
 ## System
 
-system = ระบบและบัญชี
 
 ## System: About
 

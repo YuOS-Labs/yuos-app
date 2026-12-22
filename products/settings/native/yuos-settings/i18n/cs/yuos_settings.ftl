@@ -178,7 +178,6 @@ online-accounts = Online účty
 
 ## Time & Language
 
-time = Čas a jazyk
 time-date = Datum a čas
     .auto = Nastavit automaticky
     .auto-ntp = Pokud nastavíte časové pásmo, datum a čas se bude aktualizovat automaticky
@@ -219,7 +218,6 @@ sound-applications = Aplikace
 
 ## System
 
-system = Systém a účty
 
 ## System: About
 

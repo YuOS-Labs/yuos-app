@@ -624,8 +624,6 @@ open-workspaces-view = Abrir Vista de Espacios de Trabajo
 
 ## Time & Language
 
-time = Hora e idioma
-    .desc = N/A
 time-date = Fecha y Hora
     .desc = Zona horaria, configuración automática del reloj y algunos formatos de hora.
     .auto = Configurar automáticamente
@@ -647,7 +645,6 @@ time-region = Región e idioma
 
 ## System
 
-system = Sistema y cuentas
 
 ## System: About
 

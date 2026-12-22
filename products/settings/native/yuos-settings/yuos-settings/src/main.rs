@@ -97,6 +97,8 @@ pub enum PageCommands {
     Desktop,
     /// Desktop icons settings page
     DesktopIcons,
+    /// General settings page
+    General,
     /// Displays settings page
     #[cfg(feature = "page-display")]
     Displays,
@@ -106,7 +108,7 @@ pub enum PageCommands {
     /// Dock applets page
     #[cfg(feature = "wayland")]
     DockApplet,
-    /// Input Devices settings page
+    /// Opens Keyboard (legacy alias)
     #[cfg(feature = "page-input")]
     Input,
     /// Input Method settings page
@@ -179,9 +181,9 @@ pub enum PageCommands {
     InstalledApps,
     /// Startup applications settings page
     StartupApps,
-    /// System & Accounts settings page
+    /// Opens General (legacy alias)
     System,
-    /// Time & Language settings page
+    /// Opens General (legacy alias)
     Time,
     /// Touchpad settings page
     #[cfg(feature = "page-input")]

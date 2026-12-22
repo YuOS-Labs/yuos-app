@@ -37,8 +37,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
     fn sub_pages(
         mut page: page::Insert<crate::pages::Message>,
     ) -> page::Insert<crate::pages::Message> {
-        page = page.sub_page::<wallpaper::Page>();
-        page = page.sub_page::<appearance::Page>();
         page = page.sub_page::<icons::Page>();
         page = page.sub_page::<widgets::Page>();
 

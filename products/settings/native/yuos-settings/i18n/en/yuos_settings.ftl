@@ -1038,7 +1038,6 @@ open-workspaces-view = Open Workspaces Overview
 
 ## Time & language
 
-time = Time & language
 
 time-date = Date & time
     .auto = Set automatically
@@ -1169,7 +1168,8 @@ legacy-app-scaling = X11 window system application scaling
 
 ## System
 
-system = System & accounts
+general = General
+privacy-security = Privacy & Security
 ai-budget = Budget
 ai-budget-description = View and set the monthly AI limit shared by your apps.
 ai-budget-help = This limit counts whole usage units across your apps, not money. Enter 0 for no limit. Yu OS warns you when you approach the limit and blocks new calls that would exceed it.

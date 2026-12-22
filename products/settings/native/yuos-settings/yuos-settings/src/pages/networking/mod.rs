@@ -232,7 +232,23 @@ impl page::Page<crate::pages::Message> for Page {
             },
         );
 
-        Some(vec![sections.insert(device_list)])
+        Some(vec![
+            sections.insert(device_list),
+            sections.insert(
+                Section::default()
+                    .title(fl!("firewall"))
+                    .view::<Self>(move |binder, _page, section| {
+                        let mut section = crate::widget::yuos_section().title(&section.title);
+                        if let Some((entity, info)) = binder.find_page_by_id("firewall") {
+                            section = section.add(crate::widget::go_next_item(
+                                &info.description,
+                                crate::pages::Message::Page(entity),
+                            ));
+                        }
+                        section.apply(Element::from)
+                    }),
+            ),
+        ])
     }
 
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
@@ -270,6 +286,7 @@ impl page::AutoBind<crate::pages::Message> for Page {
         let vpn = page.sub_page_with_id::<vpn::Page>();
         let wifi = page.sub_page_with_id::<wifi::Page>();
         let wired = page.sub_page_with_id::<wired::Page>();
+        page.sub_page_with_id::<crate::pages::system::firewall::Page>();
 
         let model = page.model.page_mut::<Self>().unwrap();
         model.connection = connection;

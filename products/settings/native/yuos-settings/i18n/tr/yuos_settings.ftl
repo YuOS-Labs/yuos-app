@@ -671,7 +671,6 @@ open-workspaces-view = Çalışma Alanları Genel Görünümünü aç
 
 ## Time & Language
 
-time = Zaman & dil
 time-date = Tarih & saat
     .auto = Otomatik ayarla
     .auto-ntp = Tarih & saat, saat dilimi ayarlandığında otomatik olarak güncellenir
@@ -753,7 +752,6 @@ legacy-app-scaling = X11 pencere sistemi uygulama ölçeklemesi
 
 ## System
 
-system = Sistem & hesaplar
 
 ## System: About
 

@@ -731,8 +731,6 @@ open-workspaces-view = Werkbladoverzicht openen
 
 ## Time & Language
 
-time = Tijd- en taalinstellingen
-    .desc = N/A
 time-date = Datum en tijd
     .desc = Tijdzones, automatisch klokinstellingen en weergave tijdsnotatie.
     .auto = Automatisch bijstellen
@@ -818,7 +816,6 @@ legacy-app-scaling = Het schalen van vensters die het X11-venstersysteem gebruik
 
 ## System
 
-system = Systeem- en gebruikersaccounts
 
 ## System: About
 

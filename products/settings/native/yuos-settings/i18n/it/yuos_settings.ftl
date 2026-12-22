@@ -746,8 +746,6 @@ open-workspaces-view = Riepilogo degli spazi di lavoro
 
 ## Time & Language
 
-time = Orario e lingua
-    .desc = N/A
 time-date = Data e ora
     .desc = Fuso orario, impostazioni orologio automatico e formattazione orario
     .auto = Imposta automaticamente
@@ -833,7 +831,6 @@ legacy-app-scaling = Ridimensionamento delle applicazioni del sistema X11
 
 ## System
 
-system = Sistema e account
 
 ## System: About
 

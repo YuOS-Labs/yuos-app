@@ -742,8 +742,6 @@ open-workspaces-view = Abrir Vista de espacios de trabajo
 
 ## Time & Language
 
-time = Hora e Idioma
-    .desc = N/A
 time-date = Fecha y Hora
     .desc = Zona horaria, configuración automática del reloj y formatos de hora
     .auto = Establecer automáticamente
@@ -829,7 +827,6 @@ legacy-app-scaling = Escalado de las aplicaciones del sistema de ventanas X11
 
 ## System
 
-system = Sistema y Cuentas
 
 ## System: About
 

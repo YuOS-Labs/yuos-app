@@ -55,7 +55,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
         }
 
         page = page.sub_page::<installed_apps::Page>();
-        page = page.sub_page::<startup_apps::Page>();
 
         #[cfg(feature = "page-legacy-applications")]
         {

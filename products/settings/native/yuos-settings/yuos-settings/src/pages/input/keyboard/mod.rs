@@ -267,6 +267,7 @@ impl page::Page<crate::pages::Message> for Page {
     ) -> Option<page::Content> {
         Some(vec![
             sections.insert(input_sources()),
+            sections.insert(input_method_link()),
             sections.insert(special_character_entry()),
             sections.insert(keyboard_shortcuts()),
             sections.insert(keyboard_typing_assist()),
@@ -738,6 +739,7 @@ impl Page {
 impl page::AutoBind<crate::pages::Message> for Page {
     fn sub_pages(page: page::Insert<crate::pages::Message>) -> page::Insert<crate::pages::Message> {
         page.sub_page::<shortcuts::Page>()
+            .sub_page::<super::input_method::Page>()
     }
 }
 
@@ -807,6 +809,21 @@ fn special_character_entry() -> Section<crate::pages::Message> {
                 ))
                 .apply(cosmic::Element::from)
                 .map(crate::pages::Message::Keyboard)
+        })
+}
+
+fn input_method_link() -> Section<crate::pages::Message> {
+    Section::default()
+        .title(fl!("input-method"))
+        .view::<Page>(move |binder, _page, section| {
+            let mut section = crate::widget::yuos_section().title(&section.title);
+            if let Some((entity, info)) = binder.find_page_by_id("input-method") {
+                section = section.add(crate::widget::go_next_item(
+                    &info.description,
+                    crate::pages::Message::Page(entity),
+                ));
+            }
+            section.apply(cosmic::Element::from)
         })
 }
 

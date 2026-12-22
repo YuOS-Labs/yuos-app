@@ -673,7 +673,6 @@ open-workspaces-view = Abrir a visão geral dos espaços de trabalho
 
 ## Time & Language
 
-time = Hora e Idioma
 time-date = Data e hora
     .auto = Definir automaticamente
     .auto-ntp = A data e a hora serão atualizadas automaticamente quando o fuso horário for definido
@@ -755,7 +754,6 @@ legacy-app-scaling = Dimensionamento de Aplicativos X11
 
 ## System
 
-system = Sistema e Contas
 
 ## System: About
 

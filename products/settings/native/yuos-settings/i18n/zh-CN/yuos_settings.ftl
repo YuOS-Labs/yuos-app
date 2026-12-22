@@ -876,7 +876,6 @@ open-workspaces-view = 打开工作区总览
 
 ## Time & Language
 
-time = 时间与语言
 time-date = 日期与时间
     .auto = 自动设置
     .auto-ntp = 当时区设置好后，日期与时间将自动更新
@@ -959,7 +958,8 @@ legacy-app-scaling = X11 窗口系统应用程序缩放
 
 ## System
 
-system = 系统与账户
+general = 通用
+privacy-security = 隐私与安全性
 ai-budget = 预算
 ai-budget-description = 查看和设置所有应用共用的每月 AI 使用上限。
 ai-budget-help = 上限按应用合计的整数用量单位计算，不是金额。输入 0 表示不限额。接近上限时，Yu OS 会提醒你，并阻止会超出上限的新调用。

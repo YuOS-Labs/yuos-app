@@ -670,8 +670,6 @@ open-workspaces-view = Deschide vizualizarea spațiilor de lucru
 
 ## Time & Language
 
-time = Timp & Limbă
-    .desc = N/A
 time-date = Dată & Timp
     .desc = Fus orar, setări automate ale ceasului și unele formate de timp.
     .auto = Setează automat
@@ -753,7 +751,6 @@ legacy-app-scaling = Scalarea aplicațiilor în sistemul X11
 
 ## System
 
-system = Sistem & Conturi
 
 ## System: About
 

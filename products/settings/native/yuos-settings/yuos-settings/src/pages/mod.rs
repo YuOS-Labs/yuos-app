@@ -12,6 +12,7 @@ pub mod applications;
 pub mod bluetooth;
 pub mod desktop;
 pub mod extra;
+pub mod general;
 #[cfg(feature = "page-display")]
 pub mod display;
 #[cfg(feature = "page-input")]
