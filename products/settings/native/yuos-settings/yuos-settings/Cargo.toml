@@ -171,7 +171,7 @@ page-input = [
     "dep:xkeysym",
     "wayland",
 ]
-page-legacy-applications = ["cosmic-comp-config", "dep:cosmic-randr"]
+page-legacy-applications = ["cosmic-comp-config"]
 page-networking = [
     "dep:yuos-settings-network-manager-subscription",
     "xdg-portal",

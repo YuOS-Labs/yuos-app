@@ -1,31 +1,24 @@
 use std::collections::HashSet;
 use std::fmt::Write;
 
-use crate::widget::text;
 use cosmic::{
     Apply,
-    iced::core::text::Wrapping,
-    iced::{Element, Length, stream},
+    iced::Element,
     surface,
-    widget::{self, icon, settings, svg},
+    widget::{self, settings},
 };
 use cosmic_comp_config::{ZoomConfig, ZoomMovement};
 use crate::owner_config::{self as cosmic_config, ConfigGet, ConfigSet};
 use cosmic_settings_config::{Action, Binding, shortcuts};
 use yuos_settings_page::{
-    self as page, Entity,
+    self as page,
     section::{self, Section},
 };
-use futures::SinkExt;
 use slotmap::SlotMap;
 use tracing::error;
 
-use super::{AccessibilityEvent, AccessibilityRequest, cosmic_a11y_manager as wayland};
-
 #[derive(Debug)]
 pub struct Page {
-    entity: Entity,
-
     accessibility_config: cosmic_config::Config,
     zoom_config: ZoomConfig,
     increment_values: Vec<String>,
@@ -33,18 +26,14 @@ pub struct Page {
     zoom_in_shortcuts: Vec<Binding>,
     zoom_out_shortcuts: Vec<Binding>,
 
-    wayland_thread: Option<wayland::Sender>,
     magnifier_state: bool,
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    Event(wayland::AccessibilityEvent),
     CompConfigUpdate(Box<cosmic_comp_config::CosmicCompConfig>),
-    ProtocolUnavailable,
     SetMagnifier(bool),
     SetMouseShortcuts(bool),
-    SetOverlay(bool),
     SetIncrement(usize),
     SetSignin(bool),
     SetMovement(ZoomMovement),
@@ -62,6 +51,8 @@ impl Default for Page {
                 }
             })
             .unwrap_or_default();
+
+        let magnifier_state = comp_config.get("magnifier_enabled").unwrap_or_default();
 
         let mut values = HashSet::<u32>::from_iter([25, 50, 100, 150, 200, zoom_config.increment])
             .into_iter()
@@ -85,8 +76,6 @@ impl Default for Page {
         let (zoom_in_shortcuts, zoom_out_shortcuts) = zoom_shortcuts();
 
         Page {
-            entity: Entity::default(),
-
             accessibility_config: comp_config,
             zoom_config,
             increment_values,
@@ -94,17 +83,12 @@ impl Default for Page {
             zoom_in_shortcuts,
             zoom_out_shortcuts,
 
-            wayland_thread: None,
-            magnifier_state: false,
+            magnifier_state,
         }
     }
 }
 
 impl page::Page<crate::pages::Message> for Page {
-    fn set_id(&mut self, entity: Entity) {
-        self.entity = entity;
-    }
-
     fn info(&self) -> page::Info {
         page::Info::new(
             "accessibility_magnifier",
@@ -119,53 +103,15 @@ impl page::Page<crate::pages::Message> for Page {
     ) -> Option<page::Content> {
         Some(vec![
             sections.insert(magnifier(&self.zoom_in_shortcuts, &self.zoom_out_shortcuts)),
-            sections.insert(tip()),
             sections.insert(view_movement()),
         ])
     }
 
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
-        if self.wayland_thread.is_none() {
-            match wayland::spawn_wayland_connection(1) {
-                Ok((tx, mut rx)) => {
-                    self.wayland_thread = Some(tx);
-
-                    return cosmic::Task::stream(stream::channel(
-                        1,
-                        |mut sender: futures::channel::mpsc::Sender<crate::pages::Message>| async move {
-                            while let Some(event) = rx.recv().await {
-                                let _ = sender
-                                    .send(crate::pages::Message::AccessibilityMagnifier(
-                                        Message::Event(event),
-                                    ))
-                                    .await;
-                            }
-
-                            let _ = sender
-                                .send(crate::pages::Message::AccessibilityMagnifier(
-                                    Message::ProtocolUnavailable,
-                                ))
-                                .await;
-                        },
-                    ));
-                }
-                Err(err) => {
-                    tracing::warn!(
-                        "Failed to spawn wayland connection for magnifier page: {}",
-                        err
-                    );
-                    return cosmic::Task::done(crate::pages::Message::Accessibility(
-                        super::Message::Return,
-                    ));
-                }
-            }
-        }
-
-        cosmic::Task::none()
-    }
-
-    fn on_leave(&mut self) -> cosmic::Task<crate::pages::Message> {
-        let _ = self.wayland_thread.take();
+        self.magnifier_state = self
+            .accessibility_config
+            .get("magnifier_enabled")
+            .unwrap_or_default();
 
         cosmic::Task::none()
     }
@@ -204,7 +150,6 @@ pub fn magnifier(
         magnifier = fl!("magnifier");
         controls = fl!("magnifier", "controls", zoom_in = zoom_in, zoom_out = zoom_out);
         scroll_controls = fl!("magnifier", "scroll_controls");
-        show_overlay = fl!("magnifier", "show_overlay");
         increment = fl!("magnifier", "increment");
         signin = fl!("magnifier", "signin");
     });
@@ -228,10 +173,6 @@ pub fn magnifier(
                         Message::SetMouseShortcuts,
                     ),
                 )
-                .add(
-                    settings::item::builder(&descriptions[show_overlay])
-                        .toggler(page.zoom_config.show_overlay, Message::SetOverlay),
-                )
                 .add(settings::item(
                     &descriptions[increment],
                     widget::dropdown::popup_dropdown(
@@ -253,35 +194,6 @@ pub fn magnifier(
                 )
                 .apply(Element::from)
                 .map(crate::pages::Message::AccessibilityMagnifier)
-        })
-}
-
-pub fn tip() -> section::Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        applet = fl!("magnifier", "applet");
-    });
-    let applet_illustration = icon::from_name("illustration-accessibility-magnifier-applet")
-        .icon()
-        .into_svg_handle();
-
-    Section::default()
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, _page, section| {
-            let descriptions = &section.descriptions;
-
-            let mut items = vec![
-                text::body(&descriptions[applet])
-                    .wrapping(Wrapping::Word)
-                    .width(Length::Shrink)
-                    .into(),
-            ];
-            if let Some(illustration) = applet_illustration.clone() {
-                items.push(svg(illustration).width(Length::Fill).into());
-            }
-
-            crate::widget::yuos_section()
-                .add(settings::flex_item_row(items))
-                .into()
         })
 }
 
@@ -321,16 +233,21 @@ pub fn view_movement() -> section::Section<crate::pages::Message> {
 }
 
 impl Page {
-    pub fn update(
-        &mut self,
-        active_page: page::Entity,
-        message: Message,
-    ) -> cosmic::iced::Task<crate::app::Message> {
+    fn save_zoom(&self) {
+        if let Err(err) = self
+            .accessibility_config
+            .set("accessibility_zoom", self.zoom_config)
+        {
+            error!(?err, "Failed to set config 'accessibility_zoom'");
+        } else {
+            #[cfg(feature = "page-input")]
+            crate::pages::input::reload_hyprland_input();
+        }
+    }
+
+    pub fn update(&mut self, message: Message) -> cosmic::iced::Task<crate::app::Message> {
         match message {
             Message::CompConfigUpdate(comp_config) => {
-                if self.zoom_config.show_overlay != comp_config.accessibility_zoom.show_overlay {
-                    self.zoom_config.show_overlay = comp_config.accessibility_zoom.show_overlay;
-                }
                 if self.zoom_config.increment != comp_config.accessibility_zoom.increment {
                     self.zoom_config.increment = comp_config.accessibility_zoom.increment;
 
@@ -344,36 +261,18 @@ impl Page {
                     self.zoom_config.view_moves = comp_config.accessibility_zoom.view_moves;
                 }
             }
-            Message::Event(AccessibilityEvent::Magnifier(value)) => {
-                self.magnifier_state = value;
-            }
-            Message::Event(
-                AccessibilityEvent::Bound(_) | AccessibilityEvent::ScreenFilter { .. },
-            ) => {}
             Message::SetMagnifier(value) => {
-                if let Some(sender) = self.wayland_thread.as_ref() {
-                    let _ = sender.send(AccessibilityRequest::Magnifier(value));
+                self.magnifier_state = value;
+                if let Err(err) = self.accessibility_config.set("magnifier_enabled", value) {
+                    error!(?err, "Failed to set config 'magnifier_enabled'");
+                } else {
+                    #[cfg(feature = "page-input")]
+                    crate::pages::input::reload_hyprland_input();
                 }
             }
             Message::SetMouseShortcuts(value) => {
                 self.zoom_config.enable_mouse_zoom_shortcuts = value;
-
-                if let Err(err) = self
-                    .accessibility_config
-                    .set("accessibility_zoom", self.zoom_config)
-                {
-                    error!(?err, "Failed to set config 'accessibility_zoom'");
-                }
-            }
-            Message::SetOverlay(value) => {
-                self.zoom_config.show_overlay = value;
-
-                if let Err(err) = self
-                    .accessibility_config
-                    .set("accessibility_zoom", self.zoom_config)
-                {
-                    error!(?err, "Failed to set config 'accessibility_zoom'");
-                }
+                self.save_zoom();
             }
             Message::SetIncrement(idx) => {
                 self.increment_idx = Some(idx);
@@ -384,41 +283,15 @@ impl Page {
                     .parse::<u32>()
                     .unwrap();
                 self.zoom_config.increment = value;
-
-                if let Err(err) = self
-                    .accessibility_config
-                    .set("accessibility_zoom", self.zoom_config)
-                {
-                    error!(?err, "Failed to set config 'accessibility_zoom'");
-                }
+                self.save_zoom();
             }
             Message::SetSignin(value) => {
                 self.zoom_config.start_on_login = value;
-
-                if let Err(err) = self
-                    .accessibility_config
-                    .set("accessibility_zoom", self.zoom_config)
-                {
-                    error!(?err, "Failed to set config 'accessibility_zoom'");
-                }
+                self.save_zoom();
             }
             Message::SetMovement(zoom_movement) => {
                 self.zoom_config.view_moves = zoom_movement;
-
-                if let Err(err) = self
-                    .accessibility_config
-                    .set("accessibility_zoom", self.zoom_config)
-                {
-                    error!(?err, "Failed to set config 'accessibility_zoom'");
-                }
-            }
-            // We shouldn't have gotten into this page in that case
-            Message::Event(AccessibilityEvent::Closed) | Message::ProtocolUnavailable => {
-                if active_page == self.entity {
-                    return cosmic::iced::Task::done(crate::app::Message::PageMessage(
-                        crate::pages::Message::Accessibility(super::Message::Return),
-                    ));
-                }
+                self.save_zoom();
             }
             Message::Surface(a) => {
                 return cosmic::task::message(crate::app::Message::Surface(a));

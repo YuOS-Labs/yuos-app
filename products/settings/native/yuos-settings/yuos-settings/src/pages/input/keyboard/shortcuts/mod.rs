@@ -11,7 +11,6 @@ pub mod manage_windows;
 pub mod move_window;
 pub mod nav;
 pub mod system;
-pub mod tiling;
 
 use crate::owner_config::{self as cosmic_config, ConfigGet};
 use cosmic::app::ContextDrawer;
@@ -49,7 +48,6 @@ struct Modified {
     move_windows: u16,
     nav: u16,
     system: u16,
-    window_tiling: u16,
     custom: u16,
 }
 
@@ -60,7 +58,6 @@ struct SubPages {
     move_window: page::Entity,
     nav: page::Entity,
     system: page::Entity,
-    window_tiling: page::Entity,
 }
 
 struct Search {
@@ -87,7 +84,6 @@ pub enum Category {
     MoveWindow,
     Nav,
     System,
-    WindowTiling,
 }
 
 impl Default for Page {
@@ -105,7 +101,6 @@ impl Default for Page {
                 move_window: page::Entity::null(),
                 nav: page::Entity::null(),
                 system: page::Entity::null(),
-                window_tiling: page::Entity::null(),
             },
         }
     }
@@ -203,10 +198,6 @@ impl Page {
                 Category::System => {
                     cosmic::task::message(crate::app::Message::Page(self.sub_pages.system))
                 }
-
-                Category::WindowTiling => {
-                    cosmic::task::message(crate::app::Message::Page(self.sub_pages.window_tiling))
-                }
             },
 
             Message::Search(input) => {
@@ -228,7 +219,6 @@ impl Page {
         self.modified.move_windows = 0;
         self.modified.nav = 0;
         self.modified.system = 0;
-        self.modified.window_tiling = 0;
         self.modified.custom = 0;
     }
 
@@ -257,7 +247,6 @@ impl Page {
                     Some(Category::MoveWindow) => self.modified.move_windows += 1,
                     Some(Category::Nav) => self.modified.nav += 1,
                     Some(Category::System) => self.modified.system += 1,
-                    Some(Category::WindowTiling) => self.modified.window_tiling += 1,
                     None | Some(Category::Custom) => (),
                 }
             }
@@ -279,7 +268,6 @@ impl Page {
                     Some(Category::MoveWindow) => self.modified.move_windows += 1,
                     Some(Category::Nav) => self.modified.nav += 1,
                     Some(Category::System) => self.modified.system += 1,
-                    Some(Category::WindowTiling) => self.modified.window_tiling += 1,
                     None | Some(Category::Custom) => (),
                 }
             }
@@ -317,7 +305,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
         let move_window = page.sub_page_with_id::<move_window::Page>();
         let nav = page.sub_page_with_id::<nav::Page>();
         let system = page.sub_page_with_id::<system::Page>();
-        let window_tiling = page.sub_page_with_id::<tiling::Page>();
 
         let model = page.model.page_mut::<Page>().unwrap();
         model.sub_pages.accessibility = accessibility;
@@ -326,7 +313,6 @@ impl page::AutoBind<crate::pages::Message> for Page {
         model.sub_pages.move_window = move_window;
         model.sub_pages.nav = nav;
         model.sub_pages.system = system;
-        model.sub_pages.window_tiling = window_tiling;
 
         page
     }
@@ -441,7 +427,6 @@ fn shortcuts() -> Section<crate::pages::Message> {
         move_window_label = fl!("move-windows");
         nav_label = fl!("nav-shortcuts");
         system_label = fl!("system-shortcut");
-        window_tiling_label = fl!("window-tiling");
     });
 
     Section::default()
@@ -486,11 +471,6 @@ fn shortcuts() -> Section<crate::pages::Message> {
                         page.modified.system,
                     ))
                     .add(category_item(
-                        Category::WindowTiling,
-                        &descriptions[window_tiling_label],
-                        page.modified.window_tiling,
-                    ))
-                    .add(category_item(
                         Category::Custom,
                         &descriptions[custom_label],
                         page.modified.custom,
@@ -529,8 +509,6 @@ fn action_category(action: &Action) -> Option<Category> {
         Category::Nav
     } else if system::actions().contains(action) {
         Category::System
-    } else if tiling::actions().contains(action) {
-        Category::WindowTiling
     } else {
         return None;
     })
@@ -539,20 +517,13 @@ fn action_category(action: &Action) -> Option<Category> {
 fn all_system_actions() -> &'static [Action] {
     &[
         Action::Close,
-        Action::Debug,
         Action::Focus(FocusDirection::Down),
-        Action::Focus(FocusDirection::In),
         Action::Focus(FocusDirection::Left),
-        Action::Focus(FocusDirection::Out),
         Action::Focus(FocusDirection::Right),
         Action::Focus(FocusDirection::Up),
         Action::LastWorkspace,
         Action::Maximize,
         Action::Fullscreen,
-        Action::MigrateWorkspaceToOutput(Direction::Down),
-        Action::MigrateWorkspaceToOutput(Direction::Left),
-        Action::MigrateWorkspaceToOutput(Direction::Right),
-        Action::MigrateWorkspaceToOutput(Direction::Up),
         Action::Minimize,
         Action::Move(Direction::Down),
         Action::Move(Direction::Left),
@@ -575,12 +546,9 @@ fn all_system_actions() -> &'static [Action] {
         Action::MoveToWorkspace(8),
         Action::MoveToWorkspace(9),
         Action::NextWorkspace,
-        Action::Orientation(Orientation::Horizontal),
-        Action::Orientation(Orientation::Vertical),
         Action::PreviousWorkspace,
         Action::Resizing(ResizeDirection::Inwards),
         Action::Resizing(ResizeDirection::Outwards),
-        Action::SwapWindow,
         Action::SwitchOutput(Direction::Down),
         Action::SwitchOutput(Direction::Left),
         Action::SwitchOutput(Direction::Right),
@@ -588,12 +556,10 @@ fn all_system_actions() -> &'static [Action] {
         Action::System(SystemAction::AppLibrary),
         Action::System(SystemAction::BrightnessDown),
         Action::System(SystemAction::BrightnessUp),
-        Action::System(SystemAction::DisplayToggle),
         Action::System(SystemAction::HomeFolder),
         Action::System(SystemAction::KeyboardBrightnessDown),
         Action::System(SystemAction::KeyboardBrightnessUp),
         Action::System(SystemAction::Launcher),
-        Action::System(SystemAction::LogOut),
         Action::System(SystemAction::LockScreen),
         Action::System(SystemAction::Mute),
         Action::System(SystemAction::MuteMic),
@@ -604,7 +570,6 @@ fn all_system_actions() -> &'static [Action] {
         Action::System(SystemAction::Screenshot),
         Action::System(SystemAction::Suspend),
         Action::System(SystemAction::Terminal),
-        Action::System(SystemAction::TouchpadToggle),
         Action::System(SystemAction::VolumeLower),
         Action::System(SystemAction::VolumeRaise),
         Action::System(SystemAction::WebBrowser),
@@ -612,11 +577,7 @@ fn all_system_actions() -> &'static [Action] {
         Action::System(SystemAction::WindowSwitcherPrevious),
         Action::System(SystemAction::WorkspaceOverview),
         Action::System(SystemAction::InputSourceSwitch),
-        Action::Terminate,
-        Action::ToggleOrientation,
-        Action::ToggleStacking,
         Action::ToggleSticky,
-        Action::ToggleTiling,
         Action::ToggleWindowFloating,
         Action::Workspace(1),
         Action::Workspace(2),

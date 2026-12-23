@@ -150,9 +150,10 @@ the system-level Remove action is shown only for system-managed models.
 Accessibility tools require `sys.observe` scope `accessibility` for status and
 `ui.accessibility` scope `control` for mutations.
 The App runs as the desktop user: the screen reader sets AT-SPI
-`org.a11y.Status.ScreenReaderEnabled` and starts/stops Orca, the magnifier sets
-Hyprland `cursor:zoom_factor`, and invert/color filters write one screen shader
-under the App data directory and apply it with `hyprctl keyword`.
+`org.a11y.Status.ScreenReaderEnabled` and starts/stops the OS
+`yuos-screen-reader.service`. The magnifier, inversion and color filter are the
+Accessibility pages' own `com.yuos.Comp` values; the OS session config applies
+them on the Hyprland reload that follows each change.
 
 The `audio-manager.*` tools use
 `sys.observe:audio`, output controls use `device.audio:output`, input controls

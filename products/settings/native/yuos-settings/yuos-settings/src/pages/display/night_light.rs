@@ -90,12 +90,8 @@ end
         let separator = if text.is_empty() || text.ends_with('\n') { "" } else { "\n" };
         std::fs::write(&config, format!("{text}{separator}{line}")).map_err(|e| e.to_string())?;
     }
-    let off = if mode == 0 {
-        "hl.config({ decoration = { screen_shader = \"[[EMPTY]]\" } })"
-    } else {
-        ""
-    };
-    crate::display_settings::hypr_eval(&format!("dofile(\"{}\") {off}", script.display()))
+    // A reload also lets the session config combine the tint with color filters.
+    crate::display_settings::hypr_reload()
 }
 
 impl Spec for NightLight {

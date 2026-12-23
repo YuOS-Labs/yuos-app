@@ -3,41 +3,36 @@ use cosmic::{
     Apply, Element, Task,
     cosmic_theme::{CosmicPalette, ThemeBuilder},
     iced::core::text::Wrapping,
-    iced::stream,
     surface,
     theme::CosmicTheme,
     widget::{dropdown, settings},
 };
 pub use cosmic_comp_config::ZoomMovement;
-use crate::owner_config::{self as cosmic_config, Config, CosmicConfigEntry};
-use yuos_settings_a11y_manager_subscription as cosmic_a11y_manager;
+use crate::owner_config::{self as cosmic_config, Config, ConfigGet, ConfigSet, CosmicConfigEntry};
 use yuos_settings_accessibility_subscription as a11y_bus;
 use cosmic_settings_daemon_config::CosmicSettingsDaemonConfig;
 use yuos_settings_page::{
     self as page, Insert,
     section::{self, Section},
 };
-use futures::SinkExt;
 use num_traits::FromPrimitive;
 use slotmap::SlotMap;
 
 pub mod magnifier;
 pub mod motion;
 pub mod text_size;
-pub use cosmic_a11y_manager::{AccessibilityEvent, AccessibilityRequest, ColorFilter};
+use yuos_settings_a11y_manager_subscription::ColorFilter;
 use tokio::sync::mpsc::UnboundedSender;
 
 #[derive(Debug)]
 pub struct Page {
-    entity: page::Entity,
+    comp_config: Config,
     magnifier_state: bool,
     screen_inverted: bool,
     screen_filter_active: bool,
     screen_filter_selection: ColorFilter,
     screen_filter_selections: Vec<String>,
 
-    wayland_available: Option<u32>,
-    wayland_thread: Option<cosmic_a11y_manager::Sender>,
     theme: Box<cosmic::cosmic_theme::Theme>,
     high_contrast: Option<bool>,
     daemon_config: CosmicSettingsDaemonConfig,
@@ -49,9 +44,9 @@ pub struct Page {
 impl Default for Page {
     fn default() -> Self {
         let daemon_helper = Config::new("com.yuos.SettingsDaemon", 1).unwrap();
-        Page {
+        let mut page = Page {
             dbus_sender: None,
-            entity: page::Entity::default(),
+            comp_config: Config::new("com.yuos.Comp", 1).unwrap(),
             magnifier_state: false,
             screen_inverted: false,
             screen_filter_active: false,
@@ -62,28 +57,24 @@ impl Default for Page {
                 fl!("color-filter", "deuteranopia"),
                 fl!("color-filter", "protanopia"),
                 fl!("color-filter", "tritanopia"),
-                fl!("color-filter", "unknown"),
             ],
 
-            wayland_available: None,
-            wayland_thread: None,
             theme: Box::default(),
             high_contrast: None,
             daemon_config: CosmicSettingsDaemonConfig::get_entry(&daemon_helper)
                 .unwrap_or_default(),
             daemon_helper,
             reader_enabled: false,
-        }
+        };
+        page.load_screen_state();
+        page
     }
 }
 
 #[derive(Debug, Clone)]
 pub enum Message {
     A11yBus(a11y_bus::Response),
-    Event(cosmic_a11y_manager::AccessibilityEvent),
     HighContrast(bool),
-    ProtocolUnavailable,
-    Return,
     ScreenReaderEnabled(bool),
     SetScreenFilterActive(bool),
     SetScreenFilterSelection(ColorFilter),
@@ -106,10 +97,6 @@ impl From<Message> for crate::app::Message {
 }
 
 impl page::Page<crate::pages::Message> for Page {
-    fn set_id(&mut self, entity: page::Entity) {
-        self.entity = entity;
-    }
-
     fn info(&self) -> page::Info {
         page::Info::new(
             "accessibility",
@@ -126,45 +113,7 @@ impl page::Page<crate::pages::Message> for Page {
     }
 
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
-        if self.wayland_thread.is_none() {
-            match cosmic_a11y_manager::spawn_wayland_connection(1) {
-                Ok((tx, mut rx)) => {
-                    self.wayland_thread = Some(tx);
-
-                    return cosmic::Task::stream(stream::channel(
-                        1,
-                        |mut sender: futures::channel::mpsc::Sender<super::Message>| async move {
-                            while let Some(event) = rx.recv().await {
-                                let _ = sender
-                                    .send(crate::pages::Message::Accessibility(Message::Event(
-                                        event,
-                                    )))
-                                    .await;
-                            }
-
-                            let _ = sender
-                                .send(crate::pages::Message::Accessibility(
-                                    Message::ProtocolUnavailable,
-                                ))
-                                .await;
-                        },
-                    ));
-                }
-                Err(err) => {
-                    tracing::warn!(
-                        "Failed to spawn wayland connection for accessibility page: {}",
-                        err
-                    );
-                    self.wayland_available = None;
-                }
-            }
-        }
-
-        cosmic::Task::none()
-    }
-
-    fn on_leave(&mut self) -> cosmic::Task<crate::pages::Message> {
-        let _ = self.wayland_thread.take();
+        self.load_screen_state();
 
         cosmic::Task::none()
     }
@@ -190,7 +139,6 @@ pub fn vision() -> section::Section<crate::pages::Message> {
         vision = fl!("accessibility", "vision");
         on = fl!("accessibility", "on");
         off = fl!("accessibility", "off");
-        unavailable = fl!("accessibility", "unavailable");
         high_contrast = fl!("accessibility", "high-contrast");
         invert_colors = fl!("accessibility", "invert-colors");
         color_filters = fl!("accessibility", "color-filters");
@@ -209,14 +157,10 @@ pub fn vision() -> section::Section<crate::pages::Message> {
                 .find(|(_, v)| v.id == "accessibility_magnifier")
                 .expect("magnifier page not found");
 
-            let status_text = if page.wayland_available.is_some() {
-                if page.magnifier_state {
-                    &descriptions[on]
-                } else {
-                    &descriptions[off]
-                }
+            let status_text = if page.magnifier_state {
+                &descriptions[on]
             } else {
-                &descriptions[unavailable]
+                &descriptions[off]
             };
 
             crate::widget::yuos_section()
@@ -232,9 +176,7 @@ pub fn vision() -> section::Section<crate::pages::Message> {
                 .add(crate::widget::go_next_with_item(
                     &descriptions[magnifier],
                     text::body(status_text).wrapping(Wrapping::Word),
-                    page.wayland_available
-                        .is_some()
-                        .then_some(crate::pages::Message::Page(magnifier_entity)),
+                    crate::pages::Message::Page(magnifier_entity),
                 ))
                 .add(
                     settings::item::builder(&descriptions[high_contrast])
@@ -243,30 +185,20 @@ pub fn vision() -> section::Section<crate::pages::Message> {
                         }),
                 )
                 .add(
-                    settings::item::builder(&descriptions[invert_colors]).toggler_maybe(
-                        page.screen_inverted,
-                        page.wayland_available
-                            .is_some_and(|ver| ver >= 2)
-                            .then_some(|set| Message::SetScreenInverted(set).into()),
-                    ),
+                    settings::item::builder(&descriptions[invert_colors])
+                        .toggler(page.screen_inverted, |set| {
+                            Message::SetScreenInverted(set).into()
+                        }),
                 )
                 .add(
-                    settings::item::builder(&descriptions[color_filters]).toggler_maybe(
-                        page.screen_filter_active,
-                        page.wayland_available
-                            .is_some_and(|ver| ver >= 2)
-                            .then_some(|set| Message::SetScreenFilterActive(set).into()),
-                    ),
+                    settings::item::builder(&descriptions[color_filters])
+                        .toggler(page.screen_filter_active, |set| {
+                            Message::SetScreenFilterActive(set).into()
+                        }),
                 )
                 .add({
-                    let selections = if page.screen_filter_selection == ColorFilter::Unknown {
-                        &page.screen_filter_selections
-                    } else {
-                        &page.screen_filter_selections[0..4]
-                    };
-
                     let dropdown = cosmic::Element::from(dropdown::popup_dropdown(
-                        selections,
+                        &page.screen_filter_selections,
                         Some(page.screen_filter_selection as usize),
                         move |idx| {
                             let filter = ColorFilter::from_usize(idx).unwrap_or_default();
@@ -312,28 +244,35 @@ pub fn hearing() -> section::Section<crate::pages::Message> {
 }
 
 impl Page {
+    fn load_screen_state(&mut self) {
+        let enabled = |key: &str| self.comp_config.get(key).unwrap_or_default();
+        self.magnifier_state = enabled("magnifier_enabled");
+        self.screen_inverted = enabled("screen_inverted");
+        self.screen_filter_active = enabled("screen_filter_active");
+        self.screen_filter_selection = match self
+            .comp_config
+            .get::<String>("screen_filter")
+            .unwrap_or_default()
+            .as_str()
+        {
+            "Deuteranopia" => ColorFilter::Deuteranopia,
+            "Protanopia" => ColorFilter::Protanopia,
+            "Tritanopia" => ColorFilter::Tritanopia,
+            _ => ColorFilter::Greyscale,
+        };
+    }
+
+    fn save_screen_state<T: serde::Serialize>(&self, key: &str, value: T) {
+        if let Err(err) = self.comp_config.set(key, value) {
+            tracing::error!(?err, key, "failed to save screen preference");
+        } else {
+            #[cfg(feature = "page-input")]
+            crate::pages::input::reload_hyprland_input();
+        }
+    }
+
     pub fn update(&mut self, message: Message) -> cosmic::iced::Task<crate::app::Message> {
         match message {
-            Message::Event(AccessibilityEvent::Bound(version)) => {
-                self.wayland_available = Some(version);
-            }
-            Message::Event(AccessibilityEvent::Magnifier(value)) => {
-                self.magnifier_state = value;
-            }
-            Message::Event(AccessibilityEvent::ScreenFilter { inverted, filter }) => {
-                self.screen_inverted = inverted;
-                self.screen_filter_active = filter.is_some();
-                if let Some(filter) = filter {
-                    self.screen_filter_selection = filter;
-                }
-            }
-            Message::Event(AccessibilityEvent::Closed) | Message::ProtocolUnavailable => {
-                self.wayland_available = None;
-                self.screen_filter_active = false;
-            }
-            Message::Return => {
-                return cosmic::iced::Task::done(crate::app::Message::Page(self.entity));
-            }
             Message::SystemTheme(theme) => {
                 self.theme = theme;
             }
@@ -394,32 +333,16 @@ impl Page {
                 });
             }
             Message::SetScreenInverted(inverted) => {
-                if let Some(sender) = self.wayland_thread.as_ref() {
-                    let _ = sender.send(AccessibilityRequest::ScreenFilter {
-                        inverted,
-                        filter: Some(cosmic_a11y_manager::ColorFilter::Unknown),
-                    });
-                }
+                self.screen_inverted = inverted;
+                self.save_screen_state("screen_inverted", inverted);
             }
             Message::SetScreenFilterActive(active) => {
-                if let Some(sender) = self.wayland_thread.as_ref() {
-                    let _ = sender.send(AccessibilityRequest::ScreenFilter {
-                        inverted: self.screen_inverted,
-                        filter: active.then_some(self.screen_filter_selection),
-                    });
-                }
+                self.screen_filter_active = active;
+                self.save_screen_state("screen_filter_active", active);
             }
             Message::SetScreenFilterSelection(filter) => {
-                if self.screen_filter_active && self.wayland_available.is_some_and(|ver| ver >= 2) {
-                    if let Some(sender) = self.wayland_thread.as_ref() {
-                        let _ = sender.send(AccessibilityRequest::ScreenFilter {
-                            inverted: self.screen_inverted,
-                            filter: Some(filter),
-                        });
-                    }
-                } else {
-                    self.screen_filter_selection = filter;
-                }
+                self.screen_filter_selection = filter;
+                self.save_screen_state("screen_filter", format!("{filter:?}"));
             }
             Message::Surface(a) => {
                 return cosmic::task::message(crate::app::Message::Surface(a));
@@ -449,6 +372,9 @@ impl Page {
             Message::ScreenReaderEnabled(enabled) => {
                 if let Some(tx) = &self.dbus_sender {
                     let _ = tx.send(a11y_bus::Request::ScreenReader(enabled));
+                    if let Err(err) = set_screen_reader_service(enabled) {
+                        tracing::error!(%err, "failed to switch the screen reader");
+                    }
                 } else {
                     self.reader_enabled = false;
                 }
@@ -456,4 +382,24 @@ impl Page {
         }
         cosmic::iced::Task::none()
     }
+}
+
+/// The marker keeps Orca on across logins; the service runs it in this session.
+fn set_screen_reader_service(enabled: bool) -> std::io::Result<()> {
+    let dir = dirs::config_dir()
+        .ok_or_else(|| std::io::Error::other("no config directory"))?
+        .join("yuos");
+    let marker = dir.join("screen-reader");
+    if enabled {
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(&marker, "")?;
+    } else if marker.exists() {
+        std::fs::remove_file(&marker)?;
+    }
+    std::process::Command::new("systemctl")
+        .args(["--user", "--no-block"])
+        .arg(if enabled { "start" } else { "stop" })
+        .arg("yuos-screen-reader.service")
+        .status()?;
+    Ok(())
 }

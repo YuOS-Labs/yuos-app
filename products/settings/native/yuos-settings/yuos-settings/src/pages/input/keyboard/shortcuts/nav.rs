@@ -98,8 +98,6 @@ pub const fn actions() -> &'static [Action] {
         Action::Focus(FocusDirection::Right),
         Action::Focus(FocusDirection::Up),
         Action::Focus(FocusDirection::Down),
-        Action::Focus(FocusDirection::In),
-        Action::Focus(FocusDirection::Out),
         Action::PreviousWorkspace,
         Action::NextWorkspace,
         Action::LastWorkspace,

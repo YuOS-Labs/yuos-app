@@ -977,7 +977,7 @@ impl cosmic::Application for SettingsApp {
                 #[cfg(feature = "page-accessibility")]
                 crate::pages::Message::AccessibilityMagnifier(message) => {
                     if let Some(page) = self.pages.page_mut::<accessibility::magnifier::Page>() {
-                        return page.update(self.active_page, message).map(Into::into);
+                        return page.update(message).map(Into::into);
                     }
                 }
                 #[cfg(feature = "page-input")]
@@ -1221,16 +1221,6 @@ impl cosmic::Application for SettingsApp {
                     }
                 }
 
-                #[cfg(feature = "page-input")]
-                crate::pages::Message::TilingShortcuts(message) => {
-                    if let Some(page) = self
-                        .pages
-                        .page_mut::<input::keyboard::shortcuts::tiling::Page>()
-                    {
-                        return page.update(message).map(Into::into);
-                    }
-                }
-
                 crate::pages::Message::External { .. } => {
                     todo!("external plugins not supported yet");
                 }
@@ -1295,12 +1285,6 @@ impl cosmic::Application for SettingsApp {
                     }
                 }
 
-                #[cfg(feature = "page-workspaces")]
-                crate::pages::Message::Workspaces(message) => {
-                    if let Some(page) = self.pages.page_mut::<desktop::workspaces::Page>() {
-                        return page.update(message).map(Into::into);
-                    }
-                }
             },
 
             #[cfg(feature = "wayland")]
@@ -1418,7 +1402,6 @@ impl cosmic::Application for SettingsApp {
                 if let Some(page) = self.pages.page_mut::<accessibility::magnifier::Page>() {
                     tasks.push(
                         page.update(
-                            self.active_page,
                             crate::pages::accessibility::magnifier::Message::CompConfigUpdate(
                                 comp_config.clone(),
                             ),

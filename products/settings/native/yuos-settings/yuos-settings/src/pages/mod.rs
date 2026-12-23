@@ -111,8 +111,6 @@ pub enum Message {
     User(system::users::Message),
     #[cfg(feature = "page-input")]
     SystemShortcuts(input::keyboard::shortcuts::ShortcutMessage),
-    #[cfg(feature = "page-input")]
-    TilingShortcuts(input::keyboard::shortcuts::ShortcutMessage),
     #[cfg(feature = "page-networking")]
     Vpn(networking::vpn::Message),
     #[cfg(feature = "page-networking")]
@@ -121,8 +119,6 @@ pub enum Message {
     WindowManagement(desktop::window_management::Message),
     #[cfg(feature = "page-networking")]
     Wired(networking::wired::Message),
-    #[cfg(feature = "page-workspaces")]
-    Workspaces(desktop::workspaces::Message),
 
     // Common page functionality
     CloseContextDrawer,

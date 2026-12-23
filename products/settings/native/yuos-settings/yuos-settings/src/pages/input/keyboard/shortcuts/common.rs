@@ -309,6 +309,8 @@ impl Model {
     pub(super) fn shortcuts_config_set(&self, shortcuts: Shortcuts) {
         if let Err(why) = self.config.set("custom", shortcuts) {
             tracing::error!(?why, "failed to write shortcuts config");
+        } else {
+            crate::pages::input::reload_hyprland_input();
         }
     }
 

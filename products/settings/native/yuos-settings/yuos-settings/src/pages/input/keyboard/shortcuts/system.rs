@@ -94,12 +94,10 @@ impl page::AutoBind<crate::pages::Message> for Page {}
 pub const fn actions() -> &'static [Action] {
     &[
         Action::System(SystemAction::AppLibrary),
-        Action::System(SystemAction::DisplayToggle),
         Action::System(SystemAction::Launcher),
         Action::System(SystemAction::WorkspaceOverview),
         Action::System(SystemAction::WindowSwitcher),
         Action::System(SystemAction::WindowSwitcherPrevious),
-        Action::System(SystemAction::LogOut),
         Action::System(SystemAction::LockScreen),
         Action::System(SystemAction::Suspend),
         Action::System(SystemAction::VolumeLower),
@@ -118,7 +116,6 @@ pub const fn actions() -> &'static [Action] {
         Action::System(SystemAction::Terminal),
         Action::System(SystemAction::HomeFolder),
         Action::System(SystemAction::WebBrowser),
-        Action::System(SystemAction::TouchpadToggle),
     ]
 }
 

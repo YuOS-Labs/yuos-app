@@ -3,7 +3,6 @@
 
 use cosmic::{
     Apply, Element,
-    iced::Length,
     surface,
     widget::{self, settings},
 };
@@ -21,8 +20,6 @@ pub enum Message {
     SuperKey(usize),
     CompConfigUpdate(Box<CosmicCompConfig>),
     SetFocusFollowsCursor(bool),
-    SaveFocusFollowsCursorDelay(bool),
-    SetFocusFollowsCursorDelay(String),
     SetCursorFollowsFocus(bool),
     ShowActiveWindowHint(bool),
     ShowMaximizeButton(bool),
@@ -36,8 +33,6 @@ pub struct Page {
     pub super_key_active: Option<usize>,
     comp_config: cosmic_config::Config,
     focus_follows_cursor: bool,
-    focus_follows_cursor_delay: u64,
-    focus_delay_text: String,
     cursor_follows_focus: bool,
     show_active_hint: bool,
     edge_snap_threshold: u32,
@@ -62,15 +57,6 @@ impl Default for Page {
                 }
                 false
             });
-
-        let focus_follows_cursor_delay = comp_config
-            .get("focus_follows_cursor_delay")
-            .inspect_err(|err| {
-                if err.is_err() {
-                    error!(?err, "Failed to read config 'focus_follows_cursor_delay'")
-                }
-            })
-            .unwrap_or(250);
 
         let show_active_hint = comp_config
             .get("active_hint")
@@ -100,8 +86,6 @@ impl Default for Page {
             super_key_active: super_key_active_config(),
             comp_config,
             focus_follows_cursor,
-            focus_follows_cursor_delay,
-            focus_delay_text: format!("{focus_follows_cursor_delay}"),
             cursor_follows_focus,
             show_active_hint,
             edge_snap_threshold,
@@ -136,25 +120,6 @@ impl Page {
                     crate::pages::input::reload_hyprland_input();
                 }
             }
-            Message::SaveFocusFollowsCursorDelay(save) => {
-                // Debounce to avoid spam writing config on user input
-                if save {
-                    if let Err(err) = self.comp_config.set(
-                        "focus_follows_cursor_delay",
-                        self.focus_follows_cursor_delay,
-                    ) {
-                        error!(?err, "Failed to set config 'focus_follows_cursor_delay'");
-                    }
-
-                    self.focus_delay_text = format!("{}", self.focus_follows_cursor_delay);
-                }
-            }
-            Message::SetFocusFollowsCursorDelay(value) => {
-                if let Ok(delay) = value.parse() {
-                    self.focus_follows_cursor_delay = delay;
-                }
-                self.focus_delay_text = value;
-            }
             Message::SetCursorFollowsFocus(value) => {
                 self.cursor_follows_focus = value;
                 if let Err(err) = self
@@ -187,6 +152,9 @@ impl Page {
                 self.show_active_hint = value;
                 if let Err(err) = self.comp_config.set("active_hint", value) {
                     error!(?err, "Failed to set config 'active_hint'");
+                } else {
+                    #[cfg(feature = "page-input")]
+                    crate::pages::input::reload_hyprland_input();
                 }
             }
             Message::CompConfigUpdate(comp_config) => {
@@ -313,7 +281,6 @@ pub fn window_controls() -> Section<crate::pages::Message> {
 pub fn focus_navigation() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         focus_follows_cursor = fl!("focus-navigation", "focus-follows-cursor");
-        focus_follows_cursor_delay = fl!("focus-navigation", "focus-follows-cursor-delay");
         cursor_follows_focus = fl!("focus-navigation", "cursor-follows-focus");
     });
 
@@ -329,16 +296,6 @@ pub fn focus_navigation() -> Section<crate::pages::Message> {
                     settings::item::builder(&descriptions[focus_follows_cursor])
                         .toggler(page.focus_follows_cursor, Message::SetFocusFollowsCursor),
                 )
-                .add(settings::item(
-                    &descriptions[focus_follows_cursor_delay],
-                    widget::editable_input("", &page.focus_delay_text, false, |editing| {
-                        Message::SaveFocusFollowsCursorDelay(!editing)
-                    })
-                    .select_on_focus(true)
-                    .on_input(Message::SetFocusFollowsCursorDelay)
-                    .on_submit(|_| Message::SaveFocusFollowsCursorDelay(true))
-                    .width(Length::Fixed(80.0)),
-                ))
                 .add(
                     settings::item::builder(&descriptions[cursor_follows_focus])
                         .toggler(page.cursor_follows_focus, Message::SetCursorFollowsFocus),
@@ -355,10 +312,11 @@ fn super_key_active_config() -> Option<usize> {
     shortcuts::shortcuts(&config)
         .iter()
         .find(|(binding, _action)| binding == &&super_binding)
-        .and_then(|(_, action)| match action {
+        .map_or(Some(3), |(_, action)| match action {
             Action::System(shortcuts::action::System::Launcher) => Some(0),
             Action::System(shortcuts::action::System::WorkspaceOverview) => Some(1),
             Action::System(shortcuts::action::System::AppLibrary) => Some(2),
+            Action::Disable => Some(3),
             _ => None,
         })
 }
@@ -376,5 +334,10 @@ fn super_key_set(action: Option<shortcuts::action::System>) {
         action,
     );
 
-    _ = config.set("custom", &shortcuts);
+    if let Err(err) = config.set("custom", &shortcuts) {
+        error!(?err, "Failed to set the Super key shortcut");
+        return;
+    }
+    #[cfg(feature = "page-input")]
+    crate::pages::input::reload_hyprland_input();
 }
