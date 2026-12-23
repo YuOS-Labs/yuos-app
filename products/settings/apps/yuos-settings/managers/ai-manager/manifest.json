@@ -91,6 +91,12 @@
               "openai",
               "xai",
               "deepseek",
+              "kimi",
+              "kimi-cn",
+              "minimax",
+              "minimax-cn",
+              "zhipu",
+              "zhipu-cn",
               "openrouter",
               "ollama",
               "azure",
@@ -145,14 +151,19 @@
               "fal",
               "gemini",
               "groq",
+              "kimi",
+              "kimi-cn",
               "local",
               "minimax",
+              "minimax-cn",
               "mistral",
               "ollama",
               "openai",
               "openrouter",
               "system-one-local",
-              "xai"
+              "xai",
+              "zhipu",
+              "zhipu-cn"
             ]
           },
           {

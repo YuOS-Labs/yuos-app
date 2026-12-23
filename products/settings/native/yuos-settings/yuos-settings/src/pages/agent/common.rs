@@ -556,7 +556,7 @@ impl State {
         let Some(selected) = self.selected_provider() else {
             return crate::fl!("agent-test-failed");
         };
-        let provider = provider_name_by_id(&selected.name);
+        let provider = provider_name(&selected.name, self.modality);
         let oauth = selected.is_oauth_device();
         let missing_credential = result
             .reason
@@ -568,6 +568,10 @@ impl State {
             .as_ref()
             .and_then(|probe| probe.get("error_kind")?.as_str())
             .unwrap_or_default();
+        let status = result
+            .probe
+            .as_ref()
+            .and_then(|probe| probe.get("status")?.as_u64());
 
         if self.modality == Modality::Decision {
             return crate::fl!("agent-test-not-running", name = Modality::Decision.title());
@@ -582,6 +586,9 @@ impl State {
                 crate::fl!("agent-test-sign-in")
             } else if missing_credential {
                 crate::fl!("agent-test-no-key")
+            } else if ["kimi", "minimax", "zhipu"].contains(&selected.name.trim_end_matches("-cn"))
+            {
+                crate::fl!("agent-test-key-other-platform", provider = provider)
             } else {
                 crate::fl!("agent-test-key-rejected", provider = provider)
             };
@@ -596,6 +603,9 @@ impl State {
                 crate::fl!("agent-test-unreachable", provider = provider)
             }
             "rate_limited" => crate::fl!("agent-test-rate-limited", provider = provider),
+            "provider" if matches!(status, Some(402 | 429)) => {
+                crate::fl!("agent-test-no-credit", provider = provider)
+            }
             _ => crate::fl!("agent-test-failed"),
         }
     }
@@ -607,7 +617,12 @@ impl State {
         self.provider_labels = self
             .providers
             .as_ref()
-            .map(|p| p.providers.iter().map(provider_display_name).collect())
+            .map(|p| {
+                p.providers
+                    .iter()
+                    .map(|entry| provider_name(&entry.name, self.modality))
+                    .collect()
+            })
             .unwrap_or_default();
 
         // For OAuth providers the static `models` list is intentionally
@@ -1828,31 +1843,9 @@ where
     })
 }
 
-fn provider_display_name(entry: &ProviderEntry) -> String {
-    match entry.name.as_str() {
-        "local" | "qwen3-local" => crate::fl!("agent-provider-local"),
-        "openai" => "OpenAI".to_string(),
-        "anthropic" => "Anthropic".to_string(),
-        "copilot" => "GitHub Copilot".to_string(),
-        "azure" => "Azure OpenAI".to_string(),
-        "gemini" => "Gemini".to_string(),
-        "deepseek" => "DeepSeek".to_string(),
-        "xai" => "xAI".to_string(),
-        "openrouter" => "OpenRouter".to_string(),
-        "ollama" => "Ollama".to_string(),
-        "groq" => "Groq".to_string(),
-        "mistral" => "Mistral".to_string(),
-        "edge" | "edge-tts" => "Edge".to_string(),
-        "elevenlabs" => "ElevenLabs".to_string(),
-        "minimax" => "MiniMax".to_string(),
-        "fal" => "fal.ai".to_string(),
-        "bedrock" => "Amazon Bedrock".to_string(),
-        "system-one-local" => crate::fl!("agent-provider-local"),
-        other => other.to_string(),
-    }
-}
-
-fn provider_name_by_id(id: &str) -> String {
+fn provider_name(id: &str, modality: Modality) -> String {
+    let international = |name: &str| crate::fl!("agent-provider-international", name = name);
+    let china = |name: &str| crate::fl!("agent-provider-china", name = name);
     match id {
         "local" | "qwen3-local" | "system-one-local" => crate::fl!("agent-provider-local"),
         "openai" => "OpenAI".to_string(),
@@ -1868,7 +1861,13 @@ fn provider_name_by_id(id: &str) -> String {
         "mistral" => "Mistral".to_string(),
         "edge" | "edge-tts" => "Edge".to_string(),
         "elevenlabs" => "ElevenLabs".to_string(),
-        "minimax" => "MiniMax".to_string(),
+        "kimi" => international("Kimi"),
+        "kimi-cn" => china("Kimi"),
+        "minimax" if modality == Modality::Tts => "MiniMax".to_string(),
+        "minimax" => international("MiniMax"),
+        "minimax-cn" => china("MiniMax"),
+        "zhipu" => international(&crate::fl!("agent-provider-zhipu")),
+        "zhipu-cn" => china(&crate::fl!("agent-provider-zhipu")),
         "fal" => "fal.ai".to_string(),
         "bedrock" => "Amazon Bedrock".to_string(),
         other => other.to_string(),
@@ -1948,13 +1947,13 @@ fn status_row(state: &State) -> Element<'_, Message> {
                     format!(
                         "{} · {}",
                         crate::fl!("agent-status-ready"),
-                        provider_name_by_id(&status.provider)
+                        provider_name(&status.provider, state.modality)
                     )
                 } else {
                     format!(
                         "{} · {} · {}",
                         crate::fl!("agent-status-ready"),
-                        provider_name_by_id(&status.provider),
+                        provider_name(&status.provider, state.modality),
                         status.model
                     )
                 }
