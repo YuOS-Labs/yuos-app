@@ -3742,6 +3742,10 @@ impl App {
             header.into(),
             header_rule.into(),
             cosmic::iced::widget::scrollable(list)
+                .direction(scrollable::Direction::Vertical(
+                    scrollable::Scrollbar::new().width(6).scroller_width(6).margin(2),
+                ))
+                .class(cosmic::style::iced::Scrollable::Minimal)
                 .width(Length::Fill)
                 .height(Length::Fill)
                 .into(),
@@ -3764,7 +3768,8 @@ impl App {
             widget::container(v_rule)
                 .width(Length::Fixed(5.0))
                 .height(Length::Fill)
-                .align_x(Alignment::Center),
+                .align_x(Alignment::Start)
+                .class(theme::Container::custom(crate::glass::content)),
         )
         .interaction(cosmic::iced::core::mouse::Interaction::ResizingHorizontally)
         .on_press(|_| Message::SplitterStart(SplitterKind::Sidebar));
@@ -4528,7 +4533,8 @@ impl App {
             widget::container(v_rule)
                 .width(Length::Fixed(5.0))
                 .height(Length::Fill)
-                .align_x(Alignment::Center),
+                .align_x(Alignment::End)
+                .class(theme::Container::custom(crate::glass::content)),
         )
         .interaction(cosmic::iced::core::mouse::Interaction::ResizingHorizontally)
         .on_press(|_| Message::SplitterStart(SplitterKind::AiDrawer));
