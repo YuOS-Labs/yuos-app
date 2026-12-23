@@ -6590,6 +6590,7 @@ impl Application for App {
                             ..
                         } => {
                             let available_apps = self.get_apps_for_mime(&mime);
+                            let mut new_default = None;
 
                             if let Some((app, _)) = available_apps.get(selected) {
                                 if let Some(mut command) =
@@ -6597,6 +6598,9 @@ impl Application for App {
                                 {
                                     match spawn_detached(&mut command) {
                                         Ok(()) => {
+                                            if !app.is_default {
+                                                new_default = Some(app.id.clone());
+                                            }
                                             if self.config.show_recents {
                                                 let _ = recently_used_xbel::update_recently_used(
                                                     &path,
@@ -6622,6 +6626,9 @@ impl Application for App {
                                         app.id
                                     );
                                 }
+                            }
+                            if let Some(id) = new_default {
+                                self.mime_app_cache.set_default(mime, id);
                             }
                         }
                         DialogPage::PermanentlyDelete { paths } => {
