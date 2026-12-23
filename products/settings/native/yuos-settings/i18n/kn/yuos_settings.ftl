@@ -265,7 +265,6 @@ window-controls = ವಿಂಡೋ ನಿಯಂತ್ರಣಗಳು
     .active-window-hint = ಸಕ್ರಿಯ ವಿಂಡೋ ಸೂಚನೆಯನ್ನು ತೋರಿಸಿ
 focus-navigation = ಫೋಕಸ್ ನ್ಯಾವಿಗೇಶನ್
     .focus-follows-cursor = ಫೋಕಸ್ ಕರ್ಸರ್ ಅನ್ನು ಅನುಸರಿಸುತ್ತದೆ
-    .focus-follows-cursor-delay = ಫೋಕಸ್ ಕರ್ಸರ್ ಅನ್ನು ಅನುಸರಿಸುವ ವಿಳಂಬ (ಮಿಲಿಸೆಕೆಂಡುಗಳಲ್ಲಿ)
     .cursor-follows-focus = ಕರ್ಸರ್ ಫೋಕಸ್ ಅನ್ನು ಅನುಸರಿಸುತ್ತದೆ
 
 ## Desktop: Workspaces
@@ -277,15 +276,9 @@ workspaces-behavior = ಕಾರ್ಯಸ್ಥಾನದ ವರ್ತನೆ
     .dynamic-desc = ಖಾಲಿ ಕಾರ್ಯಸ್ಥಾನಗಳನ್ನು ಸ್ವಾಯತ್ತವಾಗಿ ತೆಗೆದುಹಾಕುತ್ತದೆ.
     .fixed = ಕಾರ್ಯಸ್ಥಾನಗಳ ನಿರ್ಧಾರಿತ ಸಂಖ್ಯೆ
     .fixed-desc = ಸಮೀಕ್ಷೆಯಲ್ಲಿ ಕಾರ್ಯಸ್ಥಾನಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ತೆಗೆದುಹಾಕಿ.
-workspaces-multi-behavior = ಬಹು-ಮೋನಿಟರ್ ವರ್ತನೆ
-    .span = ಕಾರ್ಯಸ್ಥಾನಗಳು ಪ್ರದರ್ಶನಗಳನ್ನು ವ್ಯಾಪಿಸುತ್ತವೆ
-    .separate = ಪ್ರದರ್ಶನಗಳಿಗೆ ಪ್ರತ್ಯೇಕ ಕಾರ್ಯಸ್ಥಾನಗಳು ಇವೆ
 workspaces-overview-thumbnails = ಕಾರ್ಯಸ್ಥಾನದ ಮುನ್ಸೂಚನೆಯ ಚಿತ್ತಾರಗಳು
     .show-number = ಕಾರ್ಯಸ್ಥಾನದ ಸಂಖ್ಯೆ ತೋರಿಸಿ
     .show-name = ಕಾರ್ಯಸ್ಥಾನದ ಹೆಸರನ್ನು ತೋರಿಸಿ
-workspaces-orientation = ಕಾರ್ಯಸ್ಥಾನದ ಅಯ್ಕೆ
-    .vertical = ಲಂಬ
-    .horizontal = ಹಾರಿಜಂಟ್‌ಲ್
 hot-corner = ಹಾಟ್ ಕorners
     .top-left-corner = ಕಾರ್ಯಸ್ಥಾನಗಳಿಗೆ ಮೇಲ್ಮಟ್ಟದ ಬಲದಿಂದ ಬಲಕ್ಕೆ ತಿರುವು ಸ್ವೀಕರಿಸಿ
 
@@ -454,15 +447,6 @@ command = ಕಮಾಂಡ್
 custom = ಕಸ್ಟಮ್
 debug = ಡಿಬಗ್ಗ್
 disabled = ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ
-migrate-workspace-prev = ಕಾರ್ಯಸ್ಥಳವನ್ನು ಹಿಂದಿನ ಔಟ್‌ಪುಟ್‌ಗೆ ಸ್ಥಳಾಂತರಿಸಿ
-migrate-workspace-next = ಕಾರ್ಯಸ್ಥಳವನ್ನು ಮುಂದಿನ ಔಟ್‌ಪುಟ್‌ಗೆ ಸ್ಥಳಾಂತರಿಸಿ
-migrate-workspace =
-    ಕಾರ್ಯಸ್ಥಳವನ್ನು { $direction ->
-       *[down] ಕೆಳಕ್ಕೆ
-        [left] ಎಡಕ್ಕೆ
-        [right] ಬಲಕ್ಕೆ
-        [up] ಮೇಲಕ್ಕೆ
-    }
 navigate = ನಾವಿಗೇಟ್ ಮಾಡಿ
 replace = ಬದಲಾಯಿಸಿ
 shortcut-name = ಶಾರ್ಟ್‌ಕಟ್ ಹೆಸರು
@@ -557,13 +541,7 @@ system-shortcut = ಸಿಸ್ಟಮ್
     .window-switcher = ತೆರೆಯ ವಿಂಡೋಗಳ ನಡುವೆ ಬದಲಾಯಿಸಿ
     .workspace-overview = ಕಾರ್ಯಸ್ಥಳ ಅವಲೋಕನವನ್ನು ತೆರೆ
 window-tiling = ವಿಂಡೋ ಟೈಲಿಂಗ್
-    .horizontal = ಕಿರ್ಮಾನ ದಿಕ್ಕಿನಲ್ಲಿ ಹೊಂದಿಸಿ
-    .vertical = ಲಂಬ ದಿಕ್ಕಿನಲ್ಲಿ ಹೊಂದಿಸಿ
-    .swap-window = ವಿಂಡೋ ಬದಲಾಯಿಸಿ
-    .toggle-tiling = ವಿಂಡೋ ಟೈಲಿಂಗ್ ಬದಲಾಯಿಸಿ
-    .toggle-stacking = ವಿಂಡೋ ಸ್ಟ್ಯಾಕಿಂಗ್ ಬದಲಾಯಿಸಿ
     .toggle-floating = ವಿಂಡೋ ಫ್ಲೋಟಿಂಗ್ ಬದಲಾಯಿಸಿ
-    .toggle-orientation = ದಿಕ್ಕು ಬದಲಾಯಿಸಿ
 replace-shortcut-dialog = ಶಾರ್ಟ್‌ಕಟ್ ಬದಲಾಯಿಸಲು?
     .desc = { $shortcut } ಅನ್ನು { $name } ಬಳಸುತ್ತಿದೆ. ನೀವು ಅದನ್ನು ಬದಲಾಯಿಸಿದರೆ, { $name } ನಿಷ್ಕ್ರಿಯಗೊಳ್ಳುತ್ತದೆ.
 
@@ -625,7 +603,6 @@ time-region = ಪ್ರದೇಶ ಮತ್ತು ಭಾಷೆ
     .desc = ನಿಮ್ಮ ಪ್ರದೇಶದ ಆಧಾರದ ಮೇಲೆ ದಿನಾಂಕ, ಸಮಯ, ಮತ್ತು ಸಂಖ್ಯೆಗಳ ಫಾರ್ಮ್ಯಾಟ್ ಮಾಡಿ
 
 ## System
-
 
 ## System: About
 

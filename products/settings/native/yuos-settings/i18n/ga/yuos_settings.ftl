@@ -117,7 +117,6 @@ accessibility = Inrochtaineacht
     .vision = Fís
     .on = Ar
     .off = As
-    .unavailable = Níl ar fáil
     .screen-reader = Léitheoir scáileáin
     .high-contrast = Mód codarsnachta ard
     .invert-colors = Inbhéartaigh dathanna
@@ -140,16 +139,13 @@ magnifier = Formhéadaitheoir
         }
         Super + scrollaigh le do luch
     .scroll_controls = Cumasaigh súmáil luiche nó tadhaill le Super + Scrollaigh
-    .show_overlay = Taispeáin an forleagan formhéadaitheoir
     .increment = Incrimint súmáil
     .signin = Tosaigh an formhéadaitheoir nuair a shíníonn tú isteach
-    .applet = Cas an formhéadaitheoir ar/as san fheidhmchláirín ar an bpainéal
     .movement = Bogann an radharc súmáilte
     .continuous = Go leanúnach leis an pointeoir
     .onedge = Nuair a shroicheann an pointeoir an imeall
     .centered = Chun an pointeoir a choinneáil lárnach
 color-filter = Cineál scagaire datha
-    .unknown = Scagaire anaithnid gníomhach
     .greyscale = Liathscála
     .deuteranopia = Glas/Dearg (laige glas, Deuteranopia)
     .protanopia = Dearg/Glas (laige dearg, Protanopia)
@@ -314,7 +310,6 @@ window-controls = Rialuithe fuinneoige
     .active-window-hint = Taispeáin leid fuinneoige gníomhach
 focus-navigation = Nascleanúint fócais
     .focus-follows-cursor = Leanann an fócas cúrsóir
-    .focus-follows-cursor-delay = Leanann fócas moill cúrsóra in ms
     .cursor-follows-focus = Leanann an cúrsóir fócas
 
 ## Desktop: Workspaces
@@ -325,15 +320,9 @@ workspaces-behavior = Iompar spáis oibre
     .dynamic-desc = Baintear spásanna oibre folamh go huathoibríoch.
     .fixed = Líon seasta spásanna oibre
     .fixed-desc = Cuir leis nó bain spásanna oibre san fhorbhreathnú.
-workspaces-multi-behavior = Iompar Il-mhonatóireachta
-    .span = Spásanna oibre thar thaispeántais
-    .separate = Tá spásanna oibre ar leithligh ag taispeántais
 workspaces-overview-thumbnails = Mionsamhlacha forbhreathnaithe spás oibre
     .show-number = Taispeáin uimhir an spás oibre
     .show-name = Taispeáin ainm an spás oibre
-workspaces-orientation = Treoshuíomh spásanna oibre
-    .vertical = Ingearach
-    .horizontal = Cothrománach
 hot-corner = Cúinne te
     .top-left-corner = Cumasaigh cúinne te barr-chlé do spásanna oibre
 
@@ -513,15 +502,6 @@ custom = Saincheaptha
 debug = Dífhabhtaigh
 disabled = Díchumasaithe
 input-source-switch = Athraigh foinse ionchuir teanga an mhéarchláir
-migrate-workspace-prev = Aistrigh spás oibre go dtí an t-aschur roimhe seo
-migrate-workspace-next = Aistrigh spás oibre go dtí an chéad aschur eile
-migrate-workspace =
-    Imirce spás oibre chuig aschur { $direction ->
-       *[down] síos
-        [left] ar chlé
-        [right] ar dheis
-        [up] suas
-    }
 navigate = Nascleanúint
 replace = Ionadaigh
 shortcut-name = Ainm aicearra
@@ -599,12 +579,10 @@ system-shortcut = Córas
     .app-library = Oscail an leabharlann aip
     .brightness-down = Laghdú gile taispeáint
     .brightness-up = Méadú gile taispeáint
-    .display-toggle = Athraigh an taispeáint inmheánach
     .home-folder = Oscail fillteán baile
     .keyboard-brightness-down = Laghdú ar ghile an mhéarchláir
     .keyboard-brightness-up = Méadú ar ghile an mhéarchláir
     .launcher = Oscail an tosaitheoir
-    .log-out = Logáil Amach
     .lock-screen = Glas an scáileán
     .mute = Balbhaigh aschur fuaime
     .mute-mic = Balbhaíonn ionchur micreafón
@@ -615,7 +593,6 @@ system-shortcut = Córas
     .screenshot = Tóg seat scáileáin
     .suspend = Cuir ar fionraí
     .terminal = Oscail teirminéal
-    .touchpad-toggle = Scoránaigh an ceap tadhaill
     .volume-lower = Laghdú ar an méid aschuir fuaime
     .volume-raise = Méadú ar an aschur fuaime
     .web-browser = Osclaíonn sé brabhsálaí gréasáin
@@ -623,13 +600,7 @@ system-shortcut = Córas
     .window-switcher-previous = Athraigh idir fuinneoga oscailte cúlaithe
     .workspace-overview = Oscail an forbhreathnú spás oibre
 window-tiling = Tíleáil fuinneoige
-    .horizontal = Socraigh treoshuíomh cothrománach
-    .vertical = Socraigh treoshuíomh ingearach
-    .swap-window = Malartaigh fuinneog
-    .toggle-tiling = Athraigh tíleáil fuinneoige
-    .toggle-stacking = Athraigh cruacháil fuinneoige
     .toggle-floating = Athraigh snámh na fuinneoige
-    .toggle-orientation = Athraigh treoshuíomh
 replace-shortcut-dialog = Ionadaigh aicearra?
     .desc = { $shortcut } in úsáid ag { $name }. Má tá tú in ionad é, { $name } beidh sé díchumasaithe.
 zoom-in = Súmáil isteach
@@ -733,25 +704,13 @@ startup-apps = Feidhmchláir tosaithe
 ## Applications: Legacy Applications
 
 legacy-applications = Comhoiriúnacht feidhmchláir X11
-legacy-app-global-shortcuts = Aicearraí domhanda i feidhmchláir X11
-    .desc = Le haicearraí domhanda, is féidir le feidhmchláir eile aitheantas a thabhairt do bhuillí eochracha agus d’imeachtaí cnaipe luiche a dhéantar in feidhmchláir le haghaidh gnéithe cosúil le brúigh-chun-caint nó brúigh-chun-balbhú. De réir réamhshocraithe, tá sé seo díchumasaithe in feidhmchláir X11 lena chinntiú nach féidir le feidhmchláir eile monatóireacht a dhéanamh ar imeachtaí méarchláir agus luiche ina bhfuil faisnéis íogair.
-    .none = Gan eochracha
-    .modifiers = Mionathraitheoirí (Super, Shift, Control, Alt)
-    .combination = Gach eochair agus na modhnóirí Super, Control nó Alt á mbrú
-    .all = Gach eochair
-    .mouse = Imeachtaí cnaipe luiche in fheidhmchláir X11
 legacy-app-scaling = Scálú feidhmchlár córas fuinneoige X11
     .scaled-gaming = Optamaigh le haghaidh cearrbhachais agus feidhmchláir lánscáileáin
     .gaming-description = D’fhéadfadh feidhmchláir X11 a bheith beagán níos mó/níos lú i gcomparáid le feidhmchláir Wayland.
-    .scaled-applications = Optamaigh le haghaidh feidhmchláir
-    .applications-description = B’fhéidir nach mbeidh cluichí agus feidhmchláir lán-scáileáin X11 ag teacht le réiteach do thaispeána
     .scaled-compatibility = Mód comhoiriúnachta uasta
     .compatibility-description = D’fhéadfadh feidhmchláir X11 a bheith doiléir ar scáileáin HiDPI
-    .preferred-display = Taispeántas is fearr le haghaidh cluichí agus feidhmchláir X11 lánscáileáin
-    .no-display = Gan aon cheann
 
 ## System
-
 
 ## System: About
 
@@ -810,11 +769,6 @@ shadows-tiling = Fuinneoga tílithe
     .clip = Meaitseáil coirnéil an chórais
     .shadow = Cuir scáthanna i bhfeidhm
 shadow-and-corners = Scáth agus coirnéil fuinneoige
-workspaces-overview = Forbhreathnú ar Spásanna Oibre
-    .action-on-typing = Gníomh ar chlóscríobh
-    .none = Dada
-    .launcher = Oscail an Lainseálaí
-    .applications = Oscail Feidhmchláir
 xdg-entry-wireless = Wi-Fi
 xdg-entry-a11y = Inrochtaineacht
 xdg-entry-desktop-keywords = Yu OS;Deasc;

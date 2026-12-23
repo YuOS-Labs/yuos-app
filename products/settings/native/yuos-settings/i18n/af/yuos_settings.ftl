@@ -139,7 +139,6 @@ accessibility = Toeganklikheid
     .vision = Visie
     .on = Aan
     .off = Af
-    .unavailable = Nie beskikbaar nie
     .screen-reader = Skermleser
     .high-contrast = Hoë kontrastmodus
     .invert-colors = Keer kleure om
@@ -162,16 +161,13 @@ magnifier = Vergrootglas
         }
         Super + Scroll met uw muis
     .scroll_controls = Aktiveer muis- of raakvlakzoem met Super + Scroll
-    .show_overlay = Toon die vergrootglasbedienings
     .increment = Gestapte zoemverhoging
     .signin = Laat die vergrootglas begin by aanmelding
-    .applet = Skakel die vergrootglas aan/af in die applet op die paneel.
     .movement = Die vergrote aansig beweeg
     .continuous = Deurlopend met die wyser
     .onedge = Wanneer die wyser die rand bereik
     .centered = Om die wyser in die middel to hou
 color-filter = Kleurfiltertipe
-    .unknown = Onbekende filter aktief
     .greyscale = Grysskaal
     .deuteranopia = Groen/Rooi (groenswakheid, Deuteranopie)
     .protanopia = Rooi/Groen (rooiswakheid, Protanopie)

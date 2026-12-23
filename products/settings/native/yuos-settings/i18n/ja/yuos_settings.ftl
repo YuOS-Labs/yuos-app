@@ -194,12 +194,8 @@ dialog = ダイヤログ
 legacy-app-scaling = X11 ウィンドウシステム アプリケーションのスケーリング
     .scaled-gaming = ゲームとフルスクリーンアプリに最適化
     .gaming-description = X11 アプリケーションは、Wayland アプリと比較してわずかに大きく/小さく表示される場合があります。
-    .scaled-applications = 一般的なアプリケーションに最適化
-    .applications-description = ゲームやフルスクリーン X11 アプリは、ディスプレイ解像度に一致しない場合があります。
     .scaled-compatibility = 最大限の互換性モード
     .compatibility-description = X11 アプリケーションは、HiDPI 画面でぼやけて表示される場合があります。
-    .preferred-display = ゲームとフルスクリーン X11 アプリケーションの優先ディスプレイ
-    .no-display = なし
 
 ## Desktop: Notifications
 
@@ -300,15 +296,9 @@ workspaces-behavior = ワークスペースの動作
     .dynamic-desc = 自動的に空のワークスペースを削除します。
     .fixed = ワークスペース数を固定
     .fixed-desc = オーバービューでワークスペース数を変えられます。
-workspaces-multi-behavior = マルチモニターの動作
-    .span = ワークスペースはディスプレイを超える
-    .separate = ディスプレイはそれぞれのワークスペースがある
 workspaces-overview-thumbnails = ワークスペースオーバービューサムネール
     .show-number = ワークスペース番号を表示
     .show-name = ワークスペース名を表示
-workspaces-orientation = ワークスペース方向
-    .vertical = 垂直
-    .horizontal = 水平
 
 ## Time & Language
 
@@ -354,7 +344,6 @@ sound-applications = アプリケーション
     .desc = アプリケーションの音量と設定
 
 ## System
-
 
 ## System: About
 
@@ -536,7 +525,6 @@ accessibility = アクセシビリティ
     .vision = 視覚
     .on = オン
     .off = オフ
-    .unavailable = 利用不可
     .screen-reader = スクリーンリーダー
     .high-contrast = ハイコントラスト
     .invert-colors = 反転
@@ -602,16 +590,13 @@ magnifier = 拡大鏡
         }
         マウスでSuper + スクロール
     .scroll_controls = マウスまたはタッチパッドでSuper + スクロールを有効にする
-    .show_overlay = 拡大鏡オーバーレイを表示
     .increment = ズームの増加量
     .signin = サインイン時に拡大鏡を開始
-    .applet = パネルのアプレットで拡大鏡のオン/オフを切り替えます
     .movement = 拡大表示の移動
     .continuous = ポインターに合わせて継続的に
     .onedge = ポインターが端に達したとき
     .centered = ポインターを中心に保つ
 color-filter = カラーフィルターのタイプ
-    .unknown = 不明なフィルターがアクティブです
     .greyscale = グレースケール
     .deuteranopia = 緑/赤（緑色弱、Deuteranopia）
     .protanopia = 赤/緑（赤色弱、Protanopia）
@@ -624,7 +609,6 @@ icons-and-toolkit = アイコンとツールキットのテーマ設定
 edge-gravity = フローティングウィンドウが近くの端に引き寄せられる
 focus-navigation = フォーカスナビゲーション
     .focus-follows-cursor = フォーカスがカーソルに追従
-    .focus-follows-cursor-delay = カーソル追従の遅延（ミリ秒）
     .cursor-follows-focus = カーソルがフォーカスに追従
 keyboard-numlock-boot = Numlock
     .boot-state = 起動時の状態
@@ -633,15 +617,6 @@ keyboard-numlock-boot = Numlock
     .off = オフ
     .set = Numlockの起動時の状態を設定
 input-source-switch = キーボードの言語入力ソースを切り替えます
-migrate-workspace-prev = ワークスペースを前の出力に移動
-migrate-workspace-next = ワークスペースを次の出力に移動
-migrate-workspace =
-    ワークスペースを{ $direction ->
-       *[down] 下
-        [left] 左
-        [right] 右
-        [up] 上
-    }の出力に移動
 system-controls = システム操作
 type-key-combination = キーの組み合わせを入力
 custom-shortcuts = スタムショートカット
@@ -713,12 +688,10 @@ system-shortcut = システム
     .app-library = アプリケーションライブラリを開く
     .brightness-down = ディスプレイの輝度を下げる
     .brightness-up = ディスプレイの輝度を上げる
-    .display-toggle = 内蔵ディスプレイを切り替え
     .home-folder = ホームフォルダを開く
     .keyboard-brightness-down = キーボードの輝度を下げる
     .keyboard-brightness-up = キーボードの輝度を上げる
     .launcher = ランチャーを開く
-    .log-out = ログアウト
     .lock-screen = 画面をロック
     .mute = 音声出力をミュート
     .mute-mic = マイク入力をミュート
@@ -728,7 +701,6 @@ system-shortcut = システム
     .poweroff = 電源オフ
     .screenshot = スクリーンショットを撮る
     .terminal = ターミナルを開く
-    .touchpad-toggle = タッチパッドを切り替え
     .volume-lower = 音声出力の音量を下げる
     .volume-raise = 音声出力の音量を上げる
     .web-browser = ウェブブラウザを開く
@@ -736,13 +708,7 @@ system-shortcut = システム
     .window-switcher-previous = 開いているウィンドウ間を逆順に切り替える
     .workspace-overview = ワークスペースの概要を開く
 window-tiling = ウィンドウタイリング
-    .horizontal = 水平方向を設定
-    .vertical = 垂直方向を設定
-    .swap-window = ウィンドウを入れ替える
-    .toggle-tiling = ウィンドウタイリングを切り替える
-    .toggle-stacking = ウィンドウスタッキングを切り替える
     .toggle-floating = ウィンドウフローティングを切り替える
-    .toggle-orientation = 方向を切り替える
 replace-shortcut-dialog = ショートカットを置き換えますか？
     .desc = { $shortcut }は{ $name }によって使用されています。置き換えた場合、{ $name }は無効になります。
 gestures = ジェスチャー
@@ -785,11 +751,4 @@ startup-apps = スタートアップアプリケーション
     .search-for-application = アプリケーションを検索
 legacy-applications = X11アプリケーション互換性
     .desc = X11ウィンドウシステムのアプリケーションスケーリングとグローバルショートカット。
-legacy-app-global-shortcuts = X11アプリケーションでのグローバルショートカット
-    .desc = グローバルショートカットにより、アプリケーション内で実行されたキーストロークやマウスボタンイベントを、プッシュツートークやプッシュツーミュートなどの機能のために、他のアプリケーションが認識できるようになります。デフォルトでは、機密情報を含むキーボードおよびマウスイベントを他のアプリケーションが監視できないようにするため、X11アプリケーションではこの機能は無効になっています。
-    .none = キーなし
-    .modifiers = 修飾キー (Super、Shift、Control、Alt)
-    .combination = 修飾キー（Super、Control、Alt）が押されている間のすべてのキー
-    .all = すべてのキー
-    .mouse = X11アプリケーションでのマウスボタンイベント
 number = { $number }

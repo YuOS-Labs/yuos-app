@@ -188,7 +188,6 @@ accessibility = Tillgänglighet
     .vision = Syn
     .on = På
     .off = Av
-    .unavailable = Inte tillgänglig
     .screen-reader = Skärmläsare
     .high-contrast = Högkontrastläge
     .invert-colors = Invertera färger
@@ -211,16 +210,13 @@ magnifier = Förstoringsglas
         }
         Super + scrolla med musen
     .scroll_controls = Aktivera mus eller pekplattazoom med Super + Scroll
-    .show_overlay = Visa förstoringsöverlägget
     .increment = Förstoring
     .signin = Starta förstoringsglaset vid inloggning
-    .applet = Slå på/av förstoringsglaset i miniprogrammet på panelen
     .movement = Zoomad vy flyttas
     .continuous = Kontinuerligt med pekare
     .onedge = När pekaren når kanten
     .centered = För att hålla pekaren centrerad
 color-filter = Färgfilter typ
-    .unknown = Okänt filter aktivt
     .greyscale = Gråskala
     .deuteranopia = Grön/Röd (grön svaghet, Deuteranopi)
     .protanopia = Röd/Grön (röd svaghet, Protanopi)
@@ -239,7 +235,6 @@ window-controls = Fönsterkontroller
     .active-window-hint = Visa indikation för aktivt fönster
 focus-navigation = Fokusnavigering
     .focus-follows-cursor = Fokus följer markören
-    .focus-follows-cursor-delay = Fokus följer markören, fördröjning i ms
     .cursor-follows-focus = Markören följer fokus
 
 ## Skrivbord: Panel
@@ -317,25 +312,14 @@ x-hours =
 ## Skrivbord: Arbetsytor
 
 workspaces = Arbetsytor
-workspaces-overview = Arbetsyteöversikt
-    .action-on-typing = Åtgärd vid skrivning
-    .none = Ingen
-    .launcher = Öppna programstartare
-    .applications = Öppna program
 workspaces-behavior = Beteende för arbetsytor
     .dynamic = Dynamiska arbetsytor
     .dynamic-desc = Tar automatiskt bort tomma arbetsytor.
     .fixed = Fast antal arbetsytor
     .fixed-desc = Lägg till eller ta bort arbetsytor i översikten.
-workspaces-multi-behavior = Beteende med flera skärmar
-    .span = Arbetsytor sträcks över flera skärmar
-    .separate = Skärmar har separata arbetsytor
 workspaces-overview-thumbnails = Miniatyrer på arbetsyteöversikt
     .show-number = Visa arbetsytans nummer
     .show-name = Visa arbetsytans namn
-workspaces-orientation = Arbetsytors orientering
-    .vertical = Vertikal
-    .horizontal = Horisontell
 hot-corner = Heta hörn
     .top-left-corner = Aktivera det övre vänstra heta hörnet för arbetsytor
 
@@ -384,7 +368,6 @@ visible-networks = Tillgängliga nätverk
 identity = Identitet
 
 ## Nätverksanslutningar: Beskrivningar
-
 
 ## Virtuellt privat nätverk (VPN)
 
@@ -478,7 +461,6 @@ sound-applications = Program
     .desc = Programvolym och inställningar
 
 ## System
-
 
 ## System: Om
 
@@ -621,15 +603,6 @@ command = Kommando
 custom = Anpassat
 debug = Avlusa
 disabled = Inaktiverat
-migrate-workspace-prev = Migrera arbetsytan till tidigare utdata
-migrate-workspace-next = Migrera arbetsytan till nästa utdata
-migrate-workspace =
-    Migrera arbetsytan till utdata { $direction ->
-       *[down] ned
-        [left] vänster
-        [right] höger
-        [up] upp
-    }
 navigate = Navigera
 replace = Byt ut
 shortcut-name = Genvägsnamn
@@ -707,12 +680,10 @@ system-shortcut = System
     .app-library = Öppna programbibliotek
     .brightness-down = Minska skärmens ljusstyrka
     .brightness-up = Öka skärmens ljusstyrka
-    .display-toggle = Växla inbyggd skärm
     .home-folder = Öppna hem-mapp
     .keyboard-brightness-down = Minska tangentbordets ljusstyrka
     .keyboard-brightness-up = Öka tangentbordets ljusstyrka
     .launcher = Öppna programstartaren
-    .log-out = Logga ut
     .lock-screen = Lås skärmen
     .mute = Tysta ljudutgången
     .mute-mic = Tysta mikrofoningång
@@ -723,7 +694,6 @@ system-shortcut = System
     .screenshot = Ta en skärmdump
     .suspend = Vänteläge
     .terminal = Öppna en terminal
-    .touchpad-toggle = Växla pekplatta
     .volume-lower = Sänk ljudvolymen
     .volume-raise = Öka ljudvolymen
     .web-browser = Öppna en webbläsare
@@ -731,13 +701,7 @@ system-shortcut = System
     .window-switcher-previous = Växla mellan öppna fönster omvänt
     .workspace-overview = Öppna översikten över arbetsytor
 window-tiling = Kaklad fönsterplacering
-    .horizontal = Ställ in horisontell orientering
-    .vertical = Ställ in vertikal orientering
-    .swap-window = Växla fönster
-    .toggle-tiling = Växla kaklad fönsterplacering
-    .toggle-stacking = Växla fönsterstapling
     .toggle-floating = Växla flytande fönster
-    .toggle-orientation = Växla orientering
 replace-shortcut-dialog = Byt ut genväg?
     .desc = { $shortcut } används av { $name }. Om du byter ut den så kommer { $name } att inaktiveras.
 
@@ -795,22 +759,11 @@ default-apps = Standardprogram
 ## Program: Äldre program
 
 legacy-applications = X11-programkompatibilitet
-legacy-app-global-shortcuts = Globala genvägar i X11-program
-    .desc = Globala genvägar gör att tangenttryckningar och musknappshändelser som utförs i program kan kännas igen av andra program för funktioner som tryck-för-att-tala eller tryck-för-att-tysta. Som standard är detta inaktiverat i X11-program för att säkerställa att andra program inte kan övervaka tangentbords- och mushändelser som innehåller känslig information.
-    .none = Inga tangenter
-    .modifiers = Modifierare (Super, Shift, Control, Alt)
-    .combination = Alla tangenter medan modifierare Super, Control eller Alt håller på att tryckas ned
-    .all = Alla tangenter
-    .mouse = Musknappshändelser i X11-program
 legacy-app-scaling = Programskalning för X11-fönstersystemet
     .scaled-gaming = Optimera för spel och helskärmsprogram
     .gaming-description = X11-program kan verka något större/mindre jämfört med Wayland-program.
-    .scaled-applications = Optimera för program
-    .applications-description = Spel och helskärmsprogram för X11 kanske inte matchar din skärmupplösning.
     .scaled-compatibility = Maximalt kompatibilitetsläge
     .compatibility-description = X11-program kan se suddiga ut på HiDPI-skärmar.
-    .preferred-display = Föredragen skärm för spel och helskärmsprogram för X11
-    .no-display = Ingen
 
 ## System: Uppstartsprogram
 

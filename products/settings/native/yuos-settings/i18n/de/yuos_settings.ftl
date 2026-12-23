@@ -117,7 +117,6 @@ accessibility = Barrierefreiheit
     .vision = Sehen
     .on = Ein
     .off = Aus
-    .unavailable = Nicht verfügbar
     .screen-reader = Bildschirmleser
     .high-contrast = Modus für hohen Kontrast
     .invert-colors = Farben invertieren
@@ -140,16 +139,13 @@ magnifier = Vergrößerungsglas
         }
         Super + Scrollen mit der Maus
     .scroll_controls = Aktivieren Sie den Maus- oder Touchpad-Zoom mit Super + Scroll
-    .show_overlay = Das Vergrößerungsglasmenü anzeigen
     .increment = Zoom-Schrittweite
     .signin = Vergrößerungsglas bei der Anmeldung starten
-    .applet = Ein- und Ausschalten des Vergrößerungsglases im Applet
     .movement = Vergrößerte Ansicht bewegt sich
     .continuous = Vergrößerung folgt der Maus
     .onedge = Bewegt sich, wenn die Maus die Kanten berürt
     .centered = Den Mauszeiger auf der Vergrößerung zentriert halten
 color-filter = Farbfiltertyp
-    .unknown = Unbekannter Filter aktiv
     .greyscale = Graustufen
     .deuteranopia = Grün/Rot (Grünschwäche, Deuteranopie)
     .protanopia = Rot/Grün (Rotschwäche, Protanopie)
@@ -314,31 +310,19 @@ window-controls = Fenstersteuerung
     .active-window-hint = Hinweis auf aktives Fenster anzeigen
 focus-navigation = Fokus-Navigation
     .focus-follows-cursor = Fokus folgt dem Cursor
-    .focus-follows-cursor-delay = Verzögerung für Fokus folgt dem Cursor in ms
     .cursor-follows-focus = Cursor folgt dem Fokus
 
 ## Desktop: Workspaces
 
 workspaces = Arbeitsflächen
-workspaces-overview = Arbeitsflächenübersicht
-    .action-on-typing = Aktion beim Tippen
-    .none = Keine
-    .launcher = Starter öffnen
-    .applications = Anwendungen öffnen
 workspaces-behavior = Arbeitsflächenverhalten
     .dynamic = Dynamische Arbeitsflächen
     .dynamic-desc = Entfernt automatisch leere Arbeitsflächen.
     .fixed = Feste Anzahl an Arbeitsflächen
     .fixed-desc = Arbeitsflächen in der Übersicht hinzufügen oder entfernen.
-workspaces-multi-behavior = Verhalten bei mehreren Monitoren
-    .span = Arbeitsflächen erstrecken sich über mehrere Bildschirme
-    .separate = Bildschirme haben separate Arbeitsflächen
 workspaces-overview-thumbnails = Miniaturansichten der Arbeitsflächenübersicht
     .show-number = Arbeitsflächennummer anzeigen
     .show-name = Arbeitsflächenname anzeigen
-workspaces-orientation = Arbeitsflächenausrichtung
-    .vertical = Vertikal
-    .horizontal = Horizontal
 hot-corner = Aktive Ecke
     .top-left-corner = Aktive Ecke oben links für Arbeitsflächen aktivieren
 
@@ -519,15 +503,6 @@ custom = Benutzerdefiniert
 debug = Fehlerbehebung
 disabled = Deaktiviert
 input-source-switch = Spracheingabequelle der Tastatur wechseln
-migrate-workspace-prev = Arbeitsfläche zur vorherigen Ausgabe verlagern
-migrate-workspace-next = Arbeitsfläche zur nächsten Ausgabe verlagern
-migrate-workspace =
-    Arbeitsfläche zur { $direction ->
-       *[down] unteren
-        [left] linken
-        [right] rechten
-        [up] oberen
-    } Ausgabe verlagern
 navigate = Navigieren
 replace = Ersetzen
 shortcut-name = Name der Tastenkombination
@@ -605,12 +580,10 @@ system-shortcut = System
     .app-library = App-Bibliothek öffnen
     .brightness-down = Bildschirmhelligkeit verringern
     .brightness-up = Bildschirmhelligkeit erhöhen
-    .display-toggle = Internen Bildschirm umschalten
     .home-folder = Persönlichen Ordner öffnen
     .keyboard-brightness-down = Tastaturhelligkeit verringern
     .keyboard-brightness-up = Tastaturhelligkeit erhöhen
     .launcher = Starter öffnen
-    .log-out = Abmelden
     .lock-screen = Bildschirm sperren
     .mute = Audioausgabe stummschalten
     .mute-mic = Mikrofoneingang stummschalten
@@ -621,7 +594,6 @@ system-shortcut = System
     .screenshot = Bildschirmfoto machen
     .suspend = Bereitschaft
     .terminal = Terminal öffnen
-    .touchpad-toggle = Touchpad umschalten
     .volume-lower = Lautstärke der Audioausgabe verringern
     .volume-raise = Lautstärke der Audioausgabe erhöhen
     .web-browser = Webbrowser öffnen
@@ -629,13 +601,7 @@ system-shortcut = System
     .window-switcher-previous = Zwischen geöffneten Fenstern umgekehrt wechseln
     .workspace-overview = Arbeitsflächenübersicht öffnen
 window-tiling = Fensterkachelung
-    .horizontal = Horizontale Ausrichtung festlegen
-    .vertical = Vertikale Ausrichtung festlegen
-    .swap-window = Fenster tauschen
-    .toggle-tiling = Fensterkachelung umschalten
-    .toggle-stacking = Fensterstapelung umschalten
     .toggle-floating = Fensterschweben umschalten
-    .toggle-orientation = Ausrichtung umschalten
 replace-shortcut-dialog = Tastenkombination ersetzen?
     .desc = { $shortcut } wird von { $name } verwendet. Wenn du sie ersetzt, wird { $name } deaktiviert.
 zoom-in = Hineinzoomen
@@ -743,15 +709,10 @@ legacy-applications = Kompatibilität mit X11-Anwendungen
 legacy-app-scaling = Anwendungsskalierung des X11-Fenstersystems
     .scaled-gaming = Für Spiele und Vollbild-Apps optimieren
     .gaming-description = X11-Anwendungen können im Vergleich zu Wayland-Anwendungen etwas größer/kleiner erscheinen
-    .scaled-applications = Für Anwendungen optimieren
-    .applications-description = Spiele und Vollbild-X11-Anwendungen passen möglicherweise nicht zu deiner Bildschirmauflösung
     .scaled-compatibility = Modus für maximale Kompatibilität
     .compatibility-description = X11-Anwendungen können auf HiDPI-Bildschirmen unscharf erscheinen
-    .preferred-display = Bevorzugte Anzeige für Spiele und Vollbild-X11-Anwendungen
-    .no-display = Keine
 
 ## System
-
 
 ## System: Über
 
@@ -899,13 +860,6 @@ invalid-username = Ungültiger Benutzername
 change-password = Passwort ändern
 xdg-entry-about-comment = Gerätename, Hardware-Informationen, Betriebssystem-Standardeinstellungen
 no-search-results = Es wurden keine Netzwerke gefunden, die deiner Suche entsprechen.
-legacy-app-global-shortcuts = Globale Tastenkombinationen in X11-Anwendungen
-    .desc = Globale Tastenkombinationen ermöglichen es, dass in Anwendungen ausgeführte Tastenanschläge und Mausklicks von anderen Anwendungen für Funktionen wie Push-to-Talk oder Push-to-Mute erkannt werden. Standardmäßig sind globale Tastenkombinationen in X11-Anwendungen deaktiviert, um sicherzustellen, dass andere Anwendungen keine Tastatur- und Mausereignisse überwachen können, die sensible Informationen enthalten.
-    .none = Keine Tasten
-    .modifiers = Modifikatortasten (Super, Umschalt, Steuerung, Alt)
-    .combination = Alle Tasten, während die Modifikatortasten Super, Steuerung oder Alt gedrückt werden
-    .all = Alle Tasten
-    .mouse = Maustasten-Ereignisse in X11-Anwendungen
 xdg-entry-desktop-keywords = Yu OS;Desktop;
 xdg-entry-desktop = Desktop
 xdg-entry-a11y-keywords = Yu OS;Barrierefreiheit;A11y;Bildschirm;Leser;Vergrößerungsglas;Kontrast;Farbe;

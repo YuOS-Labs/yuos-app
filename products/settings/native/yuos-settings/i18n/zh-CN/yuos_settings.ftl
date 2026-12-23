@@ -194,7 +194,6 @@ accessibility = 无障碍
     .vision = 视觉
     .on = 开启
     .off = 关闭
-    .unavailable = 不可用
     .screen-reader = 屏幕阅读器
     .high-contrast = 高对比度模式
     .invert-colors = 颜色反转
@@ -217,16 +216,13 @@ magnifier = 放大镜
         }
         按 Super 并滚动鼠标
     .scroll_controls = 按 Super 并使用鼠标或触摸板滚动来启用缩放
-    .show_overlay = 显示放大镜叠加层
     .increment = 缩放增量
     .signin = 登录时启动放大镜
-    .applet = 在面板上的小部件中切换放大镜开关
     .movement = 放大视图移动
     .continuous = 跟随指针连续移动
     .onedge = 当指针到达边缘时
     .centered = 保持指针居中
 color-filter = 色彩滤镜类型
-    .unknown = 未知滤镜已激活
     .greyscale = 灰度
     .deuteranopia = 绿色/红色（绿色弱视，绿色盲）
     .protanopia = 红色/绿色（红色弱视，红色盲）
@@ -441,7 +437,6 @@ window-controls = 窗口控制
     .active-window-hint = 显示活动窗口提示
 focus-navigation = 焦点导航
     .focus-follows-cursor = 焦点跟随光标
-    .focus-follows-cursor-delay = 焦点跟随光标延迟（毫秒）
     .cursor-follows-focus = 光标跟随焦点
 
 ## Desktop: Workspaces
@@ -452,15 +447,9 @@ workspaces-behavior = 工作区行为
     .dynamic-desc = 自动移除空的工作区
     .fixed = 固定数量工作区
     .fixed-desc = 在总览视图中添加或移除工作区。
-workspaces-multi-behavior = 多显示器行为
-    .span = 工作区跨显示器
-    .separate = 显示器有独立工作区
 workspaces-overview-thumbnails = 工作区总览缩略
     .show-number = 显示工作区编号
     .show-name = 显示工作区名称
-workspaces-orientation = 工作区方向
-    .vertical = 垂直
-    .horizontal = 水平
 hot-corner = 热角
     .top-left-corner = 启用左上角热角以打开工作区
 
@@ -680,15 +669,6 @@ custom = 自定义
 debug = 调试
 disabled = 已禁用
 input-source-switch = 切换键盘语言输入源
-migrate-workspace-prev = 将工作区移至上一个输出
-migrate-workspace-next = 将工作区移至下一个输出
-migrate-workspace =
-    将工作区移至{ $direction ->
-       *[down] 下方
-        [left] 左侧
-        [right] 右侧
-        [up] 上方
-    }输出
 navigate = 导航
 replace = 替换
 shortcut-name = 快捷键名称
@@ -766,12 +746,10 @@ system-shortcut = 系统快捷键
     .app-library = 打开应用程序库
     .brightness-down = 降低显示器亮度
     .brightness-up = 提高显示器亮度
-    .display-toggle = 切换内部显示
     .home-folder = 打开主目录
     .keyboard-brightness-down = 降低键盘背光亮度
     .keyboard-brightness-up = 提高键盘背光亮度
     .launcher = 打开启动器
-    .log-out = 登出
     .lock-screen = 锁定屏幕
     .mute = 静音
     .mute-mic = 麦克风静音
@@ -782,7 +760,6 @@ system-shortcut = 系统快捷键
     .screenshot = 截图
     .suspend = 待机
     .terminal = 打开终端
-    .touchpad-toggle = 切换触摸板
     .volume-lower = 降低音量
     .volume-raise = 提高音量
     .web-browser = 打开网络浏览器
@@ -790,13 +767,7 @@ system-shortcut = 系统快捷键
     .window-switcher-previous = 反向切换打开的窗口
     .workspace-overview = 打开工作区总览
 window-tiling = 窗口平铺
-    .horizontal = 设置水平布局
-    .vertical = 设置垂直布局
-    .swap-window = 交换窗口
-    .toggle-tiling = 开关窗口平铺
-    .toggle-stacking = 开关窗口堆叠
     .toggle-floating = 开关窗口悬浮
-    .toggle-orientation = 切换布局方向
 replace-shortcut-dialog = 是否替换快捷键？
     .desc = { $shortcut } 已被 { $name } 占用。如果替换它，{ $name } 将被停用。
 zoom-in = 放大
@@ -939,22 +910,11 @@ startup-apps = 自动启动应用程序
 ## Applications: Legacy Applications
 
 legacy-applications = X11 应用程序兼容性
-legacy-app-global-shortcuts = X11 应用程序中的全局快捷键
-    .desc = 全局快捷键允许其他应用程序识别在应用程序中执行的击键和鼠标按钮事件，以实现按下通话或按下静音等功能。默认情况下，X11 应用程序中禁用全局快捷键，以确保其他应用程序无法监控包含敏感信息的键盘和鼠标事件。
-    .none = 无按键
-    .modifiers = 修饰键 (Super、Shift、Control、Alt)
-    .combination = 当修饰键 Super、Control 或 Alt 被按下时的所有按键
-    .all = 所有按键
-    .mouse = X11 应用程序中的鼠标按钮事件
 legacy-app-scaling = X11 窗口系统应用程序缩放
     .scaled-gaming = 为游戏和全屏应用优化
     .gaming-description = 与 Wayland 应用相比，X11 应用程序可能看起来稍大/稍小
-    .scaled-applications = 为应用程序优化
-    .applications-description = 游戏和全屏 X11 应用可能与您的显示分辨率不匹配
     .scaled-compatibility = 最大兼容性模式
     .compatibility-description = X11 应用程序在高分辨率屏幕上可能显示模糊
-    .preferred-display = 游戏和全屏 X11 应用程序的首选显示器
-    .no-display = 无
 
 ## System
 
@@ -1079,11 +1039,6 @@ shadows-tiling = 平铺窗口
     .clip = 匹配系统角落
     .shadow = 应用阴影
 shadow-and-corners = 窗口阴影与角落
-workspaces-overview = 工作区总览
-    .action-on-typing = 输入操作
-    .none = 无
-    .launcher = 开启启动器
-    .applications = 打开应用程序
 xdg-entry-about-keywords = Yu OS;关于
 xdg-entry-wireless = Wi-Fi
 xdg-entry-comment = Yu OS 桌面的设置应用程序
@@ -1400,7 +1355,6 @@ desktop-icons-trash = 回收站图标
 desktop-icons-size-spacing = 图标大小与间距
 desktop-icons-size = 图标大小
 desktop-icons-grid-spacing = 网格间距
-
 
 apply = 应用
 network-connection = 连接

@@ -176,7 +176,6 @@ accessibility = Accesibilidad
     .vision = Visión
     .on = Activada
     .off = Desactivada
-    .unavailable = No disponible
     .screen-reader = Lector de pantalla
     .high-contrast = Modo de contraste alto
     .invert-colors = Invertir colores
@@ -199,16 +198,13 @@ magnifier = Lupa
         }
         Super + rueda del ratón
     .scroll_controls = Habilita ampliar y disminuir usando el ratón o el panel táctil con Super + Scroll
-    .show_overlay = Mostrar los valores de la lupa
     .increment = Incrementos de acercamiento o alejamiento
     .signin = Habilitar la lupa al iniciar sesión
-    .applet = Habilitar o deshabilitar la lupa desde el panel
     .movement = Control de la pantalla mientras usa la lupa
     .continuous = Continuamente siguiendo el movimiento del puntero
     .onedge = Cuando el puntero alcanza un borde
     .centered = Mantiene el puntero centrado
 color-filter = Tipos de filtro de color
-    .unknown = Unknown Filter active
     .greyscale = Escala de grises
     .deuteranopia = Verde/Rojo (dicromacia verde, Deuteranopia)
     .protanopia = Rojo/Verde (dicromacia roja, Protanopia)
@@ -379,32 +375,20 @@ window-controls = Controles de ventana
     .active-window-hint = Mostrar indicación de ventana activa
 focus-navigation = Navegación de enfoque
     .focus-follows-cursor = El enfoque sigue al cursor
-    .focus-follows-cursor-delay = Retraso del enfoque que sigue al cursor en ms
     .cursor-follows-focus = El cursor sigue al enfoque
 
 ## Desktop: Workspaces
 
 workspaces = Espacios de trabajo
     .desc = Configurar el número de espacios de trabajo, comportamiento y ubicación.
-workspaces-overview = Vista general de espacios de trabajo
-    .action-on-typing = Acción al escribir
-    .none = Ninguna
-    .launcher = Abrir lanzador
-    .applications = Abrir aplicaciones
 workspaces-behavior = Comportamiento de los espacios de trabajo
     .dynamic = Espacios de trabajo dinámicos
     .dynamic-desc = Elimina automáticamente los espacios de trabajo vacíos.
     .fixed = Número fijo de espacios de trabajo
     .fixed-desc = Añadir o eliminar espacios de trabajo en la vista general.
-workspaces-multi-behavior = Comportamiento con múltiples pantallas
-    .span = Un mismo espacio de trabajo se extiende a múltiples pantallas
-    .separate = Cada pantalla tiene su propio espacio de trabajo
 workspaces-overview-thumbnails = Miniaturas de la vista general de espacios de trabajo
     .show-number = Mostrar el número de los espacios de trabajo
     .show-name = Mostrar el nombre de los espacios de trabajo
-workspaces-orientation = Orientación de los espacios de trabajo
-    .vertical = Vertical
-    .horizontal = Horizontal
 hot-corner = Esquina activa
     .top-left-corner = Habilitar esquina activa superior izquierda para espacios de trabajo
 
@@ -589,15 +573,6 @@ custom = Personalizado
 debug = Depuración
 disabled = Desactivado
 input-source-switch = Conmuta el idioma para la fuente de entrada del teclado
-migrate-workspace-prev = Migrar espacio de trabajo a la salida anterior
-migrate-workspace-next = Migrar espacio de trabajo a la salida siguiente
-migrate-workspace =
-    Migrar espacio de trabajo a la salida { $direction ->
-       *[down] inferior
-        [left] izquierda
-        [right] derecha
-        [up] superior
-    }
 navigate = Navegar
 replace = Remplazar
 shortcut-name = Nombre del atajo
@@ -675,12 +650,10 @@ system-shortcut = Sistema
     .app-library = Abrir la biblioteca de aplicaciones
     .brightness-down = Disminuir el brillo de la pantalla
     .brightness-up = Aumentar el brillo de la pantalla
-    .display-toggle = Habilitar/deshabilitar la pantalla interna
     .home-folder = Abrir la carpeta de inicio
     .keyboard-brightness-down = Disminuir el brillo del teclado
     .keyboard-brightness-up = Aumentar el brillo del teclado
     .launcher = Abrir el lanzador
-    .log-out = Cerrar sessión
     .lock-screen = Bloquear la pantalla
     .mute = Silenciar salida de audio
     .mute-mic = Silenciar entrada de micrófono
@@ -690,7 +663,6 @@ system-shortcut = Sistema
     .poweroff = Apagar
     .screenshot = Tomar una captura de pantalla
     .terminal = Abrir la terminal
-    .touchpad-toggle = Habilitar/deshabilitar panel táctil
     .volume-lower = Disminuir el volumen de la salida de audio
     .volume-raise = Aumentar el volumen de la salida de audio
     .web-browser = Abrir el navegador web
@@ -698,13 +670,7 @@ system-shortcut = Sistema
     .window-switcher-previous = Cambiar entre las ventanas abiertas al revés
     .workspace-overview = Abrir la vista general de espacios de trabajo
 window-tiling = Organización de ventanas
-    .horizontal = Establecer orientación horizontal
-    .vertical = Establecer orientación vertical
-    .swap-window = Intercambiar ventana
-    .toggle-tiling = Ordenar ventanas
-    .toggle-stacking = Cambiar a ventanas apiladas
     .toggle-floating = Cambiar a ventanas flotantes
-    .toggle-orientation = Activar orientación
 replace-shortcut-dialog = ¿Reemplazar acceso directo?
     .desc = { $shortcut } está en uso por { $name }. Si lo reemplazas, { $name } será desactivado.
 zoom-in = Ampliar
@@ -808,25 +774,13 @@ startup-apps = Aplicaciones de inicio
 
 legacy-applications = Compatibilidad para aplicaciones X11
     .desc = Escalado de las aplicaciones y atajos globales para el Sistema de Ventanas X11.
-legacy-app-global-shortcuts = Atajos globales para aplicaciones X11
-    .desc = Los atajos globales permiten que las pulsaciones de teclas y los eventos de los botones del ratón que ocurren en las aplicaciones sean reconocidos por otras aplicaciones para poder llevar a cabo funcionalidades como pulsar-para-hablar o pulsar-para-silenciar. Por defecto, esta opción se encuentra deshabilitada para asegurar que otras aplicaciones no pueden monitorear los eventos del teclado y el ratón que contienen información sensible.
-    .none = Ninguna tecla
-    .modifiers = Modificadores (Super, Shift, Control, Alt)
-    .combination = Todas las teclas mientras los modificadores Super, Control o Alt son pulsados.
-    .all = Todas las teclas
-    .mouse = Eventos de los botones del ratón en aplicaciones X11
 legacy-app-scaling = Escalado de las aplicaciones del sistema de ventanas X11
     .scaled-gaming = Optimizar para videojuegos y aplicaciones en pantalla completa.
     .gaming-description = Las aplicaciones X11 quizás aparezcan ligeramente más pequeñas o grandes en comparación a las aplicaciones de Wayland.
-    .scaled-applications = Optimiza para aplicaciones
-    .applications-description = Los videojuegos y las aplicaciones X11 en pantalla completa quizás no coincidan con la resolución del monitor.
     .scaled-compatibility = Modo de compatibilidad máxima
     .compatibility-description = Las aplicaciones X11 podrían aparecer difuminadas en monitores HiDPI.
-    .preferred-display = Monitor preferido para videojuegos y aplicaciones X11 en pantalla completa
-    .no-display = Ninguno
 
 ## System
-
 
 ## System: About
 

@@ -271,7 +271,6 @@ window-controls = Controles de ventana
     .active-window-hint = Mostrar indicación de ventana activa
 focus-navigation = Navegación de enfoque
     .focus-follows-cursor = El enfoque sigue al cursor
-    .focus-follows-cursor-delay = Retraso del enfoque que sigue al cursor en ms
     .cursor-follows-focus = El cursor sigue al enfoque
 
 ## Desktop: Workspaces
@@ -283,15 +282,9 @@ workspaces-behavior = Comportamiento de los espacios de trabajo
     .dynamic-desc = Elimina automáticamente los espacios de trabajo vacíos.
     .fixed = Número fijo de espacios de trabajo
     .fixed-desc = Añadir o eliminar espacios de trabajo en la vista general.
-workspaces-multi-behavior = Comportamiento con múltiples pantallas
-    .span = Los espacios de trabajo se extienden a todas las pantallas
-    .separate = Las pantallas tienen espacios de trabajo separados
 workspaces-overview-thumbnails = Miniaturas de vista general de espacios de trabajo
     .show-number = Mostrar número de espacio de trabajo
     .show-name = Mostrar nombre de espacio de trabajo
-workspaces-orientation = Orientación de los espacios de trabajo
-    .vertical = Vertical
-    .horizontal = Horizontal
 hot-corner = Esquina activa
     .top-left-corner = Habilitar esquina activa superior izquierda para espacios de trabajo
 
@@ -347,12 +340,8 @@ dialog = Diálogo
 legacy-app-scaling = Escalado de aplicaciones del sistema de ventanas X11
     .scaled-gaming = Optimizar para juegos y aplicaciones en pantalla completa
     .gaming-description = Puede que las aplicaciones X11 parezcan un poco más grandes o pequeñas comparadas a las aplicaciones Wayland.
-    .scaled-applications = Optimizar para las aplicaciones
-    .applications-description = Puede que los juegos y las aplicaciones X11 en pantalla completa no coincidan con la resolución de tu pantalla
     .scaled-compatibility = Modo de compatibilidad máxima
     .compatibility-description = Puede que las aplicaciones X11 parezcan borrosas en pantallas HiDPI.
-    .preferred-display = Pantalla preferida para juegos y aplicaciones X11 en pantalla completa
-    .no-display = Ninguna
 
 ## Sound
 
@@ -467,15 +456,6 @@ command = Comando
 custom = Personalizado
 debug = Depuración
 disabled = Desactivado
-migrate-workspace-prev = Migrar espacio de trabajo a la salida anterior
-migrate-workspace-next = Migrar espacio de trabajo a la salida siguiente
-migrate-workspace =
-    Migrar espacio de trabajo a la salida { $direction ->
-       *[down] inferior
-        [left] izquierda
-        [right] derecha
-        [up] superior
-    }
 navigate = Navegar
 replace = Remplazar
 shortcut-name = Nombre del atajo
@@ -553,12 +533,10 @@ system-shortcut = Sistema
     .app-library = Abrir la biblioteca de aplicaciones
     .brightness-down = Disminuir el brillo de la pantalla
     .brightness-up = Aumentar el brillo de la pantalla
-    .display-toggle = Habilitar/deshabilitar la pantalla interna
     .home-folder = Abrir la carpeta personal
     .keyboard-brightness-down = Disminuir el brillo del teclado
     .keyboard-brightness-up = Aumentar el brillo del teclado
     .launcher = Abrir el lanzador
-    .log-out = Cerrar sesión
     .lock-screen = Bloquear la pantalla
     .mute = Silenciar salida de audio
     .mute-mic = Silenciar entrada de micrófono
@@ -568,7 +546,6 @@ system-shortcut = Sistema
     .poweroff = Apagar
     .screenshot = Tomar una cainicioptura de pantalla
     .terminal = Abrir un terminal
-    .touchpad-toggle = Habilitar/deshabilitar panel táctil
     .volume-lower = Disminuir el volumen de la salida de audio
     .volume-raise = Aumentar el volumen de la salida de audio
     .web-browser = Abrir un navegador web
@@ -576,13 +553,7 @@ system-shortcut = Sistema
     .window-switcher-previous = Cambiar entre ventanas abiertas en sentido contrario
     .workspace-overview = Abrir la vista general de espacios de trabajo
 window-tiling = Organización de ventanas
-    .horizontal = Establecer orientación horizontal
-    .vertical = Establecer orientación vertical
-    .swap-window = Intercambiar ventana
-    .toggle-tiling = Organizar ventanas en mosaico
-    .toggle-stacking = Cambiar a ventanas apiladas
     .toggle-floating = Cambiar a ventanas flotantes
-    .toggle-orientation = Activar orientación
 replace-shortcut-dialog = ¿Reemplazar acceso directo?
     .desc = { $shortcut } está en uso por { $name }. Si lo reemplazas, { $name } será desactivado.
 
@@ -645,7 +616,6 @@ time-region = Región e idioma
 
 ## System
 
-
 ## System: About
 
 about = Acerca de
@@ -686,7 +656,6 @@ accessibility = Accesibilidad
     .vision = Visión
     .on = Habilitado
     .off = Deshabilitado
-    .unavailable = No disponible
     .screen-reader = Lector de pantalla
     .high-contrast = Modo de alto contraste
     .invert-colors = Invertir color
@@ -709,16 +678,13 @@ magnifier = Ampliación de pantalla
         }
         Súper + rueda del ratón
     .scroll_controls = Habilitar la ampliación con el mouse or el panel táctil con la tecla Súper + la rueda del mouse
-    .show_overlay = Mostrar las opciones superpuestas de la ampliación de pantalla
     .increment = Incremento de ampliación
     .signin = Habilitar la ampliación al iniciar sesión
-    .applet = Habilitar/deshabilitar ampliación en una miniaplicación en el panel
     .movement = Movimiento de la ampliación de pantalla
     .continuous = Moverse continuamente con el puntero
     .onedge = Moverse cuando el puntero alcanza el borde
     .centered = Moverse para mantener el puntero centrado
 color-filter = Tipo de filtro de color
-    .unknown = Filtro desconocido activo
     .greyscale = Escala de grises
     .deuteranopia = Verde/rojo (falta de percepción del verde, deuteranopia)
     .protanopia = Rojo/verde (falta de percepción del rojo, protanopia)
@@ -783,13 +749,6 @@ startup-apps = Aplicaciones de inicio
     .search-for-application = Buscar aplicación
 legacy-applications = Compatibilidad con aplicaciones X11
     .desc = Escalado de aplicaciones y atajos globales para el sistema de ventanas X11.
-legacy-app-global-shortcuts = Atajos globales en aplicaciones X11
-    .desc = Los atajos globales permiten que las aplicaciones reconozcan las pulsaciones de teclas y eventos de botones de mouse cuando estos se realizan en otras aplicaciones para propósitos de funcionalidades como pulsar para hablar o pulsar para silenciar. Por omisión, esta característica está deshabilitada en las aplicaciones X11 para asegurar que otras aplicaciones no puedan monitorear los eventos de teclado y mouse que contengan información sensible.
-    .none = Ninguna tecla
-    .modifiers = Teclas modificadoras (Súper, Mayús, Control, Alt)
-    .combination = Todas las teclas mientras se pulse una de las teclas modificadoras: Súper, Control o Alt
-    .all = Todas las teclas
-    .mouse = Eventos de mouse en las aplicaciones
 administrator = Administrador
     .desc = Los administradores pueden cambiar las configuraciones para todos los usuarios, y pueden añadir o eliminar otros usuarios.
 add-user = Añadir usuario

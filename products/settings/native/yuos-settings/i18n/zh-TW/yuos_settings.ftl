@@ -117,7 +117,6 @@ accessibility = 無障礙功能
     .vision = 視覺
     .on = 開啟
     .off = 關閉
-    .unavailable = 無法使用
     .screen-reader = 螢幕閱讀器
     .high-contrast = 高對比模式
     .invert-colors = 反轉顏色
@@ -140,16 +139,13 @@ magnifier = 放大鏡
         }
         Super + 滾動滑鼠
     .scroll_controls = 使用 Super + 滾動啟用滑鼠或觸控板縮放
-    .show_overlay = 顯示放大鏡浮層
     .increment = 放大增量
     .signin = 登入時啟動放大鏡
-    .applet = 在面板的小程式中切換放大鏡開/關
     .movement = 縮放檢視移動方式
     .continuous = 跟隨指標連續移動
     .onedge = 指標到達邊緣時移動
     .centered = 保持指標置中
 color-filter = 色彩濾鏡類型
-    .unknown = 未知的濾鏡已啟用
     .greyscale = 灰階
     .deuteranopia = 綠/紅（綠色弱視，第二型色盲）
     .protanopia = 紅/綠（紅色弱視，第一型色盲）
@@ -342,7 +338,6 @@ window-controls = 視窗控制項
     .active-window-hint = 顯示作用中視窗提示
 focus-navigation = 焦點導覽
     .focus-follows-cursor = 焦點跟隨游標
-    .focus-follows-cursor-delay = 焦點跟隨游標延遲（毫秒）
     .cursor-follows-focus = 游標跟隨焦點
 
 ## Desktop: Workspaces
@@ -353,15 +348,9 @@ workspaces-behavior = 工作區行為
     .dynamic-desc = 自動移除空的工作區。
     .fixed = 固定數量的工作區
     .fixed-desc = 在概覽中新增或移除工作區。
-workspaces-multi-behavior = 多螢幕行為
-    .span = 工作區橫跨顯示器
-    .separate = 顯示器有各自的工作區
 workspaces-overview-thumbnails = 工作區總覽縮圖
     .show-number = 顯示工作區編號
     .show-name = 顯示工作區名稱
-workspaces-orientation = 工作區方向
-    .vertical = 垂直
-    .horizontal = 水平
 hot-corner = 熱區
     .top-left-corner = 啟用左上角熱區以開啟工作區
 
@@ -542,15 +531,6 @@ custom = 自訂
 debug = 偵錯
 disabled = 已停用
 input-source-switch = 切換鍵盤語言輸入來源
-migrate-workspace-prev = 將工作區遷移至上一個輸出
-migrate-workspace-next = 將工作區遷移至下一個輸出
-migrate-workspace =
-    將工作區遷移至 { $direction ->
-       *[down] 下方
-        [left] 左側
-        [right] 右側
-        [up] 上方
-    }的輸出
 navigate = 導覽
 replace = 取代
 shortcut-name = 快速鍵名稱
@@ -628,12 +608,10 @@ system-shortcut = 系統
     .app-library = 開啟應用程式庫
     .brightness-down = 降低螢幕亮度
     .brightness-up = 提高螢幕亮度
-    .display-toggle = 切換內部顯示螢幕
     .home-folder = 開啟家目錄
     .keyboard-brightness-down = 降低鍵盤亮度
     .keyboard-brightness-up = 提高鍵盤亮度
     .launcher = 開啟啟動器
-    .log-out = 登出
     .lock-screen = 鎖定螢幕
     .mute = 靜音
     .mute-mic = 麥克風靜音
@@ -644,7 +622,6 @@ system-shortcut = 系統
     .screenshot = 螢幕擷圖
     .suspend = 休眠
     .terminal = 開啟終端機
-    .touchpad-toggle = 切換觸控板
     .volume-lower = 降低音量
     .volume-raise = 提高音量
     .web-browser = 開啟網頁瀏覽器
@@ -652,13 +629,7 @@ system-shortcut = 系統
     .window-switcher-previous = 反向切換視窗
     .workspace-overview = 開啟工作區總覽
 window-tiling = 視窗平鋪
-    .horizontal = 設定水平方向
-    .vertical = 設定垂直方向
-    .swap-window = 交換視窗
-    .toggle-tiling = 切換視窗平鋪
-    .toggle-stacking = 切換視窗堆疊
     .toggle-floating = 切換視窗浮動
-    .toggle-orientation = 切換方向
 replace-shortcut-dialog = 取代快速鍵？
     .desc = { $shortcut } 已被 { $name } 使用。如果您取代它， { $name } 將會被停用。
 zoom-in = 放大
@@ -762,25 +733,13 @@ startup-apps = 啟動應用程式
 ## Applications: Legacy Applications
 
 legacy-applications = X11 應用程式相容性
-legacy-app-global-shortcuts = X11 應用程式中的整體快速鍵
-    .desc = 整體快速鍵允許在應用程式中執行的按鍵和滑鼠按鈕事件被其他應用程式識別，用於「按鍵通話」或「按鍵靜音」等功能。預設情況下，此功能在 X11 應用程式中被停用，以確保其他應用程式無法監視包含敏感資訊的鍵盤和滑鼠事件。
-    .none = 無按鍵
-    .modifiers = 修飾鍵 (Super, Shift, Control, Alt)
-    .combination = 當按下 Super、Control 或 Alt 修飾鍵時的全部按鍵
-    .all = 全部按鍵
-    .mouse = X11 應用程式中的滑鼠按鈕事件
 legacy-app-scaling = X11 視窗系統應用程式縮放
     .scaled-gaming = 針對遊戲與全螢幕應用程式最佳化
     .gaming-description = X11 應用程式相較於 Wayland 應用程式可能顯得稍大/稍小
-    .scaled-applications = 針對應用程式最佳化
-    .applications-description = 遊戲與全螢幕 X11 應用程式可能無法符合您的顯示器解析度
     .scaled-compatibility = 最大相容性模式
     .compatibility-description = X11 應用程式在 HiDPI 螢幕上可能顯得模糊
-    .preferred-display = 遊戲與全螢幕 X11 應用程式的偏好顯示器
-    .no-display = 無
 
 ## System
-
 
 ## System: About
 
@@ -943,11 +902,6 @@ sound-hd-audio = 高解析度音訊
 sound-device-port-unplugged = 尚未插接
 amplification = 音量擴大
     .desc = 允許將音量提高至 150%
-workspaces-overview = 工作區總覽
-    .action-on-typing = 輸入動作
-    .none = 無
-    .launcher = 開啟啟動器
-    .applications = 開啟應用程式
 place-here = 在此放置工具程式
 shadow-and-corners = 視窗陰影與角型
 shadows-tiling = 平鋪視窗

@@ -112,7 +112,6 @@ accessibility = Accesibilitate
     .vision = Viziune
     .on = Activat
     .off = Dezactivat
-    .unavailable = Indisponibil
     .high-contrast = Mod contrast înalt
     .invert-colors = Inversare culori
     .color-filters = Filtre de culori
@@ -134,16 +133,13 @@ magnifier = Lupă
         }
         Super + rotește cu mouse-ul
     .scroll_controls = Activează comenzi rapide „Super + Scroll” (prin mouse sau touchpad)
-    .show_overlay = Arată suprapunerea lupei
     .increment = Increment de zoom
     .signin = Pornește lupa la autentificare
-    .applet = Activează/dezactivează lupa din aplicația de pe panou
     .movement = Viziune zoomată se mișcă
     .continuous = Continuu cu pointerul
     .onedge = Când pointerul ajunge la margine
     .centered = Pentru a păstra pointerul centrat
 color-filter = Tip filtru de culoare
-    .unknown = Filtru necunoscut activ
     .greyscale = Gri
     .deuteranopia = Verde/Roșu (slăbiciune verde, Deuteranopie)
     .protanopia = Roșu/Verde (slăbiciune roșie, Protanopie)
@@ -310,7 +306,6 @@ window-controls = Controale pentru fereastră
     .active-window-hint = Afișează indicatorul ferestrei active
 focus-navigation = Navigare focalizare
     .focus-follows-cursor = Focalizarea urmează cursorul
-    .focus-follows-cursor-delay = Întârziere focalizare după cursor (ms)
     .cursor-follows-focus = Cursorul urmează focalizarea
 
 ## Desktop: Workspaces
@@ -322,15 +317,9 @@ workspaces-behavior = Comportamentul spațiilor de lucru
     .dynamic-desc = Elimină automat spațiile de lucru goale.
     .fixed = Număr fix de spații de lucru
     .fixed-desc = Adaugă sau elimină spații de lucru din prezentarea generală.
-workspaces-multi-behavior = Comportamentul pe mai multe monitoare
-    .span = Spațiile de lucru se extind pe mai multe ecrane
-    .separate = Fiecare ecran are spații de lucru separate
 workspaces-overview-thumbnails = Miniaturi prezentare generală spații de lucru
     .show-number = Afișează numărul spațiului de lucru
     .show-name = Afișează numele spațiului de lucru
-workspaces-orientation = Orientarea spațiilor de lucru
-    .vertical = Verticală
-    .horizontal = Orizontală
 hot-corner = Colț activ
     .top-left-corner = Activează colțul activ stânga-sus pentru Spațiile de lucru
 
@@ -515,15 +504,6 @@ custom = Personalizat
 debug = Depanare
 disabled = Dezactivat
 input-source-switch = Comută sursa de intrare a limbii tastaturii
-migrate-workspace-prev = Migrează spațiul de lucru la ieșirea anterioară
-migrate-workspace-next = Migrează spațiul de lucru la ieșirea următoare
-migrate-workspace =
-    Migrează spațiul de lucru la ieșirea { $direction ->
-       *[down] jos
-        [left] stânga
-        [right] dreapta
-        [up] sus
-    }
 navigate = Navighează
 replace = Înlocuiește
 shortcut-name = Nume scurtătură
@@ -604,7 +584,6 @@ system-shortcut = Sistem
     .keyboard-brightness-down = Scade luminozitatea tastaturii
     .keyboard-brightness-up = Crește luminozitatea tastaturii
     .launcher = Deschide launcher-ul
-    .log-out = Deconectează-te
     .lock-screen = Blochează ecranul
     .mute = Pune pe mut ieșirea audio
     .mute-mic = Pune pe mut intrarea microfonului
@@ -620,13 +599,7 @@ system-shortcut = Sistem
     .window-switcher-previous = Comută între ferestrele deschise invers
     .workspace-overview = Deschide vizualizarea spațiilor de lucru
 window-tiling = Aranjarea feronsterelor
-    .horizontal = Setează orientarea orizontală
-    .vertical = Setează orientarea verticală
-    .swap-window = Schimbă fereastra
-    .toggle-tiling = Comută aranjarea ferestrelor
-    .toggle-stacking = Comută stivuirea ferestrelor
     .toggle-floating = Comută ferestrele plutitoare
-    .toggle-orientation = Comută orientarea
 replace-shortcut-dialog = Înlocuiește scurtătura?
     .desc = { $shortcut } este folosită de { $name }. Dacă o înlocuiești, { $name } va fi dezactivat.
 zoom-in = Mărește
@@ -736,13 +709,6 @@ startup-apps = Aplicații la pornire
 
 legacy-applications = Compatibilitate aplicații X11
     .desc = Scalare aplicații X11 și scurtături globale.
-legacy-app-global-shortcuts = Scurtături globale în aplicații X11
-    .desc = Scurtăturile globale permit ca apăsările de taste și butoane de mouse efectuate în aplicații să fie recunoscute de alte aplicații pentru funcții precum push-to-talk sau push-to-mute. Implicit, este dezactivat în aplicațiile X11 pentru a împiedica monitorizarea de către alte aplicații a evenimentelor sensibile de la tastatură și mouse.
-    .none = Fără taste
-    .modifiers = Modificatori (Super, Shift, Control, Alt)
-    .combination = Toate tastele apăsate împreună cu Super, Control sau Alt
-    .all = Toate tastele
-    .mouse = Evenimente de butoane mouse în aplicații X11
 legacy-app-scaling = Scalarea aplicațiilor în sistemul X11
     .scaled-by-system = Scalează toate aplicațiile X11
     .system-description = Aplicațiile X11 vor apărea neclare pe ecrane HiDPI.
@@ -750,7 +716,6 @@ legacy-app-scaling = Scalarea aplicațiilor în sistemul X11
     .native-description = Aplicațiile X11 care nu suportă scalarea vor apărea mici pe ecranele HiDPI. Activează această opțiune pentru jocuri pentru a folosi întreaga rezoluție a monitorului.
 
 ## System
-
 
 ## System: About
 

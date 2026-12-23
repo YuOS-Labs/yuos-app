@@ -20,7 +20,7 @@ use cosmic::widget::{self, list::ListButton};
 use cosmic::{Apply, Element, Task};
 use cosmic_settings_config::Binding;
 use cosmic_settings_config::shortcuts::action::{
-    Direction, FocusDirection, Orientation, ResizeDirection,
+    Direction, FocusDirection, ResizeDirection,
 };
 use cosmic_settings_config::shortcuts::{self, Action, Shortcuts};
 use yuos_settings_page::Section;
@@ -641,42 +641,21 @@ fn localize_action(action: &Action) -> String {
         }
         Action::NextOutput => fl!("nav-shortcuts", "next-output"),
         Action::NextWorkspace => fl!("nav-shortcuts", "next-workspace"),
-        Action::Orientation(Orientation::Horizontal) => fl!("window-tiling", "horizontal"),
-        Action::Orientation(Orientation::Vertical) => fl!("window-tiling", "vertical"),
         Action::PreviousOutput => fl!("nav-shortcuts", "prev-output"),
         Action::PreviousWorkspace => fl!("nav-shortcuts", "prev-workspace"),
         Action::Resizing(ResizeDirection::Inwards) => fl!("manage-windows", "resize-inwards"),
         Action::Resizing(ResizeDirection::Outwards) => fl!("manage-windows", "resize-outwards"),
-        Action::SwapWindow => fl!("window-tiling", "swap-window"),
         Action::SwitchOutput(Direction::Down) => fl!("nav-shortcuts", "output", direction = "down"),
         Action::SwitchOutput(Direction::Left) => fl!("nav-shortcuts", "output", direction = "left"),
         Action::SwitchOutput(Direction::Right) => {
             fl!("nav-shortcuts", "output", direction = "right")
         }
         Action::SwitchOutput(Direction::Up) => fl!("nav-shortcuts", "output", direction = "up"),
-        Action::ToggleOrientation => fl!("window-tiling", "toggle-orientation"),
-        Action::ToggleStacking => fl!("window-tiling", "toggle-stacking"),
         Action::ToggleSticky => fl!("manage-windows", "toggle-sticky"),
-        Action::ToggleTiling => fl!("window-tiling", "toggle-tiling"),
         Action::ToggleWindowFloating => fl!("window-tiling", "toggle-floating"),
 
         // Currently unused by any settings pages
         Action::Debug => fl!("debug"),
-
-        Action::MigrateWorkspaceToNextOutput => fl!("migrate-workspace-next"),
-        Action::MigrateWorkspaceToOutput(Direction::Down) => {
-            fl!("migrate-workspace", direction = "down")
-        }
-        Action::MigrateWorkspaceToOutput(Direction::Left) => {
-            fl!("migrate-workspace", direction = "left")
-        }
-        Action::MigrateWorkspaceToOutput(Direction::Right) => {
-            fl!("migrate-workspace", direction = "right")
-        }
-        Action::MigrateWorkspaceToOutput(Direction::Up) => {
-            fl!("migrate-workspace", direction = "up")
-        }
-        Action::MigrateWorkspaceToPreviousOutput => fl!("migrate-workspace-prev"),
 
         Action::Terminate => fl!("terminate"),
 
@@ -691,7 +670,6 @@ fn localize_action(action: &Action) -> String {
             }
             SystemAction::KeyboardBrightnessUp => fl!("system-shortcut", "keyboard-brightness-up"),
             SystemAction::Launcher => fl!("system-shortcut", "launcher"),
-            SystemAction::LogOut => fl!("system-shortcut", "log-out"),
             SystemAction::LockScreen => fl!("system-shortcut", "lock-screen"),
             SystemAction::Mute => fl!("system-shortcut", "mute"),
             SystemAction::MuteMic => fl!("system-shortcut", "mute-mic"),
@@ -703,7 +681,6 @@ fn localize_action(action: &Action) -> String {
             SystemAction::Suspend => fl!("system-shortcut", "suspend"),
             SystemAction::ScreenReader => fl!("accessibility", "screen-reader"),
             SystemAction::Terminal => fl!("system-shortcut", "terminal"),
-            SystemAction::TouchpadToggle => fl!("system-shortcut", "touchpad-toggle"),
             SystemAction::VolumeLower => fl!("system-shortcut", "volume-lower"),
             SystemAction::VolumeRaise => fl!("system-shortcut", "volume-raise"),
             SystemAction::WebBrowser => fl!("system-shortcut", "web-browser"),
@@ -712,7 +689,7 @@ fn localize_action(action: &Action) -> String {
                 fl!("system-shortcut", "window-switcher-previous")
             }
             SystemAction::WorkspaceOverview => fl!("system-shortcut", "workspace-overview"),
-            SystemAction::DisplayToggle => fl!("system-shortcut", "display-toggle"),
+            _ => format!("{system:?}"),
         },
 
         Action::ZoomIn => fl!("zoom-in"),
@@ -720,6 +697,8 @@ fn localize_action(action: &Action) -> String {
         Action::ZoomOut => fl!("zoom-out"),
 
         Action::Spawn(task) => task.clone(),
+
+        _ => format!("{action:?}"),
     }
 }
 

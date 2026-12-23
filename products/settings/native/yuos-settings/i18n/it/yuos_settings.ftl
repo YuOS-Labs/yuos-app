@@ -177,7 +177,6 @@ accessibility = Accessibilità
     .vision = Vista
     .on = Attivo
     .off = Disattivo
-    .unavailable = Non disponibile
     .screen-reader = Lettore schermo
     .high-contrast = Modalità ad alto contrasto
     .invert-colors = Inverti colori
@@ -200,16 +199,13 @@ magnifier = Lente d’ingrandimento
         }
         Super + scorrimento con il mouse
     .scroll_controls = Abilita zoom con Super + Scorrimento del mouse o touchpad
-    .show_overlay = Mostra sovrapposizione della lente d’ingrandimento
     .increment = Incremento zoom
     .signin = Avvia la lente d’ingrandimento all’accesso
-    .applet = Attiva/disattiva lente d’ingrandimento nell’applet del pannello
     .movement = Vista ingrandita si muove
     .continuous = Continuamente con il puntatore
     .onedge = Quando il puntatore raggiunge il bordo
     .centered = Per mantenere il puntatore centrato
 color-filter = Tipo di filtro colore
-    .unknown = Filtro sconosciuto attivo
     .greyscale = Scala di grigi
     .deuteranopia = Verde/Rosso (debolezza del verde, Deuteranopia)
     .protanopia = Rosso/Verde (debolezza del rosso, Protanopia)
@@ -380,7 +376,6 @@ window-controls = Controlli finestra
     .active-window-hint = Mostra suggerimento su finestra attiva
 focus-navigation = Focus Navigation
     .focus-follows-cursor = Focus segue il cursore
-    .focus-follows-cursor-delay = Focus segue il cursore con ritarto in ms
     .cursor-follows-focus = Cursore segue il focus
 
 ## Desktop: Workspaces
@@ -392,15 +387,9 @@ workspaces-behavior = Comportamento spazi di lavoro
     .dynamic-desc = Rimuovi automaticamente gli spazi di lavoro vuoti
     .fixed = Spazi di lavoro limitati
     .fixed-desc = Aggiungi o rimuovi gli spazi di lavoro.
-workspaces-multi-behavior = Comportamento multi-schermo
-    .span = Gli spazi di lavoro si espandono in tutti gli schermi
-    .separate = Ogni schermo ha gli spazi di lavoro separati
 workspaces-overview-thumbnails = Anteprima spazi di lavoro
     .show-number = Mostra il numero dello spazio di lavoro
     .show-name = Mostra il nome dello spazio di lavoro
-workspaces-orientation = Orientamento spazi di lavoro
-    .vertical = Verticale
-    .horizontal = Orizzontale
 hot-corner = Bordi reattivi
     .top-left-corner = Abilita bordo reattivo in alto a sinistra per gli spazi di lavoro
 
@@ -587,15 +576,6 @@ custom = Personalizzato
 debug = Debug
 disabled = Disabilitato
 input-source-switch = Cambia sorgente di immissione della tastiera
-migrate-workspace-prev = Sposta lo spazio di lavoro all'output precedente
-migrate-workspace-next = Sposta lo spazio di lavoro all'output successivo
-migrate-workspace =
-    Sposta lo spazio di lavoro all'output { $direction ->
-       *[down] basso
-        [left] sinistra
-        [right] destra
-        [up] alto
-    }
 navigate = Naviga
 replace = Sostituisci
 shortcut-name = Nome collegamento
@@ -673,12 +653,10 @@ system-shortcut = Sistema
     .app-library = Apri la libreria delle app
     .brightness-down = Riduci luminosità del display
     .brightness-up = Aumenta luminosità del display
-    .display-toggle = Attiva/disattiva schermo integrato
     .home-folder = Apri cartella home
     .keyboard-brightness-down = Riduci luminosità della tastiera
     .keyboard-brightness-up = Aumenta luminosità della tastiera
     .launcher = Apri il launcher
-    .log-out = Disconnetti
     .lock-screen = Blocca lo schermo
     .mute = Disattiva audio
     .mute-mic = Disattiva microfono
@@ -688,7 +666,6 @@ system-shortcut = Sistema
     .poweroff = Spegni
     .screenshot = Cattura schermata
     .terminal = Apri un terminale
-    .touchpad-toggle = Attiva/disattiva touchpad
     .volume-lower = Riduci volume dell'audio
     .volume-raise = Aumenta volume dell'audio
     .web-browser = Apri un browser web
@@ -696,13 +673,7 @@ system-shortcut = Sistema
     .window-switcher-previous = Cambia finestra aperta in senso contrario
     .workspace-overview = Apri panoramica degli spazi di lavoro
 window-tiling = Affiancamento finestre
-    .horizontal = Imposta orientamento orizzontale
-    .vertical = Imposta orientamento verticale
-    .swap-window = Scambia finestra
-    .toggle-tiling = Attiva/disattiva affiancamento finestre
-    .toggle-stacking = Attiva/disattiva impilamento finestre
     .toggle-floating = Attiva/disattiva finestra flottante
-    .toggle-orientation = Cambia orientamento
 replace-shortcut-dialog = Sostituire scorciatoia?
     .desc = { $shortcut } è utilizzata da { $name }. Se la sostituisci, { $name } sarà disabilitato.
 zoom-in = Ingrandisci
@@ -812,25 +783,13 @@ startup-apps = Applicazioni d'avvio
 
 legacy-applications = Compatibilità applicazioni X11
     .desc = Ridimensionamento delle applicazioni del sistema X11 e scorciatoie globali.
-legacy-app-global-shortcuts = Scorciatoie globali nelle applicazioni X11
-    .desc = Le scorciatoie globali permettono ai tasti premuti e agli eventi del mouse eseguiti in un'applicazione di essere riconosciuti da altre applicazioni per funzionalità come push-to-talk o push-to-mute. Per impostazione predefinita, questo è disabilitato nelle applicazioni X11 per evitare che altre applicazioni possano intercettare eventi della tastiera o del mouse contenenti informazioni sensibili.
-    .none = Nessun tasto
-    .modifiers = Modificatori (Super, Shift, Control, Alt)
-    .combination = Tutti i tasti mentre sono premuti i modificatori Super, Control o Alt
-    .all = Tutti i tasti
-    .mouse = Eventi dei pulsanti del mouse nelle applicazioni X11
 legacy-app-scaling = Ridimensionamento delle applicazioni del sistema X11
     .scaled-gaming = Ottimizza per giochi e applicazioni a schermo intero
     .gaming-description = Le applicazioni X11 potrebbero apparire leggermente più grandi o più piccole rispetto alle applicazioni Wayland.
-    .scaled-applications = Ottimizza per le applicazioni
-    .applications-description = I giochi e le applicazioni X11 a schermo intero potrebbero non corrispondere alla risoluzione del tuo display.
     .scaled-compatibility = Modalità di massima compatibilità
     .compatibility-description = Le applicazioni X11 potrebbero apparire sfocate sugli schermi HiDPI.
-    .preferred-display = Display preferito per giochi e applicazioni X11 a schermo intero
-    .no-display = Nessuno
 
 ## System
-
 
 ## System: About
 

@@ -139,7 +139,6 @@ accessibility = TIlgjengelighet
     .vision = Syn
     .on = På
     .off = Av
-    .unavailable = Utilgjengelig
     .screen-reader = Skjermleser
     .high-contrast = Høykontrastmodus
     .invert-colors = Inverter Farger
@@ -227,16 +226,13 @@ magnifier = Forstørrelsesglass
         }
         Super + rull med musen
     .scroll_controls = Aktiver zoom med mus eller styreflate ved å holde Super + rulle
-    .show_overlay = Vis forstørrelsesglass-overlegg
     .increment = Zoomsteg
     .signin = Start forstørrelsesglass ved innlogging
-    .applet = Slå forstørrelsesglass av/på fra panelprogram
     .movement = Bevegelse i forstørret visning
     .continuous = Kontinuerlig med markøren
     .onedge = Når markøren når kanten
     .centered = For å holde markøren i midten
 color-filter = Fargefiltertype
-    .unknown = Ukjent filter aktivt
     .greyscale = Gråtoner
     .deuteranopia = Grønn/rød (grønnsvakhet, deuteranopi)
     .protanopia = Rød/grønn (rødsvakhet, protanopi)

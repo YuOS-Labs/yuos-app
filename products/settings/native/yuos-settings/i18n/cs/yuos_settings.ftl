@@ -159,9 +159,6 @@ workspaces-behavior = Chování pracovních ploch
     .dynamic-desc = Automaticky odstraní prázdné pracovní plochy.
     .fixed = Fixní množství pracovních ploch
     .fixed-desc = Přidat nebo odstranit pracovní plochy v přehledu.
-workspaces-multi-behavior = Chování při více monitorech
-    .span = Pracovní plochy obsadí více obrazovek
-    .separate = Každá obrazovka má svou vlastní pracovní plochu
 
 ## Networking: Wired
 
@@ -217,7 +214,6 @@ sound-applications = Aplikace
     .desc = Hlasitosti aplikací a nastavení
 
 ## System
-
 
 ## System: About
 
@@ -348,7 +344,6 @@ accessibility = Přístupnost
     .vision = Zrak
     .on = Zapnuto
     .off = Vypnuto
-    .unavailable = Nedostupné
     .screen-reader = Čtečka obrazovky
     .high-contrast = Vysoký kontrast
     .invert-colors = Převrátit barvy
@@ -452,13 +447,7 @@ icon-theme = Motiv ikon
 monospace-font = Písmo s pevnou šířkou
 window-management = Správa oken
 window-tiling = Dlaždicový režim oken
-    .horizontal = Nastavit horizontální orientaci
-    .vertical = Nastavit vertikální orientaci
-    .swap-window = Vyměnit okna
-    .toggle-tiling = Přepnout dlaždicový režim oken
-    .toggle-stacking = Přepnout režim skládání oken
     .toggle-floating = Přepnout plovoucí okno
-    .toggle-orientation = Přepnout orientaci
 icons-and-toolkit = Motivy ikon a toolkitů
 interface-font = Písmo systému
 super-key = Akce klávesy Super
@@ -469,15 +458,10 @@ super-key = Akce klávesy Super
 edge-gravity = Plovoucí okna se přichytávají k blízkým okrajům
 focus-navigation = Navigace zaměření
     .focus-follows-cursor = Zaměření následuje kurzor
-    .focus-follows-cursor-delay = Zaměření následuje kurzor - zpoždění v ms
     .cursor-follows-focus = Kurzor následuje zaměření
 workspaces-overview-thumbnails = Miniatury v přehledu pracovních ploch
     .show-number = Zobrazit číslo pracovní plochy
     .show-name = Zobrazit název pracovní plochy
-workspaces-orientation = Orientace pracovních ploch
-    .vertical = Vertikální
-    .horizontal = Horizontální
--requires-restart = Vyžaduje restart
 color = Barva
     .depth = Hloubka barvy
     .profile = Barevný profil
@@ -498,16 +482,13 @@ magnifier = Lupa
         }
         Super + rolování kolečkem myši
     .scroll_controls = Povolit přiblížení s myší nebo touchpadem pomocí Super + rolování
-    .show_overlay = Zobrazit překrytí lupy
     .increment = Krok přiblížení
     .signin = Spustit lupu při přihlášení
-    .applet = Lupu lze přepnout v appletu na panelu
     .movement = Pohyb přiblíženého zobrazení
     .continuous = Neustále s ukazatelem
     .onedge = Když ukazatel dosáhne okraje
     .centered = Udržovat ukazatele ve středu obrazovky
 color-filter = Typ barevného filtru
-    .unknown = Neznámý filtr aktivní
     .greyscale = Stupně šedi
     .deuteranopia = Zeleno/Červená (oslabení zelené, Deuteranopie)
     .protanopia = Červeno/Zelená (oslabení červené, Protanopie)
@@ -647,15 +628,6 @@ command = Příkaz
 custom = Vlastní
 debug = Ladění
 disabled = Zakázáno
-migrate-workspace-prev = Přesunout pracovní plochu na předchozí výstup
-migrate-workspace-next = Přesunout pracovní plochu na další výstup
-migrate-workspace =
-    Přesunout pracovní plochu na výstup { $direction ->
-       *[down] dolů
-        [left] doleva
-        [right] doprava
-        [up] nahoru
-    }
 navigate = Navigovat
 shortcut-name = Název zkratky
 system-controls = Ovládání systému
@@ -746,12 +718,10 @@ system-shortcut = Systém
     .app-library = Otevřít knihovnu aplikací
     .brightness-down = Snížit jas obrazovky
     .brightness-up = Zvýšit jas obrazovky
-    .display-toggle = Přepnout vestavěnou obrazovku
     .home-folder = Otevřít domovskou složku
     .keyboard-brightness-down = Snížit jas klávesnice
     .keyboard-brightness-up = Zvýšit jas klávesnice
     .launcher = Otevřít spouštěč
-    .log-out = Odhlásit se
     .lock-screen = Zamknout obrazovku
     .mute = Ztlumit zvukový výstup
     .mute-mic = Ztlumit vstup mikrofonu
@@ -762,7 +732,6 @@ system-shortcut = Systém
     .screenshot = Pořídit snímek obrazovky
     .suspend = Uspat
     .terminal = Otevřít terminál
-    .touchpad-toggle = Přepnout touchpad
     .volume-lower = Snížit hlasitost zvukového výstupu
     .volume-raise = Zvýšit hlasitost zvukového výstupu
     .web-browser = Otevřít webový prohlížeč
@@ -817,22 +786,11 @@ startup-apps = Automaticky spouštěné aplikace
     .remove-dialog-description = Odstranit tuto aplikaci z automatického spouštění?
     .add-startup-app = Přidat aplikaci pro spouštění
 legacy-applications = Kompatibilita aplikací X11
-legacy-app-global-shortcuts = Globální zkratky aplikací X11
-    .desc = Globální zkratky umožňují, aby stisky kláves a události tlačítek myši provedené v aplikacích byly rozpoznány i jinými aplikacemi, například pro funkce typu push-to-talk nebo push-to-mute. Ve výchozím nastavení jsou v aplikacích X11 zakázány, aby jiné aplikace nemohly sledovat stisky kláves a události myši obsahující citlivé informace.
-    .none = Žádné klávesy
-    .modifiers = Modifikátory (Super, Shift, Control, Alt)
-    .combination = Všechny klávesy při stisku modifikátorů Super, Control nebo Alt
-    .all = Všechny klávesy
-    .mouse = Události tlačítek myši v aplikacích X11
 legacy-app-scaling = Měřítko aplikací v okenním systému X11
     .scaled-gaming = Optimalizovat pro hry a aplikace na celé obrazovce
     .gaming-description = Aplikace X11 se mohou zdát o něco větší/menší v porovnání s aplikacemi Wayland
-    .scaled-applications = Optimalizovat pro aplikace
-    .applications-description = Hry a aplikace X11 na celé obrazovce nemusí odpovídat rozlišení vaší obrazovky
     .scaled-compatibility = Režim maximální kompatibility
     .compatibility-description = Aplikace X11 mohou na HiDPI obrazovkách vypadat rozmazaně
-    .preferred-display = Preferovaná obrazovka pro hry a aplikace X11 na celé obrazovce
-    .no-display = Žádná
 place-here = Sem umístěte applety
 network-name = Název sítě
 qr-code-unavailable = QR kód není dostupný
@@ -848,11 +806,6 @@ shadows-tiling = Okna v dlaždicovém režimu
     .shadow = Použít stíny
 shadows-floating = Plovoucí okna
     .clip = Sjednotit rohy podle systému a použít stíny
-workspaces-overview = Přehled pracovních ploch
-    .action-on-typing = Akce při psaní
-    .none = Žádná
-    .launcher = Otevřít spouštěč
-    .applications = Otevřít aplikace
 xdg-entry-notifications-keywords = Yu OS;Oznámení;Zámek;Zamykání;Zamykací;
 xdg-entry-touchpad = Touchpad
 xdg-entry-mouse-keywords = Yu OS;Myš;Zrychlení;Rolování;

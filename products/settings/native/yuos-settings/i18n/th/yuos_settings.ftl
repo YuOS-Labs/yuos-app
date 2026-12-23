@@ -118,7 +118,6 @@ accessibility = ความเข้าถึงได้
     .vision = การมองเห็น
     .on = เปิด
     .off = ปิด
-    .unavailable = ไม่สามารถใช้งานได้
     .screen-reader = โปรแกรมอ่านหน้าจอ
     .high-contrast = โหมดคอนทราสท์สูง
     .invert-colors = สลับสี
@@ -141,16 +140,13 @@ magnifier = แว่นขยาย
         }
         Super + scroll ด้วยเมาส์ของคุณ
     .scroll_controls = เปิดใช้งานการซูมด้วยเมาส์หรือทัชแพดด้วย Super + Scroll
-    .show_overlay = แสดงโอเวอร์เลย์แว่นขยาย
     .increment = การเพิ่มปริมาณการซูม
     .signin = เปิดใช้แว่นขยายเมื่อเข้าสู่ระบบ
-    .applet = ปิด/เปิดแว่นขยายผ่านแอพเล็ตบนแผง
     .movement = มุมมองที่ซูมเข้าสามารถขยับได้
     .continuous = ขยับอย่างต่อเนื่องตามตัวชี้
     .onedge = เมื่อตัวชี้ถึงขอบ
     .centered = ให้ตัวชี้อยู่ตรงกลาง
 color-filter = ประเภทฟิลเตอร์สี
-    .unknown = ฟิลเตอร์ที่ไม่รู้จักถูกใช้อยู่
     .greyscale = โทนสีเทา
     .deuteranopia = เขียว/แดง (ตาบอดสีเขียว)
     .protanopia = แดง/เขียว (ตาบอดสีแดง)
@@ -313,7 +309,6 @@ window-controls = การควบคุมหน้าต่าง
     .active-window-hint = แสดง
 focus-navigation = การนำทางโฟกัส
     .focus-follows-cursor = การโฟกัสตามเคอร์เซอร์
-    .focus-follows-cursor-delay = การดีเลย์การโฟกัสตามเคอร์เซอร์ (มิลลิวินาที)
     .cursor-follows-focus = เคอร์เซอร์ตามโฟกัส
 
 ## Desktop: Workspaces
@@ -325,15 +320,9 @@ workspaces-behavior = พฤติกรรมพื้นที่ทำงา�
     .dynamic-desc = ลบที่ทำงานว่างปล่าวโดยอัตโนมัติ
     .fixed = จำนวนพื้นที่ทำงานคงที่
     .fixed-desc = เพิ่มหรือลบพื้นที่ทำงานในหน้าภาพรวม
-workspaces-multi-behavior = พฤติกรรมหลายหน้าจอ
-    .span = พื้นที่ทำงานครอบคลุมหลายหน้าจอ
-    .separate = แต่ละหน้าจอมีพื้นที่ทำงานที่แยกกัน
 workspaces-overview-thumbnails = ภาพย่อภาพรวมพื้นที่ทำงาน
     .show-number = แสดงหมายเลขพื้นที่ทำงาน
     .show-name = แสดงชื่อพื้นที่ทำงาน
-workspaces-orientation = การวางแนวพื้นที่ทำงาน
-    .vertical = แนวตั้ง
-    .horizontal = แนวนอน
 hot-corner = มุมด่วน
     .top-left-corner = เปิดมุมด่วนบริเวณมุมบนซ้ายสำหรับพื้นที่ทำงาน
 
@@ -500,15 +489,6 @@ custom = กำหนดเอง
 debug = ดีบัก
 disabled = ปิดใช้งาน
 input-source-switch = สลับภาษาคีย์บอร์ดแหล่งอินพุต
-migrate-workspace-prev = ย้ายพื้นที่ทำงานไปยังเอาท์พุตก่อนหน้า
-migrate-workspace-next = ย้ายพื้นที่ทำงานไปยังเอาท์พุตถัดไป
-migrate-workspace =
-    ย้ายพื้นที่ทำงานไปยังเอาท์พุต{ $direction ->
-       *[down] ล่าง
-        [left] ทางซ้าย
-        [right] ทางขวา
-        [up] บน
-    }
 navigate = การนำทาง
 replace = แทนที่
 shortcut-name = ชื่อคีย์ลัด
@@ -590,7 +570,6 @@ system-shortcut = ระบบ
     .keyboard-brightness-down = ลดความสว่างคีย์บอร์ด
     .keyboard-brightness-up = เพิ่มความสว่างคีย์บอร์ด
     .launcher = เปิดลันเชอร์
-    .log-out = ล็อกเอาท์
     .lock-screen = ล็อคหน้าจอ
     .mute = ปิดเสียงเอาท์พุต
     .mute-mic = ปิดเสียงอินพุตไมโครโฟน
@@ -606,13 +585,7 @@ system-shortcut = ระบบ
     .window-switcher-previous = สลับไปยังหน้าต่างก่อนหน้า
     .workspace-overview = เปิดภาพรวมพื้นที่ทำงาน
 window-tiling = การไทล์หน้าต่าง
-    .horizontal = ตั้งวางแนวเป็นแนวนอน
-    .vertical = ตั้งการวางแนวเป็นแนวตั้ง
-    .swap-window = สลับหน้าต่าง
-    .toggle-tiling = ปิดเปิดการไทล์หน้าต่าง
-    .toggle-stacking = ปิดเปิดการซ้อนหน้าต่าง
     .toggle-floating = ปิดเปิดการลอยของหน้าต่าง
-    .toggle-orientation = สลับการวางแนวหน้าต่าง
 replace-shortcut-dialog = แทนที่คีย์ลัดหรือไม่
     .desc = { $shortcut } ถูกใช้โดย { $name } หากคุณแทนที่มัน { $name } จะถูกปิด
 
@@ -720,25 +693,13 @@ startup-apps = แอพลิเคชั่นเริ่มระบบ
 
 legacy-applications = ความเข้ากันได้กับแอพลิเคชั่น X11
     .desc = การขยายแอพลิเคชั่นระบบหน้าต่าง X11 และคีย์ลัดทั่วเดสก์ท็อป
-legacy-app-global-shortcuts = คีย์ลัดทั่วเดสก์ท็อปในแอพลิเคชั่น X11
-    .desc = คีย์ลัดทั่วเดสก์ท็อปอนุญาตให้อีเวนท์การกดปุ่มและการคลิกเมาส์ที่ถูกกระทำในแอพลิเคชั่นถูกได้รับการรับรู้โดยแอพลิเคชั่นอื่นสำหรับฟีเจอร์เช่น การกดเพื่อพูดหรือกดเพื่อปิดเสียง โดยค่าเริ่มต้น ฟีเจอร์นี้จะปิดอยู่สำหรับแอพลิเคชั่น X11 เพื่อให้แน่ใจว่าแอพลิเคชั่นอื่นไม่สามารถคอยฟังอีเวนท์คีย์บอร์ดและเมาส์ที่มีข้อมูลละเอียดอ่อน
-    .none = ไม่มีปุ่มได้ที่สามารถรับรู้ได้
-    .modifiers = ปุ่มปรับเปลี่ยน (Super, Shift, Control, Alt)
-    .combination = ปุ่มทั้งหมดในระหว่างที่ปุ่มปรับเปลี่ยน Super, Control, หรือ Alt ถูกกดอยู่
-    .all = สามารถรับฟังปุ่มทั้งหมดได้
-    .mouse = อีเวนท์ปุ่มเมาส์ในแอพลิเคชั่น X11
 legacy-app-scaling = การขยายแอพลิเคชั่นที่ใช้ระบบจัดการหน้าต่าง X11
     .scaled-gaming = ปรับปรุงสำหรับการเล่นเกมและแอพเต็มหน้าจอ
     .gaming-description = แอพ X11 อาจใหญ่ขึ้น/เล็กลงเมื่อเทียบกับแอพ Wayland
-    .scaled-applications = ปรับปรุงสำหรับแอพลิเคชั่น
-    .applications-description = เกมและแอพลิเคชั่น X11 แบบเต็มจออาจไม่ตรงกับความละเอียดหน้าจอของคุณ
     .scaled-compatibility = โหมดความเข้ากันได้สูงสุด
     .compatibility-description = แอพลิเคชั่น X11 อาจดูเบลอบนหน้าจอ HiDPI
-    .preferred-display = การแสดงผลที่ต้องการสำหรับแอพเต็มหน้าจอและเกม X11
-    .no-display = ไม่มีการแสดงผล
 
 ## System
-
 
 ## System: About
 

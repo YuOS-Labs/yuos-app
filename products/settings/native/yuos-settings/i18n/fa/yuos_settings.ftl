@@ -84,9 +84,6 @@ workspaces = فضاهای کاری
 workspaces-behavior = رفتار فضاهای کاری
     .dynamic = فضاهای کاری پویا
     .fixed = فضاهای کاری ثابت
-workspaces-multi-behavior = رفتار چند نمایشگر
-    .span = فضاهای کاری بر روی نمایشگرها پخش می شوند
-    .separate = هر نمایشگر فضای کاری جداگانه دارد
 
 ## Networking: Wired
 
@@ -133,7 +130,6 @@ sound-applications = برنامه‌ها
     .desc = میزان صدای برنامه‌ها و تنظیمات آن‌ها
 
 ## System
-
 
 ## System: About
 

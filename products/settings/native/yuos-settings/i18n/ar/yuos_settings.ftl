@@ -164,7 +164,6 @@ accessibility = الإتاحة
     .vision = الرؤية
     .on = شغِّل
     .off = أوقف
-    .unavailable = غير متوفر
     .screen-reader = قارئ الشاشة
     .high-contrast = وضع التباين العالٍ
     .invert-colors = عكس الألوان
@@ -187,16 +186,13 @@ magnifier = المكبر
         }
         Super + التمرير بالفأرة
     .scroll_controls = فعِّل التكبير بالفأرة أو لوحة اللمس باستخدام Super + Scroll
-    .show_overlay = أظهر تراكب المكبر
     .increment = زِد التكبير
     .signin = بدء تشغيل المكبر عند تسجيل الدخول
-    .applet = تشغيل/إيقاف تشغيل المكبر في بريمج على اللوحة
     .movement = تحريك العرض المكبر
     .continuous = بشكل مستمر باستخدام المؤشر
     .onedge = عندما يصل المؤشر إلى الحافة
     .centered = للحفاظ على المؤشر في المنتصف
 color-filter = نوع تصفية الألوان
-    .unknown = تصفية غير معروفة نشطة
     .greyscale = تدرّج رمادي
     .deuteranopia = أخضر/أحمر (ضعف في الأخضر، الديوترانوبيا)
     .protanopia = أحمر/أخضر (ضعف في الأحمر، البروتانوبيا)
@@ -360,7 +356,6 @@ window-controls = تحكمات النوافذ
     .active-window-hint = أظهر تلميح النافذة النشطة
 focus-navigation = تنقُل التركيز
     .focus-follows-cursor = التركيز يتبع المؤشر
-    .focus-follows-cursor-delay = التركيز يتبع المؤشر بتأخير بالملي ثانية
     .cursor-follows-focus = المؤشر يتبع التركيز
 
 ## Desktop: Workspaces
@@ -371,15 +366,9 @@ workspaces-behavior = سلوك مساحة العمل
     .dynamic-desc = يُزيل مساحات العمل الفارغة آليًا.
     .fixed = عدد محدّد من مساحات العمل
     .fixed-desc = أضِف أو أزِل مساحات العمل في نظرة العامة.
-workspaces-multi-behavior = سلوك الشاشات المتعدّدة
-    .span = مساحات العمل تمتد عبر الشاشات
-    .separate = الشاشات لها مساحات عمل منفصلة
 workspaces-overview-thumbnails = مُصغَّرات منظور مساحة العمل العام
     .show-number = أظهر رقم مساحة العمل
     .show-name = أظهر اسم مساحة العمل
-workspaces-orientation = توجيه مساحات العمل
-    .vertical = عمودي
-    .horizontal = أفقي
 hot-corner = الزاوية الساخنة
     .top-left-corner = فعِّل الزاوية الساخنة أعلى الشمال لمساحات العمل
 
@@ -556,15 +545,6 @@ custom = مخصّص
 debug = نقِّح
 disabled = معطَّل
 input-source-switch = بدِّل مصدر إدخال لغة لوحة المفاتيح
-migrate-workspace-prev = رحِّل مساحة العمل إلى الإخراج السابق
-migrate-workspace-next = رحِّل مساحة العمل إلى الإخراج التالي
-migrate-workspace =
-    رحِّل مساحة العمل إلى الإخراج { $direction ->
-       *[down] الأسفل
-        [left] الشمال
-        [right] اليمين
-        [up] الأعلى
-    }
 navigate = تنقل
 replace = استبدل
 shortcut-name = اسم الاختصار
@@ -642,12 +622,10 @@ system-shortcut = النظام
     .app-library = فتح مكتبة التطبيقات
     .brightness-down = تقليل سطوع الشاشة
     .brightness-up = زيادة سطوع الشاشة
-    .display-toggle = بدّل الشاشة الداخلية
     .home-folder = فتح مجلد المنزل
     .keyboard-brightness-down = تقليل سطوع لوحة المفاتيح
     .keyboard-brightness-up = زيادة سطوع لوح المفاتيح
     .launcher = فتح المطلق
-    .log-out = الخروج
     .lock-screen = قفل الشاشة
     .mute = كتم مخرج الصوت
     .mute-mic = كتم مدخل الميكرفون
@@ -658,7 +636,6 @@ system-shortcut = النظام
     .screenshot = التقاط لقطة شاشة
     .suspend = علِّق
     .terminal = فتح طرفيَّة
-    .touchpad-toggle = بدّل لوحة اللمس
     .volume-lower = تقليل مستوى صوت المخرج
     .volume-raise = رفع مستوى صوت المخرج
     .web-browser = فتح متصفح وِب
@@ -666,13 +643,7 @@ system-shortcut = النظام
     .window-switcher-previous = تبديل بين النوافذ المفتوحة معكوسًا
     .workspace-overview = فتح منظور مساحة العمل العام
 window-tiling = تبليط النوافذ
-    .horizontal = تعيين الاتجاه الأفقي
-    .vertical = تعيين الاتجاه العمودي
-    .swap-window = تبديل النافذة
-    .toggle-tiling = تبديل تبليط النافذة
-    .toggle-stacking = تبديل تكديس النافذة
     .toggle-floating = تبديل تعويم النافذة
-    .toggle-orientation = تبديل الاتجاه
 replace-shortcut-dialog = استبدل الاختصار؟
     .desc = { $shortcut } مستخدم من قِبل { $name }. إذا استُبدِل، سيعطَّل { $name }.
 zoom-in = قرِّب
@@ -776,25 +747,13 @@ startup-apps = تطبيقات بدء التشغيل
 ## Applications: Legacy Applications
 
 legacy-applications = توافق تطبيقات اكس11
-legacy-app-global-shortcuts = اختصارات عامة في تطبيقات اكس11
-    .desc = تسمح الاختصارات العامة بالتعرّف على ضغطات المفاتيح وأحداث زر الفأرة المُجراة في تطبيقٍ ما لتطبيقاتٍ أخرى — لميزات مثل «اضغط لتتحدث» أو «اضغط لكتم الصوت». مبدئيًا، يُعطّل هذا في تطبيقات اكس11 لضمان عدم تمكن التطبيقات الأخرى من مراقبة أحداث لوحة المفاتيح والفأرة التي تحتوي على معلومات حساسة.
-    .none = لا مفاتيح
-    .modifiers = مفاتيح التعديل (Super وShift وControl وAlt)
-    .combination = جميع المفاتيح أثناء الضغط على مفاتيح التعديل Super أو Control أو Alt
-    .all = كل المفاتيح
-    .mouse = أحداث زر الفأرة في تطبيقات اكس
 legacy-app-scaling = مقياس تطبيقات نظام النوافذ اكس11
     .scaled-gaming = تحسين الألعاب والتطبيقات التي تعمل بوضع ملء الشاشة
     .gaming-description = قد تظهر تطبيقات اكس11 أكبر/أصغر قليلاً مقارنة بتطبيقات Wayland.
-    .scaled-applications = تحسين التطبيقات
-    .applications-description = قد لا تتطابق الألعاب وتطبيقات اكس11 التي تعمل بوضع ملء الشاشة مع دقة الشاشة.
     .scaled-compatibility = وضع التوافق الأقصى
     .compatibility-description = قد تظهر تطبيقات اكس11 ضبابية على شاشات HiDPI.
-    .preferred-display = الشاشة المفضلة للألعاب وتطبيقات اكس11 بملء الشاشة
-    .no-display = لا شيء
 
 ## System
-
 
 ## System: About
 
@@ -857,11 +816,6 @@ qr-code-unavailable = رمز QR غير متاح
 scan-to-connect-description = افحص رمز QR للاتصال بهذه الشبكة.
 share = شارك الشبكة
 place-here = اضع البريمجات هنا
-workspaces-overview = نظرة عامة على مساحات العمل
-    .action-on-typing = الإجراء عند الكتابة
-    .none = لا شيء
-    .launcher = فتح المشغل
-    .applications = فتح التطبيقات
 xdg-entry-wired = سلكي
 xdg-entry-about-keywords = Yu OS;عن;حول
 xdg-entry-comment = تطبيق الإعدادات لسطح مكتب Yu OS

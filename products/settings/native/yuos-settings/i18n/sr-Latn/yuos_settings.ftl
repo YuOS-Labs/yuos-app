@@ -119,7 +119,6 @@ accessibility = Pristupačnost
     .vision = Vid
     .on = Uključeno
     .off = Isključeno
-    .unavailable = Nedostupno
     .screen-reader = Čitač ekrana
     .high-contrast = Visok kontrast
     .invert-colors = Obrni boje
@@ -142,16 +141,13 @@ magnifier = Lupa
         }
         Super + skrol mišem
     .scroll_controls = Omogući uvećavanje mišem ili dodirnom tablom sa Super + Skrol
-    .show_overlay = Prikaži interfejs lupe
     .increment = Korak uvećanja
     .signin = Pokreni lupu pri prijavljivanju
-    .applet = Uključi/isključi lupu u apletu na panelu
     .movement = Uvećani prikaz se pomera
     .continuous = Kontinuirano sa pokazivačem
     .onedge = Kada pokazivač dostigne ivicu
     .centered = Da zadrži pokazivač centriran
 color-filter = Tip filtera boja
-    .unknown = Nepoznat filter je aktivan
     .greyscale = Nijanse sive
     .deuteranopia = Zeleno/Crveno (slabost zelene, Deuteranopija)
     .protanopia = Crveno/Zeleno (slabost crvene, Protanopija)
@@ -323,7 +319,6 @@ window-controls = Kontrole prozora
     .active-window-hint = Prikaži nagoveštaj aktivnog prozora
 focus-navigation = Navigacija fokusa
     .focus-follows-cursor = Fokus prati pokazivač
-    .focus-follows-cursor-delay = Kašnjenje fokusa za pokazivačem u ms
     .cursor-follows-focus = Pokazivač prati fokus
 
 ## Desktop: Workspaces
@@ -335,15 +330,9 @@ workspaces-behavior = Ponašanje radnih prostora
     .dynamic-desc = Automatski uklanja prazne radne prostore.
     .fixed = Fiksni broj radnih prostora
     .fixed-desc = Dodajte ili uklonite radne prostore u pregledu.
-workspaces-multi-behavior = Ponašanje sa više monitora
-    .span = Radni prostori su zajednički za sve ekrane
-    .separate = Ekrani imaju odvojene radne prostore
 workspaces-overview-thumbnails = Prikaz radnih prostora u pregledu
     .show-number = Prikaži broj radnog prostora
     .show-name = Prikaži ime radnog prostora
-workspaces-orientation = Orijentacija radnih prostora
-    .vertical = Vertikalni
-    .horizontal = Horizontalni
 hot-corner = Lepljivi ugao
     .top-left-corner = Omogući gornji levi lepljivi ugao za prikaz radnih prostora
 
@@ -531,15 +520,6 @@ custom = Prilagođene
 debug = Debaguj
 disabled = Onemogućeno
 input-source-switch = Prebaci izvor unosa jezika tastature
-migrate-workspace-prev = Premesti radni prostor na prethodni ekran
-migrate-workspace-next = Premesti radni prostor na sledeći ekran
-migrate-workspace =
-    Premesti radni prostor na ekran { $direction ->
-       *[down] dole
-        [left] levo
-        [right] desno
-        [up] gore
-    }
 navigate = Navigacija
 replace = Zameni
 shortcut-name = Ime prečice
@@ -621,7 +601,6 @@ system-shortcut = Sistem
     .keyboard-brightness-down = Smanji osvetljenost tastature
     .keyboard-brightness-up = Povećaj osvetljenost tastature
     .launcher = Otvori pokretač
-    .log-out = Odjavi se
     .lock-screen = Zaključaj ekran
     .mute = Isključi audio izlaz
     .mute-mic = Isključi ulaz mikrofona
@@ -638,13 +617,7 @@ system-shortcut = Sistem
     .window-switcher-previous = Prebacivanje između otvorenih prozora unatrag
     .workspace-overview = Otvori pregled radnih prostora
 window-tiling = Slaganje prozora
-    .horizontal = Podesi horizontalnu orijentaciju
-    .vertical = Podesi vertikalnu orijentaciju
-    .swap-window = Zameni prozor
-    .toggle-tiling = Uključi slaganje prozora
-    .toggle-stacking = Uključi grupisanje prozora
     .toggle-floating = Uključi plutajući prozor
-    .toggle-orientation = Promeni orijentaciju
 replace-shortcut-dialog = Zameni prečicu?
     .desc = { $shortcut } se koristi od strane { $name }. Ako je zamenite, { $name } će biti onemogućeno.
 zoom-in = Uvećaj
@@ -754,25 +727,13 @@ startup-apps = Aplikacije pri pokretanju
 
 legacy-applications = Kompatibilnost X11 aplikacija
     .desc = Skaliranje aplikacija X11 sistema prozora i globalne prečice.
-legacy-app-global-shortcuts = Globalne prečice u X11 aplikacijama
-    .desc = Globalne prečice omogućavaju da pritiske tastera i dugmadi miša izvedenih u aplikacijama budu prepoznati od strane drugih aplikacija za funkcije kao što su push-to-talk ili push-to-mute. Podrazumevano, ovo je onemogućeno u X11 aplikacijama da bi se osiguralo da druge aplikacije ne mogu da prate događaje tastature i miša koji sadrže osetljive informacije.
-    .none = Nijedan taster
-    .modifiers = Modifikatori (Super, Shift, Control, Alt)
-    .combination = Svi tasteri dok se drže modifikatori Super, Control ili Alt
-    .all = Svi tasteri
-    .mouse = Događaji dugmadi miša u X11 aplikacijama
 legacy-app-scaling = Skaliranje aplikacija X11 sistema prozora
     .scaled-gaming = Optimizuj za igre i aplikacije preko celog ekrana
     .gaming-description = X11 aplikacije mogu izgledati nešto veće/manje u poređenju sa Wayland aplikacijama.
-    .scaled-applications = Optimizuj za aplikacije
-    .applications-description = Igre i X11 aplikacije preko celog ekrana možda neće odgovarati vašoj rezoluciji ekrana.
     .scaled-compatibility = Režim maksimalne kompatibilnosti
     .compatibility-description = X11 aplikacije mogu izgledati zamućeno na HiDPI ekranima.
-    .preferred-display = Preferirani ekran za igre i X11 aplikacije preko celog ekrana
-    .no-display = Nijedan
 
 ## System
-
 
 ## System: About
 

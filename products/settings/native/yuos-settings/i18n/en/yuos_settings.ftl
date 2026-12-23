@@ -267,7 +267,6 @@ accessibility = Accessibility
     .vision = Vision
     .on = On
     .off = Off
-    .unavailable = Unavailable
     .screen-reader = Screen reader
     .high-contrast = High contrast mode
     .invert-colors = Invert colors
@@ -289,16 +288,13 @@ magnifier = Magnifier
         }
         Super + scroll with your mouse
     .scroll_controls = Enable mouse or touchpad zoom with Super + scroll
-    .show_overlay = Show the magnifier overlay
     .increment = Zoom increment
     .signin = Start magnifier on sign in
-    .applet = Toggle magnifier on/off in applet on the panel
     .movement = Zoomed view moves
     .continuous = Continuously with pointer
     .onedge = When pointer reaches edge
     .centered = To keep pointer centered
 color-filter = Color filter type
-    .unknown = Unknown filter active
     .greyscale = Greyscale
     .deuteranopia = Green/Red (green weakness, Deuteranopia)
     .protanopia = Red/Green (red weakness, Protanopia)
@@ -547,18 +543,11 @@ window-controls = Window controls
 
 focus-navigation = Focus navigation
     .focus-follows-cursor = Focus follows cursor
-    .focus-follows-cursor-delay = Focus follows cursor delay in ms
     .cursor-follows-focus = Cursor follows focus
 
 ## Desktop: Workspaces
 
 workspaces = Workspaces
-
-workspaces-overview = Workspaces overview
-    .action-on-typing = Action on typing
-    .none = None
-    .launcher = Open Launcher
-    .applications = Open Applications
 
 workspaces-behavior = Workspace behavior
     .dynamic = Dynamic workspaces
@@ -566,17 +555,9 @@ workspaces-behavior = Workspace behavior
     .fixed = Fixed number of Workspaces
     .fixed-desc = Add or remove workspaces in the overview.
 
-workspaces-multi-behavior = Multi-monitor behavior
-    .span = Workspaces span displays
-    .separate = Displays have separate workspaces
-
 workspaces-overview-thumbnails = Workspace overview thumbnails
     .show-number = Show workspace number
     .show-name = Show workspace name
-
-workspaces-orientation = Workspaces orientation
-    .vertical = Vertical
-    .horizontal = Horizontal
 
 hot-corner = Hot Corner
     .top-left-corner = Enable top-left hot corner for Workspaces
@@ -747,7 +728,6 @@ disable-while-typing = Disable while typing
 
 input-devices = Input devices
 
-
 primary-button = Primary button
     .desc = Sets the order of physical buttons
     .left = Left
@@ -831,14 +811,6 @@ custom = Custom
 debug = Debug
 disabled = Disabled
 input-source-switch = Switch keyboard language input source
-migrate-workspace-prev = Migrate workspace to previous output
-migrate-workspace-next = Migrate workspace to next output
-migrate-workspace = Migrate workspace to output { $direction ->
-    *[down] down
-    [left] left
-    [right] right
-    [up] up
-}
 navigate = Navigate
 replace = Replace
 shortcut-name = Shortcut name
@@ -917,12 +889,10 @@ system-shortcut = System
     .app-library = Open the app library
     .brightness-down = Decrease display brightness
     .brightness-up = Increase display brightness
-    .display-toggle = Toggle internal display
     .home-folder = Open home folder
     .keyboard-brightness-down = Decrease keyboard brightness
     .keyboard-brightness-up = Increase keyboard brightness
     .launcher = Open the Launcher
-    .log-out = Log Out
     .lock-screen = Lock the screen
     .mute = Mute audio output
     .mute-mic = Mutes microphone input
@@ -933,7 +903,6 @@ system-shortcut = System
     .screenshot = Take a screenshot
     .suspend = Suspend
     .terminal = Open a terminal
-    .touchpad-toggle = Toggle touchpad
     .volume-lower = Decrease audio output volume
     .volume-raise = Increase audio output volume
     .web-browser = Open a web browser
@@ -942,13 +911,7 @@ system-shortcut = System
     .workspace-overview = Open the workspace overview
 
 window-tiling = Window tiling
-    .horizontal = Set horizontal orientation
-    .vertical = Set vertical orientation
-    .swap-window = Swap window
-    .toggle-tiling = Toggle window tiling
-    .toggle-stacking = Toggle window stacking
     .toggle-floating = Toggle window floating
-    .toggle-orientation = Toggle orientation
 
 replace-shortcut-dialog = Replace shortcut?
     .desc = { $shortcut } is used by { $name }. If you replace it, { $name } will be disabled.
@@ -1038,7 +1001,6 @@ open-workspaces-view = Open Workspaces Overview
 
 ## Time & language
 
-
 time-date = Date & time
     .auto = Set automatically
     .auto-ntp = Date & time will update automatically when the time zone is set
@@ -1123,7 +1085,6 @@ default-apps = Default Applications
     .text-editor = Text Editor
     .not-installed = Not installed
 
-
 ## Applications: Startup applications
 
 installed-apps = Installed apps
@@ -1148,23 +1109,11 @@ startup-apps = Startup applications
 
 legacy-applications = X11 applications compatibility
 
-legacy-app-global-shortcuts = Global shortcuts in X11 applications
-    .desc = Global shortcuts allows keystrokes and mouse button events performed in applications to be recognized by other applications for features like push-to-talk or push-to-mute. By default, Global shortcuts is disabled in X11 applications to ensure other applications can’t monitor for keyboard and mouse events containing sensitive information.
-    .none = No keys
-    .modifiers = Modifiers (Super, Shift, Control, Alt)
-    .combination = All keys while modifiers Super, Control or Alt are being pressed
-    .all = All keys
-    .mouse = Mouse button events in X11 applications
-
 legacy-app-scaling = X11 window system application scaling
     .scaled-gaming = Optimize for gaming and full-screen apps
     .gaming-description = X11 applications may appear slightly larger/smaller compared to Wayland apps
-    .scaled-applications = Optimize for applications
-    .applications-description = Games and full-screen X11 apps may not match your display resolution
     .scaled-compatibility = Maximum compatibility mode
     .compatibility-description = X11 applications may appear blurry on HiDPI screens
-    .preferred-display = Preferred display for games and full screen X11 applications
-    .no-display = None
 
 ## System
 
@@ -1566,7 +1515,6 @@ desktop-icons-trash = Trash folder icon
 desktop-icons-size-spacing = Icon size and spacing
 desktop-icons-size = Icon size
 desktop-icons-grid-spacing = Grid spacing
-
 
 apply = Apply
 network-connection = Connection

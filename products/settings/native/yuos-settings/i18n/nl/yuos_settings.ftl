@@ -172,7 +172,6 @@ accessibility = Toegankelijkheid
     .vision = Zicht
     .on = Aan
     .off = Uit
-    .unavailable = Niet beschikbaar
     .screen-reader = Schermlezer
     .high-contrast = Modus voor hoog contrast
     .invert-colors = Kleuren omkeren
@@ -195,16 +194,13 @@ magnifier = Vergrootglas
         }
         'super + scrollen' om met de muis of touchpad te zoomen
     .scroll_controls = Zoomen met 'super + scrollen' (met de muis of touchpad) inschakelen
-    .show_overlay = Het vergrootglasmenu tonen
     .increment = Zoom-stapgrootte
     .signin = Het vergrootglas direct gebruiken als u inlogt
-    .applet = Met een panel-applet het vergrootglas in-/uitschakelen
     .movement = De vergroting beweegt mee
     .continuous = De vergroting volgt de muis
     .onedge = Verplaatst als de muis de randen raakt
     .centered = Houdt de muis steeds in het midden van de vergroting
 color-filter = Type kleurfilter
-    .unknown = Onbekend kleurfilter actief
     .greyscale = Grijstinten
     .deuteranopia = Groen/Rood (groen-zwakte, Deuteranopie)
     .protanopia = Rood/Groen (rood-zwakte, Protanopie)
@@ -374,7 +370,6 @@ window-controls = Vensterbeheer
     .active-window-hint = Gebruik visuele hint voor het actieve venster
 focus-navigation = Focusbesturing
     .focus-follows-cursor = Focus volgt de cursor
-    .focus-follows-cursor-delay = Vertraging voor focus volgt de cursor in ms
     .cursor-follows-focus = De cursor volgt focus
 
 ## Desktop: Workspaces
@@ -386,15 +381,9 @@ workspaces-behavior = Werking virtuele werkbladen
     .dynamic-desc = Lege werkbladen automatisch verwijderen.
     .fixed = Vast aantal werkbladen
     .fixed-desc = Werkbladen aan het overzicht toevoegen of verwijderen.
-workspaces-multi-behavior = Werking over meerdere beeldschermen
-    .span = Werkbladen strekken zich uit over meerder beeldschermen
-    .separate = Beeldschermen hebben afzonderlijke werkbladen
 workspaces-overview-thumbnails = Miniatuurweergaven van het werkbladoverzicht
     .show-number = Toon het nummer van de werkbladen
     .show-name = Toon de naam van de werkbladen
-workspaces-orientation = Oriëntatie van virtuele werkbladen
-    .vertical = Verticaal
-    .horizontal = Horizontaal
 hot-corner = Slimme hoek
     .top-left-corner = Activeer slimme hoek linksboven voor het werkbladenoverzicht
 
@@ -574,15 +563,6 @@ custom = Aangepast
 debug = Foutopsporing
 disabled = Uitgeschakeld
 input-source-switch = Tussen toetsenbordindeling wisselen
-migrate-workspace-prev = Werkblad naar vorige uitvoer verplaatsen
-migrate-workspace-next = Werkblad naar volgende uitvoer verplaatsen
-migrate-workspace =
-    Werkblad verplaatsen naar uitvoer { $direction ->
-       *[down] hieronder
-        [left] links
-        [right] rechts
-        [up] hierboven
-    }
 navigate = Navigeren
 replace = Vervangen
 shortcut-name = Sneltoetsnaam
@@ -664,7 +644,6 @@ system-shortcut = Systeem
     .keyboard-brightness-down = Toetsenbordverlichting verlagen
     .keyboard-brightness-up = Toetsenbordverlichting verhogen
     .launcher = Snelstarter openen
-    .log-out = Afmelden
     .lock-screen = Scherm vergrendelen
     .mute = Geluid uit
     .mute-mic = Microfoon uitschakelen
@@ -681,13 +660,7 @@ system-shortcut = Systeem
     .window-switcher-previous = Omgekeerd tussen openstaande vensters wisselen
     .workspace-overview = Het werkbladoverzicht openen
 window-tiling = Venstertegelen
-    .horizontal = Kies de horizontale oriëntatie
-    .vertical = Kies de verticale oriëntatie
-    .swap-window = Vensters omwisselen
-    .toggle-tiling = Zet venstertegelen aan/uit
-    .toggle-stacking = Zet vensterstapelen aan/uit
     .toggle-floating = Zet zwevende vensters aan/uit
-    .toggle-orientation = Verander de oriëntatie
 replace-shortcut-dialog = Sneltoets overschrijven?
     .desc = { $shortcut } wordt al gebruikt door { $name }. Als u het overschrijft, wordt { $name } uitgeschakeld.
 zoom-in = Inzoomen
@@ -797,25 +770,13 @@ startup-apps = Autostart toepassingen
 
 legacy-applications = Compatibiliteit met X11-toepassingen
     .desc = Compatibiliteit voor het schalen van X11-vensters en voor globale sneltoetsen.
-legacy-app-global-shortcuts = Globale sneltoetsen in X11-toepassingen
-    .desc = Met globale sneltoetsen kunnen toetsaanslagen en muisbewegingen die u maakte in de ene toepassing worden herkend door andere toepassingen voor functies als push-to-talk en push-to-mute. Voor X11-toepassingen is dit standaard uitgeschakeld zodat andere toepassingen uw mogelijk gevoelige toetsaanslagen en muisbewegingen niet kunnen afluisteren.
-    .none = Toetsaanslagen niet met X11-toepassingen delen
-    .modifiers = Alleen modifiers (Super, Shift, Control, Alt) delen
-    .combination = Toetsaanslagen delen als u een modifier (Super, Shift, Control, Alt) ingedrukt houdt
-    .all = Alle toetsaanslagen met X11-toepassingen delen
-    .mouse = Muisknoppen met X11-toepassingen delen
 legacy-app-scaling = Het schalen van vensters die het X11-venstersysteem gebruiken
     .scaled-by-system = Alle X11-vensters schalen
     .system-description = X11-vensters worden onscherp weergegeven op HiDPI-schermen.
-    .scaled-applications = Voor toepassingen optimaliseren
-    .applications-description = Games en X11-vensters in volledig scherm hebben mogelijk niet de juiste resolutie voor uw scherm.
     .scaled-compatibility = Modus voor maximale compatibiliteit
     .compatibility-description = X11-vensters kunnen wazig lijken op HiDPI-schermen.
-    .preferred-display = Uw voorkeursscherm voor games en X11-vensters in volledig scherm
-    .no-display = Geen
 
 ## System
-
 
 ## System: About
 

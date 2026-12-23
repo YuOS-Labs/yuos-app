@@ -175,7 +175,6 @@ accessibility = Akadálymentesség
     .vision = Látás
     .on = Bekapcsolva
     .off = Kikapcsolva
-    .unavailable = Nem érhető el
     .screen-reader = Képernyőolvasó
     .high-contrast = Magas kontraszt mód
     .invert-colors = Színek invertálása
@@ -198,16 +197,13 @@ magnifier = Nagyító
         }
         Super + egérgörgő
     .scroll_controls = Egérrel vagy érintőpárnával történő nagyítás Super + görgetéssel
-    .show_overlay = Nagyító megjelenítése
     .increment = Nagyítás mértéke
     .signin = Nagyító indítása bejelentkezéskor
-    .applet = A nagyítót be- és kikapcsolhatod a panelen található kisalkalmazásban
     .movement = Nagyított nézet mozgása
     .continuous = A mutatóval
     .onedge = Amikor a mutató eléri a szélét
     .centered = A mutató középen tartásához
 color-filter = Színszűrő típusa
-    .unknown = Ismeretlen szűrő aktív
     .greyscale = Szürkeárnyalatos
     .deuteranopia = Zöld/Vörös (zöld színvakság, Deuteranópia)
     .protanopia = Vörös/Zöld (vörös színvakság, Protanópia)
@@ -372,7 +368,6 @@ window-controls = Ablakvezérlés
     .active-window-hint = Aktív ablak kiemelése
 focus-navigation = Fókusznavigáció
     .focus-follows-cursor = Fókusz követi az egeret
-    .focus-follows-cursor-delay = Fókuszálás késleltetése (ms)
     .cursor-follows-focus = Mutató követi a fókuszt
 
 ## Desktop: Workspaces
@@ -383,15 +378,9 @@ workspaces-behavior = Munkaterületek viselkedése
     .dynamic-desc = Üres munkaterületek automatikus eltávolítása
     .fixed = Megadott számú munkaterület
     .fixed-desc = Munkaterületek hozzáadása vagy eltávolítása az áttekintésben
-workspaces-multi-behavior = Többmonitoros viselkedés
-    .span = A munkaterületek kiterjednek a kijelzőkre
-    .separate = A kijelzők külön munkaterülettel rendelkeznek
 workspaces-overview-thumbnails = Munkaterület-áttekintő előnézetek
     .show-number = Munkaterület számának megjelenítése
     .show-name = Munkaterület nevének megjelenítése
-workspaces-orientation = Munkaterületek tájolása
-    .vertical = Függőleges
-    .horizontal = Vízszintes
 hot-corner = Aktív sarok
     .top-left-corner = A munkaterületek bal felső aktív sarkának engedélyezése
 
@@ -572,15 +561,6 @@ custom = Egyedi
 debug = Hibakeresés
 disabled = Letiltva
 input-source-switch = Beviteli forrás váltása
-migrate-workspace-prev = Munkaterület áthelyezése az előző kimenetre
-migrate-workspace-next = Munkaterület áthelyezése a következő kimenetre
-migrate-workspace =
-    Munkaterület áthelyezése { $direction ->
-       *[down] az alsó
-        [left] a bal
-        [right] a jobb
-        [up] a felső
-    } kimenetre
 navigate = Navigálás
 replace = Csere
 shortcut-name = Gyorsbillentyű neve
@@ -658,12 +638,10 @@ system-shortcut = Rendszer
     .app-library = Alkalmazáskönyvtár megnyitása
     .brightness-down = Kijelző fényerejének csökkentése
     .brightness-up = Kijelző fényerejének növelése
-    .display-toggle = Belső kijelző be- vagy kikapcsolása
     .home-folder = Saját mappa megnyitása
     .keyboard-brightness-down = Billentyűzet fényerejének csökkentése
     .keyboard-brightness-up = Billentyűzet fényerejének növelése
     .launcher = Indító megnyitása
-    .log-out = Kijelentkezés
     .lock-screen = Képernyő zárolása
     .mute = Hangkimenet némítása
     .mute-mic = Mikrofonbemenet némítása
@@ -674,7 +652,6 @@ system-shortcut = Rendszer
     .screenshot = Képernyőkép készítése
     .suspend = Felfüggesztés
     .terminal = Terminál megnyitása
-    .touchpad-toggle = Érintőpárna be- vagy kikapcsolása
     .volume-lower = Hangkimenet hangerejének csökkentése
     .volume-raise = Hangkimenet hangerejének növelése
     .web-browser = Böngésző megnyitása
@@ -682,13 +659,7 @@ system-shortcut = Rendszer
     .window-switcher-previous = Váltás a nyitott ablakok között fordított sorrendben
     .workspace-overview = Munkaterület áttekintésének megnyitása
 window-tiling = Ablakcsempézés
-    .horizontal = Vízszintes tájolás beállítása
-    .vertical = Függőleges tájolás beállítása
-    .swap-window = Ablak felcserélése
-    .toggle-tiling = Az ablakok csempézésének be- és kikapcsolása
-    .toggle-stacking = Az ablakok egymásra helyezésének be- és kikapcsolása
     .toggle-floating = Az ablakok lebegtetésének be- és kikapcsolása
-    .toggle-orientation = Tájolás váltása
 replace-shortcut-dialog = Lecseréled a billentyűt?
     .desc = A(z) { $shortcut } billentyűt a(z) { $name } használja. Ha lecseréled, a(z) { $name } le lesz tiltva.
 zoom-in = Nagyítás
@@ -792,25 +763,13 @@ startup-apps = Indítási alkalmazások
 ## Applications: Legacy Applications
 
 legacy-applications = X11 alkalmazások támogatása
-legacy-app-global-shortcuts = Globális gyorsbillentyűk X11 alkalmazásokban
-    .desc = A globális gyorsbillentyűk lehetővé teszik, hogy az alkalmazásokban a billentyűleütéseket és egérkattintásokat más alkalmazások is felismerjék, például a „push-to-talk” vagy a „push-to-mute” funkciókhoz. Alapértelmezés szerint a globális gyorsbillentyűk az X11 alkalmazásokban le van tiltva, hogy más alkalmazások ne figyelhessék a billentyű- és egéreseményeket, amelyek érzékeny információkat tartalmazhatnak.
-    .none = Nincs billentyű
-    .modifiers = Módosítók (Super, Shift, Control, Alt)
-    .combination = Minden billentyű, miközben a Super, Control vagy Alt módosítók lenyomva vannak
-    .all = Minden billentyű
-    .mouse = Egérgomb-események X11 alkalmazásokban
 legacy-app-scaling = X11-ablakrendszer alkalmazásméretezés
     .scaled-gaming = Optimalizálás játékokra és teljes képernyős alkalmazásokra
     .gaming-description = Az X11 alkalmazások kicsit nagyobbnak/kisebbnek tűnhetnek a Wayland alkalmazásokhoz képest
-    .scaled-applications = Optimalizálás alkalmazásokra
-    .applications-description = A játékok és a teljes képernyős X11 alkalmazások felbontása eltérhet a kijelző natív felbontásától
     .scaled-compatibility = Maximális kompatibilitási mód
     .compatibility-description = Az X11 alkalmazások elmosódottan jelenhetnek meg HiDPI képernyőkön
-    .preferred-display = Preferált kijelző játékokhoz és teljes képernyős X11-alkalmazásokhoz
-    .no-display = Nincs
 
 ## System
-
 
 ## System: About
 
@@ -868,11 +827,6 @@ shadows-tiling = Csempézett ablakok
     .clip = Rendszersarkokhoz illeszkedés
     .shadow = Árnyékok alkalmazása
 shadow-and-corners = Ablakok árnyéka és sarkai
-workspaces-overview = Munkaterületek áttekintése
-    .action-on-typing = Művelet gépeléskor
-    .none = Nincs
-    .launcher = Indító megnyitása
-    .applications = Alkalmazások megnyitása
 xdg-entry-mouse-keywords = Yu OS;Egér;Gyorsítás;Görgetés;
 xdg-entry-notifications-keywords = Yu OS;Értesítés;Zárolás;Ne zavarjanak;
 xdg-entry-startup-apps-keywords = Yu OS;Automatikus;Indítási alkalmazás;

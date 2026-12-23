@@ -178,7 +178,6 @@ accessibility = Prístupnosť
     .vision = Zrak
     .on = Zapnuté
     .off = Vypnuté
-    .unavailable = Nedostupné
     .screen-reader = Čítačka obrazovky
     .high-contrast = Vysoký kontrast
     .invert-colors = Inverzia farieb
@@ -201,16 +200,13 @@ magnifier = Lupa
         }
         Super + rolovanie myšou
     .scroll_controls = Povoliť priblíženie myšou alebo touchpadom pomocou Super + Rolovanie
-    .show_overlay = Zobraziť prekrytie lupy
     .increment = Prírastok priblíženia
     .signin = Spustiť lupu pri prihlásení
-    .applet = Prepínať lupu v applete na paneli
     .movement = Pohyb zväčšeného zobrazenia
     .continuous = Neustále s kurzorom
     .onedge = Keď kurzor dosiahne okraj
     .centered = Udržiavať kurzor v strede
 color-filter = Typ farebného filtra
-    .unknown = Neznámy filter aktívny
     .greyscale = Stupne šedej
     .deuteranopia = Zelená/Červená (slabosť zelenej, Deuteranopia)
     .protanopia = Červená/Zelená (slabosť červenej, Protanopia)
@@ -385,7 +381,6 @@ window-controls = Ovládanie okien
     .active-window-hint = Zobraziť zvýraznenie aktívneho okna
 focus-navigation = Navigácia zamerania
     .focus-follows-cursor = Zameranie sleduje kurzor
-    .focus-follows-cursor-delay = Oneskorenie zamerania sledujúceho kurzor v ms
     .cursor-follows-focus = Kurzor sleduje zameranie
 
 ## Pracovná plocha: Pracovné priestory
@@ -397,15 +392,9 @@ workspaces-behavior = Správanie pracovných priestorov
     .dynamic-desc = Automaticky odstraňuje prázdne pracovné priestory.
     .fixed = Pevný počet pracovných priestorov
     .fixed-desc = Pridajte alebo odstráňte pracovné priestory v prehľade.
-workspaces-multi-behavior = Správanie na viacerých monitoroch
-    .span = Pracovné priestory na všetkých displejoch
-    .separate = Displeje majú samostatné pracovné priestory
 workspaces-overview-thumbnails = Náhľady pracovných priestorov
     .show-number = Zobraziť číslo pracovného priestoru
     .show-name = Zobraziť názov pracovného priestoru
-workspaces-orientation = Orientácia pracovných priestorov
-    .vertical = Vertikálna
-    .horizontal = Horizontálna
 hot-corner = Horúci roh
     .top-left-corner = Povoliť horúci roh vľavo hore pre pracovné priestory
 
@@ -598,15 +587,6 @@ custom = Vlastné
 debug = Debug
 disabled = Zakázané
 input-source-switch = Prepínať jazyk vstupného zdroja klávesnice
-migrate-workspace-prev = Presunúť pracovný priestor na predchádzajúci výstup
-migrate-workspace-next = Presunúť pracovný priestor na ďalší výstup
-migrate-workspace =
-    Presunúť pracovný priestor na výstup { $direction ->
-       *[down] dole
-        [left] vľavo
-        [right] vpravo
-        [up] hore
-    }
 navigate = Navigovať
 replace = Nahradiť
 shortcut-name = Názov skratky
@@ -688,7 +668,6 @@ system-shortcut = Systém
     .keyboard-brightness-down = Znížiť jas klávesnice
     .keyboard-brightness-up = Zvýšiť jas klávesnice
     .launcher = Otvoriť launcher
-    .log-out = Odhlásiť sa
     .lock-screen = Uzamknúť obrazovku
     .mute = Stlmiť zvuk
     .mute-mic = Stlmiť mikrofón
@@ -705,13 +684,7 @@ system-shortcut = Systém
     .window-switcher-previous = Prepínať medzi otvorenými oknami opačne
     .workspace-overview = Otvoriť prehľad pracovných priestorov
 window-tiling = Dlaždicovanie okien
-    .horizontal = Nastaviť horizontálnu orientáciu
-    .vertical = Nastaviť vertikálnu orientáciu
-    .swap-window = Vymeniť okno
-    .toggle-tiling = Prepínať dlaždicovanie okien
-    .toggle-stacking = Prepínať vrstvenie okien
     .toggle-floating = Prepínať plávajúce okno
-    .toggle-orientation = Prepínať orientáciu
 replace-shortcut-dialog = Nahradiť skratku?
     .desc = { $shortcut } je používaná { $name }. Ak ju nahradíte, { $name } bude deaktivovaná.
 zoom-in = Priblížiť
@@ -821,25 +794,13 @@ startup-apps = Spúšťané aplikácie
 
 legacy-applications = Kompatibilita X11 aplikácií
     .desc = Škálovanie X11 aplikácií a globálne skratky.
-legacy-app-global-shortcuts = Globálne skratky v X11 aplikáciách
-    .desc = Globálne skratky umožňujú, aby stlačenia klávesov a tlačidiel myši vykonané v aplikáciách boli rozpoznané inými aplikáciami pre funkcie ako push-to-talk alebo push-to-mute. Predvolene je to v X11 aplikáciách zakázané, aby iné aplikácie nemohli monitorovať klávesové a myšové udalosti obsahujúce citlivé informácie.
-    .none = Žiadne klávesy
-    .modifiers = Modifikátory (Super, Shift, Control, Alt)
-    .combination = Všetky klávesy pri stlačených modifikátoroch Super, Control alebo Alt
-    .all = Všetky klávesy
-    .mouse = Udalosti tlačidiel myši v X11 aplikáciách
 legacy-app-scaling = Škálovanie X11 aplikácií
     .scaled-gaming = Optimalizovať pre hry a aplikácie na celú obrazovku
     .gaming-description = X11 aplikácie sa môžu zdať o niečo väčšie/menšie v porovnaní s Wayland aplikáciami.
-    .scaled-applications = Optimalizovať pre aplikácie
-    .applications-description = Hry a aplikácie na celú obrazovku X11 nemusia zodpovedať rozlíšeniu vášho displeja.
     .scaled-compatibility = Maximálny režim kompatibility
     .compatibility-description = X11 aplikácie môžu byť na HiDPI obrazovkách rozmazané.
-    .preferred-display = Preferovaný displej pre hry a aplikácie na celú obrazovku X11
-    .no-display = Žiadny
 
 ## Systém
-
 
 ## Systém: O aplikácii
 

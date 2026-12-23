@@ -324,7 +324,6 @@ window-controls = Contrôles des fenêtres
     .active-window-hint = Afficher l'indice de la fenêtre active
 focus-navigation = Navigation par le focus
     .focus-follows-cursor = Le focus suit le curseur
-    .focus-follows-cursor-delay = Délai de suivi du focus en ms
     .cursor-follows-focus = Le curseur suit le focus
 
 ## Desktop: Workspaces
@@ -335,15 +334,9 @@ workspaces-behavior = Comportement des espaces de travail
     .dynamic-desc = Supprime automatiquement les espaces de travail vides.
     .fixed = Nombre fixe d'espaces de travail
     .fixed-desc = Ajouter ou supprimer des espaces de travail dans l'aperçu.
-workspaces-multi-behavior = Comportement multi-écrans
-    .span = Les espaces de travail s'étendent sur les écrans
-    .separate = Les écrans ont des espaces de travail séparés
 workspaces-overview-thumbnails = Vignettes d'aperçu des espaces de travail
     .show-number = Afficher le numéro de l'espace de travail
     .show-name = Afficher le nom de l'espace de travail
-workspaces-orientation = Orientation des espaces de travail
-    .vertical = Verticale
-    .horizontal = Horizontale
 hot-corner = Coin actif
     .top-left-corner = Activer le coin actif en haut à gauche pour les espaces de travail
 
@@ -398,12 +391,8 @@ dialog = Dialogue
 legacy-app-scaling = Mise à l'échelle des applications système X11
     .scaled-gaming = Optimisé pour le gaming et les applications en plein écran
     .gaming-description = Les applications X11 peuvent apparaîtres légèrement plus grandes/plus petites comparées aux applications Wayland
-    .scaled-applications = Optimisé pour les applications
-    .applications-description = Les jeux et les applications X11 en plein écran peuvent ne pas correspondre avec la résolution de votre écran
     .scaled-compatibility = Mode compatibilité maximale
     .compatibility-description = Les applications X11 peuvent apparaître floues sur les écrans HiDPI
-    .preferred-display = Écran préféré pour les jeux et les applications X11 en plein écran
-    .no-display = Aucun
 
 ## Sound
 
@@ -520,15 +509,6 @@ command = Commande
 custom = Personnalisé
 debug = Déboguer
 disabled = Désactivé
-migrate-workspace-prev = Migrer l’espace de travail vers la sortie précédente
-migrate-workspace-next = Migrer l’espace de travail vers la sortie suivante
-migrate-workspace =
-    Migrer l’espace de travail vers la sortie { $direction ->
-       *[down] bas
-        [left] gauche
-        [right] droite
-        [up] haut
-    }
 navigate = Naviguer
 replace = Remplacer
 shortcut-name = Nom du raccourci
@@ -606,12 +586,10 @@ system-shortcut = Système
     .app-library = Ouvrir la bibliothèque d’applications
     .brightness-down = Réduire la luminosité de l'écran
     .brightness-up = Augmenter la luminosité de l'écran
-    .display-toggle = Activer/désactiver l'écran interne
     .home-folder = Ouvrir le dossier personnel
     .keyboard-brightness-down = Réduire la luminosité du clavier
     .keyboard-brightness-up = Augmenter la luminosité du clavier
     .launcher = Ouvrir le lanceur
-    .log-out = Se déconnecter
     .lock-screen = Verrouiller l'écran
     .mute = Couper le son de la sortie audio
     .mute-mic = Couper le son du microphone
@@ -622,7 +600,6 @@ system-shortcut = Système
     .screenshot = Prendre une capture d'écran
     .suspend = Suspendre
     .terminal = Ouvrir un terminal
-    .touchpad-toggle = Activer/désactiver le pavé tactile
     .volume-lower = Diminuer le volume de sortie audio
     .volume-raise = Augmenter le volume de sortie audio
     .web-browser = Ouvrir un navigateur web
@@ -630,13 +607,7 @@ system-shortcut = Système
     .window-switcher-previous = Basculer entre les fenêtres ouvertes dans le sens inversé
     .workspace-overview = Ouvrir l’aperçu des espaces de travail
 window-tiling = Agencement automatique des fenêtres
-    .horizontal = Définir l'orientation horizontale
-    .vertical = Définir l'orientation verticale
-    .swap-window = Échanger la fenêtre
-    .toggle-tiling = Activer/désactiver l'agencement automatique des fenêtres
-    .toggle-stacking = Activer/désactiver l'empilement des fenêtres
     .toggle-floating = Activer/désactiver les fenêtres flottantes
-    .toggle-orientation = Activer/désactiver l'orientation
 replace-shortcut-dialog = Remplacer le raccourci ?
     .desc = { $shortcut } est utilisé par { $name }. Si vous le remplacez, { $name } sera désactivé.
 
@@ -701,7 +672,6 @@ install-additional-languages = Installer des langues additionnelles
 region = Région
 
 ## System
-
 
 ## System: About
 
@@ -769,13 +739,11 @@ accessibility = Accessibilité
     .vision = Vue
     .on = Activé
     .off = Désactivé
-    .unavailable = Indisponible
     .screen-reader = Lecteur d'écran
     .high-contrast = Mode contraste élevé
     .invert-colors = Inverser les couleurs
     .color-filters = Filtres de couleurs
 color-filter = Type de filtre de couleurs
-    .unknown = Filtre inconnu actif
     .greyscale = Niveaux de gris
     .deuteranopia = Vert/Rouge (faiblesse du vert, Deutéranopie)
     .protanopia = Rouge/Vert (faiblesse du rouge, Protanopie)
@@ -795,10 +763,8 @@ magnifier = Loupe
         }
         Super + défiler avec la souris
     .scroll_controls = Activer le zoom avec la souris ou le pavé tactile avec Super + défilement
-    .show_overlay = Afficher l'interface en superposition de la loupe
     .increment = Puissance du zoom
     .signin = Démarrer la loupe à la connexion
-    .applet = Activer le bouton on/off de l'applet de la loupe dans le panneau
     .movement = L'affichage zoomé se déplace
     .continuous = Continuellement avec le curseur
     .onedge = Lorsque le curseur atteint le bord
@@ -836,13 +802,6 @@ startup-apps = Applications de démarrage
     .remove-dialog-description = Supprimer cette application de démarrage ?
     .add-startup-app = Ajouter application de démarrage
 invalid-username = Nom d'utilisateur invalide
-legacy-app-global-shortcuts = Raccourcis globaux dans les applications X11
-    .desc = Les raccourcis globaux permettent aux frappes clavier et aux clics de souris effectués dans les applications d’être reconnus par d’autres applications, pour des fonctionnalités telles que le push-to-talk ou le push-to-mute. Par défaut, les raccourcis globaux sont désactivés dans les applications X11 afin de s’assurer que d’autres applications ne puissent pas surveiller les événements clavier ou souris contenant des informations sensibles.
-    .none = Aucune touche
-    .modifiers = Modificateurs (Super, Maj, Contrôle, Alt)
-    .combination = Toutes les touches lorsque les modificateurs Super, Contrôle ou Alt sont appuyés
-    .all = Toutes les touches
-    .mouse = Clics de souris dans les applications X11
 zoom-in = Zoomer
 zoom-out = Dézoomer
 applications = Applications
@@ -857,11 +816,6 @@ shadows-tiling = Fenêtres agencées
     .clip = Aligner avec les coins système
     .shadow = Appliquer les ombres
 shadow-and-corners = Ombres et arrondis des fenêtres
-workspaces-overview = Aperçu des espaces de travail
-    .action-on-typing = Action lors de la saisie
-    .none = Aucun
-    .launcher = Ouvrir le lanceur
-    .applications = Ouvrir les applications
 xdg-entry-mouse-keywords = Yu OS;Souris;Accélération;Défilement;
 xdg-entry-notifications-keywords = Yu OS;Notification;Verrouillage;
 xdg-entry-startup-apps-keywords = Yu OS;Démarrage;Application;

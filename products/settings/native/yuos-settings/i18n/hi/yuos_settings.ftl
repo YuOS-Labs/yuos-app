@@ -271,7 +271,6 @@ window-controls = विंडो नियंत्रण
     .active-window-hint = सक्रिय विंडो संकेत दिखाएं
 focus-navigation = फ़ोकस नेविगेशन
     .focus-follows-cursor = फ़ोकस कर्सर का अनुसरण करता है
-    .focus-follows-cursor-delay = फ़ोकस कर्सर का अनुसरण करने में देरी (मिलीसेकंड में)
     .cursor-follows-focus = कर्सर फ़ोकस का अनुसरण करता है
 
 ## Desktop: Workspaces
@@ -283,15 +282,9 @@ workspaces-behavior = कार्यक्षेत्र का व्यव�
     .dynamic-desc = खाली कार्यक्षेत्र स्वचालित रूप से हटा दिए जाते हैं।
     .fixed = कार्यक्षेत्रों की निश्चित संख्या
     .fixed-desc = सर्वेक्षण में कार्यक्षेत्र जोड़ें या हटा दें।
-workspaces-multi-behavior = मल्टी-मॉनिटर व्यवहार
-    .span = कार्यक्षेत्र डिस्प्ले में फैले होते हैं
-    .separate = डिस्प्ले के लिए अलग कार्यक्षेत्र होते हैं
 workspaces-overview-thumbnails = कार्यक्षेत्र के पूर्वावलोकन थंबनेल
     .show-number = कार्यक्षेत्र संख्या दिखाएँ
     .show-name = कार्यक्षेत्र का नाम दिखाएँ
-workspaces-orientation = कार्यक्षेत्र की दिशा
-    .vertical = ऊर्ध्वाधर
-    .horizontal = क्षैतिज
 hot-corner = हॉट कॉर्नर
     .top-left-corner = कार्यक्षेत्रों के लिए ऊपरी बाएँ कोने में घुमाएँ
 
@@ -347,12 +340,8 @@ dialog = संवाद
 legacy-app-scaling = X11 विंडो सिस्टम एप्लिकेशन स्केलिंग
     .scaled-gaming = गेमिंग और फ़ुल-स्क्रीन ऐप्स के लिए अनुकूलित करें
     .gaming-description = Wayland ऐप्स की तुलना में X11 एप्लिकेशन थोड़े बड़े/छोटे दिखाई दे सकते हैं।
-    .scaled-applications = एप्लिकेशन के लिए अनुकूलित करें
-    .applications-description = हो सकता है कि गेम और पूर्ण-स्क्रीन X11 ऐप्स आपके डिस्प्ले रिज़ॉल्यूशन से मेल न खाएं।
     .scaled-compatibility = अधिकतम अनुकूलता मोड
     .compatibility-description = X11 एप्लिकेशन HiDPI स्क्रीन पर धुंधले दिखाई दे सकते हैं।
-    .preferred-display = गेम और पूर्ण स्क्रीन X11 एप्लिकेशन के लिए अधिमानित डिस्प्ले
-    .no-display = कोई नही
 
 ## Sound
 
@@ -467,15 +456,6 @@ command = कमांड
 custom = कस्टम
 debug = डिबग
 disabled = निष्क्रिय
-migrate-workspace-prev = कार्यक्षेत्र को पिछले आउटपुट में माइग्रेट करें
-migrate-workspace-next = कार्यक्षेत्र को अगले आउटपुट में माइग्रेट करें
-migrate-workspace =
-    कार्यक्षेत्र को { $direction ->
-       *[down] नीचे
-        [left] बायां
-        [right] दायां
-        [up] ऊपर
-    }
 navigate = नेविगेट करें
 replace = बदलें
 shortcut-name = शॉर्टकट नाम
@@ -570,13 +550,7 @@ system-shortcut = सिस्टम
     .window-switcher = खुली विंडो के बीच स्विच करें
     .workspace-overview = कार्यक्षेत्र का अवलोकन खोलें
 window-tiling = विंडो टाइलिंग
-    .horizontal = क्षैतिज दिशा में संरेखित करें
-    .vertical = ऊर्ध्वाधर दिशा में संरेखित करें
-    .swap-window = विंडो स्वैप करें
-    .toggle-tiling = विंडो टाइलिंग टॉगल करें
-    .toggle-stacking = विंडो स्टैकिंग टॉगल करें
     .toggle-floating = विंडो फ्लोटिंग टॉगल करें
-    .toggle-orientation = दिशा बदलें
 replace-shortcut-dialog = शॉर्टकट बदलें?
     .desc = { $shortcut } का उपयोग { $name } कर रहा है। यदि आप इसे बदलते हैं, तो { $name } अक्षम हो जाएगा।
 
@@ -639,7 +613,6 @@ time-region = क्षेत्र और भाषा
 
 ## System
 
-
 ## System: About
 
 about = बारे में
@@ -678,7 +651,6 @@ accessibility = उपलब्धता
     .vision = दृष्टि
     .on = चालू
     .off = बंद
-    .unavailable = अनुपलब्ध
     .screen-reader = स्क्रीन रीडर
     .high-contrast = उच्च कंट्रास्ट मोड
     .invert-colors = रंगों को औंधा करें
@@ -700,16 +672,13 @@ magnifier = आवर्धक
         }
         Super + स्क्रॉल अपने माउस से करें
     .scroll_controls = Super + स्क्राॅल से माउस या टचपैड सक्षम करें
-    .show_overlay = आवर्धक ओवरले दिखाएं
     .increment = ज़ूम वृद्धि
     .signin = साइन इन करने पर आवर्धक चालू करें
-    .applet = पैनल पर एप्लेट में आवर्धक को चालू/बंद करें
     .movement = ज़ूम किया गया दृश्य चलेगा
     .continuous = पॉइंटर के साथ लगातार
     .onedge = जब पॉइंटर किनारे पर पहुँचता है
     .centered = पॉइंटर को केंद्रित रखने के लिए
 color-filter = रंग फिल्टर का प्रकार
-    .unknown = अज्ञात फ़िल्टर सक्रिय
     .greyscale = ग्रेस्केल
     .deuteranopia = हरा/लाल(हरा कमजोर, ड्यूटेरानोपिया)
     .protanopia = लाल/हरा (लाल कमजोर, प्रोटानोपिया)
@@ -774,13 +743,6 @@ startup-apps = स्टार्टप ऐप्लिकेशन
     .search-for-application = ऐप्लिकेशन ढूँढ़ें
 legacy-applications = X11 ऐप्लिकेशन अनुकूलता
     .desc = X11 विंडो सिस्टम ऐप्लिकेशन स्केलिंग और वैश्विक शॉर्टकट।
-legacy-app-global-shortcuts = X11 ऐप्लिकेशन में वैश्विक शॉर्टकट
-    .desc = ग्लोबल शॉर्टकट, पुश-टू-टॉक या पुश-टू-म्यूट जैसी सुविधाओं के लिए, अन्य एप्लिकेशन द्वारा एप्लिकेशन में निष्पादित कीस्ट्रोक्स और माउस बटन ईवेंट्स को पहचानने की अनुमति देता है। डिफ़ॉल्ट रूप से, X11 एप्लिकेशन में यह अक्षम होता है ताकि यह सुनिश्चित किया जा सके कि अन्य एप्लिकेशन संवेदनशील जानकारी वाले कीबोर्ड और माउस ईवेंट्स का निरीक्षण न कर सकें।
-    .none = कोई कुंजी नहीं
-    .modifiers = संशोधक (Super, Shift, Control, Alt)
-    .combination = सभी कुंजी जब तक संशोधक Super, Control या Alt दबाए जा रहे हैं
-    .all = सभी कुंजी
-    .mouse = X11 ऐप्लिकेशन में माउस बटन इवेंट
 administrator = प्रशासक
     .desc = प्रशासक सभी उपयोगकर्ताओं के लिए सेटिंग्स बदल सकते हैं, अन्य उपयोगकर्ताओं को जोड़ और हटा सकते हैं।
 add-user = उपयोगकर्ता जोड़ें

@@ -173,7 +173,6 @@ accessibility = Dostępność
     .vision = Widoczność
     .on = Włączona
     .off = Wyłączona
-    .unavailable = Niedostępna
     .screen-reader = Czytnik ekranu
     .high-contrast = Tryb wysokiego kontrastu
     .invert-colors = Odwróć kolory
@@ -196,16 +195,13 @@ magnifier = Lupa
         }
         Super+Scroll
     .scroll_controls = Aktywuj zbliżanie myszą lub touchpadem za pomocą Super + scroll
-    .show_overlay = Pokaż nakładkę lupy
     .increment = Inkrementacja przybliżenia
     .signin = Uruchom lupę przy logowaniu
-    .applet = Przełącznik lupy w aplecie na panelu
     .movement = Widok powiększenia porusza się
     .continuous = Stale ze wskaźnikiem
     .onedge = Gdy wskaźnik osiągnie krawędź
     .centered = Jest stale wycentrowany
 color-filter = Typ filtra kolorów
-    .unknown = Aktywny nieznany filtr
     .greyscale = Odcienie szarości
     .deuteranopia = Zielony/Czerwony (nierozpoznawanie zielonego, Deuteranopia)
     .protanopia = Czerwony/Zielony (nierozpoznawanie czerwonego, Protanopia)
@@ -372,7 +368,6 @@ window-controls = Sterowanie oknami
     .active-window-hint = Wyróżnij aktywne okno
 focus-navigation = Nawigacja aktywnym oknem
     .focus-follows-cursor = Aktywuje okno nad kursorem
-    .focus-follows-cursor-delay = Opóźnienie kursora aktywującego okno w milisekundach
     .cursor-follows-focus = Przenosi kursor nad aktywne okno
 
 ## Desktop: Workspaces
@@ -383,15 +378,9 @@ workspaces-behavior = Zachowanie obszaru roboczego
     .dynamic-desc = Puste obszary robocze są automatycznie usuwane.
     .fixed = Stała liczba obszarów roboczych
     .fixed-desc = Dodaj lub usuń obszar roboczy w podglądzie.
-workspaces-multi-behavior = Funkcjonowanie przy wielu monitorach
-    .span = Obszary robocze wspólne dla wyświetlaczy
-    .separate = Wyświetlacze mają osobne obszary robocze
 workspaces-overview-thumbnails = Miniatury podglądu obszaru roboczego
     .show-number = Pokaż numer obszaru roboczego
     .show-name = Pokaż nazwę obszaru roboczego
-workspaces-orientation = Kierunek obszarów roboczych
-    .vertical = Pionowy
-    .horizontal = Poziomy
 hot-corner = Narożnik funkcyjny
     .top-left-corner = Włącz lewy górny narożnik funkcyjny w obszarach roboczych
 
@@ -586,15 +575,6 @@ custom = Własne
 debug = Debuguj
 disabled = Wyłączone
 input-source-switch = Zmień język wprowadzania danych na klawiaturze
-migrate-workspace-prev = Migruj obszar roboczy do poprzedniego ekranu
-migrate-workspace-next = Migruj obszar roboczy do następnego ekranu
-migrate-workspace =
-    Migruj obszar roboczy do { $direction ->
-       *[down] dolnego
-        [left] lewego
-        [right] prawego
-        [up] górnego
-    } ekranu
 navigate = Nawiguj
 replace = Zastąp
 shortcut-name = Nazwa skrótu klawiszowego
@@ -671,12 +651,10 @@ system-shortcut = System
     .app-library = Otwórz bibliotekę aplikacji
     .brightness-down = Zmniejsz jasność wyświetlacza
     .brightness-up = Zwiększ jasność wyświetlacza
-    .display-toggle = Przełącznik wewnętrznego wyświetlacza
     .home-folder = Otwórz katalog domowy
     .keyboard-brightness-down = Zmniejsz jasność klawiatury
     .keyboard-brightness-up = Zwiększ jasność klawiatury
     .launcher = Otwórz program startowy
-    .log-out = Wyloguj się
     .lock-screen = Zablokuj ekran
     .mute = Wycisz dźwięk wyjścia
     .mute-mic = Wycisz wejście mikrofonu
@@ -687,7 +665,6 @@ system-shortcut = System
     .screenshot = Zrób zrzut ekranu
     .suspend = Wstrzymaj
     .terminal = Otwórz terminal
-    .touchpad-toggle = Włączanie/wyłączanie gładzika
     .volume-lower = Zmniejsz głośność wyjścia dźwięku
     .volume-raise = Zwiększ głośność wyjścia dźwięku
     .web-browser = Otwórz przeglądarkę
@@ -695,13 +672,7 @@ system-shortcut = System
     .window-switcher-previous = Przełącz między otwartymi oknami w odwróconej kolejności
     .workspace-overview = Otwórz podgląd obszaru roboczego
 window-tiling = Kafelkowanie okien
-    .horizontal = Ustaw orientację poziomą
-    .vertical = Ustaw orientację pionową
-    .swap-window = Zamień okna
-    .toggle-tiling = Przełącz kafelkowanie okien
-    .toggle-stacking = Przełącz grupowanie okien
     .toggle-floating = Przełącz pływające okna
-    .toggle-orientation = Przełącz orientację
 replace-shortcut-dialog = Zamienić skrót?
     .desc = { $shortcut } jest używany przez { $name }. Jeśli go zamienisz, skrót do { $name } będzie wyłączony.
 zoom-in = Zbliż
@@ -805,25 +776,13 @@ startup-apps = Aplikacje Startowe
 ## Applications: Legacy Applications
 
 legacy-applications = Kompatybilność Aplikacji X11
-legacy-app-global-shortcuts = Globalne skróty klawiszowe aplikacji X11
-    .desc = Globalne skróty umożliwiają by naciśnięcia klawiszy lub przycisków myszy w aplikacjach były rozpoznawane przez inne aplikacje do między innymi funkcjonalności jak naciśnij-by-rozmawiać lub naciśnij-by-wyciszyć. Domyślnie jest to zablokowane w aplikacjach X11, by nie miały dostępu do śledzenia naciśnięć klawiszy i przyciśnięć myszy w aplikacjach mogących zawierać poufne informacje.
-    .none = Żadne przyciski
-    .modifiers = Modyfikatory (Super, Shift, Control, Alt)
-    .combination = Wszystkie przyciski, kiedy modyfikatory Super, Control lub Alt są wciśnięte
-    .all = Wszystkie przyciski
-    .mouse = Naciśnięcia przycisków myszy w aplikacjach X11
 legacy-app-scaling = Skalowanie aplikacji systemu okien X11
     .scaled-gaming = Zoptymalizuj do grania i aplikacji pełnoekranowych
     .gaming-description = Aplikacje X11 mogą być nieco mniejsze/większe w porównaniu z aplikacjami Wayland
-    .scaled-applications = Zoptymalizuj dla aplikacji
-    .applications-description = Gry i aplikacje pełnoekranowe X11 mogą nie zgadzać się z rozdzielczością twojego ekranu
     .scaled-compatibility = Tryb maksymalnej kompatybilności
     .compatibility-description = Aplikacje X11 mogą być rozmazane na wyświetlaczach HiDPI.
-    .preferred-display = Preferowany wyświetlacz dla gier i aplikacji pełnoekranowych X11
-    .no-display = Brak
 
 ## System
-
 
 ## System: About
 
@@ -880,11 +839,6 @@ shadows-tiling = Pokafelkowane okna
     .clip = Dopasuj do rogów systemowych
     .shadow = Zaaplikuj cienie
 shadow-and-corners = Cienie i rogi okna
-workspaces-overview = Podgląd obszarów roboczych
-    .action-on-typing = Działanie po rozpoczęciu pisania
-    .none = Brak
-    .launcher = Otwórz Program Startowy
-    .applications = Otwórz Aplikacje
 xdg-entry-mouse-keywords = Yu OS;Mysz;Myszka;Przyśpieszenie;Akceleracja;Skrolowanie;Scrollowanie;
 xdg-entry-notifications-keywords = Yu OS;Powiadomienia;Blokada;
 xdg-entry-startup-apps-keywords = Yu OS;Aplikacje Startowe;Aplikacje;

@@ -115,7 +115,6 @@ accessibility = Tilgængelighed
     .vision = Syn
     .on = Til
     .off = Fra
-    .unavailable = Ikke tilgængelig
     .screen-reader = Skærmlæser
     .high-contrast = Høj kontrast
     .invert-colors = Inverter farver
@@ -138,16 +137,13 @@ magnifier = Forstørrelsesglas
         }
         Super + scroll med din mus
     .scroll_controls = Aktivér zoom med mus eller touchpad med Super + Scroll
-    .show_overlay = Vis forstørrelsesglas-overlay
     .increment = Zoom-trin
     .signin = Start forstørrelsesglas ved login
-    .applet = Skift forstørrelsesglas til/fra i panelets applet
     .movement = Forstørret visning bevæger sig
     .continuous = Kontinuerligt med markøren
     .onedge = Når markøren når kanten
     .centered = For at holde markøren centreret
 color-filter = Farvefiltertype
-    .unknown = Ukendt filter aktivt
     .greyscale = Gråtoner
     .deuteranopia = Grøn/Rød (grøn-svaghed, Deuteranopia)
     .protanopia = Rød/Grøn (rød-svaghed, Protanopia)
@@ -329,15 +325,9 @@ workspaces-behavior = Opførsel for Arbejdsområder
     .dynamic-desc = Fjerner automatisk tomme Arbejdsområder.
     .fixed = Fast antal Arbejdsområder
     .fixed-desc = Tilføj eller fjern Arbejdsområder i oversigten.
-workspaces-multi-behavior = Adfær for flere skærme
-    .span = Arbejdsområder spræder sig over flere skærme
-    .separate = Skærme har separate Arbejdsområder
 workspaces-overview-thumbnails = Oversigt over Arbejdsområde Miniaturer
     .show-number = Vis Arbejdsområdenummer
     .show-name = Vis navnet på Arbejdsområdet
-workspaces-orientation = Arbejdsområde Orientering
-    .vertical = Lodret
-    .horizontal = Vandret
 hot-corner = Varmt Hjørne
     .top-left-corner = Aktiver det øverste venstre varme hjørne for Arbejdsområder
 
@@ -521,15 +511,6 @@ custom = Brugerdefineret
 debug = Debug
 disabled = Deaktiveret
 input-source-switch = Skift inputkilde for tastatursprog
-migrate-workspace-prev = Migrer arbejdsområdet til tidligere output
-migrate-workspace-next = Migrer arbejdsområdet til næste output
-migrate-workspace =
-    Migrer arbejdsområdet til output { $direction ->
-       *[down] ned
-        [left] venstre
-        [right] højre
-        [up] op
-    }
 navigate = Navigér
 replace = Erstat
 shortcut-name = Genvejsnavn
@@ -611,7 +592,6 @@ system-shortcut = System
     .keyboard-brightness-down = Reducer tastaturets lysstyrke
     .keyboard-brightness-up = Øg tastaturets lysstyrke
     .launcher = Åbn launcher
-    .log-out = Log ud
     .lock-screen = Lås skærmen
     .mute = Slå lydudgang fra
     .mute-mic = Slår mikrofonindgangen fra
@@ -628,13 +608,7 @@ system-shortcut = System
     .window-switcher-previous = Skift mellem åbne vinduer omvendt
     .workspace-overview = Åbn oversigten over arbejdsområdet
 window-tiling = Vinduesfliser
-    .horizontal = Indstil vandret orientering
-    .vertical = Indstil lodret orientering
-    .swap-window = Byt vindue
-    .toggle-tiling = Slå vinduesfliser til/fra
-    .toggle-stacking = Slå vinduestabling til/fra
     .toggle-floating = Slå svævende vindue til/fra
-    .toggle-orientation = Slå orientering til/fra
 replace-shortcut-dialog = Erstat Genvej?
     .desc = { $shortcut } bruges af { $name }. Hvis du erstatter det, { $name } vil blive deaktiveret.
 zoom-in = Zoom Ind
@@ -744,25 +718,13 @@ startup-apps = Startapplikationer
 
 legacy-applications = X11 applikationskompatibilitet
     .desc = Skalering af X11 vinduessystemapplikationer og globale genveje.
-legacy-app-global-shortcuts = Globale genveje i X11-applikationer
-    .desc = Globale genveje tillader tastetryk og museklik udført i applikationer at blive genkendt af andre applikationer, f.eks. til push-to-talk eller push-to-mute. Som standard er dette deaktiveret i X11-applikationer for at forhindre, at andre applikationer kan overvåge tastatur- og museevents, der indeholder følsomme oplysninger.
-    .none = Ingen taster
-    .modifiers = Modifikatortaster (Super, Shift, Control, Alt)
-    .combination = Alle taster, mens modifikatortasterne Super, Control eller Alt holdes nede
-    .all = Alle taster
-    .mouse = Museklik i X11-applikationer
 legacy-app-scaling = Skalering af X11 vinduessystemapplikationer
     .scaled-gaming = Optimer til spil og fuldskærmsapps
     .gaming-description = X11-applikationer kan fremstå lidt større eller mindre sammenlignet med Wayland-apps.
-    .scaled-applications = Optimer til applikationer
-    .applications-description = Spil og fuldskærms X11-apps matcher måske ikke din skærmopløsning.
     .scaled-compatibility = Maksimal kompatibilitetstilstand
     .compatibility-description = X11-applikationer kan se slørede ud på HiDPI-skærme.
-    .preferred-display = Foretrukken skærm til spil og fuldskærms X11-applikationer
-    .no-display = Ingen
 
 ## System
-
 
 ## System: Om
 

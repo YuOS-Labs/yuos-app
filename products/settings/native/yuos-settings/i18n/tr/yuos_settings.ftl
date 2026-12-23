@@ -117,7 +117,6 @@ accessibility = Erişilebilirlik
     .vision = Görme
     .on = Açık
     .off = Kapalı
-    .unavailable = Mevcut değil
     .screen-reader = Ekran okuyucu
     .high-contrast = Yüksek kontrast modu
     .invert-colors = Renkleri ters çevir
@@ -140,16 +139,13 @@ magnifier = Büyüteç
         }
         Fareniz ile Super + fare tekeri
     .scroll_controls = Super + Fare tekeri kullanarak fare veya dokunmatik yüzey ile kaydırmayı etkinleştir.
-    .show_overlay = Büyüteç Overlay'ini göster.
     .increment = Yakınlaştırma miktarı
     .signin = Büyüteci açılışta başlat
-    .applet = Büyüteci panel eklentisinden açıp kapat
     .movement = Büyütülmüş görünümde gezinim
     .continuous = İmleç ile beraber
     .onedge = İmleç kenara ulaştığında
     .centered = İmleci merkezde tutarak
 color-filter = Renk filtresi tipi
-    .unknown = Bilinmeyen filtre etkin
     .greyscale = Gri tonlama
     .deuteranopia = Yeşil/Kırmızı (yeşil zayıflığı, Döteranopi)
     .protanopia = Kırmızı/Yeşil (kırmızı zayıflığı, Protanopi)
@@ -314,7 +310,6 @@ window-controls = Pencere kontrolleri
     .active-window-hint = Etkin pencere belirtmesini göster
 focus-navigation = Odak gezinimi
     .focus-follows-cursor = Odak imleci takip eder
-    .focus-follows-cursor-delay = Odak imleci milisaniye gecikme ile takip eder
     .cursor-follows-focus = İmleç odağı takip eder
 
 ## Desktop: Workspaces
@@ -325,15 +320,9 @@ workspaces-behavior = Çalışma alanı davranışı
     .dynamic-desc = Boş çalışma alanlarını otomatik olarak siler.
     .fixed = Sabit sayıda çalışma alanı
     .fixed-desc = Çalışma alanlarını genel görünümde ekle veya çıkar.
-workspaces-multi-behavior = Çoklu-ekran davranışı
-    .span = Çalışma alanları ekranlara yayılır
-    .separate = Ekranların ayrı çalışma alanları olur
 workspaces-overview-thumbnails = Çalışma alanları genel görünümü küçük resimleri
     .show-number = Çalışma alanı numarasını göster
     .show-name = Çalışma alanı adını göster
-workspaces-orientation = Çalışma alanları yönelimi
-    .vertical = Dikey
-    .horizontal = Yatay
 hot-corner = Hızlı Köşe
     .top-left-corner = Çalışma Alanları için sol üst hızlı köşeyi etkinleştir
 
@@ -513,15 +502,6 @@ custom = Özel
 debug = Hata ayıklama
 disabled = Devre dışı
 input-source-switch = Klavye dili giriş kaynağını değiştir
-migrate-workspace-prev = Çalışma alanını önceki çıktıya taşı
-migrate-workspace-next = Çalışma alanını sonraki çıktıya taşı
-migrate-workspace =
-    Çalışma alanını { $direction ->
-       *[down] aşağı
-        [left] sol
-        [right] sağ
-        [up] üst
-    } çıkışa taşı
 navigate = Gezin
 replace = Değiştir
 shortcut-name = Kısayol adı
@@ -599,12 +579,10 @@ system-shortcut = Sistem
     .app-library = Uygulama kütüphanesini aç
     .brightness-down = Ekran parlaklığını azalt
     .brightness-up = Ekran parlaklığını arttır
-    .display-toggle = Dahili ekranı aç/kapat
     .home-folder = Ev dizinini aç
     .keyboard-brightness-down = Klavye parlaklığını azalt
     .keyboard-brightness-up = Klavye parlaklığını arttır
     .launcher = Başlatıyıcı aç
-    .log-out = Çıkış Yap
     .lock-screen = Ekranı kitle
     .mute = Ses çıkışını sustur
     .mute-mic = Mikrofon girişini sustur
@@ -615,7 +593,6 @@ system-shortcut = Sistem
     .screenshot = Ekran görüntüsü al
     .suspend = Askıya al
     .terminal = Bir uçbirim aç
-    .touchpad-toggle = Dokunmatik yüzeyi aç/kapat
     .volume-lower = Çıkış ses düzeyini azalt
     .volume-raise = Çıkış ses düzeyini arttır
     .web-browser = Bir web tarayıcısı aç
@@ -623,13 +600,7 @@ system-shortcut = Sistem
     .window-switcher-previous = Açık pencereler arasında ters yönde geçiş yap
     .workspace-overview = Çalışma alanları genel görünümünü aç
 window-tiling = Pencere döşeme
-    .horizontal = Yatay yönelimi ayarla
-    .vertical = Dikey yönelimi ayarla
-    .swap-window = Pencereyi değiştir
-    .toggle-tiling = Pencere döşemeyi aç/kapat
-    .toggle-stacking = Pencere istiflemeyi aç/kapat
     .toggle-floating = Pencere kaydırmayı aç/kapat
-    .toggle-orientation = Yönelimi değiştir
 replace-shortcut-dialog = Kısayol değiştirilsin mi?
     .desc = { $shortcut }, { $name } tarafından kullanılmakta. Eğer değiştirirseniz, { $name } devre dışı bırakılacak.
 zoom-in = Yakınlaştır
@@ -733,25 +704,13 @@ startup-apps = Başlangıç uygulamaları
 ## Applications: Legacy Applications
 
 legacy-applications = X11 uygulamaları uyumluluğu
-legacy-app-global-shortcuts = X11 Uygulamalarında genel kısayollar
-    .desc = Genel kısayollar, uygulamalarda gerçekleştirilen klavye tuş vuruşlarının ve fare düğmesi olaylarının, bas konuş veya bas sessize al gibi özellikler için diğer uygulamalar tarafından tanınmasını sağlar. Varsayılan olarak, diğer uygulamaların hassas bilgiler içeren klavye ve fare olaylarını izlemesini engellemek için X11 uygulamalarında Genel kısayollar devre dışıdır.
-    .none = Hiçbir tuş
-    .modifiers = Modifierlar (Super, Shift, Control, Alt)
-    .combination = Super, Control veya Alt tuşları basılı tutulduğu sürece tüm tuşlar
-    .all = Tüm tuşlar
-    .mouse = X11 uygulamalarında fare tuş olayları
 legacy-app-scaling = X11 pencere sistemi uygulama ölçeklemesi
     .scaled-gaming = Oyun ve tam ekran uygulamalar için uyarla
     .gaming-description = X11 uygulamaları Wayland uygulamalarına göre biraz büyük veya küçük görünebilir
-    .scaled-applications = Uygulamalar için uyarla
-    .applications-description = Oyunlar ve tam ekran X11 uygulamaları ekran çözünürlüğünüze uymayabilir
     .scaled-compatibility = Maksimum uyumluluk modu
     .compatibility-description = X11 uygulamaları HiDPI ekranlarda bulanık gözükebilir
-    .preferred-display = Oyunlar ve tam ekran X11 uygulamaları için tercih edilen ekran
-    .no-display = Hiçbiri
 
 ## System
-
 
 ## System: About
 
@@ -894,11 +853,6 @@ sound-device-profiles = Cihaz profilleri
 sound-hd-audio = HD Ses
 qr-code-unavailable = QR kodu mevcut değil
 shadow-and-corners = Pencere gölgesi ve köşeler
-workspaces-overview = Çalışma alanlarına genel bakış
-    .action-on-typing = Yazma işlemi
-    .none = Hiçbiri
-    .launcher = Başlatıcıyı Aç
-    .applications = Uygulamaları Aç
 network-name = Ağ Adı
 shadows-tiling = Döşemeli pencereler
     .clip = Sistem köşelerini eşleştir

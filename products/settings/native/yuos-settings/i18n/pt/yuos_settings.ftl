@@ -231,15 +231,9 @@ workspaces-behavior = Comportamento das áreas de trabalho
     .dynamic-desc = Remove automaticamente áreas de trabalho vazias.
     .fixed = Número fixo de áreas de trabalho
     .fixed-desc = Adiciona ou remove áreas de trabalho na visão geral.
-workspaces-multi-behavior = Comportamento de vários monitores
-    .span = Áreas de trabalho se expandem a todos os ecrãs
-    .separate = Ecrãs têm áreas de trabalho separadas
 workspaces-overview-thumbnails = Miniaturas da visão geral das áreas de trabalho
     .show-number = Mostrar o número da área de trabalho
     .show-name = Mostrar o nome da área de trabalho
-workspaces-orientation = Orientação das áreas de trabalho
-    .vertical = Vertical
-    .horizontal = Horizontal
 hot-corner = Canto ativo
     .top-left-corner = Ativar o canto superior esquerdo para exibir as áreas de trabalho
 
@@ -403,15 +397,6 @@ command = Comando
 custom = Personalizado
 debug = Depuração
 disabled = Desativado
-migrate-workspace-prev = Migrar área de trabalho para a saída anterior
-migrate-workspace-next = Migrar área de trabalho para a saída seguinte
-migrate-workspace =
-    Migrar área de trabalho para a saída { $direction ->
-       *[down] de baixo
-        [left] da esquerda
-        [right] da direita
-        [up] de cima
-    }
 navigate = Navegar
 replace = Substituir
 shortcut-name = Nome do atalho
@@ -489,12 +474,10 @@ system-shortcut = Sistema
     .app-library = Abrir a biblioteca de aplicações
     .brightness-down = Diminuir o brilho do ecrã
     .brightness-up = Aumentar o brilho do ecrã
-    .display-toggle = Ativar o ecrã interno
     .home-folder = Abrir pasta pessoal
     .keyboard-brightness-down = Diminuir o brilho do teclado
     .keyboard-brightness-up = Aumentar o brilho do teclado
     .launcher = Abrir o lançador
-    .log-out = Terminar sessão
     .lock-screen = Bloquear o ecrã
     .mute = Silenciar saída de áudio
     .mute-mic = Silenciar entrada do microfone
@@ -505,7 +488,6 @@ system-shortcut = Sistema
     .screenshot = Tirar uma captura de ecrã
     .suspend = Suspender
     .terminal = Abrir o terminal
-    .touchpad-toggle = Ativar ou desativar o painel tátil
     .volume-lower = Diminuir o volume da saída do áudio
     .volume-raise = Aumentar o volume da saída do áudio
     .web-browser = Abrir um navegador de Internet
@@ -513,13 +495,7 @@ system-shortcut = Sistema
     .window-switcher-previous = Alternar entre janelas abertas invertidas
     .workspace-overview = Abrir a visão geral das áreas de trabalho
 window-tiling = Janelas em mosaico (tiling)
-    .horizontal = Definir orientação horizontal
-    .vertical = Definir orientação vertical
-    .swap-window = Trocar janela
-    .toggle-tiling = Ativar janelas em mosaico (tiling)
-    .toggle-stacking = Ativar janelas empilháveis
     .toggle-floating = Ativar janelas flutuantes
-    .toggle-orientation = Ativar orientação
 replace-shortcut-dialog = Substituir Atalho?
     .desc = { $shortcut } está a ser usado por { $name }. Se tu o substituíres, { $name } vai ser desativado.
 
@@ -581,7 +557,6 @@ time-region = Região e Idioma
     .desc = Formatar datas, horas e números baseado na sua região.
 
 ## System
-
 
 ## System: About
 
@@ -713,7 +688,6 @@ accessibility = Acessibilidade
     .vision = Visão
     .on = Ligado
     .off = Desligado
-    .unavailable = Indisponível
     .screen-reader = Leitor de ecrã
     .high-contrast = Modo de alto contraste
     .invert-colors = Inverter cores
@@ -736,16 +710,13 @@ magnifier = Lupa
         }
         Super + Scroll para rolar com o rato
     .scroll_controls = Ativar atalho "Super + Scroll" (via rato ou touchpad)
-    .show_overlay = Mostrar a sobreposição da lupa
     .increment = Incremento de zoom
     .signin = Iniciar a lupa ao iniciar sessão
-    .applet = Alternar a lupa entre ligado/desligado no miniaplicativo no painel
     .movement = A vista ampliada move-se
     .continuous = Continuamente com o ponteiro
     .onedge = Quando o ponteiro atinge a borda
     .centered = Para manter o ponteiro centrado
 color-filter = Tipo de filtro de cores
-    .unknown = Filtro ativo desconhecido
     .greyscale = Escala de cinzentos
     .deuteranopia = Verde/Vermelho (deficiência na percepção do verde, Deuteranopia)
     .protanopia = Vermelho/Verde (deficiência na percepção do vermelho, Protanopia)
@@ -761,7 +732,6 @@ monospace-font = Tipo de letra monoespaçada
 edge-gravity = Janelas flutuantes gravitam em direção às bordas próximas
 focus-navigation = Navegação em Foco
     .focus-follows-cursor = O foco segue o cursor
-    .focus-follows-cursor-delay = O foco segue o atraso do cursor em ms
     .cursor-follows-focus = O cursor segue o foco
 vrr = Taxa de atualização variável
     .enabled = Ativado
@@ -824,22 +794,11 @@ startup-apps = Aplicações de arranque
     .search-for-application = Procurar aplicação
 legacy-applications = Compatibilidade com aplicações X11
     .desc = Dimensionamento de aplicações do sistema de janelas X11 e atalhos globais.
-legacy-app-global-shortcuts = Atalhos globais em aplicações X11
-    .desc = Os atalhos globais permitem que as teclas e os eventos do botão do rato executados em aplicações sejam reconhecidos por outras aplicações para funcionalidades como pressionar para falar ou pressionar para silenciar. Por predefinição, esta funcionalidade está desativada em aplicações X11 para garantir que outras aplicações não possam monitorizar eventos do teclado e do rato que contenham informações confidenciais.
-    .none = Sem teclas
-    .modifiers = Modificadores (Super, Shift, Control, Alt)
-    .combination = Todas as teclas enquanto os modificadores Super, Control ou Alt estão a ser pressionados
-    .all = Todas as teclas
-    .mouse = Eventos do botão do rato em aplicações X11
 legacy-app-scaling = Dimensionamento de aplicações do sistema X11 Window
     .scaled-gaming = Otimizar para jogos e aplicações em ecrã inteiro
     .gaming-description = As aplicações X11 podem parecer ligeiramente maiores/menores em comparação com as aplicações Wayland.
-    .scaled-applications = Otimizar para aplicações
-    .applications-description = Os jogos e as aplicações X11 em ecrã inteiro podem não corresponder à resolução do seu ecrã.
     .scaled-compatibility = Modo de compatibilidade máxima
     .compatibility-description = As aplicações X11 podem parecer desfocadas em ecrãs HiDPI.
-    .preferred-display = Ecrã preferencial para jogos e aplicações X11 em ecrã inteiro
-    .no-display = Nenhum
 administrator = Administrador
     .desc = Os administradores podem alterar as definições de todos os utilizadores, adicionar e remover outros utilizadores.
 add-user = Adicionar utilizador
@@ -851,8 +810,3 @@ password-mismatch = A palavra-passe e a confirmação devem ser iguais.
 save = Guardar
 xdg-entry-desktop-comment = Papel de parede, aparência, painel, doca, gestão de janelas e definições de áreas de trabalho
 xdg-entry-workspaces-keywords = Yu OS;Área;Trabalho;Orientação;Visão;Geral;Monitor;Ecrã;
-workspaces-overview = Visão geral das áreas de trabalho
-    .action-on-typing = Ação ao digitar
-    .none = Nenhuma
-    .launcher = Abrir lançador
-    .applications = Abrir aplicações
