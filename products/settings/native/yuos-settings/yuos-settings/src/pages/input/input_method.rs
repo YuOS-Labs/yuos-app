@@ -1125,6 +1125,21 @@ fn write_rime_page_size(page_size: u16) {
 fn reload_fcitx5() {
     std::thread::spawn(|| {
         let _ = Command::new("/usr/bin/fcitx5-remote").arg("-r").status();
+        // `-r` rereads only the global config, not the add-ons' own files.
+        for addon in ["classicui", "pinyin", "rime"] {
+            let _ = Command::new("/usr/bin/busctl")
+                .args([
+                    "--user",
+                    "call",
+                    "org.fcitx.Fcitx5",
+                    "/controller",
+                    "org.fcitx.Fcitx.Controller1",
+                    "ReloadAddonConfig",
+                    "s",
+                    addon,
+                ])
+                .status();
+        }
     });
 }
 
