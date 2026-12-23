@@ -1083,7 +1083,7 @@ pub fn read_panel_settings_sync() -> PanelSettings {
     if let Some(v) = val.get("barAutoHide").and_then(|v| v.as_bool()) {
         out.auto_hide = v;
     }
-    if let Some(v) = val.get("barShowAllDisplays").and_then(|v| v.as_bool()) {
+    if let Some(v) = val.get("barAllDisplays").and_then(|v| v.as_bool()) {
         out.show_all_displays = v;
     }
     if let Some(v) = val.get("barOpacity").and_then(|v| v.as_f64()) {
@@ -1276,7 +1276,7 @@ pub async fn sync_panel_settings(settings: PanelSettings) {
             serde_json::Value::Bool(settings.auto_hide),
         );
         obj.insert(
-            "barShowAllDisplays".into(),
+            "barAllDisplays".into(),
             serde_json::Value::Bool(settings.show_all_displays),
         );
         let opacity_rounded = ((settings.opacity.clamp(0.5, 1.0) * 100.0).round() / 100.0) as f64;
