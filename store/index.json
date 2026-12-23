@@ -1613,14 +1613,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-975dfb261160a90f7f01422163cfa0fdf02696486bb314592839bb6f96cfaafd.tar.gz",
+        "file": "yuos-app-snapshot-c5c439b6c31dc91691a1fa28a0d0134b4c6d3de807006a295276930ab9bace5f.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "975dfb261160a90f7f01422163cfa0fdf02696486bb314592839bb6f96cfaafd",
-        "size": 105158
+        "sha256": "c5c439b6c31dc91691a1fa28a0d0134b4c6d3de807006a295276930ab9bace5f",
+        "size": 105632
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "6675fd129205cf01122bc6f1bc43906a7d0e19bb8498bc5fd6cc1f2ed15de95f"
+        "package_sha256": "c800dd12390598a2285579a74f81a9d928db9dc43b4a70ac8ddc0666380d9bea"
       },
       "display": {
         "description": "Project canvas for files, deliverables, mail, events and scoped AI actions.",
@@ -1632,17 +1632,17 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "fd190eb7c9be4c5e1034fbbb08f622ec0713fdd664daeb8ce0ade8df8e0aa793",
-        "size": 14918
+        "sha256": "e8c8d1f00612f8df79784278dc58b129b7a073c2ac723003229936b83c9b4067",
+        "size": 14986
       },
       "provenance": {
-        "content_digest": "sha256:5e0c0fdd69a133b3e46ea2d8eb868679136cf0c2ca144d63dc0b8c6817940f09",
+        "content_digest": "sha256:f90143e3bfd7a1add3a9ee16cff25798bbd1eed2c14cee3ca51e3f8d27072242",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "408e618e6490bee18817f5bb9f577268ff898cb28ea1f28b0b80f7f34e956e9b"
+        "sha256": "ebd571877d928885f8e7232e9f29714079b78ecb9f3aef40a803e1ac89d9e7fe"
       },
-      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121502",
-      "release_version": "0.1.0.dev2026121502",
+      "release_tag": "yuos-app-workspace-v0.1.0.dev2026122301",
+      "release_version": "0.1.0.dev2026122301",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -1654,14 +1654,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-3060fe2b7a9c7a9ed8b1f3a8481aaaea6bdf9cebcbbd12420d37aca895e94a78.tar.gz",
+        "file": "yuos-app-snapshot-be98f3132bcdfe1488a45d0d528452da14cfd1afa3d93df8e26ac659d70c5458.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "3060fe2b7a9c7a9ed8b1f3a8481aaaea6bdf9cebcbbd12420d37aca895e94a78",
-        "size": 103768
+        "sha256": "be98f3132bcdfe1488a45d0d528452da14cfd1afa3d93df8e26ac659d70c5458",
+        "size": 104158
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "3f3f6be9b1644bb0db1778b0c775d8fe7dec347d33f28b8c4dd3e1cb0bfc7ee2"
+        "package_sha256": "3bba6637f66843458aec473f98b3dd43359fa6486cb93c44e1c8b50abb9497fa"
       },
       "display": {
         "description": "Project canvas for files, deliverables, mail, events and scoped AI actions.",
@@ -1673,17 +1673,17 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "fd190eb7c9be4c5e1034fbbb08f622ec0713fdd664daeb8ce0ade8df8e0aa793",
-        "size": 14918
+        "sha256": "e8c8d1f00612f8df79784278dc58b129b7a073c2ac723003229936b83c9b4067",
+        "size": 14986
       },
       "provenance": {
-        "content_digest": "sha256:7d32250d80a874c595a542916e553c23eeaaa5c1a9c3e6d415c9272f9b959aa2",
+        "content_digest": "sha256:5d069e0dcb2af8fc7b9ad9188bbfa3d9e34ee54c95f6347d0099a8c39800db63",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "70fde2af00f2b53f045c00427ba1be457d61400ad68e032d30a79d120586555b"
+        "sha256": "3c1d7b7f45009585183ccb9ee751b1198a833b74a269192953b7fe5b9c73e9b4"
       },
-      "release_tag": "yuos-app-workspace-v0.1.0.dev2026121502",
-      "release_version": "0.1.0.dev2026121502",
+      "release_tag": "yuos-app-workspace-v0.1.0.dev2026122301",
+      "release_version": "0.1.0.dev2026122301",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2211,75 +2211,85 @@
     },
     {
       "app_id": "yuos-notes",
-      "app_version": "0.1.0",
+      "app_version": "0.2.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-c900be067f8d7c63201e00e7418637f465f7dbdbf9abb628c7a3bda93424ae81.tar.gz",
+        "file": "yuos-app-snapshot-002ccda2c1d4ccad7acce688a6122e585298ddba04a27aee494b201e2b67eabd.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "c900be067f8d7c63201e00e7418637f465f7dbdbf9abb628c7a3bda93424ae81",
-        "size": 11358008
+        "sha256": "002ccda2c1d4ccad7acce688a6122e585298ddba04a27aee494b201e2b67eabd",
+        "size": 198172
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "0b17f97e62fc11c57f2fadb937e00186c37da4b4b79c3a10111d6341f8bfeb37"
+        "package_sha256": "a4607585e5175608ff9ced03969e7dbc0a7ad5473e07d4f2716f7f1c92d40d3e"
       },
       "display": {
-        "description": "Organize Markdown notes in folders with search and pop-out sticky notes.",
+        "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTQiIGZpbGw9IiNmZmZkZjUiLz4KICA8cGF0aCBkPSJNNCAxOCBDNCAxMCAxMCA0IDE4IDQgSDQ2IEM1NCA0IDYwIDEwIDYwIDE4IFYyMCBINCBaIiBmaWxsPSIjZmZkNjBhIi8+CiAgPGcgc3Ryb2tlPSIjZDhkNWNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8bGluZSB4MT0iMTQiIHkxPSIzMCIgeDI9IjUwIiB5Mj0iMzAiLz4KICAgIDxsaW5lIHgxPSIxNCIgeTE9IjQwIiB4Mj0iNTAiIHkyPSI0MCIvPgogICAgPGxpbmUgeDE9IjE0IiB5MT0iNTAiIHgyPSIzOCIgeTI9IjUwIi8+CiAgPC9nPgo8L3N2Zz4K",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTI4IiB5MT0iOTAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y2RjNFQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFuZCIgeDE9IjEyOCIgeTE9IjI0IiB4Mj0iMTI4IiB5Mj0iOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZEODRBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0YzQjIwMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjIwOCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIGZpbGw9InVybCgjcGFwZXIpIi8+CiAgICA8cmVjdCB4PSIyNCIgeT0iOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iNyIgZmlsbD0iIzdBNTYwMCIgb3BhY2l0eT0iLjEiLz4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSI2OCIgZmlsbD0idXJsKCNiYW5kKSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjEzNCIgcj0iMTUiIGZpbGw9IiNGM0IyMDAiLz4KICA8cGF0aCBkPSJtNjUgMTM0LjUwMCA1IDUgOS0xMC41MDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0LjUwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iNzIiIGN5PSIxODMiIHI9IjEzIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iNC41MDAiLz4KICA8cGF0aCBkPSJNMTA2IDEzNGg3OE0xMDYgMTgzaDUyIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjI1IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjIwNiIgcng9IjUxIiBzdHJva2U9IiM1QzQzMDAiIHN0cm9rZS1vcGFjaXR5PSIuMSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=",
         "name": "Notes",
         "source_kind": "product",
         "source_name": "notes"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "171bcf74aa45c20f26951b8607c4919b947ce4a427014b02ed73240a7dd39d78",
-        "size": 3050
+        "sha256": "98503af259f85dd43a1f44dadfb24fedccb5380331b3e9de0afba40972ed4136",
+        "size": 9724
       },
       "provenance": {
-        "content_digest": "sha256:e28b243a3936d23d0be4e7d242a0e78800f04f2f0589c8638c0b47940875cefb",
+        "content_digest": "sha256:0deee9653387e586ececa80d6b1598e68bc8958b918d411626cf83f12a136d19",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "d3249aae206494dfa6655a920c840ee175667734c739b79caf57b2ebfc54cdc3"
+        "sha256": "7ad3459047dd025c910c3e91f80b9d45051a0c87d73773bf3db44a10644afe22"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026121502",
-      "release_version": "0.1.0.dev2026121502"
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122301",
+      "release_version": "0.1.0.dev2026122301",
+      "web_ui": {
+        "entry": "web/index.html",
+        "path": "web-ui.json",
+        "sha256": "40fd81e277054ec9e0ee9f88707929c45644376c3990ad64498bc9e1643d0bcc"
+      }
     },
     {
       "app_id": "yuos-notes",
-      "app_version": "0.1.0",
+      "app_version": "0.2.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-ca8a251b59db100954911fc0985a7865975d39e753bbc224452e6a4832ab022b.tar.gz",
+        "file": "yuos-app-snapshot-6bd4b10cf61aae0a9d3b6a8d068015aee351bb0cbea5bd907f19391572a44a7b.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "ca8a251b59db100954911fc0985a7865975d39e753bbc224452e6a4832ab022b",
-        "size": 10859780
+        "sha256": "6bd4b10cf61aae0a9d3b6a8d068015aee351bb0cbea5bd907f19391572a44a7b",
+        "size": 199520
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "0355abeb09814796e201b0429073b3e362dadcf15ed8f2c9350448d28fa86d1c"
+        "package_sha256": "7f742c7c4e632fbdb970298489076a0a7cd42b289f4b83c4139aa086fe601374"
       },
       "display": {
-        "description": "Organize Markdown notes in folders with search and pop-out sticky notes.",
+        "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjU2IiByeD0iMTQiIGZpbGw9IiNmZmZkZjUiLz4KICA8cGF0aCBkPSJNNCAxOCBDNCAxMCAxMCA0IDE4IDQgSDQ2IEM1NCA0IDYwIDEwIDYwIDE4IFYyMCBINCBaIiBmaWxsPSIjZmZkNjBhIi8+CiAgPGcgc3Ryb2tlPSIjZDhkNWNhIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICA8bGluZSB4MT0iMTQiIHkxPSIzMCIgeDI9IjUwIiB5Mj0iMzAiLz4KICAgIDxsaW5lIHgxPSIxNCIgeTE9IjQwIiB4Mj0iNTAiIHkyPSI0MCIvPgogICAgPGxpbmUgeDE9IjE0IiB5MT0iNTAiIHgyPSIzOCIgeTI9IjUwIi8+CiAgPC9nPgo8L3N2Zz4K",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTI4IiB5MT0iOTAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y2RjNFQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFuZCIgeDE9IjEyOCIgeTE9IjI0IiB4Mj0iMTI4IiB5Mj0iOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZEODRBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0YzQjIwMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjIwOCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIGZpbGw9InVybCgjcGFwZXIpIi8+CiAgICA8cmVjdCB4PSIyNCIgeT0iOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iNyIgZmlsbD0iIzdBNTYwMCIgb3BhY2l0eT0iLjEiLz4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSI2OCIgZmlsbD0idXJsKCNiYW5kKSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjEzNCIgcj0iMTUiIGZpbGw9IiNGM0IyMDAiLz4KICA8cGF0aCBkPSJtNjUgMTM0LjUwMCA1IDUgOS0xMC41MDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0LjUwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iNzIiIGN5PSIxODMiIHI9IjEzIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iNC41MDAiLz4KICA8cGF0aCBkPSJNMTA2IDEzNGg3OE0xMDYgMTgzaDUyIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjI1IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjIwNiIgcng9IjUxIiBzdHJva2U9IiM1QzQzMDAiIHN0cm9rZS1vcGFjaXR5PSIuMSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=",
         "name": "Notes",
         "source_kind": "product",
         "source_name": "notes"
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "171bcf74aa45c20f26951b8607c4919b947ce4a427014b02ed73240a7dd39d78",
-        "size": 3050
+        "sha256": "98503af259f85dd43a1f44dadfb24fedccb5380331b3e9de0afba40972ed4136",
+        "size": 9724
       },
       "provenance": {
-        "content_digest": "sha256:f649da244551b92b9881447cb697c284f7583a269877737430f6ad67818e95cd",
+        "content_digest": "sha256:e68226cd00b9a978d576b9c9819851f9fd0691f90d501335ac77f2f007c46e21",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "a10df05fe9833cf568d1ea4d731feb591afa1205b63f569bf78f7a5be8a307dc"
+        "sha256": "4fbd0260398ad9f5fdbaf7a3bca11c197c92b538b8ff029ab9c4a3814d8279b4"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026121502",
-      "release_version": "0.1.0.dev2026121502"
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122301",
+      "release_version": "0.1.0.dev2026122301",
+      "web_ui": {
+        "entry": "web/index.html",
+        "path": "web-ui.json",
+        "sha256": "40fd81e277054ec9e0ee9f88707929c45644376c3990ad64498bc9e1643d0bcc"
+      }
     },
     {
       "app_id": "yuos-notifications",
@@ -2852,9 +2862,9 @@
       "release_version": "0.1.0.dev2026121502"
     }
   ],
-  "expires_at": "2027-01-05T08:21:22Z",
-  "generation": "1797927682",
-  "issued_at": "2026-12-22T08:21:22Z",
+  "expires_at": "2027-01-06T01:47:59Z",
+  "generation": "1797990479",
+  "issued_at": "2026-12-23T01:47:59Z",
   "packages": [
     {
       "apps": [
@@ -3257,6 +3267,26 @@
     },
     {
       "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-notes",
+      "sha256": "a4607585e5175608ff9ced03969e7dbc0a7ad5473e07d4f2716f7f1c92d40d3e",
+      "size": 168988,
+      "version": "0.1.0.dev2026122301"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-notes",
+      "sha256": "7f742c7c4e632fbdb970298489076a0a7cd42b289f4b83c4139aa086fe601374",
+      "size": 168604,
+      "version": "0.1.0.dev2026122301"
+    },
+    {
+      "apps": [
         "gateway-ntfy",
         "gateway-pushover",
         "gateway-webhook"
@@ -3348,26 +3378,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "da07360b5afb6b76232f6868e17bf46e651101ec1e92b1c020cbd9cb2ae3f28c",
-      "size": 13909076,
-      "version": "0.1.0.dev2026121905"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "af01f89f4e0a8248817bd1d0433b8a6af2bcd4e7a2aa0ec1457651a6f94ff729",
-      "size": 12498696,
-      "version": "0.1.0.dev2026121905"
     },
     {
       "apps": [
@@ -3528,6 +3538,26 @@
       "sha256": "3f3f6be9b1644bb0db1778b0c775d8fe7dec347d33f28b8c4dd3e1cb0bfc7ee2",
       "size": 83740,
       "version": "0.1.0.dev2026121502"
+    },
+    {
+      "apps": [
+        "workspace"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-workspace",
+      "sha256": "c800dd12390598a2285579a74f81a9d928db9dc43b4a70ac8ddc0666380d9bea",
+      "size": 86244,
+      "version": "0.1.0.dev2026122301"
+    },
+    {
+      "apps": [
+        "workspace"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-workspace",
+      "sha256": "3bba6637f66843458aec473f98b3dd43359fa6486cb93c44e1c8b50abb9497fa",
+      "size": 84028,
+      "version": "0.1.0.dev2026122301"
     },
     {
       "apps": [],
