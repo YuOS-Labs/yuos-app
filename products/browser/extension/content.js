@@ -424,6 +424,34 @@
   // Verb dispatch
   // ---------------------------------------------------------------------
 
+  function resolveFillTarget(target) {
+    const needle = String(target || "").trim();
+    if (!needle) throw new Error("fill target is required");
+    let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
+    if (!el) {
+      try { el = document.querySelector(needle); } catch (_) { el = null; }
+    }
+    if (!el) {
+      const lower = needle.toLowerCase();
+      const candidates = document.querySelectorAll("input, textarea, select, [contenteditable='true'], [role='textbox']");
+      for (const node of candidates) {
+        if (!visible(node)) continue;
+        const label = [
+          explicitAccessibleName(node),
+          node.getAttribute("name"),
+          node.getAttribute("id"),
+          node.getAttribute("placeholder"),
+        ].filter(Boolean).join(" ").toLowerCase();
+        if (label.includes(lower)) {
+          el = node;
+          break;
+        }
+      }
+    }
+    if (!el) throw new Error(`input element not found: ${needle}`);
+    return { el, needle };
+  }
+
   const VERBS = {
     query({ selector }) {
       let nodes;
@@ -540,31 +568,27 @@
       return { clicked: true, tag: (el.tagName || "").toLowerCase(), text: safeRenderedText(el, 120) };
     },
 
+    prepareFill({ target }) {
+      const { el, needle } = resolveFillTarget(target);
+      if (isSecretField(el)) {
+        throw new Error("refusing to fill a secret/password field automatically");
+      }
+      const codeEditor = Boolean(el.closest(".monaco-editor"));
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.isContentEditable || codeEditor)) {
+        throw new Error("element is not fillable");
+      }
+      el.scrollIntoView({ behavior: "instant", block: "center" });
+      el.focus();
+      return {
+        prepared: true,
+        target: needle,
+        single_line: el instanceof HTMLInputElement,
+        code_editor: codeEditor,
+      };
+    },
+
     smartFill({ target, value }) {
-      const needle = String(target || "").trim();
-      if (!needle) throw new Error("fill target is required");
-      let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
-      if (!el) {
-        try { el = document.querySelector(needle); } catch (_) { el = null; }
-      }
-      if (!el) {
-        const lower = needle.toLowerCase();
-        const candidates = document.querySelectorAll("input, textarea, select, [contenteditable='true']");
-        for (const node of candidates) {
-          if (!visible(node)) continue;
-          const label = [
-            explicitAccessibleName(node),
-            node.getAttribute("name"),
-            node.getAttribute("id"),
-            node.getAttribute("placeholder"),
-          ].filter(Boolean).join(" ").toLowerCase();
-          if (label.includes(lower)) {
-            el = node;
-            break;
-          }
-        }
-      }
-      if (!el) throw new Error(`input element not found: ${needle}`);
+      const { el, needle } = resolveFillTarget(target);
       if (isSecretField(el)) {
         throw new Error("refusing to fill a secret/password field automatically");
       }
@@ -576,8 +600,33 @@
           Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
         if (desc && desc.set) desc.set.call(el, textValue);
         else el.value = textValue;
-      } else if (el.isContentEditable) {
-        el.textContent = textValue;
+      } else if (el.isContentEditable || el.closest(".monaco-editor")) {
+        el.scrollIntoView({ behavior: "instant", block: "center" });
+        el.focus();
+        if (el.isContentEditable) {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          selection.removeAllRanges();
+          selection.addRange(range);
+        } else {
+          el.dispatchEvent(new KeyboardEvent("keydown", {
+            key: "a", code: "KeyA", keyCode: 65, which: 65,
+            ctrlKey: true, bubbles: true, cancelable: true,
+          }));
+        }
+        const clipboard = new DataTransfer();
+        clipboard.setData("text/plain", textValue);
+        const paste = new ClipboardEvent("paste", {
+          clipboardData: clipboard,
+          bubbles: true,
+          cancelable: true,
+        });
+        el.dispatchEvent(paste);
+        if (!paste.defaultPrevented) {
+          if (el.closest(".monaco-editor")) throw new Error("editor did not handle paste");
+          el.textContent = textValue;
+        }
       } else {
         throw new Error("element is not fillable");
       }
@@ -629,6 +678,20 @@
         else el.form.submit();
       }
       return { pressed: name, tag: (el.tagName || "").toLowerCase() };
+    },
+
+    prepareKey({ target }) {
+      const needle = String(target || "").trim();
+      let el = document.activeElement || document.body;
+      if (needle) {
+        el = needle.startsWith("doc#") ? resolveRef(needle) : null;
+        if (!el) {
+          try { el = document.querySelector(needle); } catch (_) { el = null; }
+        }
+        if (!el) throw new Error(`element not found: ${needle}`);
+        el.focus?.();
+      }
+      return { focused: true, tag: (el.tagName || "").toLowerCase() };
     },
 
     selectOption({ target, option }) {

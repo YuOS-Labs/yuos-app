@@ -15,7 +15,8 @@
     "nativeMessaging",
     "sidePanel",
     "storage",
-    "tabGroups"
+    "tabGroups",
+    "debugger"
   ],
   "host_permissions": [
     "<all_urls>"

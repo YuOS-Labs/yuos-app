@@ -21,6 +21,9 @@ const T = ZH ? {
   newChat: "新对话",
   back: "返回",
   addTab: "引用标签页",
+  inputMode: (mode) => mode === "keyboard" ? "键盘" : "粘贴",
+  inputModeTitle: (mode) => `输入方式：${mode === "keyboard" ? "键盘" : "粘贴"}（点击切换）`,
+  inputModeSaveFailed: "无法保存输入方式。",
   noPage: "没有可读取的网页",
   accessPaused: "浏览器访问已暂停。",
   suggestions: [
@@ -73,6 +76,9 @@ const T = ZH ? {
   newChat: "New chat",
   back: "Back",
   addTab: "Add tabs",
+  inputMode: (mode) => mode === "keyboard" ? "Keyboard" : "Paste",
+  inputModeTitle: (mode) => `Input mode: ${mode === "keyboard" ? "Keyboard" : "Paste"} (click to switch)`,
+  inputModeSaveFailed: "Could not save the input mode.",
   noPage: "No readable page",
   accessPaused: "Browser access is paused.",
   suggestions: [
@@ -159,7 +165,7 @@ const TOOLS = [
 
 const $ = (id) => document.getElementById(id);
 const elements = Object.fromEntries([
-  "add-tab", "back", "chat-view", "composer", "empty", "greeting", "history", "history-list",
+  "add-tab", "back", "chat-view", "composer", "empty", "greeting", "history", "history-list", "input-mode",
   "history-view", "mentions", "messages", "new-chat", "page-icon", "prompt", "scope", "send",
   "status", "stop", "suggestions", "tab-menu", "title", "transcript",
 ].map((id) => [id, $(id)]));
@@ -167,6 +173,7 @@ const elements = Object.fromEntries([
 let windowId;
 let ready = false;
 let accessPaused = false;
+let inputMode = "paste";
 let tabs = [];
 let groups = [];
 let activeTabId;
@@ -506,6 +513,7 @@ function newChat() {
 
 async function browser(action, args = {}) {
   const actionArgs = { ...args, windowId };
+  if (action === "fill_input" || action === "press_key") actionArgs.input_mode = inputMode;
   if (turn?.targetTabId && !["group_tabs", "ungroup_tabs"].includes(action)) {
     actionArgs.tab_id ??= turn.targetTabId;
   }
@@ -870,6 +878,16 @@ elements["add-tab"].addEventListener("click", () => {
   updateMenu();
   updateControls();
 });
+elements["input-mode"].addEventListener("click", async () => {
+  const next = inputMode === "paste" ? "keyboard" : "paste";
+  try {
+    await chrome.storage.local.set({ browserInputMode: next });
+    inputMode = next;
+    renderInputMode();
+  } catch {
+    status(T.inputModeSaveFailed, true);
+  }
+});
 elements.scope.addEventListener("change", () => {
   if (turn) return;
   scope = elements.scope.value;
@@ -891,11 +909,22 @@ chrome.tabs.onRemoved.addListener((tabId, info) => {
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes.browserAccessPaused) accessPaused = Boolean(changes.browserAccessPaused.newValue);
+  if (area === "local" && changes.browserInputMode) {
+    inputMode = changes.browserInputMode.newValue === "keyboard" ? "keyboard" : "paste";
+    renderInputMode();
+  }
 });
 
 function setLabel(element, text) {
   element.title = text;
   element.setAttribute("aria-label", text);
+}
+
+function renderInputMode() {
+  const mode = elements["input-mode"];
+  mode.querySelector("use").setAttribute("href", inputMode === "keyboard" ? "#i-keyboard" : "#i-paste");
+  mode.querySelector("span").textContent = T.inputMode(inputMode);
+  setLabel(mode, T.inputModeTitle(inputMode));
 }
 
 async function initialize() {
@@ -905,6 +934,7 @@ async function initialize() {
   setLabel(elements.history, T.history);
   setLabel(elements.back, T.back);
   setLabel(elements["add-tab"], T.addTab);
+  renderInputMode();
   setLabel(elements.scope, ZH ? "对话范围" : "Conversation scope");
   setLabel(elements.send, T.send);
   setLabel(elements.stop, T.stop);
@@ -923,9 +953,11 @@ async function initialize() {
   windowId = window.id;
   const [stored, saved] = await Promise.all([
     chrome.storage.session.get(["browserAccessPaused", "browserTabConversations"]),
-    chrome.storage.local.get("browserTasks"),
+    chrome.storage.local.get(["browserTasks", "browserInputMode"]),
   ]);
   accessPaused = Boolean(stored.browserAccessPaused);
+  inputMode = saved.browserInputMode === "keyboard" ? "keyboard" : "paste";
+  renderInputMode();
   tabConversations = stored.browserTabConversations || {};
   conversations = saved.browserTasks || [];
   for (const item of conversations) {

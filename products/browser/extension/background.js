@@ -412,6 +412,175 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+const KEY_NAMES = {
+  up: ["ArrowUp", "ArrowUp", 38],
+  arrowup: ["ArrowUp", "ArrowUp", 38],
+  down: ["ArrowDown", "ArrowDown", 40],
+  arrowdown: ["ArrowDown", "ArrowDown", 40],
+  left: ["ArrowLeft", "ArrowLeft", 37],
+  arrowleft: ["ArrowLeft", "ArrowLeft", 37],
+  right: ["ArrowRight", "ArrowRight", 39],
+  arrowright: ["ArrowRight", "ArrowRight", 39],
+  enter: ["Enter", "Enter", 13],
+  return: ["Enter", "Enter", 13],
+  esc: ["Escape", "Escape", 27],
+  escape: ["Escape", "Escape", 27],
+  space: [" ", "Space", 32],
+  tab: ["Tab", "Tab", 9],
+  backspace: ["Backspace", "Backspace", 8],
+  delete: ["Delete", "Delete", 46],
+  home: ["Home", "Home", 36],
+  end: ["End", "End", 35],
+  pageup: ["PageUp", "PageUp", 33],
+  pagedown: ["PageDown", "PageDown", 34],
+};
+
+const KEY_SYMBOLS = {
+  "-": ["Minus", 189, "-"], "_": ["Minus", 189, "_"],
+  "=": ["Equal", 187, "="], "+": ["Equal", 187, "+"],
+  "[": ["BracketLeft", 219, "["], "{": ["BracketLeft", 219, "{"],
+  "]": ["BracketRight", 221, "]"], "}": ["BracketRight", 221, "}"],
+  ";": ["Semicolon", 186, ";"], ":": ["Semicolon", 186, ":"],
+  "'": ["Quote", 222, "'"], "\"": ["Quote", 222, "\""],
+  ",": ["Comma", 188, ","], "<": ["Comma", 188, "<"],
+  ".": ["Period", 190, "."], ">": ["Period", 190, ">"],
+  "/": ["Slash", 191, "/"], "?": ["Slash", 191, "?"],
+  "\\": ["Backslash", 220, "\\"], "|": ["Backslash", 220, "|"],
+  "`": ["Backquote", 192, "`"], "~": ["Backquote", 192, "~"],
+  "!": ["Digit1", 49, "1"], "@": ["Digit2", 50, "2"],
+  "#": ["Digit3", 51, "3"], "$": ["Digit4", 52, "4"],
+  "%": ["Digit5", 53, "5"], "^": ["Digit6", 54, "6"],
+  "&": ["Digit7", 55, "7"], "*": ["Digit8", 56, "8"],
+  "(": ["Digit9", 57, "9"], ")": ["Digit0", 48, "0"],
+};
+
+function characterKey(char) {
+  if (/[a-z]/.test(char)) return { key: char, code: `Key${char.toUpperCase()}`, windowsVirtualKeyCode: char.toUpperCase().charCodeAt(0), text: char, unmodifiedText: char };
+  if (/[A-Z]/.test(char)) return { key: char, code: `Key${char}`, windowsVirtualKeyCode: char.charCodeAt(0), text: char, unmodifiedText: char.toLowerCase(), modifiers: 8 };
+  if (/[0-9]/.test(char)) return { key: char, code: `Digit${char}`, windowsVirtualKeyCode: char.charCodeAt(0), text: char, unmodifiedText: char };
+  if (char === " ") return { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " ", unmodifiedText: " " };
+  const symbol = KEY_SYMBOLS[char];
+  if (symbol) {
+    const shifted = char !== symbol[2];
+    return {
+      key: char,
+      code: symbol[0],
+      windowsVirtualKeyCode: symbol[1],
+      text: char,
+      unmodifiedText: symbol[2],
+      modifiers: shifted ? 8 : 0,
+    };
+  }
+  return null;
+}
+
+async function dispatchKey(tabId, key, modifiers = 0, text) {
+  const spec = KEY_NAMES[String(key).toLowerCase()];
+  let event;
+  let unmodifiedText = text;
+  if (spec) {
+    event = { key: spec[0], code: spec[1], windowsVirtualKeyCode: spec[2] };
+    if (spec[0] === "Enter") text = unmodifiedText = "\r";
+    if (spec[0] === " ") text = unmodifiedText = " ";
+  } else if (String(key).length === 1) {
+    const character = characterKey(String(key));
+    if (!character) throw new Error(`unsupported keyboard key: ${key}`);
+    event = {
+      key: character.key,
+      code: character.code,
+      windowsVirtualKeyCode: character.windowsVirtualKeyCode,
+    };
+    modifiers |= character.modifiers || 0;
+    text = character.text;
+    unmodifiedText = character.unmodifiedText;
+  } else {
+    throw new Error(`unsupported keyboard key: ${key}`);
+  }
+  await chrome.debugger.sendCommand({ tabId }, "Input.dispatchKeyEvent", {
+    type: "keyDown",
+    ...event,
+    modifiers,
+    ...(text ? { text, unmodifiedText } : {}),
+  });
+  await chrome.debugger.sendCommand({ tabId }, "Input.dispatchKeyEvent", {
+    type: "keyUp",
+    ...event,
+    modifiers,
+  });
+  await sleep(5);
+}
+
+async function pressWithKeyboard(tabId, key) {
+  let attached = false;
+  try {
+    await chrome.debugger.attach({ tabId }, "1.3");
+    attached = true;
+    await dispatchKey(tabId, key);
+  } finally {
+    if (attached) await chrome.debugger.detach({ tabId });
+  }
+}
+
+async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor = false } = {}) {
+  let attached = false;
+  try {
+    await chrome.debugger.attach({ tabId }, "1.3");
+    attached = true;
+    const send = (method, params = {}) => chrome.debugger.sendCommand({ tabId }, method, params);
+    await send("Input.dispatchKeyEvent", {
+      type: "keyDown", key: "a", code: "KeyA", windowsVirtualKeyCode: 65,
+      modifiers: 2, commands: ["selectAll"],
+    });
+    await send("Input.dispatchKeyEvent", {
+      type: "keyUp", key: "a", code: "KeyA", windowsVirtualKeyCode: 65, modifiers: 2,
+    });
+
+    const text = String(value ?? "").replace(/\r\n?/g, "\n");
+    const closing = [];
+    let previousWasNewline = false;
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      if (char === "\n") {
+        const nextIsAutoClosingDelimiter = codeEditor && closing.at(-1) === text[i + 1];
+        if (!singleLine && !nextIsAutoClosingDelimiter) {
+          if (codeEditor) await dispatchKey(tabId, "Escape");
+          await dispatchKey(tabId, "Enter");
+          if (codeEditor) {
+            await send("Input.dispatchKeyEvent", {
+              type: "keyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 8,
+            });
+            await send("Input.dispatchKeyEvent", {
+              type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 8,
+            });
+            await dispatchKey(tabId, "Delete");
+          }
+        }
+        previousWasNewline = true;
+        continue;
+      }
+      if (char === "\t" || char.charCodeAt(0) > 126) {
+        await send("Input.insertText", { text: char });
+        continue;
+      }
+      const pairs = { "(": ")", "[": "]", "{": "}", "\"": "\"", "'": "'" };
+      if (codeEditor && closing.at(-1) === char) {
+        if (previousWasNewline) await dispatchKey(tabId, "ArrowDown");
+        await dispatchKey(tabId, "End");
+        closing.pop();
+        previousWasNewline = false;
+        continue;
+      }
+      if (!characterKey(char)) throw new Error(`unsupported keyboard character: ${char}`);
+      await dispatchKey(tabId, char);
+      if (codeEditor && pairs[char]) closing.push(pairs[char]);
+      previousWasNewline = false;
+    }
+    return { filled: true };
+  } finally {
+    if (attached) await chrome.debugger.detach({ tabId });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Side panel & internal Browser AI controls
 // ---------------------------------------------------------------------------
@@ -605,6 +774,16 @@ async function handleInternalBrowserAction(action, args = {}) {
   }
 
   if (action === "press_key") {
+    if (args.input_mode === "keyboard") {
+      await sendToContent(activeTab.id, {
+        kind: "prepareKey",
+        target: args.target,
+        expected_origin: expected,
+      });
+      await pressWithKeyboard(activeTab.id, args.key);
+      await waitForLoad(activeTab.id);
+      return { pressed: String(args.key || "Enter"), trusted: true };
+    }
     const res = await sendToContent(activeTab.id, {
       kind: "pressKey",
       key: args.key,
@@ -625,6 +804,18 @@ async function handleInternalBrowserAction(action, args = {}) {
   }
 
   if (action === "fill_input") {
+    if (args.input_mode === "keyboard") {
+      const prepared = await sendToContent(activeTab.id, {
+        kind: "prepareFill",
+        target: args.target,
+        expected_origin: expected,
+      });
+      const result = await typeWithKeyboard(activeTab.id, args.value, {
+        singleLine: prepared.single_line,
+        codeEditor: prepared.code_editor,
+      });
+      return { ...result, target: prepared.target };
+    }
     return sendToContent(activeTab.id, {
       kind: "smartFill",
       target: args.target,

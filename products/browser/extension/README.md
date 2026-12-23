@@ -32,6 +32,13 @@ the current window. It sends selected page text to the AI gate; `@` references
 attach additional tabs. Browser control actions still run through the
 extension's origin-checked content helpers.
 
+The composer input-mode button switches between Paste (default) and Keyboard
+for `fill_input` and `press_key`. Paste mode uses the page's paste handler for
+rich editors; Keyboard mode sends trusted key events and uses Chromium's
+debugger interface, so Helium displays its browser-debugging notice while it
+types. Rich editors may handle automatic indentation or paired characters
+differently; paste mode remains available per action by switching the setting.
+
 DOM messages are sent only to frame `0`, and the content script exits if it is
 ever injected into a child frame. Element refs therefore cannot collide across
 iframes or authorize actions against a different embedded origin. A random

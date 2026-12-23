@@ -209,6 +209,19 @@
     .bar { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
     .bar .icon { width: 28px; height: 28px; border-radius: 14px; }
     .bar .icon svg { width: 17px; height: 17px; }
+    .input-mode {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 14px;
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .input-mode svg { width: 14px; height: 14px; }
+    .input-mode:hover { background: var(--hover); color: var(--ink); }
     .context {
       position: relative;
       display: flex;
@@ -290,6 +303,8 @@
       <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
       <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
       <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
+      <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4.5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1.5"/><path d="M9 11h6M9 15h6"/></symbol>
+      <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15h8"/></symbol>
       <symbol id="i-doc" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
       <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
       <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
@@ -323,6 +338,7 @@
       <textarea id="prompt" rows="2" maxlength="32768"></textarea>
       <div class="bar">
         <button id="add-tab" class="icon" type="button"><svg><use href="#i-at"/></svg></button>
+        <button id="input-mode" class="input-mode" type="button"><svg><use href="#i-paste"/></svg><span></span></button>
         <div class="context">
           <img id="page-icon" class="favicon" alt="" hidden>
           <select id="scope"></select>
