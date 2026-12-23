@@ -40,7 +40,7 @@ use cosmic::{
     surface,
     widget::{
         button, column, container, icon, id_container, mouse_area, nav_bar, row, scrollable,
-        segmented_button, settings, space, text_input,
+        segmented_button, settings, text_input,
     },
 };
 #[cfg(feature = "cosmic-comp-config")]
@@ -68,6 +68,7 @@ pub struct SettingsApp {
     loaded_pages: BTreeSet<page::Entity>,
     config: Config,
     core: Core,
+    sidebar_width: f32,
     nav_model: nav_bar::Model,
     pages: page::Binder<crate::pages::Message>,
     search_active: bool,
@@ -82,6 +83,9 @@ pub struct SettingsApp {
     kernel_label: String,
     os_version: String,
 }
+
+const SIDEBAR_WIDTH: f32 = 248.0;
+const COMPACT_TOPBAR_WIDTH: f32 = 260.0;
 
 const SIDEBAR_GROUPS: &[&[&str]] = &[
     &["wifi", "bluetooth", "network-and-wireless", "power"],
@@ -130,17 +134,21 @@ impl SettingsApp {
             search = search.on_clear(Message::SearchClear);
         }
 
-        let top = container(
-            row::with_capacity(2)
-                .push(ask_yu)
-                .push(search)
-                .spacing(8)
-                .align_y(Alignment::Center),
+        let top = mouse_area(
+            container(
+                row::with_capacity(2)
+                    .push(ask_yu)
+                    .push(search)
+                    .spacing(8)
+                    .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .height(Length::Fixed(50.0))
+            .padding([0, 12])
+            .align_y(Alignment::Center),
         )
-        .width(Length::Fill)
-        .height(Length::Fixed(50.0))
-        .padding([0, 12])
-        .align_y(Alignment::Center);
+        .on_drag(Message::WindowDrag)
+        .on_double_click(Message::WindowToggleMaximize);
 
         let mut entries = column::with_capacity(32).spacing(1);
         let mut first_group = true;
@@ -236,7 +244,7 @@ impl SettingsApp {
                 .push(cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()))
                 .push(footer),
         )
-        .width(Length::Fixed(248.0))
+        .width(Length::Fixed(self.sidebar_width))
         .height(Length::Fill)
         .class(crate::theme::sidebar())
         .into()
@@ -295,9 +303,14 @@ impl SettingsApp {
     fn topbar(&self) -> Element<'_, Message> {
         let page_info = &self.pages.info[self.active_page];
         let page = &self.pages.page[self.active_page];
+        let title = |label| {
+            text::title3(label)
+                .size(15.5)
+                .wrapping(iced::core::text::Wrapping::None)
+        };
 
         let left: Element<'_, Message> = if self.search_active && !self.search_input.is_empty() {
-            text::title3("Search").size(15.5).into()
+            title("Search").into()
         } else if let Some(parent) = page_info
             .parent
             .filter(|_| self.sidebar_entry_for(self.active_page) != Some(self.active_page))
@@ -320,10 +333,14 @@ impl SettingsApp {
             .class(crate::theme::tool_button())
             .on_press(Message::Page(parent));
             let crumb = button::custom(
-                container(text::body(parent_title).size(13.5))
-                    .height(Length::Fixed(28.0))
-                    .padding([0, 6])
-                    .align_y(Alignment::Center),
+                container(
+                    text::body(parent_title)
+                        .size(13.5)
+                        .wrapping(iced::core::text::Wrapping::None),
+                )
+                .height(Length::Fixed(28.0))
+                .padding([0, 6])
+                .align_y(Alignment::Center),
             )
             .padding(0)
             .class(crate::theme::tool_button())
@@ -332,21 +349,13 @@ impl SettingsApp {
                 .push(back)
                 .push(crumb)
                 .push(text::body("/").size(13.0).class(crate::theme::tertiary_text()))
-                .push(text::title3(current_title).size(15.5))
+                .push(title(current_title))
                 .spacing(4)
                 .align_y(Alignment::Center)
                 .into()
         } else {
-            text::title3(page_info.title.as_str()).size(15.5).into()
+            title(page_info.title.as_str()).into()
         };
-
-        let drag_space = mouse_area(
-            container(space().width(Length::Fill).height(Length::Fill))
-                .width(Length::Fill)
-                .height(Length::Fill),
-        )
-        .on_drag(Message::WindowDrag)
-        .on_double_click(Message::WindowToggleMaximize);
 
         let is_dark = cosmic::theme::is_dark();
         let theme_toggle = button::custom(
@@ -413,18 +422,26 @@ impl SettingsApp {
             .spacing(4)
             .align_y(Alignment::Center);
 
-        container(
-            row::with_capacity(3)
-                .push(left)
-                .push(drag_space)
-                .push(controls)
-                .spacing(12)
-                .align_y(Alignment::Center),
+        let left_padding = if self.sidebar_width < SIDEBAR_WIDTH {
+            12
+        } else {
+            36
+        };
+        mouse_area(
+            container(
+                row::with_capacity(2)
+                    .push(container(left).width(Length::Fill).clip(true))
+                    .push(controls)
+                    .spacing(12)
+                    .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .height(Length::Fixed(52.0))
+            .padding([0, 14, 0, left_padding])
+            .align_y(Alignment::Center),
         )
-        .width(Length::Fill)
-        .height(Length::Fixed(52.0))
-        .padding([0, 14, 0, 36])
-        .align_y(Alignment::Center)
+        .on_drag(Message::WindowDrag)
+        .on_double_click(Message::WindowToggleMaximize)
         .into()
     }
 
@@ -592,6 +609,12 @@ impl cosmic::Application for SettingsApp {
         &mut self.core
     }
 
+    fn on_window_resize(&mut self, id: window::Id, width: f32, _height: f32) {
+        if self.core.main_window_id() == Some(id) {
+            self.sidebar_width = (width - COMPACT_TOPBAR_WIDTH - 1.0).clamp(0.0, SIDEBAR_WIDTH);
+        }
+    }
+
     fn init(mut core: Core, flags: Self::Flags) -> (Self, Task<Self::Message>) {
         core.window.show_headerbar = false;
         core.window.content_container = false;
@@ -608,6 +631,7 @@ impl cosmic::Application for SettingsApp {
             loaded_pages: BTreeSet::new(),
             config,
             core,
+            sidebar_width: SIDEBAR_WIDTH,
             nav_model: nav_bar::Model::default(),
             pages: page::Binder::default(),
             search_active: false,
