@@ -179,8 +179,6 @@ fn print_settings_are_visible_in_a_narrow_window() {
     use egui_kittest::kittest::{By, Queryable};
     let fake = Fake::accepting();
     let mut app = app_over(&fake);
-    // The labels below are English; an integration test otherwise follows the machine's language.
-    app.ui.language = "en".into();
     app.run("text.insert", json!({"text": "A document to print"})).unwrap();
     app.ui.backstage = true;
     app.ui.backstage_page = "print".into();
@@ -429,7 +427,6 @@ fn native_booklet_uses_landscape_sheets_without_multiplying_copies() {
 fn print_booklet_choice_updates_sheet_preview() {
     use egui_kittest::kittest::{By, Queryable};
     let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("1\u{c}2\u{c}3\u{c}4\u{c}5")), Services::default());
-    app.ui.language = "en".into();
     app.run("file.print", json!({})).unwrap();
     let mut h = crate::harness::builder().with_size(egui::vec2(1440.0, 1000.0)).with_pixels_per_point(1.0).build_ui_state(
         |ui, app: &mut WordApp| {
@@ -462,7 +459,6 @@ fn print_range_changes_start_at_the_first_planned_sheet() {
             Session::new(wordcraft_doc::Document::from_text("1\u{c}2\u{c}3\u{c}4\u{c}5\u{c}6\u{c}7\u{c}8\u{c}9\u{c}10")),
             Services::default(),
         );
-        app.ui.language = "en".into();
         app.run("select.text", json!({"text": selection})).unwrap();
         assert!(app.session.current_pages(&app.session.export_layout()).0 >= 2);
         app.run("file.print", json!({})).unwrap();

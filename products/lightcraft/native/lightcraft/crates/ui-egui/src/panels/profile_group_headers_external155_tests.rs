@@ -259,7 +259,7 @@ fn profile_groups_translation_count_and_original_face_positions_are_preserved() 
         }
     }
     let _restore = Restore(crate::i18n::language());
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let mut f = Frames::new();
     f.settle();
     let painted = f.view.painted_text();

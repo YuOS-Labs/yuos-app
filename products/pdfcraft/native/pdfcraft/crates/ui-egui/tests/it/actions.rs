@@ -19,11 +19,7 @@ fn harness(files: &Arc<ScriptedFiles>, jobs: &Arc<ManualJobs>) -> Harness<'stati
     let host = support::host_with(jobs.clone(), files.clone());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = support::test_app(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        support::test_app(host)
     });
     h.run_steps(2);
     h
@@ -79,7 +75,6 @@ fn run_and_create_actions() {
     h.get_by_label("1. Add watermark: DRAFT");
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     assert_eq!(fresh.custom_actions, h.state().custom_actions);
     h.get_by_label("Start").click();

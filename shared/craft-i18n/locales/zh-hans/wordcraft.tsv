@@ -1,0 +1,3465 @@
+# 简体中文 (zh-hans) interface catalog for WordCraft.
+# Columns, separated by a TAB:  context <TAB> English source text <TAB> translation
+#   context  usually empty. `@plural`, `@id` and `@msg` mean something to the apps; any other
+#            word is a label that tells apart two meanings of the same English.
+#   escapes  \n  \t  \\  inside a column. `{name}` placeholders must appear in both columns (in any
+#            order), and a trailing "…" in one needs one in the other.
+#   @plural  English `one|other`; the translation lists this language's plural forms, `|`-separated.
+#   Lines starting with # and blank lines are ignored. A missing entry shows in English.
+#
+# Clean room: every entry was written from the plain meaning of the English text in ordinary
+# computing vocabulary. No other product's localisation, string table or translated UI was
+# consulted or copied; add entries the same way.
+# Descriptive feature names; legacy rows remain for earlier app pins.
+
+	% of all commits	占全部提交的百分比
+	(All)	（全部）
+	(no style)	（无样式）
+	(no suggestions)	（无建议）
+	(not matched)	（未匹配）
+	(picture or object)	（图片或对象）
+	*Bold* and _italic_ as real formatting	将 *粗体* 和 _斜体_ 转换为实际格式
+	- (hyphen)	-（连字符）
+	. (period)	.（句点）
+	1. Formatting restrictions	1. 格式限制
+	1.5 Line Spacing	1.5 倍行距
+	1/4 Em Space	1/4 全角空格
+	1st, 2nd, 3rd, …	1st, 2nd, 3rd, …
+	1×2 Empty Matrix	1×2 空矩阵
+	1×3 Empty Matrix	1×3 空矩阵
+	2. Editing restrictions	2. 编辑限制
+	2×1 Empty Matrix	2×1 空矩阵
+	2×2 Determinant	2×2 行列式
+	2×2 Empty Matrix	2×2 空矩阵
+	2×2 Identity Matrix	2×2 单位矩阵
+	2×2 Identity Matrix (sparse)	2×2 单位矩阵（稀疏）
+	2×2 Matrix in Brackets	带方括号的 2×2 矩阵
+	2×2 Matrix in Double Bars	带双竖线的 2×2 矩阵
+	2×2 Matrix in Parentheses	带圆括号的 2×2 矩阵
+	2×3 Empty Matrix	2×3 空矩阵
+	3-D	三维
+	3. Start enforcement	3. 启动保护
+	3×1 Empty Matrix	3×1 空矩阵
+	3×2 Empty Matrix	3×2 空矩阵
+	3×3 Empty Matrix	3×3 空矩阵
+	3×3 Identity Matrix	3×3 单位矩阵
+	3×3 Identity Matrix (sparse)	3×3 单位矩阵（稀疏）
+	: (colon)	:（冒号）
+	<< Less	<< 更少
+	<< Remove	<< 删除
+	<<Selection in document>>	<<文档中的所选内容>>
+	[ ] needs at least one character	“[ ]”中至少需要一个字符
+@msg	[{c}-{hi}] is not in ascending order	[{c}-{hi}] 未按升序排列
+	`-` isn't a page or a range like 2-4	“-”不是页码，也不是像 2-4 这样的范围
+@msg	`{_1}` can't be updated to match the selection	无法更新“{_1}”以匹配所选内容
+@msg	`{_1}` is a built-in style and can't be deleted	“{_1}”是内置样式，不能删除
+@msg	`{_1}` is a built-in style and can't be renamed	“{_1}”是内置样式，不能重命名
+@msg	`{_1}` is a built-in table style and can't be deleted	“{_1}”是内置表格样式，不能删除
+@msg	`{ch}` isn't part of a formula	公式中不能使用“{ch}”
+@msg	`{c}` is in the wrong place	“{c}”的位置不正确
+@msg	`{group}` doesn't have `{id}`	“{group}”中没有“{id}”
+@msg	`{id}` isn't on the Quick Access Toolbar	“{id}”不在快速访问工具栏上
+@msg	`{item}` runs backwards	“{item}”的起止页码颠倒了
+@msg	`{lit}` isn't a number	“{lit}”不是数字
+@msg	`{name}` is not a local file	“{name}”不是本机文件
+@msg	`{name}` isn't a cell reference or a function	“{name}”不是单元格引用或函数
+@msg	`{name}` needs `,` or `)` between its arguments	“{name}”的参数之间需要“,”或“)”
+@msg	`{needle}` not found	找不到“{needle}”
+@msg	`{op}` is in the wrong place	“{op}”的位置不正确
+@msg	`{other}` isn't a cell reference	“{other}”不是单元格引用
+@msg	`{path}` is not on the recent list	“{path}”不在最近使用的文档中
+@msg	`{tab}` already has a group named `{to}`	“{tab}”中已有名为“{to}”的组
+@msg	`{tab}` is a built-in tab and keeps its name	“{tab}”是内置选项卡，不能重命名
+@msg	`{tab}` is a built-in tab: hide it instead	“{tab}”是内置选项卡，请改为将其隐藏
+@msg	`{tag}` isn't a language tag	“{tag}”不是有效的语言标签
+	a [ needs a closing ]	“[”缺少对应的“]”
+	a `(` is missing its `)`	“(”缺少对应的“)”
+	a citation can't go here (only in the text, a footnote or an endnote)	引文不能放在这里（只能放在正文、脚注或尾注中）
+	a copy can't have the same name as the open document: choose another name	副本不能与已打开的文档同名：请换一个名称
+	A custom-word dictionary file (.dic or plain text) used in conjunction with the main dictionary. Empty uses custom-dictionary.txt.	与主词典一起使用的自定义单词词典文件（.dic 或纯文本）。留空则使用 custom-dictionary.txt。
+@msg	a diagram holds at most {MAX_ITEMS} items	一个图示最多包含 {MAX_ITEMS} 个项目
+	a drawing canvas can't be grouped	绘图画布不能组合
+	a drawing canvas can't be ungrouped	绘图画布无法取消组合
+	a drawing canvas can't go inside a text box	绘图画布不能放在文本框内
+	A file dialog is already open.	已有一个文件对话框处于打开状态。
+@msg	a font could not be embedded ({msg})	有一个字体无法嵌入（{msg}）
+	A free, open-source word processor written from scratch in Rust.\nPart of the Crafting Apps from the ArtCraft team.	一款用 Rust 从零编写的免费开源文字处理软件。\n属于 ArtCraft 团队的 Crafting Apps 系列。
+	a group holding Word ink can't be ungrouped yet	包含 Word 墨迹的组暂时无法取消组合
+	a group needs a name	组需要名称
+	A mail merge field	邮件合并域
+	A numbered sequence (figures, tables…)	编号序列（图、表…）
+	A password is required to open this document.	打开此文档需要密码。
+@msg	a phonetic guide covers at most {MAX_CHARS} characters	拼音指南最多覆盖 {MAX_CHARS} 个字符
+	a phonetic guide goes over plain text (no objects, tabs or breaks)	拼音指南只能用于纯文本（不能包含对象、制表符或换行）
+	A print job is already being submitted.	已有打印任务正在提交。
+	a print job may contain at most 5000 logical pages	一个打印任务最多可以包含 5000 个逻辑页
+	a range can only be used inside a function	范围只能用在函数中
+	a range ends with a cell reference, such as B4	范围必须以单元格引用结束，例如 B4
+	a range or ABOVE/LEFT/RIGHT/BELOW needs a function, such as SUM	单元格范围或 ABOVE/LEFT/RIGHT/BELOW 需要与函数一起使用，例如 SUM
+	a shape can't leave its drawing canvas	形状不能离开所在的绘图画布
+	a shape inside a drawing canvas is placed by the canvas	绘图画布内的形状由画布定位
+	a shape inside a drawing canvas is selected	选中的是绘图画布中的形状
+@msg	a style named `{name}` already exists	已有名为“{name}”的样式
+@msg	a style named `{n}` already exists	已有名为“{n}”的样式
+	a tab needs a name	选项卡需要名称
+	a table can have at most 63 columns	表格最多可以有 63 列
+@msg	a table can have at most {_1} rows	表格最多可以有 {_1} 行
+@msg	a table can't have more than {MAX_COLS} columns	表格最多只能有 {MAX_COLS} 列
+@msg	a table holds at most {MAX_TABLE_ROWS} rows	表格最多可以有 {MAX_TABLE_ROWS} 行
+	a table is in the way	中间隔着一个表格
+	A table of contents	目录
+	a table of contents goes in the main text	目录只能放在正文中
+	a text box can't link to itself or to a box its text already runs through	文本框不能链接到自身，也不能链接到其文字已流经的文本框
+	A xor B	A 异或 B
+@msg	a {_1} needs a closing {_2}	“{_1}”缺少对应的“{_2}”
+	A, B, C, …	A, B, C, …
+	a, b, c, …	a, b, c, …
+	AaBbCcDd	AaBbCcDd
+	AaBbYyZz	AaBbYyZz 中文
+	About WordCraft	关于 WordCraft
+	Above Chart	图表上方
+	Above the item	项目上方
+	Above/below	上方/下方
+	Absolute value cases	绝对值的分段形式
+	Accent	重音符号
+	Accent Gradient	强调渐变
+	Accent with Reflection	强调带映像
+	Accent {n}	着色 {n}
+	Accents	标注符号
+	Accept	接受
+	Accept All Changes	接受所有修订
+	Accept All Changes and Stop Tracking	接受所有修订并停止修订
+	Accept and Move to Next	接受并移到下一处
+	Accept This Change	接受此修订
+	Accessed on	访问日期
+	Accessibility findings	辅助功能检查结果
+	Accessibility Pane	辅助功能窗格
+	Account	账户
+	Acute	锐音符
+	Add\nNote	添加\n笔记
+	Add\nPen	添加笔
+	Add\nShape	添加\n形状
+	Add >>	添加 >>
+	Add a comment	添加批注
+	Add a language	添加语言
+	Add a language…	添加语言…
+	Add a period with double-space	按两次空格键插入句号
+	Add a Table	添加表格
+	Add at least one field.	请至少添加一个域。
+	Add Field	添加域
+	Add Font…	添加字体…
+	Add gradient stop	添加渐变光圈
+	Add line numbering	添加行号
+	Add New Source…	添加新源…
+	Add Note	添加笔记
+	Add Object to Selection	将对象添加到所选内容
+	Add Pen	添加笔
+	Add Row	添加行
+	Add Series	添加系列
+	Add Shape	添加形状
+	Add Space Before Paragraph	在段前添加间距
+	Add space between Asian and Latin text	在亚洲文字与西文之间添加间距
+	Add space between Asian text and numbers	在亚洲文字与数字之间添加间距
+	Add tab stop at:	制表位添加位置：
+	Add Text	添加文字
+	Add the chapter number	添加章节编号
+	Add to AutoCorrect	添加到自动更正
+	Add to Document	添加到文档
+	Add to Quick Access Toolbar	添加到快速访问工具栏
+	Add to Style Gallery	添加到样式库
+	Add whether it is above or below	注明位于上方还是下方
+	Add/Edit\nBibliography	添加/编辑\n参考文献
+	Add/Edit\nCitation	添加/编辑\n引文
+	Add/Edit Bibliography	添加/编辑书目
+	Add/Edit Citation	添加/编辑引文
+	Added 1 font	已添加 1 个字体
+	Added Fonts	已添加的字体
+@msg	Added {families}	已添加 {families}
+@msg	Added {families} ({w})	已添加 {families}（{w}）
+	Added {n} fonts	已添加 {n} 个字体
+	Address	地址
+	Address\nBlock	地址块
+	Address Block	地址块
+	Address labels	地址标签
+	Address part	地址组成部分
+	Address parts	地址组成部分
+	Address:	地址：
+	Advanced Find	高级查找
+	Advanced Find…	高级查找…
+	Advanced Properties…	高级属性…
+	Afrikaans	南非荷兰语
+	After	段后
+	After:	段后：
+	Agents	智能体
+	Albanian	阿尔巴尼亚语
+	Align Bottom Center	靠下居中对齐
+	Align Bottom Left	靠下左对齐
+	Align Bottom Right	靠下右对齐
+	Align Center	水平居中
+	Align Center Left	中部左对齐
+	Align Center Right	中部右对齐
+	Align Top Center	靠上居中对齐
+	Align Top Left	靠上左对齐
+	Align Top Right	靠上右对齐
+	Aligned at:	对齐位置：
+	Alignment:	对齐方式：
+	All - Linear	全部 - 线性格式
+	All - Professional	全部 - 二维格式
+	All Borders	所有框线
+	All caps	全部大写
+	All done. We made {n} replacements.	全部完成。已替换 {n} 处。
+@msg	All done. We made {n} replacements.	全部完成。已替换 {n} 处。
+	All Levels	所有级别
+	All Markup	所有标记
+	All pages in the range	范围内的所有页面
+	All symbol sets	所有符号集
+	All system fonts are already available.	所有系统字体已可用。
+	Allow line breaks	允许换行
+	Allow row to break across pages	允许跨页断行
+	allow WordCraft to use this folder in System Settings › Privacy & Security › Files and Folders	在“系统设置 › 隐私与安全性 › 文件和文件夹”中允许 WordCraft 使用此文件夹
+	Alphabetic Presentation Forms	字母变体显示形式
+	Alphabetical	按字母顺序
+	already at the bottom	已经在最下面
+	already at the top	已经在最上面
+@msg	already available: {_1}	已可使用：{_1}
+	Alt\nText	替代\n文字
+	Alt Text	替代文字
+	Alt text	替代文字
+	Alt Text Pane	替代文字窗格
+	Alt:	替代文字：
+	An installed Language pack is used after this folder.	已安装的语言包在此文件夹之后使用。
+	an object	一个对象
+	And	与
+	Angle Brackets	尖括号
+	Angle Brackets with Separator	带分隔符的尖括号
+	Angle Brackets with Two Separators	带两个分隔符的尖括号
+	Angola	安哥拉
+	Animate the caret (it glides and fades)	为光标添加动画（平滑移动并淡入淡出）
+	Animation effects are turned off because the window is drawn using software rendering.	窗口正在使用软件渲染，因此动画效果已关闭。
+	Animation effects:	动画效果：
+	Annotation Reference	批注引用
+	Annotation Subject	批注主题
+	Annotation Text	批注文字
+	Another file	其他文件
+	another restored copy is waiting for its document	另一个已恢复的副本正在等待其文档
+	another text box already links to that one	已有其他文本框链接到该文本框
+	Any field	任意域
+	Anyone can open this document. Encrypt it with a password to keep it private.	任何人都可以打开此文档。用密码加密可保护其隐私。
+	APA	APA
+	Applies the next time WordCraft starts.	下次启动 WordCraft 时生效。
+	Apply as you type	键入时应用
+	Apply Asian line-breaking rules (kinsoku)	应用亚洲文字的断行规则（禁则）
+	Apply formatting to:	将格式应用于：
+	Apply Style	应用样式
+	Apply Styles	选择并应用样式
+	Apply to the whole document	应用于整个文档
+	Arabic	阿拉伯
+numerals	Arabic	阿拉伯数字
+	Arch Down	下弯弧
+	Arch Up	上弯弧
+	Area	面积图
+	Argentina	阿根廷
+	Armenian	亚美尼亚语
+	Arrange\nAll	全部重排
+	Arrange All	全部重排
+	Article I.	第 I 条
+	Artistic Effects	艺术效果
+	As Recommended	按推荐
+	As you type	键入时
+	ASAP	尽快
+	Asian text font:	亚洲文字字体：
+	Asian Typography	亚洲版式
+	At least {n}	最小值 {n}
+	Atelier	画室
+	Atmosphere	大气
+	Attach Template	附加模板
+	Australia	澳大利亚
+	Austria	奥地利
+	Auto orientation	自动方向
+	AutoCorrect	自动更正
+	AutoCorrect Options	自动更正选项
+	AutoCorrect Options…	自动更正选项…
+	AutoFit	自动调整
+	AutoFit behavior	自动调整操作
+	AutoFit Column by Double-Clicking	双击自动调整列宽
+	AutoFit Contents	根据内容自动调整
+	AutoFit to contents	根据内容调整表格
+	AutoFit to window	根据窗口调整表格
+	AutoFit Window	根据窗口自动调整
+	AutoFormat As You Type	键入时自动套用格式
+	Automatic ({language})	自动（{language}）
+	Automatic ({region})	自动（{region}）
+	Automatic bulleted lists	自动项目符号列表
+	Automatic numbered lists	自动编号列表
+	Automatic Table 1 (3 levels)	自动目录 1（3 级）
+	Automatic Table 2 (2 levels)	自动目录 2（2 级）
+	Automatically add words to list (First Letter)	自动将单词添加到列表（首字母）
+	Automatically add words to list (INitial CAps)	自动将单词添加到列表（前两个字母连续大写）
+	Automatically as you type	键入时自动套用
+	Automatically hyphenate document	自动断字
+	Automatically Update Document Styles	自动更新文档样式
+	Automatically update document styles	自动更新文档样式
+	AutoSave documents you have saved in WordCraft	自动保存在 WordCraft 中保存过的文档
+	AutoSave failed: {error}. Save the document to turn AutoSave back on.	自动保存失败：{error}。重新保存文档后将恢复自动保存。
+	AutoSave isn't available in the browser: it can't write to your files. Save downloads a copy.	浏览器中无法使用自动保存：它不能写入你的文件。保存会下载一份副本。
+	AutoSave only keeps .docx, .odt and .rtf files; {name} can't keep all formatting. Save as .docx to turn on AutoSave.	自动保存仅适用于 .docx、.odt 和 .rtf 文件；{name} 无法保留全部格式。另存为 .docx 即可开启自动保存。
+	AutoSave saves every change to the file (needs a saved document)	自动保存会把每次更改写入文件（文档需已保存）
+	AutoSave writes your changes to the file a moment after you stop typing.	停止键入片刻后，自动保存会将更改写入文件。
+	AutoText	自动图文集
+	back-references (\\1) work in Replace with, not in Find what	反向引用（\\1）只能用在“替换为”中，不能用在“查找内容”中
+	Backspace	退格
+	bad field id	域 ID 无效
+@msg	bad HTML: {e}	HTML 无效：{e}
+	bad list	列表无效
+@msg	bad parameters: {_1}	参数无效：{_1}
+	bad range	范围无效
+@msg	bad RTF: {e}	RTF 无效：{e}
+	bad selection	所选内容无效
+	Balloons	批注框
+	Banded Columns	镶边列
+	Banded Rows	镶边行
+	Bar	横线
+	Base text:	基准文字：
+	Based on: {style}	基于：{style}
+	Baseline Dots	基线点
+	basic	基本
+	Basic Cycle	基本循环
+	Basic List	基本列表
+	Basic Math	基础数学
+	Basic Matrix	基本矩阵
+	Basic Process	基本流程
+	Basic Pyramid	基本棱锥图
+	Basic Radial	基本射线图
+	Basic Venn	基本维恩图
+	Bayes' rule	贝叶斯定理
+	Before	段前
+	Before:	段前：
+	Behind Text	衬于文字下方
+	Belarus	白俄罗斯
+	Belarusian	白俄罗斯语
+	Belgium	比利时
+	Below text	文字下方
+	Below the item	项目下方
+	Between	段落之间
+	Bibliography	参考文献
+	Binomial Coefficient	二项式系数
+	Binomial Coefficient (angle)	二项式系数（尖括号）
+	Binomial Coefficient with Angle Brackets	带尖括号的二项式系数
+	Binomial expansion of (x+a)ⁿ	(x+a)ⁿ 的二项式展开
+	Black	黑色
+	BLACK HEART SUIT	实心红桃
+	BLACK STAR	实心五角星
+	Blank	空白
+	Blank (Three Columns)	空白（三栏）
+	Blank document	空白文档
+	Blank Page	空白页
+	Block\nAuthors	阻止作者
+	Block Elements	方块元素
+	Body Text	正文文本
+	Body text in a short paragraph to show spacing.	用一小段正文来展示间距效果。
+	Bold	加粗
+	Bolivia	玻利维亚
+	Book	书籍
+	Book Title	书籍标题
+	Book title	书名
+	Booklet (left binding)	小册子（左侧装订）
+	Booklet (right binding)	小册子（右侧装订）
+	Booklets: duplex on the short edge. Blank pages are added at the end.	小册子：沿短边双面打印。末尾会补上空白页。
+	Bookmark	书签
+	Bookmark name:	书签名：
+	Bookmark text	书签文字
+	Bookmark:	书签：
+	Bookmarks	书签
+	Border\nPainter	边框刷
+	Border lines	边框线
+	Border Painter	边框刷
+	Borders and Shading	边框和底纹
+	Borders and Shading…	边框和底纹…
+	Borders:	边框：
+	Bosnia and Herzegovina	波斯尼亚和黑塞哥维那
+	Bosnian	波斯尼亚语
+	Both Sides	两侧
+	Bottom	底端
+	Bottom Border	下框线
+	Bottom Left Cell	左下单元格
+	Bottom Margin	下边距
+	Bottom of Page	页面底端
+	Bottom Right Cell	右下单元格
+	Box	方框
+	Box Drawing	制表符
+	Boxed Formula	带框公式
+	Boxed Formula (example)	带框公式（示例）
+	Boxed Formulas	带框公式
+	Braces	大括号
+	Braces with Separator	带分隔符的大括号
+	Bracket	括号
+	Brackets	方括号
+	Brackets with Separators	带分隔符的括号
+	Braille Patterns	盲文图案
+	Brazil	巴西
+	Breaks	分隔符
+	Breve	短音符
+	Bright Green	鲜绿色
+	Brighter +20%	增亮 +20%
+	Brightness, contrast and sharpness	亮度、对比度和锐度
+	Bring Forward	上移一层
+	Browse in WordCraft…	在 WordCraft 中浏览…
+	Building Block Gallery Content Control	构建基块库内容控件
+	Built in	内置
+	Built-In	内置
+	Built-in Heading styles	内置标题样式
+	Built-in style	内置样式
+	Built-in styles can't be deleted.	内置样式不能删除。
+	Bulgarian	保加利亚语
+	Bullet character	项目符号字符
+	Bullet Library	项目符号库
+	Bullets	项目符号
+	By author	按作者
+	Cabo Verde	佛得角
+	Calendar	日历
+	Can't be deleted	无法删除
+@msg	can't decode the picture: {e}	无法解码图片：{e}
+	can't split at the first row	无法在第一行处拆分表格
+@msg	can't split into {rows} rows: the table would get too many rows	无法拆分为 {rows} 行：表格的行数会过多
+	Canada	加拿大
+	Cancel printing	取消打印
+	Cancellation could not be confirmed here. The printer driver may still be processing the job. If it appears in the system's print queue, cancel it there.	无法在此确认是否已取消。打印机驱动可能仍在处理该任务。如果它出现在系统的打印队列中，请在那里取消。
+	cancelling a print job isn't available here	此处无法取消打印任务
+	Canvas Member	画布成员
+	Cap type	线端类型
+	Capitalize Each Word	每个单词首字母大写
+	Capitalize first letter of sentences	句首字母大写
+	Capitalize first letter of table cells	表格单元格首字母大写
+	Capitalize names of days	星期名称首字母大写
+	Capitalize the first word of a sentence	句首字母大写
+	Caption Numbering	题注编号
+	Caption text	题注文字
+	Caption:	题注：
+	Captions	题注
+	Case changes	大小写更改
+	Cases (Three Conditions)	分段形式（三个条件）
+	Cases (Two Conditions)	分段形式（两个条件）
+	Cases and Stacks	分段形式和堆叠
+	casual	休闲
+	Catalan	加泰罗尼亚语
+	Catalan (Valencian)	加泰罗尼亚语（巴伦西亚语）
+	Categories	类别
+	Category {n}	类别 {n}
+	Ceiling	向上取整
+	Cell	单元格
+	Cell\nMargins	单元格边距
+	Cell Margins	单元格边距
+	Center Glow	中心光晕
+	centered	居中
+	Centered as Group	整体居中
+	Change\nChart Type	更改\n图表类型
+	Change\nColors	更改\n颜色
+	Change Chart Type	更改图表类型
+	Change Colors	更改颜色
+	Change in y over change in x	y 的变化量除以 x 的变化量
+	Change Layout	更改布局
+	Change List Level	更改列表级别
+	Change Password…	更改密码…
+	Change Picture	更改图片
+	Change Picture…	更改图片…
+	Change Shape	更改形状
+	Change Structure	更改结构
+	Change to Display	更改为显示公式
+	Change to Inline	更改为行内公式
+	Change to Level 1	更改为级别 1
+	Change to Level 2	更改为级别 2
+	Change to Level 3	更改为级别 3
+	Change to Level 4	更改为级别 4
+	Change to Level 5	更改为级别 5
+	Change to Level 6	更改为级别 6
+	Change to Level 7	更改为级别 7
+	Change to Level 8	更改为级别 8
+	Change to Level 9	更改为级别 9
+	Change to Level {n}	更改为级别 {n}
+	Change to:	更改为：
+	Changed lines:	修订行：
+	Changes	修订
+	changes to this document are tracked	对此文档的更改会被修订
+	Change…	更改…
+	Chapter 1	第 1 章
+	Chapter in a book	书籍章节
+	Chapters begin at:	章节起始于：
+	Character Border	字符边框
+	Character code:	字符代码：
+	Character level	字符级
+	Character Position	字符位置
+	Character Scale	字符缩放
+	Character Shading	字符底纹
+	Character spacing	字符间距
+	Character style	字符样式
+	Characters	字符
+	Characters (no spaces)	字符数（不计空格）
+	Characters (with spaces)	字符数（计空格）
+	Chart	图表
+	Chart data	图表数据
+	Chart Design	图表设计
+	Chart Layouts	图表布局
+	Chart or diagram has no alternative text	图表或图示没有替代文字
+	Chart Title	图表标题
+	Chart types	图表类型
+	charts and diagrams can't be moved or resized yet	图表和图示暂时无法移动或调整大小
+	Check	勾形符
+	Check\nAccessibility	检查辅助功能
+	Check Accessibility	检查辅助功能
+	Check box	复选框
+	Check Box Content Control	复选框内容控件
+	Check Compatibility	检查兼容性
+	Check for\nUpdates…	检查\n更新…
+	Check for Errors	检查错误
+	CHECK MARK	勾号
+	Check Spelling as You Type	键入时检查拼写
+	Check spelling as you type	键入时检查拼写
+	Checked styles are allowed:	选中的样式允许使用：
+	Checked symbol	选中符号
+	Chevron Down	下V形
+	Chevron Up	上V形
+	Chicago	Chicago
+	Chile	智利
+	China	中国
+	Chinese (Simplified)	中文（简体）
+	Chinese (Traditional)	中文（繁体）
+	Choose a command	选择命令
+	Choose date	选择日期
+	Choose item	选择项目
+	Choose List Item	选择列表项
+	Choose the sheet that holds the recipients.	选择包含收件人的工作表。
+	Circle area from its radius	由半径求圆面积
+	Circled Dot	带圈点号
+	Circled Plus	带圈加号
+	Circled Times	带圈乘号
+	Citation Provider	引文提供程序
+	Citation Style	引文样式
+	Citations	引文
+	Citations & Bibliography	引文与参考文献
+	CJK Symbols and Punctuation	中日韩符号和标点
+	CJK Unified Ideographs	中日韩统一表意文字
+	Clear All Formatting	清除所有格式
+	Clear Character Formatting	清除字符格式
+	Clear Character Style	清除字符样式
+	Clear Formatting Level	清除格式级别
+	Clear Paragraph Formatting	清除段落格式
+	Click a border between two cells to merge them. Esc stops.	点按两个单元格之间的边框以合并它们。按 Esc 结束。
+	Click an item to paste it.	点按项目即可粘贴。
+	Click level to modify:	点按要修改的级别：
+	Click the empty text box the text should continue in (Esc cancels)	点按要接续文字的空文本框（按 Esc 取消）
+	Click to switch back to inserting	点按以切换回插入模式
+	Clipboard Items	剪贴板项目
+	Clipboard Pane	剪贴板窗格
+	Close\nOutline View	关闭\n大纲视图
+	Close Document	关闭文档
+	Close Equation	关闭公式
+	Close Header and Footer	关闭页眉和页脚
+	Close Outline\nView	关闭\n大纲视图
+	Close Outline View	关闭大纲视图
+	Clustered Bar	簇状条形图
+	Clustered Column	簇状柱形图
+	cm	厘米
+	Collapse Selection	折叠选定内容
+	Collapse the Ribbon	折叠功能区
+	Collate copies	逐份打印
+	Collect entries from:	条目来源：
+	Colombia	哥伦比亚
+	Colon Equal	冒号等号
+	Color model:	颜色模式：
+	Color only	仅颜色
+	Color: {color}	颜色：{color}
+	Colorful	彩色
+	Column	栏
+	Column Selection	矩形选择
+	Column selection: the arrow keys extend the block, Esc ends it	列选择：方向键扩展所选区域，Esc 键结束
+	Column width	栏宽
+	column widths	栏宽
+@msg	Column {_1} of a table is empty: it looks like spacing	表格的第 {_1} 列是空的，似乎只用来留出间距
+	Column {n}	列 {n}
+	Column:	列：
+	Columns	栏
+	Columns:	栏数：
+	Combine Documents	合并文档
+	Combining Diacritical Marks	组合用变音符号
+	Combo Box Content Control	组合框内容控件
+	Commas	逗号
+	Comment	批注
+	Comments	批注
+	Comments beside each page and tracked changes in PDFs, prints and images; a comment list at the end of web pages, Markdown and text.	在 PDF、打印和图像中于每页旁显示批注和修订；在网页、Markdown 和文本末尾附上批注列表。
+	Comments from the document properties	文档属性中的备注
+	Comments Pane	批注窗格
+	Comments {n}	批注 {n}
+	Commits	提交
+	Common Accent Objects	常用标注符号对象
+	Common Brackets	常用括号
+	Common Fractions	常用分数
+	Common Functions	常用函数
+	Common Large Operators	常用大型运算符
+	Common Operator Structures	常用运算符结构
+	Common Operators	常用运算符
+	Common Radicals	常用根式
+	Common Subscripts and Superscripts	常用上标和下标
+	Communication	通信
+	Community\nDiscord	社区\nDiscord
+	Compact	紧凑
+	Compare Documents	比较文档
+	Compared: {changes} changes	已比较：{changes} 处更改
+	Comparing with another file needs the desktop app.	与其他文件比较需要桌面版应用。
+	Comparison settings	比较设置
+	Compress Pictures	压缩图片
+	Compress punctuation at the start of a line	压缩行首标点
+	Conference	会议
+	Conference paper	会议论文
+	CONFIDENTIAL	机密
+	Confirm password:	确认密码：
+	Connect Shapes	连接形状
+	connection closed inside a frame header	连接在传输过程中关闭
+	Connection sites	连接点
+@msg	connection to Zotero failed: {_1}	连接 Zotero 失败：{_1}
+	Container Title	载体标题
+	Content Control at Selection	所选位置的内容控件
+	Content Control Properties	内容控件属性
+	Content controls	内容控件
+	Contents can't be edited	无法编辑内容
+	Context	上下文
+numerals	Context	上下文
+	Context Menu	上下文菜单
+	Contextual Tabs	上下文选项卡
+	Continue from previous section	续前节
+	Continue without restoring	不恢复并继续
+	Continuous	连续
+	Continuous numbering	连续编号
+	Contour Integral	围道积分
+	Contour Integral with Limits	带积分限的围道积分
+	Contour Integral with Stacked Limits	带堆叠积分限的围道积分
+	Contour Integrals	围道积分
+	Controls	控件
+	Convert between built-up and linear form	在二维格式与线性格式之间转换
+	Convert Indents to Spaces	将缩进转换为空格
+	Convert Line Breaks to Paragraphs	将换行符转换为段落标记
+	Convert Notes	转换注释
+	Convert Spaces to Indentation	将空格转换为缩进
+	Convert Text to Table	文本转换成表格
+	Convert Text to Table…	文本转换成表格…
+	Convert to Shapes	转换为形状
+	Convert to Text	转换为文本
+	Coproduct	余积
+	Coproduct with Limits	带上下限的余积
+	Coproduct with Lower Limit	带下限的余积
+	Coproduct with Subscript-Superscript Limits	带上下标限的余积
+	Copy Formatting	复制格式
+	Copy of the text a bookmark marks	书签的文本
+	Copy Styles	复制样式
+	Copy to	复制到
+	COPYRIGHT SIGN	版权符号
+	Copyright Sign	版权符号
+	Corporate Author	机构作者
+	Correct accidental usage of cAPS LOCK key	更正误按 Caps Lock 键造成的大小写错误
+	Correct TWo INitial CApitals	更正前两个字母连续大写
+	Corrections	更正
+	Cosecant Function	余割函数
+	Cosine 2x	余弦 2x
+	Cosine Function	余弦函数
+	Costa Rica	哥斯达黎加
+	Cotangent Function	余切函数
+	could not create a save temporary file	无法创建用于保存的临时文件
+@msg	Could not rename document: {e}	无法重命名文档：{e}
+	Could not save the preferences: {error}	无法保存偏好设置：{error}
+@msg	Couldn't copy the picture: {e}	无法复制图片：{e}
+	Couldn't download {name}: {error}	无法下载 {name}：{error}
+	couldn't draw the icon	无法绘制图标
+	Couldn't get the list of languages: {error}	无法获取语言列表：{error}
+	Couldn't install: {error}	无法安装：{error}
+	Couldn't make WordCraft the default: {error}	无法将 WordCraft 设为默认应用：{error}
+	Couldn't open {path}: {error}	无法打开 {path}：{error}
+@msg	couldn't read the clipboard picture: {e}	无法读取剪贴板上的图片：{e}
+@msg	couldn't read the system's socket table ({e}), so the program on the Zotero port can't be checked	无法读取系统的套接字表（{e}），因此无法检查 Zotero 端口上的程序
+	Couldn't remove: {error}	无法移除：{error}
+	Couldn't save {name}, so it is still open and nothing was lost: {error}	无法保存 {name}，因此它仍处于打开状态，未丢失任何内容：{error}
+@msg	couldn't start the download: {e}	无法开始下载：{e}
+	Couldn't turn on downloading: {error}	无法打开下载功能：{error}
+	Count by:	行号间隔：
+	Count words in text boxes and notes	统计文本框、脚注和尾注中的字数
+@msg	counts go up to {MAX_COUNT}	重复次数最多为 {MAX_COUNT}
+	Courtesy Title	称谓
+	Cover Page	封面
+	Craft	工艺
+	Create a Style	创建样式
+	Create an interactive outline of your document.\n\nIt's a great way to keep track of where you are or quickly move your content around.\n\nTo get started, go to the Home tab and apply Heading styles to the headings in your document.	为文档创建交互式大纲。\n\n用它可以随时知道自己在文档中的位置，或快速移动内容。\n\n要开始使用，请转到“开始”选项卡，为文档中的标题应用标题样式。
+	Create Graphic	创建图形
+	Create Link	创建链接
+	Create New Style	创建新样式
+	Create Source	创建源
+	Croatian	克罗地亚语
+	Crop on the page works on unturned pictures: set Rotation to 0° first, or use the crop boxes	仅未旋转的图片可在页面上裁剪：请先将“旋转”设为 0°，或使用裁剪框
+	Cross-reference	交叉引用
+	Cross-reference text:	交叉引用文字：
+	Cross-reference:	交叉引用：
+	Ctrl+Enter starts a new page. Much tidier than pressing Enter until it happens.	按 Ctrl+Enter 可开始新的一页，比一直按 Enter 换页整洁得多。
+	Ctrl+H finds and replaces text, formatting and special characters.	按 Ctrl+H 可查找和替换文本、格式及特殊字符。
+	Ctrl+K turns the selected text into a link.	按 Ctrl+K 可将所选文本变为链接。
+	Ctrl+Shift+G counts your words, characters and paragraphs.	按 Ctrl+Shift+G 可统计字数、字符数和段落数。
+	Cuba	古巴
+	Cube Root	立方根
+	Currency Symbols	货币符号
+	Current - Linear	当前 - 线性格式
+	Current - Professional	当前 - 二维格式
+	Current Document	当前文档
+	Current Position	当前位置
+	Current record	当前记录
+	Current style: {style}	当前样式：{style}
+	Curved Arrow Connector	曲线箭头连接符
+	Curved Connector	曲线连接符
+	Custom dictionary	自定义词典
+	Custom Document Properties	自定义文档属性
+	Custom Margins…	自定义页边距…
+	Custom mark:	自定义标记：
+	Custom Properties	自定义属性
+	Custom range	自定义范围
+	Custom size	自定义大小
+	Custom Table of Contents…	自定义目录…
+	Custom Watermark	自定义水印
+	Custom Watermark…	自定义水印…
+	Customize	自定义
+	Customize Keyboard	自定义键盘
+	Customize Quick Access Toolbar	自定义快速访问工具栏
+	Customize Quick Access Toolbar…	自定义快速访问工具栏…
+	Customize Ribbon	自定义功能区
+	Customize the Ribbon…	自定义功能区…
+	Cycle	循环
+	Cyprus	塞浦路斯
+	Cyrillic	西里尔文
+	Czech	捷克语
+	damaged file	文件已损坏
+	Danish	丹麦语
+	Dark Blue	深蓝色
+	Dark Mode	深色模式
+	Dark page (white text on black)	深色页面（黑底白字）
+	Dark Red	深红色
+	Dark Variations	深色变体
+	Dark with Shadow	深色带阴影
+	Dark Yellow	深黄色
+	Darker −20%	变暗 −20%
+	Darkroom	暗房
+	Dash	短划线
+	Dash Dot	划线-点
+	Dash type	短划线类型
+	Data Labels	数据标签
+	Date & Time	日期和时间
+	Date formats:	日期格式：
+	Date Picker Content Control	日期选取器内容控件
+	Decimal	小数点对齐
+	decoded image buffer size mismatch	图像解码后的数据大小不符
+	Decorative objects only add visual interest: screen readers skip them.	装饰性对象仅增添视觉效果：屏幕阅读器会跳过它们。
+	Decorative Text	装饰文字
+	Decorative Text Styles	装饰文字样式
+	Decrease Font Size	减小字号
+	Decrease Indent	减少缩进量
+	Deep	深沉
+	default	默认
+	Default format saved.	已保存默认格式。
+	Default Paragraph Font	默认段落字体
+	Default tab stops:	默认制表位：
+	Define New Bullet	定义新项目符号
+	Define New Bullet…	定义新项目符号…
+	Define New Multilevel List	定义新的多级列表
+	Define New Multilevel List…	定义新的多级列表…
+	Define New Number Format	定义新编号格式
+	DEFINED takes one argument	DEFINED 需要一个参数
+	Deflate	收缩
+	DEGREE SIGN	度数符号
+	Delete All Comments in Document	删除文档中的所有批注
+	Delete All Resolved Comments	删除所有已解决的批注
+	Delete Around Caret in Equation	在公式中删除光标周围内容
+	Delete Back in Equation	在公式中向前删除
+	Delete Blank Paragraphs	删除空白段落
+	Delete Blank Paragraphs in the Whole Document	删除整个文档中的空白段落
+	Delete Bookmark	删除书签
+	Delete Cells	删除单元格
+	Delete Clipboard Item	删除剪贴板项目
+	Delete Columns	删除列
+	Delete Comment	删除批注
+	Delete in Equation	在公式中删除
+	Delete Label	删除标签
+	Delete Next Word	删除后一个单词
+	Delete Previous Sentence	删除上一句
+	Delete Previous Word	删除前一个单词
+	Delete Rows	删除行
+	Delete Selected Ink	删除所选墨迹
+	Delete Table	删除表格
+	Delete Table Style	删除表格样式
+	Delete the column and use cell margins instead	请删除该列，改用单元格边距
+	Delete the row and use cell margins or spacing instead	请删除该行，改用单元格边距或间距
+	Deleted	已删除
+	Deletions:	删除内容：
+	Delivery address:	收信人地址：
+	Delta Equal To	Δ 等于
+	Delta over arrow	箭头上方的 Δ
+	Demote	降级
+	Demote to Body Text	降级为正文文本
+	Derivative as a limit	以极限表示的导数
+	Describe it in the Alt Text pane (object.altText), or mark it decorative	请在“替代文字”窗格中描述它（object.altText），或标记为装饰性
+	Describe what this object shows, for people who can't see it.	请为看不见的人描述此对象显示的内容。
+	Describe what this table shows, for people who can't see it.	请为看不见的人描述此表格显示的内容。
+	Description:	说明：
+	Design	设计
+	Design Mode	设计模式
+	Detach Template	分离模板
+	Detect language automatically	自动检测语言
+	Developer	开发工具
+	development build	开发版本
+	Diagonal	斜式
+	Diagonal Dots	对角线点
+	Diagram	图示
+	Diagram Design	图示设计
+	Diagram Styles	图示样式
+	Dictate	听写
+	Dictionaries	词典
+	Dictionaries folder:	词典文件夹：
+@msg	Dictionary at '{_1}' exceeds maximum file size ({_2} bytes)	“{_1}”中的词典超过了文件大小上限（{_2} 字节）
+@msg	Dictionary at '{_1}' exceeds maximum word limit ({_2})	“{_1}”中的词典超过了单词数上限（{_2}）
+	Dictionary file:	词典文件：
+	Dictionary files	词典文件
+	Different First Page	首页不同
+	Different Odd & Even Pages	奇偶页不同
+	Differential	微分
+	Differential theta	微分 θ
+	Differential x	微分 x
+	Differential y	微分 y
+	Differentials	微分
+	Dingbats	装饰符号
+	Direct formatting	直接格式
+	Directory	目录
+	Discard recovery copy	丢弃恢复副本
+	Discard the recovery copy of {name}?	放弃 {name} 的恢复副本？
+	Discard…	放弃…
+	Discord community	Discord 社区
+	Display for Review	显示以供审阅
+	Display server:	显示服务器：
+	Display text	显示文本
+	Distance from text	距正文
+	Distance from text:	距正文：
+	Distribute Columns	平均分布各列
+	Distribute letters	字母均匀分布
+	Distribute Rows	平均分布各行
+	Distribute spacing	间距均匀分布
+	division by zero	除数为零
+	DIVISION SIGN	除号
+	Do Not Check Spelling or Grammar	不检查拼写和语法
+	Do not check spelling or grammar	不检查拼写或语法
+	DO NOT COPY	请勿复制
+	Do Not Show in TOC	不在目录中显示
+	Document\nPreferences	文档\n首选项
+	Document End	文档结尾
+@msg	Document fitted to {_1} {_2} (font: -{_3} pt, spacing: {_4}%).	文档已调整为 {_1} {_2}（字号：-{_3} 磅，间距：{_4}%）。
+@msg	Document fitted to {_1} {_2} (spacing: {_3}%).	文档已调整为 {_1} {_2}（间距：{_3}%）。
+	Document Formatting	文档格式
+	Document Grid	文档网格
+	Document has no title	文档没有标题
+	Document Information	文档信息
+	Document name	文档名称
+	Document Preferences	文档偏好设置
+	Document Property	文档属性
+	Document Start	文档开头
+	Document template:	文档模板：
+	Document Text	文档文本
+	Document1	文档1
+	Documents you open will show up here.	打开过的文档会显示在这里。
+	Does not contain	不包含
+	DOI	DOI
+	Dominican Republic	多米尼加共和国
+	Don't add space between paragraphs of the same style	相同样式的段落间不添加间距
+	Don't capitalize after:	不在以下内容后大写：
+	Don't hyphenate	不断字
+	Don't read Zotero, Mendeley or EndNote citations and bibliographies	不朗读 Zotero、Mendeley 或 EndNote 的引文和参考文献
+	Don't show this again	不再显示
+	Dot	点
+	Dot dash	点划线
+	Dot-dash	点划线
+	Dot-dot-dash	双点划线
+	Dots	点
+	Double	双线
+	Double Bar	双横线
+	Double Closing Quote	右双引号
+	Double Dot	双点
+	Double Integral	二重积分
+	Double Integral with Limits	带积分限的二重积分
+	Double Integral with Stacked Limits	带堆叠积分限的二重积分
+	Double Left Arrow with Text Above	上方带文字的左双箭头
+	Double Left Arrow with Text Below	下方带文字的左双箭头
+	Double Left Right Arrow with Text Above	上方带文字的左右双箭头
+	Double Left Right Arrow with Text Below	下方带文字的左右双箭头
+	Double Opening Quote	左双引号
+	Double Right Arrow with Text Above	上方带文字的右双箭头
+	Double Right Arrow with Text Below	下方带文字的右双箭头
+	Double Spacing	双倍行距
+	Double Square Brackets	双方括号
+	Double Strikethrough	双删除线
+	Double strikethrough	双删除线
+	Double summation	双重求和
+	Double Underline	双下划线
+	Double Vertical Bars	双竖线
+	Doughnut	圆环图
+	Down	下
+	Download fetches the dictionary from LibreOffice's dictionary collection into the dictionaries folder. Each keeps its own licence (GPL, LGPL or MPL) and stays a separate file that WordCraft only reads.	“下载”会从 LibreOffice 的词典集合中获取词典，并存入词典文件夹。每个词典都保留各自的许可证（GPL、LGPL 或 MPL），并作为单独的文件存在，WordCraft 只会读取它。
+	Download the font. If it comes as a .zip file, unpack it.	下载字体。如果下载的是 .zip 文件，请先解压缩。
+	Downloading is off. Clicking Add a language… or Install turns it on: WordCraft then downloads language packs and fonts from GitHub.	下载已关闭。点按“添加语言…”或“安装”会将其打开，之后 WordCraft 会从 GitHub 下载语言包和字体。
+	DRAFT	草稿
+	Drag a rectangle to draw a table, or a line across cells to split them. Esc stops.	拖出矩形以绘制表格，或拖出穿过单元格的线条以拆分单元格。按 Esc 结束。
+	Draw	绘图
+	Draw\nTable	绘制\n表格
+	draw a rectangle (at least 12 pt each way) outside a table, or a straight horizontal or vertical line across table cells	请在表格外绘制矩形（每边至少 12 磅），或在表格单元格上绘制水平或垂直的直线
+	Draw Ink	绘制墨迹
+	draw new tables outside a table; inside one, draw a line to split cells	请在表格外绘制新表格；在表格内，请绘制直线来拆分单元格
+	Draw Table	绘制表格
+	draw the line within one row	请在同一行内绘制直线
+	Drawing\nCanvas	绘图画布
+	Drawing Canvas	绘图画布
+	Drawing Tools	绘图工具
+	Drop Cap	首字下沉
+	Drop cap	首字下沉
+	Drop Cap Options…	首字下沉选项…
+	drop caps can't go in a table	首字下沉不能放在表格中
+	Drop-Down List Content Control	下拉列表内容控件
+	Dropped	下沉
+	Drops all formatting and pastes plain text.	去除所有格式，粘贴纯文本。
+	E-mail Messages	电子邮件
+	East	东
+	Ecuador	厄瓜多尔
+	Edit\nData	编辑\n数据
+	Edit\nRecipient List	编辑收件人列表
+	edit a header or footer first	请先编辑页眉或页脚
+	Edit Comment	编辑批注
+	Edit Data	编辑数据
+	Edit Document	编辑文档
+	Edit Equation	编辑公式
+	Edit Field Code	编辑域代码
+	Edit Field…	编辑域…
+	Edit Footer	编辑页脚
+	Edit Header	编辑页眉
+	Edit Individual Documents…	编辑单个文档…
+	Edit Items	编辑项目
+	Edit Recipient List	编辑收件人列表
+	Edit Source	编辑源
+	edit.insertSpike: the Spike is empty	图文场是空的
+	edit.redo: use Stop Protection to lift the document's protection	请先使用“停止保护”解除文档保护，再重做
+	edit.spike: nothing is selected	没有选中任何内容，无法放入图文场
+	edit.spike: this selection can't be collected	此所选内容无法放入图文场
+	edit.undo: use Stop Protection to lift the document's protection	请先使用“停止保护”解除文档保护，再撤销
+	edit.undoTo: use Stop Protection to lift the document's protection	请先使用“停止保护”解除文档保护，再撤销
+	Edited	已编辑
+	Editing endnote	正在编辑尾注
+	Editing footnote	正在编辑脚注
+	Editing header/footer	正在编辑页眉/页脚
+	Editing in this document is restricted.	此文档的编辑受到限制。
+	Editing — edit the document directly	编辑 — 直接编辑文档
+	Edition	版次
+	Editor	编辑器
+	Egypt	埃及
+	El Salvador	萨尔瓦多
+	Elbow Arrow Connector	肘形箭头连接符
+	Elbow Connector	肘形连接符
+	Ellipsis	省略号
+	EM DASH	长划线
+	Emboss	阳文
+	Emoji and Pictographs	表情符号和象形文字
+	Emphasis	强调
+	Emphasis Mark	着重号
+	Empty Matrices	空矩阵
+	Enclose Characters	带圈字符
+	Enclosed Alphanumerics	带圈字母数字
+	Enclosure	圈号
+	Encrypt with Password	用密码进行加密
+	Encrypt with Password…	用密码进行加密…
+	End of document	文档结尾
+	End of section	节的结尾
+	Endnote Reference	尾注引用
+	Endnote Text	尾注文本
+	Endnotes	尾注
+	Endnotes to footnotes	尾注转换为脚注
+	English (Australia)	英语（澳大利亚）
+	English (Canada)	英语（加拿大）
+	English (India)	英语（印度）
+	English (Ireland)	英语（爱尔兰）
+	English (New Zealand)	英语（新西兰）
+	English (South Africa)	英语（南非）
+	English (United Kingdom)	英语（英国）
+	English (United States)	英语（美国）
+	English, the languages of this document and every installed Language pack. Language packs add spelling dictionaries and hyphenation.	英语、此文档的语言，以及每个已安装的语言包。语言包会添加拼写词典和断字规则。
+	Engrave	阴文
+	Enlarge symbol	增大圈号
+	Enter a number.	请输入数字。
+	Enter formatting for number:	输入编号的格式：
+	Enter in Equation	在公式中按 Enter
+	Enter page number:	输入页码：
+	Entire caption	整个题注
+	Entry marked.	已标记条目。
+	Envelope #10	10 号信封
+	Envelope Address	信封地址
+	Envelope Return	信封寄信人地址
+	Envelope size:	信封尺寸：
+	Envelopes	信封
+	Equal by Definition	定义为
+	Equal column width	栏宽相等
+	Equal Equal	双等号
+	Equal to	等于
+	Equals:	等于：
+	Equation	公式
+	Equation frame	公式边框
+	Equation Gallery	公式库
+	Equation Info	公式信息
+	Equation Number	公式编号
+	Equation Options	公式选项
+	Equation options	公式选项
+	Equatorial Guinea	赤道几内亚
+	Error! Bookmark not defined.	错误！未定义书签。
+	Error! Reference source not found.	错误！未找到引用源。
+	Esperanto	世界语
+	Estonian	爱沙尼亚语
+	Euler's identity	欧拉恒等式
+	EURO SIGN	欧元符号
+	Even Banded Columns	偶数镶边列
+	Even Banded Rows	偶数镶边行
+	Even Page	偶数页
+	Every change is recorded as a tracked change.	每处更改都会作为修订记录。
+	Every command is available to scripts and AI agents: run `wordcraft-cli mcp` for an MCP server, or start the app with `--control <port>` for the JSON control channel.	每个命令都可供脚本和 AI 智能体使用：运行 `wordcraft-cli mcp` 启动 MCP 服务器，或使用 `--control <port>` 启动应用以打开 JSON 控制通道。
+	Every field needs a name.	每个域都需要名称。
+	Every font the document shows is installed	文档中显示的字体都已安装
+	Everyone	每个人
+	Exactly {n}	固定值 {n}
+	Exceptions…	例外项…
+	Existing File or Web Page	现有文件或网页
+	Expand	展开
+	Expand or Collapse Heading	展开或折叠标题
+	Exponential	指数
+	Exponential series	指数级数
+	Export Page as PNG	将页面导出为 PNG
+	Extend Selection	扩展选定范围
+	Extend Selection by Units	按单位扩展选定范围
+	Extra space	多余的空格
+	Field Code	域代码
+	Field code:	域代码：
+	Field Codes	域代码
+	Field codes	域代码
+	Field codes:	域代码：
+	Field name	域名称
+	Field name:	域名：
+	Field names must be different.	域名称不能重复。
+	Field names:	域名列表：
+	Field:	域：
+	Fields:	域：
+	Field…	域…
+	Figure	图
+	File locations	文件位置
+	File name:	文件名：
+	File › New lists the .dotx and .dotm templates here under Personal; Save as Word Template starts here.	“文件 › 新建”在“个人”下列出此处的 .dotx 和 .dotm 模板；“另存为 Word 模板”从这里开始。
+	file.setAuthor: stop protection before changing the user name	请先停止保护，再更改用户名
+	file.versions: stop protection before restoring a version	请先停止保护，再恢复版本
+	Fill color:	填充颜色：
+	Filling in forms	填写窗体
+	Film	电影
+	Filter and Sort	筛选和排序
+	Filter comments	筛选批注
+	Filter Recipients	筛选收件人
+	Find in list:	在列表中查找：
+	Find Next	查找下一处
+	Find Next Editable Region	查找下一个可编辑区域
+	Find Previous	查找上一处
+	Find Recipient	查找收件人
+	Find What Expression	查找到的表达式
+	Find What Text	查找到的文本
+	Find “{text}” in the document	在文档中查找“{text}”
+	Finish &\nMerge	完成并合并
+	Finish & Merge	完成并合并
+	Finished	已完成
+	Finland	芬兰
+	Finnish	芬兰语
+	First	首次
+	First capital	首字母大写
+	First Column	第一列
+	First line:	首行：
+	First Name	名
+	First Record	第一条记录
+	First row of data contains column headers	数据首行包含列标题
+	First, Second, Third, …	First, Second, Third, …
+	Fit	适应
+	Fit\nOne Page	调整为\n一页
+	Fit One Page	调整为一页
+	Fix Position on Page	在页面上的位置固定
+	Fixed Column Width	固定列宽
+	Flat	平面
+	Flat OpenDocument Text	单文件 OpenDocument 文本
+	Flat OpenDocument Text (*.fodt)	Flat OpenDocument 文本 (*.fodt)
+	Float	浮动
+	Floor	向下取整
+	Focus	专注
+	Follow number with:	编号之后：
+	Font Color	字体颜色
+	Font color	字体颜色
+	Font color:	字体颜色：
+	Font Dialog	字体对话框
+	Font: {font}	字体：{font}
+	Fonts come with licence terms. Read the publisher's terms on the download page: following them is up to you.	字体附有许可条款。请在下载页面阅读发布者的条款，并自行遵守。
+	Fonts that aren't installed are shown in fonts that measure the same: line breaks don't move	未安装的字体会以相同尺寸的字体显示：换行位置不变
+	Font…	字体…
+	Footer	页脚
+	Footnote and Endnote	脚注和尾注
+	Footnote Reference	脚注引用
+	Footnote Text	脚注文本
+	Footnotes	脚注
+	Footnotes and endnotes	脚注和尾注
+	Footnotes to endnotes	脚注转换为尾注
+	For which item:	引用哪一项：
+	Format Page Numbers	设置页码格式
+	Format Page Numbers…	设置页码格式…
+	Format Painter	格式刷
+	Format Shape	设置形状格式
+	Format Shape Pane	设置形状格式窗格
+	Format Shape…	设置形状格式…
+	Formatted	已设置格式
+	Formatted Text	带格式文本
+	Formatting	格式
+	Formatting at Selection	选定内容的格式
+	Formatting exceptions	格式例外
+	Formatting marks	格式标记
+	Formatting, case changes, white space and tables are compared; the other settings are kept for later.	会比较格式、大小写、空白和表格；其他设置留待以后支持。
+	Formula	公式
+	Formula too complex	公式过于复杂
+	Formula:	公式：
+	Forward	前进
+	Fraction	分数
+	Fractions (1/2) as fraction characters (½)	分数 (1/2) 替换为分数字符 (½)
+@msg	frame of {len} bytes is over the {MAX_FRAME}-byte limit	数据帧为 {len} 字节，超过了 {MAX_FRAME} 字节的上限
+	Frames and effects	边框和效果
+	France	法国
+	French (France)	法语（法国）
+	From Bottom Left Corner	从左下角
+	From Bottom Right Corner	从右下角
+	From Center	从中心
+	From text:	距正文：
+	From Top Left Corner	从左上角
+	From Top Right Corner	从右上角
+	from Unicode (hex)	来自 Unicode（十六进制）
+	From {name}	来自 {name}
+	From:	从：
+	Full\nScreen	全屏
+	Full page of the same label	同一标签的整页
+	Full Saturation 100%	完全饱和 100%
+	Full Screen View	全屏视图
+	Fun fact: a blank page is just a draft that hasn't been told yet.	冷知识：空白页只是一份还没被告知内容的草稿。
+	Function	函数
+	Functions	函数
+	Galician	加利西亚语
+	Gallery	画廊
+	GB/T 7714	GB/T 7714
+	General Punctuation	常用标点
+	Geometric Shapes	几何图形
+	Geometry	几何
+	Georgian	格鲁吉亚语
+	German (Germany)	德语（德国）
+	Germany	德国
+	Get the Missing Fonts	获取缺少的字体
+	Get the Missing Fonts…	获取缺少的字体…
+	get write access to this folder	获取此文件夹的写入权限
+	getartcraft.com/apps/wordcraft	getartcraft.com/apps/wordcraft
+	Gets the list of Language packs, then this language's pack if there is one.	获取语言包列表，然后获取此语言的语言包（如果有）。
+	Getting the list of languages…	正在获取语言列表…
+	Give it a title in File › Info (file.properties)	请在“文件 › 信息”中填写标题（file.properties）
+	Give it a title or description (table.altText)	请为它添加标题或说明（table.altText）
+	Glow Colors	发光颜色
+	Go Back	返回上次编辑位置
+	Go to	转到
+	Go to Record	转到记录
+	Go To…	定位…
+	Good afternoon	下午好
+	Good evening	晚上好
+	Good morning	早上好
+	GOST (name sort)	GOST（按名称排序）
+	GOST (title sort)	GOST（按标题排序）
+	Grab bag	随机展示
+	Gradient fill	渐变填充
+	Gradient stops	渐变光圈
+	Grammar	语法
+	Grammar built in	已内置语法检查
+	Grave	抑音符
+	Gray 0%	灰色 0%
+	Gray-25%	灰色-25%
+	Gray-50%	灰色-50%
+	Greater than	大于
+	Greater than or equal	大于或等于
+	GREATER-THAN OR EQUAL TO	大于或等于
+	Greek	希腊语
+	Greek and Coptic	希腊文和科普特文
+	GREEK CAPITAL LETTER OMEGA	希腊文大写字母 Ω
+	Greek Extended	希腊文扩展
+	Greek Letters	希腊字母
+	GREEK SMALL LETTER ALPHA	希腊文小写字母 α
+	GREEK SMALL LETTER BETA	希腊文小写字母 β
+	GREEK SMALL LETTER PI	希腊文小写字母 π
+	Greeting\nLine	问候语
+	Greeting Line	问候语
+	Grid Table 1 Light	网格表 1 浅色
+	Grid Table 4 – Blue	网格表 4 – 蓝色
+	Grid Table 4 – Green	网格表 4 – 绿色
+	Grid Table 4 – Orange	网格表 4 – 橙色
+	Grid Table 4 – Purple	网格表 4 – 紫色
+	Gridlines	网格线
+	Group	组合
+	Grouping Character Above	上方分组字符
+	Grouping Character Below	下方分组字符
+	Grow Font 1 Point	字号增大 1 磅
+	Guatemala	危地马拉
+	Gujarati	古吉拉特语
+	H:	高：
+	Halfwidth and Fullwidth Forms	半角和全角形式
+	Hanging Indent	悬挂缩进
+	Hangul Jamo	谚文字母
+	Hangul Syllables	谚文音节
+	Harvard (Anglia)	Harvard (Anglia)
+	Hat	尖帽符
+	Header	页眉
+	Header & Footer	页眉和页脚
+	Header Row	标题行
+	Header row	有标题行
+	Header/Footer Position	页眉/页脚位置
+	Headers and footers	页眉和页脚
+	Heading	标题
+	Heading 1	标题 1
+	Heading 2	标题 2
+	Heading 3	标题 3
+	heading is gone	该标题已不存在
+@msg	Heading level skipped (Heading {_1} after Heading {_2})	跳过了标题级别（“标题 {_2}”之后是“标题 {_1}”）
+	Heading styles (levels 1–{n})	标题样式（级别 1–{n}）
+	Heading text	标题文字
+	Heading {n}	标题 {n}
+	Hebrew	希伯来语
+	Height:	高度：
+	Hidden	隐藏
+	Hidden bookmarks	隐藏书签
+	Hidden text	隐藏文字
+	Hidden text is not shown unless you display it.	隐藏文字只有在设为显示时才会出现。
+	Hide\nInk	隐藏\n墨迹
+	Hide Codes	隐藏代码
+	Hide from style lists	在样式列表中隐藏
+	Hide Ink	隐藏墨迹
+	Hide Quick Access Toolbar	隐藏快速访问工具栏
+	Hide White Space	隐藏空白
+	Hierarchy	层次结构
+	Highlight	突出显示
+	Highlight\nMerge Fields	突出显示合并域
+	Highlight Colors	突出显示颜色
+	Highlight Merge Fields	突出显示合并域
+	Highlighter	荧光笔
+	Hindi	印地
+numerals	Hindi	印地数字
+	Hiragana	平假名
+	Home	开始
+	Honduras	洪都拉斯
+	Hong Kong SAR	中国香港特别行政区
+	HORIZONTAL ELLIPSIS	水平省略号
+	Horizontal Line	横线
+	How many characters the document holds	文档的字符数
+	How many pages the whole document has	文档的页数
+	How many pages this section has	本节的页数
+	How many times the document has been saved	文档的保存次数
+	How many words the document holds	文档的字数
+	HTML Format	HTML 格式
+	Hungarian	匈牙利语
+	Hunspell .aff and .dic files here (pl_PL, pt_BR, it_IT, hr_HR, tr_TR) are used before the system's.\nAn installed Language pack is used after this folder.	优先使用此处的 Hunspell .aff 和 .dic 文件（pl_PL、pt_BR、it_IT、hr_HR、tr_TR），然后才使用系统中的文件。\n已安装的语言包排在此文件夹之后。
+	Hyperbolic Cosecant Function	双曲余割函数
+	Hyperbolic Cosine Function	双曲余弦函数
+	Hyperbolic Cotangent Function	双曲余切函数
+	Hyperbolic Functions	双曲函数
+	Hyperbolic Secant Function	双曲正割函数
+	Hyperbolic Sine Function	双曲正弦函数
+	Hyperbolic Tangent Function	双曲正切函数
+	Hyperlink	超链接
+	Hyphenate at:	断字位置：
+	Hyphenate words in CAPS	大写单词断字
+	Hyphenation	断字
+	Hyphenation Options…	断字选项…
+	Hyphenation zone:	断字区：
+	Hyphens (--) as dashes (—)	连字符 (--) 替换为破折号 (—)
+	Hypotenuse	斜边
+	I, II, III, …	I, II, III, …
+	i, ii, iii, …	i, ii, iii, …
+	I. II. III.	I. II. III.
+	i. ii. iii.	i. ii. iii.
+	Icelandic	冰岛语
+	Icon Color	图标颜色
+	Icons	图标
+	Identity Matrices	单位矩阵
+	IEEE	IEEE
+	IF takes three arguments: a condition, the value when it is true, and the value when it is false	IF 需要三个参数：条件、条件为真时的值和条件为假时的值
+	If…Then…Else	如果…则…否则
+	If…Then…Else…	如果…则…否则…
+	Ignore Once	忽略一次
+	Ignore web and file addresses	忽略网址和文件路径
+	Ignore white-space characters	忽略空白字符
+	Ignore words in capitals	忽略全部大写的单词
+	Ignore words with numbers	忽略包含数字的单词
+	Illustrations	插图
+	image is larger than 200 MB	图像大于 200 MB
+	Immersive	沉浸式
+	Immersive\nReader	沉浸式阅读器
+	Immersive Reader	沉浸式阅读器
+	Imported 1 source	已导入 1 个源
+	Imported {n} sources	已导入 {n} 个源
+	In Default apps, choose WordCraft for the document types you want it to open.	请在“默认应用”中，为希望由 WordCraft 打开的文档类型选择 WordCraft。
+	In equations, typing a name after a backslash replaces it with its symbol.	在公式中，在反斜杠后键入名称会将其替换为相应符号。
+	In Front of Text	浮于文字上方
+	In Line with Text	嵌入型
+	In margin	悬挂
+	In the margin	在页边
+	Include label and number	包含标签和编号
+	Include level number from:	包含的级别编号来自：
+	Include page numbers	包含页码
+	Increase Font Size	增大字号
+	Increase Indent	增加缩进量
+	Indent	缩进
+	Indent from left	左缩进
+	Indent from left:	左缩进：
+	Indented	缩进式
+	Indents	缩进
+	Index and Tables	索引和目录
+	Index Heading	索引标题
+	Index {n}	索引 {n}
+	India	印度
+	Indonesian	印度尼西亚语
+	INFINITY	无穷大
+	Initial column width:	初始列宽：
+	Initials:	缩写：
+	Ink	墨迹
+	Ink\nReplay	墨迹重播
+	Ink Replay	墨迹重播
+	Ink to\nMath	墨迹转公式
+	Ink to\nShape	墨迹转形状
+	Ink to Shape	墨迹转形状
+	Inline	行内
+	Input Format	输入格式
+	Insert\nAbove	在上方插入
+	Insert\nCaption	插入题注
+	Insert\nCitation	插入引文
+	Insert\nFootnote	插入脚注
+	Insert Above	在上方插入
+	Insert Below	在下方插入
+	Insert Blank Paragraphs Between	在段落之间插入空白段落
+	Insert Caption	插入题注
+	Insert Caption…	插入题注…
+	Insert Chart	插入图表
+	Insert Citation	插入引文
+	Insert Columns to the Left	在左侧插入列
+	Insert Columns to the Right	在右侧插入列
+	Insert Date Field	插入日期域
+	Insert Diagram	插入图示
+	Insert Endnote	插入尾注
+	Insert Footnote	插入脚注
+	Insert Hyperlink	插入超链接
+	Insert Index	插入索引
+	Insert Left	在左侧插入
+	Insert Merge\nField	插入合并域
+	Insert Merge Field	插入合并域
+	Insert New Equation	插入新公式
+	Insert one text or another, depending on a field's value.	根据域的值插入不同的文本。
+	Insert Page Field	插入页码域
+	Insert reference to:	插入引用内容：
+	Insert Right	在右侧插入
+	Insert Row or Column by Clicking	点按插入行或列
+	Insert Rows Above	在上方插入行
+	Insert Rows Below	在下方插入行
+	Insert Spike	插入图文场
+	Insert Structure	插入结构
+	Insert Symbol	插入符号
+	Insert Table	插入表格
+	Insert Table of Authorities	插入引文目录
+	Insert Table of Figures	插入表目录
+	Insert Table…	插入表格…
+	Insert Time Field	插入时间域
+	Insertions and Deletions	插入和删除
+	Insertions:	插入内容：
+	Inside Borders	内部框线
+	Inside Horizontal Border	内部横框线
+	Inside Vertical Border	内部竖框线
+	Inspect Styles at Selection	检查所选内容的样式
+	Install	安装
+	Install ({size})	安装 ({size})
+	Install Language Pack	安装语言包
+	Install spelling ({size})	安装拼写检查（{size}）
+	Installing turns on downloading of fonts and Language packs from GitHub.	安装会打开从 GitHub 下载字体和语言包的功能。
+	Installing… {percent}%	正在安装… {percent}%
+	Institution	机构
+	Integral	积分
+	Integral of e^(−x²)	e^(−x²) 的积分
+	Integral with Limits	带积分限的积分
+	Integral with Stacked Limits	带堆叠积分限的积分
+	Integrals	积分
+	Intense Emphasis	明显强调
+	Intense Quote	明显引用
+	Intense Reference	明显参考
+	Interface\nTheme	界面主题
+	Interface size:	界面大小：
+	Interface theme:	界面主题：
+	Internet addresses as links	Internet 地址替换为链接
+	Intersection	交集
+	Intersection with Limits	带上下限的交集
+	Intersection with Lower Limit	带下限的交集
+	Intersection with Subscript-Superscript Limits	带上下标限的交集
+	invalid print sheet dimensions	打印纸张尺寸无效
+	invalid recovery id	恢复 ID 无效
+	Inverse	反色
+	Inverse Cosecant Function	反余割函数
+	Inverse Cosine Function	反余弦函数
+	Inverse Cotangent Function	反余切函数
+	Inverse Functions	反函数
+	Inverse Hyperbolic Cosecant Function	反双曲余割函数
+	Inverse Hyperbolic Cosine Function	反双曲余弦函数
+	Inverse Hyperbolic Cotangent Function	反双曲余切函数
+	Inverse Hyperbolic Functions	反双曲函数
+	Inverse Hyperbolic Secant Function	反双曲正割函数
+	Inverse Hyperbolic Sine Function	反双曲正弦函数
+	Inverse Hyperbolic Tangent Function	反双曲正切函数
+	Inverse Secant Function	反正割函数
+	Inverse Sine Function	反正弦函数
+	Inverse Tangent Function	反正切函数
+	Ionosphere	电离层
+	IPA Extensions	国际音标扩展
+	Iraq	伊拉克
+	Ireland	爱尔兰
+	Irish	爱尔兰语
+	Is blank	为空
+	Is not blank	不为空
+	ISO 690 (author-date)	ISO 690（著者-出版年）
+	ISO 690 (numerical)	ISO 690（顺序编码）
+	Issue	期号
+	it could not be decoded	无法解码
+	it doesn't hold a TrueType or OpenType font	其中没有 TrueType 或 OpenType 字体
+	it has no pixels	没有任何像素
+	it has no pixels or a side past the limit	没有任何像素，或者边长超过上限
+	Italic	倾斜
+	Italy	意大利
+	Item Color	项目颜色
+	its DIB header can't be read	无法读取其 DIB 文件头
+	Its dictionary couldn't be read: {reason}	无法读取其词典：{reason}
+	its header can't be read	无法读取其文件头
+	Its licence limits who may use it: read the terms first.	它的许可限制了使用者范围：请先阅读条款。
+	its PNG header can't be read	无法读取其 PNG 文件头
+	Jamaica	牙买加
+	Join the ArtCraft community on Discord	加入 Discord 上的 ArtCraft 社区
+	Join us on Discord: discord.gg/artcraft	在 Discord 上加入我们：discord.gg/artcraft
+	Jordan	约旦
+	Journal	期刊
+	Journal article	期刊文章
+	JSON	JSON
+	Justification	对齐方式
+	Justified	两端对齐
+	Katakana	片假名
+	Kazakhstan	哈萨克斯坦
+	Keep Lines Together	段中不分页
+	Keep me around	留下来吧
+	Keep Text Only	只保留文本
+	Keep the password somewhere safe: without it nobody, WordCraft included, can open the document. Leave both boxes empty to remove the password.	请妥善保管密码：没有密码，任何人（包括 WordCraft）都无法打开文档。两个框都留空可删除密码。
+	Keep with Next	与下段同页
+	Keeps the fonts and formatting of the copied text.	保留所复制文本的字体和格式。
+	Kerning for fonts:	为字体调整字间距：
+	Keyboard shortcuts:	键盘快捷方式：
+	Keywords from the document properties	文档属性中的关键词
+	Kuwait	科威特
+	Label changes with:	修订者标记：
+	Label:	标签：
+	Language data	语言数据
+	Language Packs	语言包
+	Language packs aren't available in the browser	语言包在浏览器中不可用
+	Language packs aren't available in the browser.	语言包在浏览器中不可用。
+	Language packs come from a test source: {source}	语言包来自测试源：{source}
+	Language packs need the font store folder, and there is none on this computer.	语言包需要字体存储文件夹，但此电脑上没有该文件夹。
+	Language Preferences…	语言首选项…
+	Languages	语言
+	Large\nOperator	大型\n运算符
+	Largest Only	仅较宽一侧
+	Lasso Select	套索选择
+	Lasso selection	套索选择
+	Last	最近
+	Last Column	最后一列
+	Last Name	姓
+	Last Record	最后一条记录
+	Last, First; Last, First	姓，名；姓，名
+	LaTeX	LaTeX
+	LaTeX (*.tex)	LaTeX (*.tex)
+	Latin Extended Additional	拉丁文扩展附加
+	Latin Extended-A	拉丁文扩展-A
+	Latin Extended-B	拉丁文扩展-B
+	Latin text font:	拉丁文字字体：
+	Latin-1 Supplement	拉丁文补充-1
+	Latvian	拉脱维亚语
+	Layout & Properties	布局与属性
+	Layout Summary	布局摘要
+	Layouts	布局
+	Leader	前导符
+	Leave a recipient out of the merge when a field has this value.	当某个域为此值时，在合并中跳过该收件人。
+	Leave Equation	退出公式
+	leave Markdown Source first	请先退出 Markdown 源代码视图
+	Leave out the date and time of comments and tracked changes when saving	保存时不包含批注和修订的日期与时间
+	Leave the equation (Esc)	退出公式 (Esc)
+	leave the equation first	请先退出公式
+	Leave the label out of the caption	题注中不含标签
+	Lebanon	黎巴嫩
+	Left Arrow with Text Above	上方带文字的左箭头
+	Left Arrow with Text Below	下方带文字的左箭头
+	Left Border	左框线
+	Left border	左框线
+	Left Bracket Twice	两个左方括号
+	Left indent	左缩进
+	Left Margin	左边距
+	Left Only	仅左侧
+	Left Right Arrow Above	上方左右箭头
+	Left Right Arrow with Text Above	上方带文字的左右箭头
+	Left Right Arrow with Text Below	下方带文字的左右箭头
+	Left Subscript-Superscript	左侧上下标
+	Left-to-right	从左向右
+	Left-to-Right Text Direction	从左向右文字方向
+	LEFTWARDS ARROW	向左箭头
+	Leftwards Arrow Above	上方左箭头
+	Leftwards Harpoon Above	上方左鱼叉箭头
+	Legal style numbering	正规形式编号
+	Legend	图例
+	Less Contrast −20%	降低对比度 −20%
+	Less than	小于
+	Less than or equal	小于或等于
+	LESS-THAN OR EQUAL TO	小于或等于
+	Letter	信函
+template	Letter	信函
+	Letter headings	字母标题
+	Letter-Like Symbols	类字母符号
+	Letterlike Symbols	字母式符号
+	Letters	信函
+	Level 5	级别 5
+	Level 6	级别 6
+	Level 7	级别 7
+	Level 8	级别 8
+	Level 9	级别 9
+	Level {n}	{n} 级
+	Levels:	级别：
+	Licence: {licence}. Source: {source}	许可证：{licence}。来源：{source}
+	Liechtenstein	列支敦士登
+	Light Variations	浅色变体
+	Light with Outline	浅色带轮廓
+	Limit	极限
+	Limit and\nLog	极限和\n对数
+	Limit consecutive hyphens to:	连续断字数限制：
+	Limit Example	极限示例
+	Limit formatting to a selection of styles	将格式限制为所选样式
+	Line	线条
+	Line and Paragraph Spacing	行和段落间距
+	Line between	分隔线
+	Line Break	换行符
+	Line breaking	断行
+	Line End	行尾
+	Line Number	行号
+	Line Numbering Options…	行号选项…
+	Line Numbers	行号
+	Line Spacing	行距
+	Line Spacing Options…	行距选项…
+	Line spacing:	行距：
+	Line Start	行首
+	Linear	线性格式
+	Linear Diagonal - Bottom Left to Top Right	线性对角 - 左下到右上
+	Linear Diagonal - Bottom Right to Top Left	线性对角 - 右下到左上
+	Linear Diagonal - Top Left to Bottom Right	线性对角 - 左上到右下
+	Linear Diagonal - Top Right to Bottom Left	线性对角 - 右上到左下
+	Linear Down	线性 向下
+	Linear Fraction	线性分数
+	Linear Left	线性 向左
+	Linear Right	线性 向右
+	Linear Up	线性 向上
+	Lines	行数
+	lines	线条
+	Lines +/−	行数 +/−
+	Lines and characters	行和字符
+	Lines only	仅行
+	Lines to drop:	下沉行数：
+	Link entries to their headings	将条目链接到标题
+	Link level to style:	将级别链接到样式：
+	Link text "click here" isn't descriptive	链接文字“click here”没有说明内容
+	Link Text Box	链接文本框
+	Link to Previous	链接到前一节
+	Link to:	链接到：
+	Linked style (paragraph and character)	链接样式（段落和字符）
+	Links and References	链接和引用
+	Link…	链接…
+	Linux display server	Linux 显示服务器
+	List Definition	列表定义
+	List entries	列表项
+	List Paragraph	列表段落
+	List Table 3 – Blue	清单表 3 – 蓝色
+	List Table 3 – Green	清单表 3 – 绿色
+	List Table 3 – Orange	清单表 3 – 橙色
+	List Table 3 – Purple	清单表 3 – 紫色
+	lists go in the main text	列表只能放在正文中
+	Lit from Bottom	底部照亮
+	Lit from Top	顶部照亮
+	Lithuanian	立陶宛语
+	Load System Installed Fonts…	加载系统已安装字体…
+	Loaded {count} system fonts.	已加载 {count} 个系统字体。
+	Local font access is not supported by your browser.	你的浏览器不支持访问本地字体。
+	Local font access was denied.	本地字体访问被拒绝。
+	local recovery is available on desktop only	本机恢复仅在桌面版中可用
+	Local recovery is unavailable or still loading.	本地恢复不可用或仍在加载。
+	local recovery requires the desktop host	本机恢复需要桌面版 App
+	Location: {path}	位置：{path}
+	Lock aspect ratio	锁定纵横比
+	Lock Fields	锁定域
+	Log	对数
+	Logarithm	对数
+	Logarithm with Base	带底数的对数
+	Logical AND	逻辑与
+	Logical AND with Limits	带上下限的逻辑与
+	Logical OR	逻辑或
+	Logical OR with Limits	带上下限的逻辑或
+	Long Dash	长划线
+	Long Dash Dot	长划线-点
+	Long Dash Dot Dot	长划线-点-点
+	Lowercase	小写
+	lowercase	全部小写
+	Luxembourg	卢森堡
+	Macao SAR	中国澳门特别行政区
+	Macedonian	马其顿语
+	Macro name:	宏名：
+	Macros	宏
+	Made from the author and year when empty	留空时由作者和年份生成
+	Magazine or newspaper article	杂志或报纸文章
+	Mail Merge	邮件合并
+	Mailings	邮件
+	Main entry:	主索引项：
+	Make WordCraft the default for Word documents…	将 WordCraft 设为 Word 文档的默认应用…
+	Makes the ribbon, menus and dialogs larger or smaller. Auto follows your system's display scaling; 100% is one screen pixel per point. Document zoom is separate.	放大或缩小功能区、菜单和对话框。“自动”跟随系统的显示缩放；100% 为每点一个屏幕像素。文档缩放单独设置。
+	making WordCraft the default app needs a click in File › Options › General; scripts and agents can't change system defaults	将 WordCraft 设为默认 App 需要你在“文件 › 选项 › 常规”中点按；脚本和 Agent 不能更改系统默认设置
+	Malaysia	马来西亚
+	Manage Sources	管理源
+	Manage Styles	管理样式
+	Manage Styles…	管理样式…
+	Manual Hyphenation	手动断字
+	Manual hyphenation is complete.	手动断字已完成。
+	Manual…	手动…
+	Many pages	多页
+	Margins	页边距
+	Mark	标记
+	Mark\nCitation	标记引文
+	Mark\nEntry	标记条目
+	Mark All	全部标记
+	Mark Citation	标记引文
+	Mark Entry	标记条目
+	Mark Entry…	标记条目…
+	Mark grammar errors as you type	键入时标记语法错误
+	Mark Index Entry	标记索引项
+	Mark selected text as:	将所选文字标记为：
+	Mark the whole document as:	将整个文档标记为：
+	Markdown	Markdown
+	Markdown (*.md)	Markdown (*.md)
+	Markdown Source	Markdown 源代码
+	Markdown Source takes up to 2 MB of text	Markdown 源代码最多支持 2 MB 文本
+	Markdown Source Text	Markdown 源代码文本
+	Match Fields	匹配域
+	Match prefix	匹配前缀
+	Match suffix	匹配后缀
+	Match {n} of {total}	第 {n} 个匹配项，共 {total} 个
+	Matches: {count}	匹配项：{count}
+	Math AutoCorrect	数学符号自动更正
+	Mathematical Alphanumeric Symbols	数学字母数字符号
+	Mathematical Operators	数学运算符
+	Matrices with Brackets	带括号的矩阵
+	Matrix	矩阵
+	Maximum	最大值
+	Maximum Example	最大值示例
+	Measured By	测量为
+	Measurement units:	度量单位：
+	Merge cells before split	拆分前合并单元格
+	Merge fields:	合并域：
+	Merge Formatting	合并格式
+	Merge Record #	合并记录编号
+	Merge to New Document	合并到新文档
+	Merge to Printer	合并到打印机
+	Mesosphere	中间层
+	Mexico	墨西哥
+	MICRO SIGN	微符号
+	Midline Dots	中线点
+	minimalist	极简
+	Minus Equal	减号等号
+	Mirror margins	对称页边距
+	Mirrored	对称
+	Miscellaneous Symbols	杂项符号
+	Miscellaneous Technical	杂项技术符号
+	Missing alternative text	缺少替代文字
+	Missing Fonts	缺失的字体
+	Missing fonts	缺少的字体
+	MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.	MIT OR Apache-2.0。版权所有 (c) 2026 ArtCraft 团队及 WordCraft 贡献者。
+	MLA	MLA
+	mm	毫米
+	MOD takes two arguments	MOD 需要两个参数
+	Moderate	适中
+	Modify Style	修改样式
+	Modify Table Style	修改表格样式
+	Modify Table Style…	修改表格样式…
+	Modify…	修改…
+	Mon	周一
+	Monaco	摩纳哥
+	Monarch	Monarch
+	Montenegro	黑山
+	More >>	更多 >>
+	More Colors…	其他颜色…
+	More Columns…	更多栏…
+	More Commands…	其他命令…
+	More Contrast +20%	提高对比度 +20%
+	More Gradients…	其他渐变…
+	More options	更多选项
+	More Paper Sizes…	其他纸张大小…
+	More Symbols…	其他符号…
+	More tabs	更多选项卡
+	More templates →	更多模板 →
+@msg	more than one user listens on port {_1}, so the program there may not be your Zotero	端口 {_1} 上有多个用户的程序在监听，那里的程序可能不是你的 Zotero
+@msg	more than {MAX_FACES_PER_FILE} faces	超过 {MAX_FACES_PER_FILE} 个字体
+	More Underlines…	其他下划线…
+	Morocco	摩洛哥
+	Mouse wheel scroll speed:	鼠标滚轮滚动速度：
+	Move in Equation	在公式中移动
+	Move or Resize	移动或调整大小
+	Move Paragraph Down	下移段落
+	Move Paragraph Up	上移段落
+	Move Past\nCitation	移到\n引文之后
+	Move Past Citation	移到引文之后
+	Move Selected Ink	移动所选墨迹
+	Move Table by Dragging	拖动移动表格
+	Move with Text	随文字移动
+	Moved from	移动自
+	Moved from:	移动自：
+	Moved objects snap to the page's edges and centre, the margins and other objects. Hold Alt to move freely.	移动的对象会吸附到页面的边缘和中心、页边距以及其他对象。按住 Alt 可自由移动。
+	Moved to	移动到
+	Moved to:	移动到：
+	Moves	移动
+	Mozambique	莫桑比克
+	Multilevel List	多级列表
+	Multilevel List Library	多级列表库
+	Multiple Pages	多页
+	MULTIPLICATION SIGN	乘号
+	Mute agent messages	静音代理消息
+	Muted 50%	柔和 50%
+	My list has	列表包含
+	N-ARY SUMMATION	求和符号
+	Name\nAddress\nCity, ST 00000	姓名\n地址\n城市，邮编 000000
+	Name of the file this document is saved as	文档的文件名
+	Narrow  {size} all	窄  四周 {size}
+	native printer discovery is unavailable here	此处无法查找打印机
+	Natural Logarithm	自然对数
+	Nature	自然
+	Navigation Pane	导航窗格
+	Navigation views	导航视图
+	Negated Relations	否定关系运算符
+	Netherlands	荷兰
+	New\nComment	新建批注
+	New\nWindow	新建窗口
+	New Comment	新建批注
+	New comments and tracked changes are recorded under this name and these initials.	新批注和修订将以此名称和缩写记录。
+	New document	新建文档
+	New documents will use this page setup.	新文档将使用此页面设置。
+	New Drawing Canvas	新建绘图画布
+	New Entry	新建条目
+	New Label	新建标签
+	New Label…	新建标签…
+	New Paragraph	新段落
+	New Tab	新建选项卡
+	New Table Style	新建表格样式
+	New Table Style…	新建表格样式…
+	New word	新单词
+	New Zealand	新西兰
+	Next Comment	下一条批注
+	Next Field	下一个域
+	Next Footnote	下一条脚注
+	Next Record	下一记录
+	Next Section	下一节
+	Next Sentence	下一句
+	Next sentence	下一句
+	Next sheet	下一张
+	Nib floats over the window with tips and the occasional remark.	Nib 悬浮在窗口上方，提供提示，偶尔也发表点意见。
+	Nicaragua	尼加拉瓜
+	No accessibility issues found.	未发现辅助功能问题。
+@msg	no bookmark `{name}`	没有名为“{name}”的书签
+	No Border	无框线
+	No changes (read only)	不允许任何更改（只读）
+	no character or code before the caret	光标前没有字符或代码
+	No comments match.	没有匹配的批注。
+	No comments yet.	还没有批注。
+@msg	no content control is called {name}	没有名为 {name} 的内容控件
+	No contributor data was built into this copy.	此版本未内置贡献者数据。
+	No document is open. Create a document or open one first.	没有打开的文档。请先新建或打开一个文档。
+	no drawing there	那里没有绘图
+	no edits to go back to yet	还没有可返回的编辑位置
+	no enclosed characters at the selection	所选位置没有带圈字符
+	no equation at the caret	光标处没有公式
+	no equation editing session available	没有正在编辑的公式
+	no equation there	那里没有公式
+	No errors found: every merge field is in the recipient list.	未发现错误：所有合并域都在收件人列表中。
+	no face with a family name	没有带字体名称的字体
+@msg	no field with id {id}	没有 ID 为 {id} 的域
+@msg	no file at {_1}	{_1} 处没有文件
+	No Fill	无填充
+	No fill	无填充
+@msg	no folder at {_1}	{_1} 处没有文件夹
+@msg	no folder at {dir}	{dir} 处没有文件夹
+	no formatting copied	没有已复制的格式
+	no free comment id	无法再添加批注：编号已用尽
+	no free list id	无法再添加列表：编号已用尽
+	no free part id	无法再添加内容：编号已用尽
+	No Glow	无发光
+	No Gradient	无渐变
+	no graphic is selected	没有选中图示
+	No grid	无网格
+	No header row	无标题行
+	no ink stroke there	那里没有墨迹笔画
+	No language matches your search.	没有与搜索匹配的语言。
+@msg	no language pack is installed for {locale}	未安装 {locale} 的语言包
+	No languages to show yet.	暂无可显示的语言。
+	No line	无线条
+	No Markup	无标记
+	no matches	没有匹配项
+	No matching commands	没有匹配的命令
+	no matching recipient	没有匹配的收件人
+	No model credits were built into this copy.	此版本未内置模型致谢信息。
+	No new sources in that file	该文件中没有新的源
+	no other WordCraft window is open	没有打开其他 WordCraft 窗口
+	No other WordCraft windows are open.	没有其他打开的 WordCraft 窗口。
+	No Outline	无轮廓
+@msg	no page {_1}	没有第 {_1} 页
+	no pages to print with these settings	当前设置下没有可打印的页面
+	no paragraph at caret	光标处没有段落
+	no paragraph at the caret	光标处没有段落
+	no paragraph at the selection	所选位置没有段落
+@msg	no paragraph at {_1}	{_1} 处没有段落
+	no paragraph here	此处没有段落
+	no paragraph selected	没有选中段落
+	No Paragraph Space	无段落间距
+	no paragraphs selected	没有选中段落
+	no phonetic guide at the selection	所选位置没有拼音指南
+	no picture	没有图片
+	no picture or shape selected	没有选中图片或形状
+	no print job is being submitted	没有正在提交的打印任务
+	No printers found. Configure a system printer or export a PDF.	未找到打印机。请在系统中配置打印机或导出 PDF。
+@msg	no records from {_1} to {to} (the list has {n})	没有第 {_1} 到 {to} 条记录（列表共有 {n} 条）
+	No recovery copies.	没有恢复副本。
+	No Reflection	无映像
+	no Save Changes prompt is open	没有打开的保存更改提示
+	No Scaling	不缩放
+	No Shadow	无阴影
+	no shape selected	没有选中形状
+@msg	no sheet named `{want}`	没有名为“{want}”的工作表
+	No Soft Edges	无柔化边缘
+	No sources yet.	尚无源。
+	No Spacing	无间隔
+	No spelling dictionary for {language} is installed, so it isn't checked. WordCraft looks for the Hunspell dictionary {name} in the WORDCRAFT_DICTIONARIES folder and in the usual system locations.	未安装{language}的拼写词典，因此不会检查该语言。WordCraft 会在 WORDCRAFT_DICTIONARIES 文件夹和常见的系统位置查找 Hunspell 词典 {name}。
+	no stops	没有光圈
+	no such group	没有这个组
+	no such object	没有这个对象
+	no such recovery copy	没有这个恢复副本
+	no such sheet	没有这个工作表
+	no such tab	没有这个选项卡
+@msg	no tab `{name}`	没有名为“{name}”的选项卡
+	no table	没有表格
+	No templates match your search.	没有与搜索匹配的模板。
+	No Transform	无转换
+	no word	没有单词
+	No words yet. Add to Dictionary on a misspelled word puts it here.	还没有单词。对拼写错误的单词选择“添加到词典”会将其放在这里。
+	No-Width Non Break	无宽非分隔符
+	No-Width Optional Break	无宽可选分隔符
+	Nonbreaking Space	不间断空格
+	None of the fonts this document is missing can be downloaded free of charge from their publisher.	此文档缺少的字体都不能从发布者处免费下载。
+	none of the selected strokes looks like a shape	所选笔画都不像形状
+	Normal	正文
+	Normal  {size} all	常规  四周 {size}
+	Normal Indent	正文缩进
+	Normal probability density	正态概率密度
+	Normal speed	正常速度
+	Normal Style	正文样式
+	Normal Table	普通表格
+	Normal Text	普通文本
+	Normal Word Document	普通文档
+	North	北区
+	Norwegian (Bokmål)	挪威语（书面挪威语）
+	Norwegian (Nynorsk)	挪威语（新挪威语）
+	not a font file (TrueType, OpenType, TTC, WOFF or WOFF2)	不是字体文件（支持 TrueType、OpenType、TTC、WOFF 或 WOFF2）
+	not a picture	不是图片
+	not a regular recovery file	不是常规的恢复文件
+	not a regular recovery file, or it exceeds 256 MiB	不是常规的恢复文件，或者超过了 256 MiB
+	not a supported image	不支持的图像
+	not a supported image (PNG, JPEG, GIF, WebP, BMP, TIFF, WMF, EMF)	不支持的图像（支持 PNG、JPEG、GIF、WebP、BMP、TIFF、WMF、EMF）
+	not a supported picture (PNG, JPEG, GIF, WebP, BMP or TIFF)	不支持的图片（支持 PNG、JPEG、GIF、WebP、BMP 或 TIFF）
+	not a valid OpenType file	不是有效的 OpenType 文件
+	not an Excel or OpenDocument spreadsheet	不是 Excel 或 OpenDocument 电子表格
+	Not available right now	当前不可用
+	Not available yet	暂不可用
+@msg	not available: {_1}	不可用：{_1}
+	not editing an equation	未在编辑公式
+	NOT EQUAL TO	不等于
+	Not equal to	不等于
+	not in a list	不在列表中
+	not in a numbered list	不在编号列表中
+	not in a protected document	受保护的文档中不可用
+	not in a table	不在表格中
+	Not in Dictionary	词典中未收录
+	not in Read Mode	不可在阅读模式中使用
+	Not installed — shown as	未安装 — 显示为
+@msg	Not installed: {named}	未安装：{named}
+@msg	Not installed: {named} and {_1} more	未安装：{named} 以及另外 {_1} 种
+@msg	not JSON: {e}	不是 JSON：{e}
+	Not linked: click a text box	未链接：请点按文本框
+	Not saved	未保存
+	Not saved yet	尚未保存
+	Not set	未设置
+	Not set: the system's usual places	未设置：系统的常用位置
+	Not used by any command	未被任何命令使用
+	not with tracked changes	文档有修订时不可用
+	Not {name}	非{name}
+	Nothing	无
+	Nothing collected yet. Items you copy or cut appear here.	尚无内容。复制或剪切的项目会显示在这里。
+	nothing is selected	未选择任何内容
+	nothing is selected with the lasso	没有用套索选中任何内容
+	Nothing of this type in the document.	文档中没有此类型的内容。
+@msg	nothing on the clipboard can be pasted here (it holds {list})	剪贴板上没有可粘贴到这里的内容（其中包含 {list}）
+	nothing selected can be moved	所选内容都不能移动
+	nothing selected has an outline to recolour	所选内容都没有可更改颜色的轮廓
+	nothing selected to delete	没有选中要删除的内容
+	nothing to demote	没有可降级的内容
+	nothing to group	没有可组合的内容
+	nothing to promote	没有可升级的内容
+	nothing to repeat	没有可重复的操作
+	Now used by {command}	当前由 {command} 使用
+	Nudge	微移
+	Number	编号
+	Number alignment:	编号对齐方式：
+	Number format	编号格式
+	Number Forms	数字形式
+	Number of columns	列数
+	Number of columns:	列数：
+	Number of rows	行数
+	Number of rows:	行数：
+	Number of the page the field sits on	当前页码
+	Number of the section the field sits in	当前节号
+	Number only, without the label's words	只要编号，不要标签中的文字
+	Number style for this level:	此级别的编号样式：
+	Number the equation; the number sits at the right margin (or type # then the number)	为公式编号；编号位于右边距处（也可输入 # 后接编号）
+	Numbering	编号
+	Numbering:	编号：
+	Numbering…	编号…
+	Numerals	数字
+	Numerals:	数字：
+	n×n Identity Matrix	n×n 单位矩阵
+	n×n Matrix	n×n 矩阵
+	Object frame	对象边框
+	Object isn't in line with text, so its reading order is unclear	对象不是嵌入型，因此阅读顺序不明确
+	object vanished	该对象已不存在
+	objects in different stories (body, header, footer) can't be grouped	位于文档不同部分（正文、页眉、页脚）的对象不能组合
+	objects in line with text can't be grouped: choose a text wrapping for them first	嵌入型对象不能组合：请先为它们选择文字环绕方式
+	objects on different pages can't be grouped	不同页面上的对象不能组合
+	Odd Banded Columns	奇数镶边列
+	Odd Banded Rows	奇数镶边行
+	Odd Page	奇数页
+	ODT: no reader	无法读取此 ODT 文件
+	Office	办公
+	Office 2003 Default	Office 2003 默认设置
+	Offset (pt):	偏移量（磅）：
+	Offset: Bottom	偏移：下
+	Offset: Bottom Left	偏移：左下
+	Offset: Bottom Right	偏移：右下
+	Offset: Center	偏移：居中
+	Offset: Left	偏移：左
+	Offset: Right	偏移：右
+	Offset: Top	偏移：上
+	Offset: Top Left	偏移：左上
+	Offset: Top Right	偏移：右上
+	Old menu keys	旧版菜单键
+	Old menu keys: Alt, {keys}. Keep typing, or press Esc to cancel.	旧菜单键：Alt, {keys}。继续输入，或按 Esc 取消。
+	older recovery generations could not be pruned; keeping the last valid copy	无法清理较早的恢复副本；已保留最近一个有效副本
+	On X11, the touchpad follows the mouse wheel speed.	在 X11 上，触控板使用鼠标滚轮的速度。
+	On: the caret glides to its new place when you type or use the arrow keys, and its blink fades. Off: it jumps and blinks on and off.	开启：输入或使用方向键时，光标平滑移动到新位置，闪烁时淡入淡出。关闭：光标直接跳转，闪烁时直接显示和隐藏。
+	On: WordCraft opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document.	开：WordCraft 打开时显示“文件 › 开始”，其中有空白文档、模板和最近使用的文档。关：直接打开空白文档。
+	One	一栏
+	One half	二分之一
+	One label per recipient	每位收件人一个标签
+	One line per item. Enter adds an item.	每个项目一行。按 Enter 添加项目。
+	One Page	单页
+	One, Two, Three, …	One, Two, Three, …
+	One-sided	单面
+	only a picture whose image can be read has an original size	只有能读取图像的图片才有原始大小
+	only a table in the main text can be moved	只有正文中的表格可以移动
+	Only allow this kind of editing:	仅允许此类编辑：
+	only comments are allowed in this document	此文档只允许添加批注
+	Only comments can be added, except in regions marked editable.	只能添加批注，标记为可编辑的区域除外。
+	only floating connectors in the body text can be glued	只有正文中的浮动连接符可以粘附
+	only for Markdown (.md) files	仅适用于 Markdown (.md) 文件
+	Only for the selected text	仅针对所选文字
+	Only form fields can be filled in.	只能填写窗体域。
+	only groups in the body text, headers and footers can be ungrouped in line with text	只有正文、页眉和页脚中的组合可以取消组合为嵌入型
+	only in Markdown Source	仅可在 Markdown 源代码视图中使用
+	only in Outline view	仅在大纲视图中可用
+	Only label and number	仅标签和编号
+	only objects in the body text, headers and footers (not in tables) can be grouped	只有正文、页眉和页脚中（表格外）的对象可以组合
+	only objects in the body text, headers and footers can be moved	只有正文、页眉和页脚中的对象可以移动
+	Only text properties can be changed.	只能更改文本属性。
+	Only the allowed styles can be applied.	只能应用允许的样式。
+	only the desktop app has several windows	只有桌面应用支持多个窗口
+	only the user can turn on downloading	只有用户本人可以开启下载
+	Only web (http, https) and email (mailto) links can be followed	只能打开网页（http、https）和电子邮件（mailto）链接
+	only Word documents (.docx, .docm, .dotx, .dotm) and OpenDocument text files (.odt, .ott) can be saved with a password, and it can't be empty	只有 Word 文档（.docx、.docm、.dotx、.dotm）和 OpenDocument 文本文件（.odt、.ott）可以加密码保存，并且密码不能为空
+	Only you can turn on downloading: click the button yourself. Agents can install once it is on.	只有你能打开下载功能：请亲自点按按钮。打开后，智能体即可进行安装。
+spacing	Open	宽松
+	Open a document first	请先打开文档
+	Open a file with WordCraft's own browser when the system file dialog doesn't appear.	当系统文件对话框没有出现时，使用 WordCraft 自带的浏览器打开文件。
+	OpenDocument Text	OpenDocument 文本
+	OpenDocument Text (*.odt)	OpenDocument 文本 (*.odt)
+	OpenDocument Text Template	OpenDocument 文本模板
+	OpenDocument Text Template (*.ott)	OpenDocument 文本模板 (*.ott)
+	Opening print dialog…	正在打开打印对话框…
+	Opens .docx, .doc, .rtf and .odt files and Word templates with WordCraft from now on.	今后用 WordCraft 打开 .docx、.doc、.rtf、.odt 文件和 Word 模板。
+	Opens Settings › Default apps, where you choose WordCraft for .docx and the other document types.	打开“设置 › 默认应用”，在其中为 .docx 及其他文档类型选择 WordCraft。
+	Operator	运算符
+	Operator Structures	运算符结构
+	Operators	运算符
+	Or	或
+	Or install it for every app: copy the font files to the .local/share/fonts folder in your home folder, then restart WordCraft.	也可以安装给所有 App 使用：将字体文件复制到个人文件夹中的 .local/share/fonts 文件夹，然后重新启动 WordCraft。
+	Or install it for every app: double-click each font file and choose Install in Font Book, then restart WordCraft.	也可以安装给所有 App 使用：连按每个字体文件，在“字体册”中选择“安装”，然后重新启动 WordCraft。
+	Or install it for every app: select the font files, right-click and choose Install, then restart WordCraft.	也可以安装给所有 App 使用：选中字体文件，点按右键并选择“安装”，然后重新启动 WordCraft。
+	Or save a copy in another format:	或以其他格式保存副本：
+	Order	顺序
+	Ordinals (1st) as superscript	序数 (1st) 替换为上标
+	Organizer	管理器
+	Organizer…	管理器…
+	Orientation	纸张方向
+	Original document	原文档
+	Original size	原始大小
+	Other Large Operators	其他大型运算符
+	Other styles and their TOC level:	其他样式及其目录级别：
+	Other:	其他字符：
+	Otherwise insert:	否则插入：
+	Outline	大纲
+	Outline Level	大纲级别
+	Outline level	大纲级别
+	Outline levels	大纲级别
+	Outline State	大纲状态
+	Outline Tools	大纲工具
+	Outlining	大纲显示
+	Outside border	外侧框线
+	Outside Borders	外侧框线
+	Outward Brackets	外向方括号
+	Overbar	顶线
+	Overbars and Underbars	顶线和底线
+	Overbrace	上大括号
+	Overtype	改写
+	Overtype (typing replaces the characters after the caret)	改写（键入的内容替换插入点后的字符）
+	Own name and code	自己的名称和代码
+	page	页
+	Page\nBorders	页面边框
+	Page\nColor	页面颜色
+	Page\nNumber	页码
+	Page Background	页面背景
+	Page Border	页面边框线
+	page border widths and distances	页面边框的宽度和距离
+	Page Borders	页面边框
+	Page Break	分页符
+	Page Break Before	段前分页
+	Page Breaks	分页符
+	Page Color	页面颜色
+	Page color	页面颜色
+	Page display	页面显示
+	Page Down	下一屏
+	Page image (*.png)	页面图像 (*.png)
+	Page Movement	翻页方式
+	Page Number	页码
+	Page number	页码
+	Page Number Format	页码格式
+	Page number style	页码样式
+	Page numbering	页码编号
+	Page numbers at the right margin	页码靠右边距
+	Page on which a bookmarked passage falls	书签所在的页码
+	Page Setup	页面设置
+	Page title	页面标题
+	Page Up	上一屏
+	Page Width	页宽
+	Page width	页宽
+	Page X of Y	第 X 页，共 Y 页
+@msg	page {_1} does not exist	第 {_1} 页不存在
+@msg	page {n} doesn't exist; the document has {total} page{_1}	第 {n} 页不存在；文档共有 {total} 页{_1}
+	Page {page}	第 {page} 页
+@msg	page {page} already has {MAX_INK_PER_PAGE} ink strokes	第 {page} 页已有 {MAX_INK_PER_PAGE} 条墨迹笔画
+	PAGE · NUMPAGES · DATE \\@ "MMMM d, yyyy" · AUTHOR · TITLE · SEQ Figure	PAGE · NUMPAGES · DATE \\@ "yyyy年M月d日" · AUTHOR · TITLE · SEQ Figure
+	page-number paragraph is missing	缺少页码段落
+	pages	页
+	Pages in the range	范围内的页面
+	Pages like 1-3, 5	页码，如 1-3, 5
+	Pages of bookmark:	书签所在页：
+	Pages per sheet	每张纸打印的页数
+	pages per sheet must be 1, 2, 4, 6, 9 or 16	每张纸打印的页数必须为 1、2、4、6、9 或 16
+	Panama	巴拿马
+	Pane Options	窗格选项
+	Paragraph\nTools	段落\n工具
+	Paragraph Character	段落符号
+	Paragraph Details	段落详细信息
+	Paragraph Down	下移一段
+	Paragraph marks	段落标记
+	Paragraph Settings	段落设置
+	Paragraph Spacing	段落间距
+	Paragraph style	段落样式
+	Paragraph Tools	段落工具
+	Paragraph Up	上移一段
+	Paragraphs	段落数
+	paragraphs don't move across a section break	段落不能移过分节符
+	Paragraph…	段落…
+	Paraguay	巴拉圭
+	Parentheses	圆括号
+	Parentheses with Separator	带分隔符的圆括号
+	Partial Differential	偏微分
+	Password:	密码：
+	Paste (⌘V)	粘贴 (⌘V)
+	Paste All	全部粘贴
+	Paste as Nested Table	粘贴为嵌套表格
+	Paste as:	粘贴为：
+	Paste Clipboard Item	粘贴剪贴板项目
+	Paste Formatting	粘贴格式
+	Paste function:	粘贴函数：
+	Paste Special	选择性粘贴
+	Paste Special…	选择性粘贴…
+	Paste: Keep Text Only	粘贴：只保留文本
+	Paste: Merge Formatting	粘贴：合并格式
+	Pastes the clipboard's picture.	粘贴剪贴板中的图片。
+	Paused	已暂停
+	PDF	PDF
+	PDF document (*.pdf)	PDF 文档 (*.pdf)
+@msg	PDF writing failed: {_1}	写入 PDF 失败：{_1}
+	Pen	笔
+	Pens	笔
+	People	人物
+	Periodical	期刊名
+	Persian	波斯语
+	Personal	个人
+	Personal Templates	个人模板
+	Personal templates	个人模板
+	Personalize	个性化
+	Peru	秘鲁
+	Philippines	菲律宾
+	Phonetic Extensions	音标扩展
+	Phonetic Guide	拼音指南
+	pi	派卡
+	Pi Over 2	π/2
+	Pick a custom group (New Group makes one)	请选择一个自定义组（可用“新建组”创建）
+	Pick a field from the list	请选择域
+	Pick a template on the desktop app	请在桌面版 App 中选取模板
+	Pick the font files:	选取字体文件：
+	Picked objects	所选对象
+	Picture	图片
+	Picture Border	图片边框
+	Picture border	图片边框
+	Picture Content Control	图片内容控件
+	picture data missing	缺少图片数据
+	Picture Format	图片格式
+	picture is too large to edit	图片太大，无法编辑
+	Picture source	图片来源
+	Picture Styles	图片样式
+	Picture transparency	图片透明度
+	Picture watermark	图片水印
+	Pictures	图片
+	Pie	饼图
+	PILCROW SIGN	段落符号
+	Pink	粉色
+	Place in This Document	本文档中的位置
+	Place it in line with text (Layout › Wrap Text)	请将其设为嵌入型（布局 › 环绕文字）
+	Placeholder text	占位符文本
+@msg	placeholder {key} was not found	找不到占位符 {key}
+	Plain Table 1	无格式表格 1
+	Plain Text	纯文本
+	Plain text (*.txt)	纯文本 (*.txt)
+	Plain Text Content Control	纯文本内容控件
+	Play/Pause	播放/暂停
+	Plus Equal	加号等号
+	PLUS-MINUS SIGN	正负号
+	PNG Image	PNG 图像
+	Points	磅
+	Points and above	磅或更大
+	Polish	波兰语
+	Portugal	葡萄牙
+	Portuguese (Brazil)	葡萄牙语（巴西）
+	Portuguese (Portugal)	葡萄牙语（葡萄牙）
+	Possible spelling mistake	可能的拼写错误
+	Postal Code	邮政编码
+	POUND SIGN	英镑符号
+	Power series of (1+x)ⁿ	(1+x)ⁿ 的幂级数
+	Preferred width	首选宽度
+	Preserve formatting during updates	更新时保留格式
+	Preset gradients	预设渐变
+	Preview\nResults	预览结果
+	Preview Results	预览结果
+	Previous	上一条
+	Previous 1 or More	前一项 1 次或多次
+	Previous Comment	上一条批注
+	Previous Field	上一个域
+	Previous Record	上一记录
+	Previous Section	上一节
+	Previous Sentence	上一句
+	Previous sentence	上一句
+	Previous sheet	上一张
+	Print\nLayout	页面视图
+	Print Documents	打印文档
+	Print Documents…	打印文档…
+	Print failed: the printing worker stopped.	打印失败：打印工作线程已停止。
+	Print failed: {error}	打印失败：{error}
+	Print job submitted.	打印作业已提交。
+	Print job submitted: spooled {count} sheet(s)	打印作业已发送：已将 {count} 张纸送入后台处理
+	Print job submitted: {receipt}	打印作业已提交：{receipt}
+	Print Layout	页面视图
+	Print Markup	打印标记
+	Print the page color	打印页面颜色
+	Print to PDF	打印到 PDF
+	Printer default	打印机默认值
+	Printer discovery failed.	查找打印机失败。
+	printer discovery or submission is already active	正在查找打印机或提交打印任务
+	Printing cancelled. Nothing was sent to the printer.	已取消打印，没有向打印机发送任何内容。
+	printing to the system print dialog isn't available here; export a PDF instead	此处无法使用系统打印对话框；请改为导出 PDF
+	Privacy for this document	此文档的隐私
+	Privacy Options	隐私选项
+	Privacy Settings	当前隐私设置
+	Private Use Area	专用区
+	Process	流程
+	Product	乘积
+	Product of A	A 的乘积
+	Product with Limits	带上下限的乘积
+	Product with Lower Limit	带下限的乘积
+	Product with Subscript-Superscript Limits	带上下标限的乘积
+	Products and Coproducts	乘积和余积
+	Professional	二维格式
+	Promote	升级
+	Promote to Heading 1	提升至标题 1
+	Proofing	校对
+	Proofing Issues	校对问题
+	Proofing language	校对语言
+	Property names are 1–{max} characters.	属性名称长度为 1–{max} 个字符。
+	Property values are at most {max} bytes.	属性值最多为 {max} 字节。
+	Protect Document	保护文档
+	Provider	提供程序
+	PRs	PR
+	pt	磅
+	Publisher	出版商
+	Puerto Rico	波多黎各
+	Put the caret in a content control first.	请先将光标放在内容控件中。
+	Put the caret in a table first.	请先将光标置于表格中。
+	put the caret in the body text	请将光标置于正文中
+	Put the default commands back on the Quick Access Toolbar?	恢复快速访问工具栏的默认命令？
+	Qatar	卡塔尔
+	Quadratic Root	二次方程求根公式
+	Quick Access Toolbar	快速访问工具栏
+	Quick Parts	文档部件
+	Quick Tables	快速表格
+	Quote	引用
+	Radical	根式
+	Radical with Degree	带次数的根式
+	Radicals	根式
+	Raised/lowered	提升/降低
+	range spans stories	所选范围跨越了文档的不同部分
+	Read\nAloud	朗读
+	Read\nMode	阅读视图
+	Read Aloud	朗读
+	Read Aloud Status	朗读状态
+	Read Mode	阅读视图
+	Reading	阅读
+	Reading Column Width	阅读栏宽
+	Reading Line Spacing	阅读行距
+	Reading Mode	阅读模式
+	reading moved on	朗读已移到别处
+	Reading Page Color	阅读页面颜色
+	Reading Speed	朗读速度
+	Reading Text Size	阅读字号
+	Reads the clipboard's rich text and keeps its formatting.	读取剪贴板中的 RTF 内容并保留其格式。
+	Reads the clipboard's web content and keeps its formatting.	读取剪贴板中的网页内容并保留其格式。
+	Recent documents to show:	显示的最近文档数：
+	Recently used symbols:	近期使用过的符号：
+	Recipient List	收件人列表
+	Recipient lists	收件人列表
+	Recipient Name\nStreet Address\nCity, ST 00000	收件人姓名\n街道地址\n城市，邮编 000000
+	Recipients	收件人
+	Recipients: {count}	收件人：{count}
+	Recolor a one-color picture, such as an icon	为图标等单色图片重新着色
+	Recolor Selected Ink	更改所选墨迹颜色
+	Record	记录
+	Record Macro	录制宏
+	Records	记录
+	Record…	录制…
+	Recover documents	恢复文档
+	Recover Unsaved Documents	恢复未保存的文档
+	Recovery copy	恢复副本
+@msg	recovery copy is in use or cannot be locked: {e}	恢复副本正在使用或无法锁定：{e}
+	recovery folder contains an unexpected entry	恢复文件夹中有意外的项目
+	recovery folder has too many records	恢复文件夹中的记录过多
+	recovery folder is full; discard an older copy	恢复文件夹已满；请丢弃较早的副本
+	recovery format did not preserve the full document	恢复格式未能保留完整的文档
+	recovery generation overflow	恢复副本编号已用尽
+	recovery is busy; try again when it finishes	恢复正在进行；请在完成后重试
+	Recovery is disabled while this document has a password.	此文档设有密码时，恢复功能会停用。
+	recovery record has too many generations	恢复记录的历史副本过多
+	recovery record list changed	恢复记录列表已变化
+	recovery snapshot or folder size limit exceeded	超过了恢复快照或文件夹的大小上限
+	recovery worker is unavailable	恢复服务不可用
+	Reduce Hanging Indent	减少悬挂缩进
+	Reference type:	引用类型：
+	References	引用
+	Reflection	映像
+	Region:	区域：
+	Registered	注册商标
+	REGISTERED SIGN	注册商标符号
+	Registered Sign	注册商标符号
+	Reject	拒绝
+	Reject All Changes	拒绝所有修订
+	Reject All Changes and Stop Tracking	拒绝所有修订并停止修订
+	Reject and Move to Next	拒绝并移到下一处
+	Reject Change	拒绝修订
+	Relationship	关系
+	Relative to original picture size	相对于原始图片大小
+	Relaxed	宽松
+	Remove	移除
+	Remove Added Font	删除已添加的字体
+	Remove Background	删除背景
+	Remove condition	删除条件
+	Remove Content Control	删除内容控件
+	Remove every custom shortcut and restore the built-in keys?	删除所有自定义快捷键并恢复内置按键？
+	Remove every custom tab and group and show all tabs again?	删除所有自定义选项卡和组，并重新显示所有选项卡？
+	Remove Extra Spaces	删除多余空格
+	Remove Extra Spaces in the Whole Document	删除整个文档中的多余空格
+	Remove field	删除域
+	Remove Footer	删除页脚
+	Remove from Quick Access Toolbar	从快速访问工具栏删除
+	Remove gradient stop	删除渐变光圈
+	Remove Header	删除页眉
+	Remove Hyperlink	取消超链接
+	Remove Language Pack	移除语言包
+	Remove Leading Spaces	删除段首空格
+	Remove Leading Spaces in the Whole Document	删除整个文档中的段首空格
+	Remove Line Breaks	删除换行符
+	Remove my name from comments, changes and file properties when saving	保存时从批注、修订和文件属性中删除我的姓名
+	Remove Password	删除密码
+	Remove Pen	删除笔
+	Remove recipient	删除收件人
+	Remove row	删除行
+	Remove series	删除系列
+	Remove Space After Paragraph	删除段后间距
+	Remove Table of Contents	删除目录
+	Remove the control once edited	编辑后删除控件
+	Remove the space before the punctuation	移除标点前的空格
+	Remove Watermark	删除水印
+@msg	Removed {_1}	已移除 {_1}
+	Removed {count} documents from the recent list	已从最近使用的文档中移除 {count} 个文档
+	Removed {name} from the recent list	已从最近使用的文档中移除 {name}
+	Rename Document	重命名文档
+	Repeat as header row on each page	在各页重复作为标题行
+	Repeat Header Rows	重复标题行
+	Repeat the first row as a header row (table.repeatHeader)	请将第一行设为重复标题行（table.repeatHeader）
+	Repeating Section Content Control	重复节内容控件
+	Replace as you type	键入时自动替换
+	Replace Document Text	替换文档文本
+	Replace text as you type	键入时自动替换文本
+	Replay	重播
+	Reply	答复
+	reply too large	答复过大
+	Research	研究
+	Researcher	研究工具
+	Researcher needs an online service; WordCraft keeps your documents offline.	“研究工具”需要在线服务；WordCraft 让你的文档保持离线。
+	Reset	重设
+	Reset\nGraphic	重设\n图形
+	Reset Character Formatting	重置字符格式
+	Reset Crop	重设裁剪
+	Reset Graphic	重设图形
+	Reset Interface Size	还原界面大小
+	Reset Paragraph Formatting	重置段落格式
+	Reset Picture	重设图片
+	Reset to Normal	重置为正文
+	Resize Table by Dragging	拖动调整表格大小
+	Restart at 1	从 1 重新开始
+	Restart Each Page	每页重新编号
+	Restart Each Section	每节重新编号
+	Restart list after:	重新开始列表的级别：
+	Restore opens an unsaved copy. Your original file stays unchanged.	“恢复”会打开一个未保存的副本，原始文件保持不变。
+	Restrict\nEditing	限制编辑
+	Restrict Editing	限制编辑
+	Results	结果
+	Return address labels	回信地址标签
+	Return address:	寄信人地址：
+@msg	review.language: stop protection ({mode}) before changing the whole document's proofing language	请先停止保护（{mode}），再更改整个文档的校对语言
+	review.trackingOptions: the document is protected; stop protection to change whether moves are tracked	文档受保护；请先停止保护，再更改是否修订移动
+	Reviewing	审阅
+	Reviewing Pane	审阅窗格
+	Reviewing — edits become suggestions	审阅 — 编辑内容将成为修订建议
+	Revised document	修订的文档
+	Rewind	倒回
+	Ribbon	功能区
+	Ribbon and Quick Access Toolbar:	功能区和快速访问工具栏：
+	Ribbon tabs	功能区选项卡
+	Rich Text Content Control	格式文本内容控件
+	Rich Text Format	RTF 格式
+	Rich Text Format (*.rtf)	RTF 格式 (*.rtf)
+	Rich Text Format (RTF)	RTF 格式
+	Right (vertical)	右对齐（竖排）
+	Right Arrow with Text Above	上方带文字的右箭头
+	Right Arrow with Text Below	下方带文字的右箭头
+	Right Border	右框线
+	Right border	右框线
+	Right Bracket Twice	两个右方括号
+	Right indent	右缩进
+	Right Margin	右边距
+	Right Only	仅右侧
+	Right-to-left	从右向左
+	Right-to-Left Section	从右向左节
+	Right-to-Left Table	从右向左表格
+	Right-to-Left Text Direction	从右向左文字方向
+	RIGHTWARDS ARROW	向右箭头
+	Rightwards Arrow Above	上方右箭头
+	Rightwards Harpoon Above	上方右鱼叉箭头
+	Romanian	罗马尼亚语
+	Roots of ax²+bx+c	ax²+bx+c 的根
+	Rotate all text 270°	将所有文字旋转 270°
+	Rotate all text 90°	将所有文字旋转 90°
+	Rotate Left 90°	向左旋转 90°
+	Rotate Right 90°	向右旋转 90°
+	Rotate with shape	与形状一起旋转
+	Rotation	旋转角度
+	Round	圆形
+	Round Dot	圆点
+	ROUND takes two arguments	ROUND 需要两个参数
+	Rounded	圆角
+	Row	行
+	Row height is	行高值为
+@msg	Row {_1} of a table is empty: it looks like spacing	表格的第 {_1} 行是空的，似乎只用来留出间距
+	Row:	行：
+	Rows & Columns	行和列
+	Ruby text:	拼音文字：
+	Rules	规则
+	Run	运行
+	Run-in	接排式
+	Russia	俄罗斯
+	Résumé	简历
+	SAMPLE	样本
+	Saturation and recolor	饱和度和重新着色
+	Save a copy in another format. Printing goes through a PDF you can print from any viewer.	以其他格式保存副本。打印时先生成 PDF，可在任意查看器中打印。
+	Save as Word Template…	另存为 Word 模板…
+	save destination needs a file name	保存位置需要文件名
+	Save documents	保存文档
+	save temporary file is closed	用于保存的临时文件已关闭
+	Save the document to turn on AutoSave	保存文档后即可开启自动保存
+	Save the document to turn on AutoSave (a file you have only opened isn't rewritten until you save it)	保存文档后即可开启自动保存（仅打开过的文件在你保存之前不会被改写）
+	Save these pages as PDF…	将这些页面另存为 PDF…
+	Saved. Edits in the formatted view meant writing the Markdown out again, so its own layout wasn't kept.	已保存。你在格式化视图中进行了编辑，Markdown 已重新生成，因此原有的排版没有保留。
+	Saves a .dotx template in your templates folder. It shows up in File › New under Personal.	将 .dotx 模板保存到你的模板文件夹。它会显示在“文件 › 新建”的“个人”下。
+	Saving {name} was cancelled, so it is still open and nothing was lost.	已取消保存 {name}，文档仍处于打开状态，没有丢失任何内容。
+	Scale Drawing	缩放绘图
+	Scale Font Sizes	缩放字号
+	Scale to paper size	缩放到纸张大小
+	Scatter	散点图
+	Screen only. Document backgrounds, printing and exports keep their colours. Dark page and explicit Read Mode colours take precedence.	仅影响屏幕显示。文档背景、打印和导出保持原来的颜色。深色页面和你在阅读模式中选择的颜色优先。
+	Screen Paper Color	屏幕纸张颜色
+	Screen paper color:	屏幕纸张颜色：
+	Script	上下标
+	Scripts	手写体
+	Scroll ribbon left	向左滚动功能区
+	Scroll ribbon right	向右滚动功能区
+	Scrolling	滚动
+	Search Commands	搜索命令
+	Search commands and help	搜索命令和帮助
+	Search comments	搜索批注
+	Search document	搜索文档
+	Search for templates	搜索模板
+	Secant Function	正割函数
+	Section 1.01	第 1.01 节
+	Section Breaks	分节符
+	section breaks go in the main text	分节符只能放在正文中
+	Section Character	章节号
+	Section Mark	章节符号
+	Section Properties	节属性
+	SECTION SIGN	章节符号
+	Sections	节数
+	See	参见
+	Select\nRecipients	选择收件人
+	select a character code (like 00E9) or one character	请选择一个字符代码（例如 00E9）或一个字符
+	select a character code in one paragraph	请在同一段落内选择字符代码
+	select a chart first	请先选择图表
+	select a connector first	请先选择连接符
+	select a diagram first	请先选择一个图示
+	select a drawing canvas first	请先选择绘图画布
+	select a floating picture or shape first	请先选择浮动的图片或形状
+	select a group first	请先选择组合
+	select a picture first	请先选择图片
+	Select a picture first.	请先选择图片。
+	select a picture or shape first	请先选择图片或形状
+	Select a picture, shape, chart or table to describe it.	选择图片、形状、图表或表格以添加描述。
+	Select a place in this document:	选择此文档中的位置：
+	Select a property to change.	选择要更改的属性。
+	select a shape first	请先选择形状
+	select a shape or decorative text first	请先选择一个形状或装饰文字
+	Select a shape, text box or drawing canvas to format it.	请选择一个形状、文本框或绘图画布来设置格式。
+	Select a shape, text box or drawing canvas to format its fill.	请选择一个形状、文本框或绘图画布来设置其填充格式。
+	select a SmartArt graphic first	请先选择 SmartArt 图形
+	select a text box first	请先选择文本框
+	select a text box linked to another first	请先选择已链接到另一个文本框的文本框
+	select a text box that isn't linked yet first	请先选择一个尚未链接的文本框
+	Select an available printer in File > Print before submitting.	请先在“文件 › 打印”中选择可用的打印机，再提交打印。
+	Select Canvas Member	选择画布成员
+	Select Cell	选择单元格
+	select characters within one paragraph	请在同一段落内选择字符
+	Select Column	选择列
+	Select Heading and Content	选择标题及其内容
+	Select Line	选择行
+	select one full-width character or up to two half-width characters	请选择一个全角字符，或最多两个半角字符
+	select only paragraphs to convert	请只选择要转换的段落
+	Select Paragraph	选择段落
+	select paragraphs in one place (not across table cells) to move them	请在同一位置选择段落（不要跨表格单元格）再移动
+	select paragraphs in one place to sort	请在同一位置选择要排序的段落
+	select paragraphs to change their level	请选择要更改级别的段落
+	select paragraphs to convert	请选择要转换的段落
+	Select Picture…	选择图片…
+	Select Range	选择范围
+	Select Recipients	选择收件人
+	select recipients first	请先选择收件人
+	Select recipients first to choose from their fields.	请先选择收件人，才能从其域中选择。
+	Select recipients first to match their fields.	请先选择收件人，才能匹配其域。
+	Select Row	选择行
+	Select Sentence	选择句子
+	Select Table	选择表格
+	Select Table Cells by Clicking	点按选择表格单元格
+	Select Text	选择文本
+	Select Text with Similar Formatting	选择格式相似的文本
+	Select text, then tick who can still edit it.	选择文本，然后勾选仍可编辑它的人。
+	select the characters to enclose	请选择要加圈的字符
+	select the text, within one paragraph, to set a phonetic guide over	请在同一段落内选择要加注拼音的文字
+	select two or more cells to merge	请选择两个或更多单元格进行合并
+	select two or more pictures or shapes first	请先选择两个或更多图片或形状
+	select two or more pictures or shapes first (Shift+click)	请先选择两个或更多图片或形状（Shift+点按）
+	Select Word	选择单词
+	Selected Fields	所选域
+	Selected pages	所选页面
+	Selected text	所选文字
+	Selection	选择
+	Selection Pane	选择窗格
+	Send Backward	下移一层
+	Send the document straight to the system print dialog, or save a copy in another format below.	将文档直接发送到系统打印对话框，或在下方以其他格式保存副本。
+	Sentence	句
+	Sentence case.	句首字母大写。
+	Separate Paragraphs	分隔段落
+	Separate text at	文字分隔位置
+	Separate text with	文字分隔位置
+	Separator:	分隔符：
+	Sepia	棕褐色
+	Sequence name:	序列名称：
+	Serbian (Cyrillic)	塞尔维亚语（西里尔文）
+	Serbian (Latin)	塞尔维亚语（拉丁文）
+	Series name	系列名称
+	Series {n}	系列 {n}
+	Set As Default	设为默认值
+	Set as Default	设为默认值
+	Set as default	设为默认
+	Set As Default (Page Setup)	设为默认值（页面设置）
+	Set as Default Language	设为默认语言
+	Set Caret	设置光标
+	Set Character Formatting	设置字符格式
+	Set Date	设置日期
+	Set Equation	设置公式
+	Set left- and first-indent with tabs and backspaces	用 Tab 和 Backspace 设置左缩进和首行缩进
+	Set Numbering Value	设置编号值
+	Set Paragraph Formatting	设置段落格式
+	Set Proofing Language…	设置校对语言…
+	Set the colors in the Text Pane to use custom colors.	要使用自定义颜色，请在“文本窗格”中设置颜色。
+	set your name in File › Options	请在“文件 › 选项”中设置你的姓名
+	Setting:	设置：
+	shaded	底纹
+	Shading	底纹
+	Shadow, glow and soft edges	阴影、发光和柔化边缘
+	Shape color	形状颜色
+	Shape Fill	形状填充
+	Shape Format	形状格式
+	Shape Outline	形状轮廓
+	Shape Styles	形状样式
+	Sheet {page} of {pages}	第 {page} 张，共 {pages} 张
+	Sheets	工作表
+	Shift+Enter starts a new line without starting a new paragraph.	按 Shift+Enter 可换行而不开始新段落。
+	Shift+Tab	Shift+Tab
+	Shipping labels	运输标签
+	Shortcut key:	快捷键：
+	Show\nComments	显示批注
+	Show alignment guides when moving pictures and shapes	移动图片和形状时显示对齐参考线
+	Show all formatting marks	显示所有格式标记
+	Show All Levels	显示所有级别
+	Show all revisions inline	以嵌入方式显示所有修订
+	Show changes at:	显示修订的级别：
+	Show changes in:	修订的显示位置：
+	Show Comments	显示批注
+	Show documents with their colours inverted, like View › Switch Modes. Saving, printing and PDFs are unchanged.	像“视图 › 切换模式”一样以反转的颜色显示文档。保存、打印和 PDF 不受影响。
+	Show every bibliography field	显示所有书目域
+	Show First Line Only	仅显示首行
+	Show in the Styles gallery	在样式库中显示
+	Show its list number	显示其列表编号
+	Show its number relative to this field	显示相对于此域的编号
+	Show its number with all higher levels	显示含所有上级层次的编号
+	Show KeyTips (Alt or F10)	显示快捷键提示（Alt 或 F10）
+	Show Level	显示级别
+	Show Level 1	显示 1 级
+	Show Level 2	显示 2 级
+	Show Level 3	显示 3 级
+	Show Level 4	显示 4 级
+	Show Level 5	显示 5 级
+	Show Level 6	显示 6 级
+	Show Level 7	显示 7 级
+	Show Level 8	显示 8 级
+	Show Level 9	显示 9 级
+	Show Markup	显示标记
+	Show Notes	显示备注
+	Show only comments and formatting in balloons	仅在批注框中显示批注和格式
+	Show only records that will be merged	仅显示将要合并的记录
+	Show or Hide Style	显示或隐藏样式
+	Show Quick Access Toolbar	显示快速访问工具栏
+	Show revisions in balloons	在批注框中显示修订
+	Show Text Formatting	显示文本格式
+	Show the Assistant	显示助手
+	Show the community button in the title bar	在标题栏中显示社区按钮
+	Show the equation in the line of text	在文本行内显示公式
+	Show the equation on a line of its own	单独一行显示公式
+	Show the mini toolbar when text is selected	选择文本时显示浮动工具栏
+	Show the ribbon	显示功能区
+	Show the Start screen when WordCraft starts	启动 WordCraft 时显示开始屏幕
+	Show the tips you asked not to see again.	重新显示你要求不再显示的提示。
+	Show {row}	显示{row}
+	Show/Hide ¶	显示/隐藏 ¶
+	Show/Hide ¶ (Ctrl+Shift+8) shows the spaces, tabs and breaks hiding in your text.	“显示/隐藏 ¶”(Ctrl+Shift+8) 会显示文本中隐藏的空格、制表符和换行符。
+	Show/Hide ¶ ({key}) shows the spaces, tabs and breaks hiding in your text.	显示/隐藏 ¶ ({key}) 会显示藏在文字中的空格、制表符和分隔符。
+	Showing the first {count} items.	仅显示前 {count} 项。
+	Shown as {fonts} · {publisher}	显示为 {fonts} · {publisher}
+	Shown in substitute fonts. Click for details.	正以替代字体显示。点按查看详细信息。
+	Shows a tree: each item below the item it belongs to.	显示树形结构：每个项目位于其所属项目的下方。
+	Shows items around a central idea: the first item is the centre.	围绕中心思想显示项目：第一个项目位于中心。
+	Shows items of equal weight as blocks in rows.	将同等重要的项目显示为成行排列的方块。
+	Shows overlapping ideas as overlapping circles.	将相互重叠的观点显示为重叠的圆。
+	Shows parts of a whole as quadrants.	将整体的各部分显示为象限。
+	Shows parts that build on each other, largest at the bottom.	显示层层递进的部分，最大的在底部。
+	Shows steps in order, left to right, with arrows between them.	按从左到右的顺序显示步骤，步骤之间用箭头连接。
+	Shows steps that repeat, around a circle.	沿圆周显示重复的步骤。
+	Shrink Font 1 Point	字号减小 1 磅
+	Shrink text	缩小文字
+	Side\nto Side	并排
+	Side to Side	并排
+	Sides of a right triangle	直角三角形的边
+	Signature Line	签名行
+	Simple Frame	简单框架
+	Sine and cosine series of f(x)	f(x) 的正弦和余弦级数
+	Sine Function	正弦函数
+	Sine theta	正弦 θ
+	Singapore	新加坡
+	Single	单线
+	Single Brackets	单侧括号
+	Single Closing Quote	右单引号
+	Single label	单个标签
+	Single Left Angle	左单尖括号
+	Single Left Bar	左单竖线
+	Single Left Brace	左单大括号
+	Single Left Bracket	左单方括号
+	Single Left Parenthesis	左单圆括号
+	Single Opening Quote	左单引号
+	Single Right Brace	右单大括号
+	Single Right Bracket	右单方括号
+	Single Right Parenthesis	右单圆括号
+	Single Spacing	单倍行距
+	SIST02	SIST02
+	Site name	网站名称
+	Size	纸张大小
+	Size (pt):	字号（磅）：
+	Size and Crop…	大小和裁剪…
+	Size:	字号：
+	sizes, margins, distances and column gaps	大小、边距、距离和栏间距
+	Sketchbook	速写本
+	Skewed Fraction	斜分数
+	Skip citations & bibliography	跳过引文和参考文献
+	Skip Citations and Bibliography	跳过引文和参考文献
+	Skip Record If	跳过记录条件
+	Skip Record If…	跳过记录条件…
+	Slant Down	下斜
+	Slant Up	上斜
+	Slovak	斯洛伐克语
+	Slovenian	斯洛文尼亚语
+	Slow	慢
+	Small Caps	小型大写字母
+	Small caps	小型大写字母
+	Small change	微小变化
+	Smart quotes instead of straight quotes	以弯引号替换直引号
+	SmartArt	SmartArt
+	SmartArt Design	SmartArt 设计
+	Smooth scrolling and zooming, and menus and buttons that fade in. Off shows every change at once.	平滑滚动和缩放，以及菜单和按钮的淡入效果。选择“关”后，所有更改会立即显示。
+	Soft	柔和
+	Soft Edge	柔化边缘
+	Soft Edges	柔化边缘
+	Soft Glow	柔和发光
+	Solid Accent	纯色强调
+	Solid fill	纯色填充
+	Solid line	实线
+	Some recovery files could not be read. Earlier valid copies are listed when available.	部分恢复文件无法读取。如有较早的有效副本，会列在这里。
+	Sort by	排序依据
+	Sort by:	排序依据：
+	Sort order:	排序方式：
+	Sort Recipients	排序收件人
+	sorting tables isn't supported here; use Table › Sort	此处不支持对表格排序；请使用“表格 › 排序”
+	Source code: github.com/storytold/wordcraft	源代码：github.com/storytold/wordcraft
+	Source Manager	源管理器
+	Source type:	源类型：
+	Sources in this document:	本文档中的源：
+	South	南区
+	South Africa	南非
+	Space	空格
+	Space after	段后间距
+	Space after: {pt} pt	段后间距：{pt} 磅
+	Space before	段前间距
+	Space before/after:	段前/段后间距：
+	Space before: {pt} pt	段前间距：{pt} 磅
+	Spacing (pt):	间距（磅）：
+	Spacing Modifier Letters	进格修饰字符
+	Spain	西班牙
+	Spanish (Latin America)	西班牙语（拉丁美洲）
+	Spanish (Mexico)	西班牙语（墨西哥）
+	Spanish (Spain)	西班牙语（西班牙）
+	Spanish (Uruguay)	西班牙语（乌拉圭）
+	Sparse Matrices	稀疏矩阵
+	Special	特殊字符
+	Special Characters	特殊字符
+	Specials	特殊字符
+	Specify height	指定高度
+	Speech	语音
+@msg	Speech Dispatcher refused a command ({code})	语音服务 Speech Dispatcher 拒绝了命令（{code}）
+	Spelling &\nGrammar	拼写和语法
+	Spelling & Grammar	拼写和语法
+	Spelling and grammar are checked in English (United States).	拼写和语法按英语（美国）检查。
+	Spelling and grammar are checked in {language}.	拼写和语法检查语言：{language}
+	Spelling Suggestions	拼写建议
+	Spike	图文场
+	Split Cells	拆分单元格
+	Split Table	拆分表格
+	Split the merged cells (Table Layout › Merge)	请拆分合并的单元格（表格布局 › 合并）
+	splitting a vertically merged cell across rows isn't supported; erase its merge first	不支持跨行拆分垂直合并的单元格；请先擦除合并
+	Spreadsheet Table	电子表格
+	Square	四周型
+	Square Dot	方点
+	SQUARE ROOT	平方根
+	Square Root	平方根
+	Square Root with Degree	带次数的平方根
+	Square Union	方形并集
+	Stack Object	堆叠对象
+	Stack Object (Three)	堆叠对象（三个）
+	Stacked	堆叠
+	Stacked Bar	堆积条形图
+	Stacked Column	堆积柱形图
+	Stacked Fraction	堆叠分数
+	Stacked, no bar	堆叠（无分数线）
+	Standard Colors	标准色
+	Start Enforcing Protection	启动强制保护
+	Start Mail\nMerge	开始邮件合并
+	Start Mail Merge	开始邮件合并
+	Start-up	启动
+	State	省/州
+	Status bar	状态栏
+	Status bar count:	状态栏计数：
+	Status count	状态栏字数统计
+	Stop color	光圈颜色
+	Stop Protection	停止保护
+	stop protection before changing a content control's properties	请先停止保护，再更改内容控件的属性
+	stop protection before changing the exceptions	请先停止保护，再更改例外项
+	stop protection before changing the formatting restrictions	请先停止保护，再更改格式限制
+	stop protection before inserting a content control	请先停止保护，再插入内容控件
+	stop protection before removing a content control	请先停止保护，再移除内容控件
+	Stop Reading	停止朗读
+	Stop Recording	停止录制
+	Stop recording first	请先停止录制
+	Stopped	已停止
+	Straight Arrow Connector	直线箭头连接符
+	Straight Connector	直线连接符
+	Strict Export Report	严格导出报告
+	Stroke {n} of {total}	第 {n} 笔，共 {total} 笔
+	Strong	要点
+	Structure Actions	结构操作
+	Structures	结构
+	Studio cover	工作室封面
+	Studio handbook	工作室手册
+	Style based on:	样式基于：
+	Style Color	样式颜色
+	Style Inspector	样式检查器
+	Style name:	样式名称：
+	Style Set	样式集
+	Style set: {name}	样式集：{name}
+	Style Sets	样式集
+	Style1	样式1
+	Style: APA	样式：APA
+	Style: {style}	样式：{style}
+	Styles Pane	样式窗格
+	Styles Pane Position	“样式”窗格位置
+	Styles:	样式：
+	Subentry:	次索引项：
+	Subject from the document properties	文档属性中的主题
+	Submit print job	提交打印作业
+	Submitting print job…	正在提交打印作业…
+	Subscript-Superscript	上下标
+	Subscripts and Superscripts	上标和下标
+	Subset:	子集：
+	Subtitle	副标题
+	Subtle Emphasis	不明显强调
+	Subtle Reference	不明显参考
+	Suggested	建议
+	Suggestions	建议
+	Sum	合计
+	Sum of cosines	余弦之和
+	Sum or difference of sines	正弦的和或差
+	Summation	求和
+	Summation from 0 to n	从 0 到 n 求和
+	Summation over binomials	对二项式系数求和
+	Summation with Limits	带上下限的求和
+	Summation with Lower Limit	带下限的求和
+	Summation with Subscript Limit	带下标限的求和
+	Summation with Subscript-Superscript Limits	带上下标限的求和
+	Summations	求和
+	Superscripts and Subscripts	上标和下标
+	Supplemental Arrows	追加箭头
+	Supplemental Mathematical Operators	追加数学运算符
+	Surface Integral	曲面积分
+	Surface Integral with Limits	带积分限的曲面积分
+	Surface Integral with Stacked Limits	带堆叠积分限的曲面积分
+	Swahili	斯瓦希里语
+	Swap footnotes and endnotes	脚注和尾注互换
+	Swedish	瑞典语
+	Switch\nModes	切换模式
+	Switch\nWindows	切换\n窗口
+	Switch Modes	切换模式
+	Switch Windows	切换窗口
+	Switzerland	瑞士
+	Symbol pages	符号页面
+	Symbol…	符号…
+	Synchronous Scrolling	同步滚动
+	Synonyms	同义词
+@msg	syntax error: {msg}	语法错误：{msg}
+	Syria	叙利亚
+numerals	System	系统
+	System Dash	系统短划线
+	System Dash Dot	系统划线-点
+	System Dash Dot Dot	系统划线-点-点
+	System dictionary	系统词典
+	Tab	制表符
+@msg	tab `{_1}` has no custom group `{name}`	选项卡“{_1}”没有名为“{name}”的自定义组
+	Tab Character	制表符字符
+	Tab character	制表符
+	Tab characters	制表符
+	Tab leader:	制表符前导符：
+	Tab stop position:	制表位位置：
+	Tab stops to be cleared:	要清除的制表位：
+	Table Column Width	表格列宽
+	Table Design	表设计
+	Table direction	表格方向
+	Table Grid	网格型
+	Table gridlines	表格网格线
+	Table has merged cells, which screen readers can lose track of	表格包含合并单元格，屏幕阅读器可能会读乱
+	Table has no alternative text	表格没有替代文字
+	Table has no header row	表格没有标题行
+	Table Layout	表布局
+	Table of\nContents	目录
+	Table of Authorities	引文目录
+	Table of Contents	目录
+	Table of Contents Options	目录选项
+	Table of Contents Styles	目录样式
+	Table of Figures	图表目录
+	Table Properties	表格属性
+	Table Properties…	表格属性…
+	Table Row Height	表格行高
+	Table size	表格尺寸
+	Table Style Options	表格样式选项
+	Table style preview	表格样式预览
+	Table Style {n}	表格样式 {n}
+	Table Styles	表格样式
+	Table styles are edited from Table Design.	表格样式请在“表格设计”中编辑。
+@msg	tables can't nest more than {MAX_TABLE_DEPTH} deep	表格最多只能嵌套 {MAX_TABLE_DEPTH} 层
+	Tabs	制表位
+	Tabular List	表格列表
+	Tag	标记
+	Taiwan	台湾
+	Take the last match on the page	取本页最后一个匹配项
+	Take your time. The page isn't going anywhere. Neither am I. Ever.	慢慢来。页面不会消失的。我也不会。一直都在。
+	Tamil	泰米尔语
+	Tangent formula	正切公式
+	Tangent Function	正切函数
+	Task Panes	任务窗格
+	TC entry fields	TC 条目域
+	Teal	蓝绿色
+	Technology	科技
+	Tell me when a document's missing fonts can be downloaded	文档缺少的字体可以下载时提醒我
+	Template	模板
+	Templates and Add-ins	模板和加载项
+	templates folders can't be listed on the web	网页版无法列出模板文件夹
+	Templates you save in your templates folder show up here.	保存到模板文件夹中的模板会显示在这里。
+	Text\nBox	文本框
+	Text\nDirection	文字方向
+	Text Box	文本框
+	text box	文本框
+	Text box frame	文本框边框
+	text box vanished	该文本框已不存在
+	Text boxes	文本框
+	text boxes can't go inside a text box	文本框不能放在文本框内
+	Text cursor	文本光标
+	Text Direction	文字方向
+	Text direction	文字方向
+	Text Effects	文本效果
+	Text Effects and Typography	文本效果和版式
+	Text Fill	文本填充
+	Text from File	文件中的文字
+	Text Highlight Color	文本突出显示颜色
+	Text in a missing font is shown in another font, so it may not look as it was written. The downloads are free of charge.	缺少字体的文本会以其他字体显示，外观可能与原文不同。这些字体可以免费下载。
+	Text indent at:	文本缩进位置：
+@msg	Text is hard to read: contrast {_1}:1, {need}:1 needed	文字难以辨认：对比度为 {_1}:1，需要 {need}:1
+	Text of the nearest paragraph with a given style (running headers)	具有指定样式的最近段落的文本（书眉）
+	Text Outline	文本轮廓
+	Text over Colon Equal	冒号等号上方带文字
+	Text over Equal	等号上方带文字
+	Text Pane	文本窗格
+	Text properties only: Word's number, date and yes-no types aren't offered.	仅支持文本属性：不提供 Word 的数字、日期以及是/否类型。
+	Text Size	文字大小
+	Text size	文字大小
+	Text snaps to characters	文字贴合字符网格
+	Text to display:	要显示的文字：
+	Text Wrapping	文字环绕
+	text.insert: this content control takes no paragraph breaks	此内容控件不能包含段落标记
+	Text:	文字：
+	Thai	泰语
+	That format doesn't keep everything, so the document is still open. Save it as a Word document (.docx) to go on.	该格式无法保留全部内容，因此文档仍保持打开。请将其保存为 Word 文档 (.docx) 后再继续。
+	That password isn't right. Check it (passwords are case-sensitive) and try again.	密码不正确。请检查密码（区分大小写）后重试。
+	That place is no longer in the document.	该位置已不在文档中。
+	the bibliography style is missing	缺少书目样式
+	the caret isn't on a character boundary	光标不在字符边界上
+	the cells aren't there any more	这些单元格已不存在
+	the cells there are too narrow to move that border	那里的单元格太窄，无法移动该边框
+@msg	the clipboard has no {fmt} content (available: {_1})	剪贴板中没有 {fmt} 内容（可用：{_1}）
+	the clipboard is empty	剪贴板是空的
+	The clipboard is empty.	剪贴板为空。
+	the Clipboard pane is empty	剪贴板窗格为空
+	the clipboard picture is damaged (its size doesn't match its pixels)	剪贴板上的图片已损坏（尺寸与像素数据不符）
+	the clipboard picture is too large to paste	剪贴板上的图片太大，无法粘贴
+	the compressed data doesn't have the size the directory gives	压缩数据的大小与目录中的记录不符
+	the connector isn't laid out	连接符尚未完成排版
+@msg	the copy cannot be exported as HTML: {e}	无法将副本导出为 HTML：{e}
+@msg	the copy cannot be exported as RTF: {e}	无法将副本导出为 RTF：{e}
+@msg	the CSV can't have more than {_1} cells (its records times its widest record)	CSV 不能超过 {_1} 个单元格（记录数乘以最宽记录的列数）
+@msg	the CSV can't have more than {_1} columns	CSV 不能超过 {_1} 列
+@msg	the CSV can't have more than {_1} of text	CSV 的文字不能超过 {_1}
+	the cursor isn't in a table	光标不在表格中
+	the cursor isn't in a table with a style	光标不在带样式的表格中
+	The date it is today	今天的日期
+	The document already fits on one page.	文档已经是一页。
+	the document already has an index; use Update Index to rebuild it	文档中已有索引；请使用“更新索引”重新生成
+@msg	the document cannot be written as Markdown: {e}	无法将文档写成 Markdown：{e}
+	the document for this save has been closed	要保存的文档已关闭
+	The document has no bookmarks yet.	文档中还没有书签。
+	the document has no fields	文档中没有域
+	the document has no pages	文档没有任何页面
+	the document has no pages to export	文档没有可导出的页面
+	the document has unsaved changes: save it first, or pass "force": true to discard them	文档有未保存的更改：请先保存
+	the document is protected	文档受保护
+	the document is protected (read only)	文档受保护（只读）
+	the document is protected: stop protection first ("stop": true)	文档受保护：请先停止保护
+	The document is read only, except for regions marked editable.	文档为只读，标记为可编辑的区域除外。
+	The document or selection changed. Check again to continue.	文档或所选内容已更改。请重新检查以继续。
+	the document the prompt asked about has been replaced	提示中询问的文档已被替换
+	the document tracks changes: stop tracking before removing content	文档正在修订更改：请先停止修订，再移除内容
+	the document tracks formatting changes: Fit One Page cannot record its style changes as formatting revisions	文档正在修订格式更改：“调整为一页”无法将其样式更改记录为格式修订
+	The document will be saved with a password. Save it to protect it.	文档将使用密码保存。保存文档以保护它。
+	The document you are editing keeps the names and dates; only the saved file leaves them out.	正在编辑的文档保留姓名和日期；只有保存的文件中不包含它们。
+	the drawing canvas is full	绘图画布已满
+	the drawing canvas isn't laid out	绘图画布尚未完成排版
+	the drawing canvas vanished	该绘图画布已不存在
+	the equation cannot delete that many units	公式中没有那么多可删除的内容
+	the equation delete made no progress	公式中没有可删除的内容
+	the field's start was not found	找不到域的开头
+@msg	the Find what text is longer than {MAX_PATTERN} characters	“查找内容”超过 {MAX_PATTERN} 个字符
+@msg	the font couldn't be read: {e}	无法读取字体：{e}
+	the font file is empty	字体文件是空的
+@msg	the font file is larger than {_1} MB	字体文件大于 {_1} MB
+@msg	the font is too large ({_1} MB; file limit {_2} MB, unpacked limit {_3} MB)	字体太大（{_1} MB；文件上限为 {_2} MB，解压后上限为 {_3} MB）
+	the formula ends too soon	公式不完整
+@msg	the formula is longer than {MAX_FORMULA} characters	公式超过 {MAX_FORMULA} 个字符
+	the formula is nested too deeply	公式的嵌套层数过多
+	the graphic has no items	此图示没有任何项目
+	the grid pitch	网格间距
+	the group is empty	组合是空的
+	the index follows text in its paragraph, where it can't be updated; put it at the start of its own paragraph in the main text	索引与其他文字在同一段落中，无法在那里更新；请将其放到正文中单独段落的开头
+	the index is in a table, text box, header or footer, where it can't be updated; move it into the main text, then use Update Index	索引位于表格、文本框、页眉或页脚中，无法在那里更新；请将其移到正文，再使用“更新索引”
+	the line crosses only part of a merged cell; draw it across the whole cell	直线只穿过了合并单元格的一部分；请画过整个单元格
+	the line doesn't cross a table cell	直线没有穿过表格单元格
+	the line number distance	行号与正文的距离
+	the list of Language packs hasn't been fetched	尚未获取语言包列表
+	The margins don't fit on a page this size; make the margins smaller first.	页边距放不进此大小的页面；请先减小页边距。
+@msg	the Markdown cannot be read: {e}	无法读取 Markdown：{e}
+	The measurement must be between {min} and {max}.	度量值必须介于 {min} 和 {max} 之间。
+	the member vanished	该成员已不存在
+	the new field was not found	找不到新的域
+	the new name is empty	新名称为空
+	The new style takes the formatting of the current paragraph.	新样式将采用当前段落的格式。
+	The Normal template couldn't be read, so this document uses WordCraft's built-in formatting.	无法读取“正常”模板，因此此文档使用 WordCraft 的内置格式。
+	the note's reference mark was not found	找不到注释的引用标记
+	The number must be a divisor of {max}.	该数字必须是 {max} 的约数。
+	The number must be between 1 and {max}.	数字必须介于 1 和 {max} 之间。
+	the object isn't laid out	该对象尚未完成排版
+	the page range is too long	页码范围过长
+	the paragraph is empty	段落为空
+	the paragraph starts with a space	段落以空格开头
+	The password is optional; without it anyone can stop the protection.	密码是可选的；没有密码，任何人都可以停止保护。
+	The password is removed. Save the document to keep the change.	密码已删除。保存文档以保留此更改。
+@msg	the pen gallery holds at most {MAX_PENS} pens	笔库最多容纳 {MAX_PENS} 支笔
+	the picture file is larger than 200 MB	图片文件大于 200 MB
+@msg	the picture is damaged ({why})	图片已损坏（{why}）
+@msg	the picture is too large ({width} × {height} pixels)	图片太大（{width} × {height} 像素）
+@msg	the picture is too large to copy ({w} × {h} pixels)	图片太大，无法复制（{w} × {h} 像素）
+	The picture on the clipboard couldn't be read: {error}	无法读取剪贴板上的图片：{error}
+	the picture's size doesn't match its pixels	图片的尺寸与像素数据不符
+	The preview could not be drawn	无法绘制预览
+	the print job exceeds 5000 sheet sides	打印任务超过了 5000 个纸张面
+@msg	the program on port {_1} runs as another user (uid {b}), so it isn't your Zotero	端口 {_1} 上的程序由其他用户（uid {b}）运行，因此不是你的 Zotero
+	the Quick Access Toolbar is full	快速访问工具栏已满
+	the recipient list is empty	收件人列表为空
+	The recipient-list field that fills each part of an address block and greeting line.	地址块和问候语的每一部分所使用的收件人列表域。
+	the recovery copy could not be removed	无法移除恢复副本
+	the result is not a number	结果不是数字
+	the row isn't there any more	该行已不存在
+	the selected pages and copies exceed the print-job page limit	所选页数和份数超过了单个打印任务的上限
+	the selected paragraph is gone	所选段落已不存在
+	the selection isn't in a check box	所选内容不在复选框中
+	the selection isn't in a combo box or drop-down list	所选内容不在组合框或下拉列表中
+	the selection isn't in a content control	所选内容不在内容控件中
+	the selection isn't in a date picker	所选内容不在日期选取器中
+	the selection isn't in a table	所选内容不在表格中
+	the sentence didn't end	句子没有读完
+	The spelling and grammar check is complete.	拼写和语法检查已完成。
+	The spelling and hyphenation data WordCraft uses, and their licences.	WordCraft 使用的拼写和断字数据及其许可证。
+	The spelling dictionary for {language} couldn't be read, so it isn't checked. File: {file}. Reason: {reason}	无法读取{language}的拼写词典，因此未检查该语言。文件：{file}。原因：{reason}
+	the Spike is empty	图文场为空
+	the stroke isn't laid out	该笔画尚未完成排版
+	The system file dialog isn't available, so WordCraft shows its own. To get the system dialog, install a file chooser portal (such as xdg-desktop-portal-gtk) or zenity.	系统文件对话框不可用，因此 WordCraft 显示自己的对话框。要使用系统对话框，请安装文件选择器门户（例如 xdg-desktop-portal-gtk）或 zenity。
+	the table can't take another row or column	表格不能再增加行或列
+	the table has too many rows	表格的行数过多
+	the table isn't there any more	该表格已不存在
+	The table's text is already marked deleted; accept or reject the change first.	表格的文字已标记为删除；请先接受或拒绝该更改。
+	The text at the insertion point is marked Do not check spelling or grammar.	插入点处的文本已标记为：不检查拼写或语法
+	the text box to link to must be empty	要链接到的文本框必须为空
+	The time right now	当前时间
+@msg	the web font couldn't be read: {e}	无法读取网页字体：{e}
+@msg	the {locale} pack didn't install	{locale} 语言包未能安装
+@msg	the {locale} pack is being installed: cancel it first	正在安装 {locale} 语言包，请先取消
+@msg	the {locale} pack's cancelled install is still stopping: try again in a moment	已取消的 {locale} 语言包安装仍在停止中，请稍后再试
+	Theme Colors	主题颜色
+	Theme Fonts	主题字体
+	Theme List	主题列表
+	Themes	主题
+	Then add it to WordCraft	然后添加到 WordCraft
+	Then by	然后依据
+	Then insert:	则插入：
+	there are no cells to select there	那里没有可选择的单元格
+	There are no macros yet. Record one to add it here.	还没有宏。录制一个即可添加到此处。
+@msg	there is already a tab named `{to}`	已有名为“{to}”的选项卡
+	there is no field in the selection	所选内容中没有域
+	there is no ink to replay	没有可重播的墨迹
+@msg	there is no language pack for {_1}	没有适用于 {_1} 的语言包
+@msg	there is no language pack for {locale}	没有适用于 {locale} 的语言包
+	there is nothing to undo	没有可撤销的操作
+	there's a selection area there, not an insert button	那里是选择区域，不是插入按钮
+	there's already a border there	那里已有边框
+	there's an insert button there, not a selection area	那里是插入按钮，不是选择区域
+	there's no border between two cells there	那里的两个单元格之间没有边框
+	there's no citation after the caret	插入点后没有引文
+	there's no column border there	那里没有列边框
+	there's no column left of that border	该边框左侧没有列
+	there's no paragraph there	那里没有段落
+	there's no such column	没有这一列
+	there's no table border or resize handle there	那里没有表格边框或尺寸控点
+	there's no table move handle there	那里没有表格移动控点
+	there's no table selection area or button there	那里没有表格的选择区域或按钮
+	there's no table there	那里没有表格
+	there's no text to put a table at there	那里没有可放置表格的文字
+	there's nothing to read	没有可朗读的内容
+	Thesaurus	同义词库
+	These marks show even when Show/Hide ¶ is off.	即使关闭“显示/隐藏 ¶”，这些标记也会显示。
+	These merge fields aren't in the recipient list:	以下合并域不在收件人列表中：
+	These settings will be used for new documents.	这些设置将用于新文档。
+	Thick	粗线
+	Thick Frame	粗框
+	Thin	细
+	This cannot be undone. Your original file stays unchanged.	此操作无法撤销。原始文件保持不变。
+	this chart can't be edited	此图表无法编辑
+	this chart was made in another program: WordCraft shows it but can't edit it	此图表由其他程序创建：WordCraft 可以显示但无法编辑
+	this diagram can't be edited	无法编辑此图示
+	this diagram was made in another program: WordCraft shows it but can't edit it	此图示由其他程序创建：WordCraft 可以显示，但无法编辑
+	This document	此文档
+	This document has content Markdown can't hold. Changing the text here removes it; one Undo afterwards brings it back.	此文档包含 Markdown 无法保存的内容。在这里更改文本会移除这些内容；更改后撤销一次即可恢复。
+	This document has no custom properties.	本文档没有自定义属性。
+	This field has no options.	此域没有选项。
+	This folder doesn't let WordCraft create the temporary file a safe save needs, so the existing file was left unchanged.	WordCraft 无法在此文件夹中创建安全保存所需的临时文件，因此现有文件保持不变。
+	This font has no characters to show.	此字体没有可显示的字符。
+	this item can't go down a level (it needs an item before it at its level)	此项目不能降级（它前面需要有一个同级项目）
+	this item has no shape of its own: it is text in another item's shape	此项目没有自己的形状：它是另一个项目形状中的文字
+	this item is already at the top level	此项已位于最高级别
+	This page	当前页
+	This password type isn't supported.	不支持此密码类型。
+	This point forward	插入点之后
+	This section	本节
+	this SmartArt was made in another program: WordCraft shows it but can't edit it	此 SmartArt 由其他程序创建：WordCraft 可以显示但无法编辑
+	this spreadsheet file is a web page (HTML), not a workbook; open it in a spreadsheet program, save it as .xlsx or .csv and select it again	这个电子表格文件是网页（HTML），不是工作簿；请在电子表格 App 中打开，保存为 .xlsx 或 .csv 后重新选择
+	this spreadsheet file is an XML spreadsheet, not a workbook; open it in a spreadsheet program, save it as .xlsx or .csv and select it again	这个电子表格文件是 XML 电子表格，不是工作簿；请在电子表格 App 中打开，保存为 .xlsx 或 .csv 后重新选择
+	this text box is already linked: break the link first	此文本框已链接：请先断开链接
+	this text box isn't linked to another	此文本框没有链接到其他文本框
+	those cells are already merged	这些单元格已经合并
+	Three	三栏
+	Through	穿越型
+	TIFF pictures with JPEG or an unknown compression can't be read	无法读取使用 JPEG 或未知压缩方式的 TIFF 图片
+	Tight	紧密
+	Tilde	波浪号
+	Tip	提示
+preview	Title	标题
+	Title case	词首字母大写
+	Title from the document properties	文档标题
+	Title:	标题：
+	To open Word documents with WordCraft by default: select one in Finder, choose File › Get Info, pick WordCraft under Open with, then click Change All.	要默认用 WordCraft 打开 Word 文档：在访达中选中一个文档，选择“文件 › 显示简介”，在“打开方式”中选择 WordCraft，然后点按“全部更改”。
+	To:	到：
+	TOA Heading	引文目录标题
+	TOC Heading	TOC 标题
+	TOC {n}	TOC {n}
+	Today	今天
+	tOGGLE cASE	切换大小写
+	Toggle Check Box	切换复选框
+	Toggle Field Codes	切换域代码
+	Toggle Unicode Character	切换 Unicode 字符
+@msg	too many added fonts (at most {MAX_USER_FONTS}); remove some first	添加的字体过多（最多 {MAX_USER_FONTS} 个）；请先移除一些
+	too many commands in this group	此组中的命令过多
+	too many groups on this tab	此选项卡上的组过多
+	too many headers and footers to merge	页眉和页脚过多，无法合并
+@msg	too many objects to group (at most {_1})	要组合的对象过多（最多 {_1} 个）
+	too many tabs	选项卡过多
+	Top	顶端
+	Top and Bottom	上下型
+	Top Border	上框线
+	Top Left Cell	左上单元格
+	Top Margin	上边距
+	Top of Page	页面顶端
+	Top of the Document	文档顶部
+	Top Right Cell	右上单元格
+	Total Row	汇总行
+	Touchpad scroll speed:	触控板滚动速度：
+	Track\nChanges	修订
+	Track Changes	修订
+	Track Changes Options	修订选项
+	Track Changes: On	修订：打开
+	Track formatting	跟踪格式设置
+	Tracked changes	修订
+	Tracking	修订
+	TRADE MARK SIGN	商标符号
+	Trademark	商标
+	Trademark Sign	商标符号
+	Transform	转换
+	Transport	交通
+	Triangle Down	倒三角
+	Triangle Up	正三角
+	Trigonometric Functions	三角函数
+	Triple	三线
+	Triple Dot	三点
+	Triple Integral	三重积分
+	Triple Integral with Limits	带积分限的三重积分
+	Triple Integral with Stacked Limits	带堆叠积分限的三重积分
+	Tue	周二
+	Turabian	Turabian
+	Turkish	土耳其语
+	turn on View Side by Side first	请先打开“并排查看”
+	Turning object	正在旋转对象
+	Turquoise	青绿色
+	Two	两栏
+	two or more stops	两个或更多光圈
+	Type +2 or -1 to move from the page you are on.	输入 +2 或 -1 可从当前页向后或向前移动。
+	Type a New List…	键入新列表…
+	Type a page number, or +2 / -1.	输入页码，或 +2 / -1。
+	Type a size in any unit, such as 3 cm or 300 px.	可以键入带任意单位的尺寸，例如 3 cm 或 300 px。
+	Type a size in any unit, such as 5 cm or 300 px. The other side follows, so the picture keeps its proportions.	可用任意单位输入大小，例如 5 cm 或 300 px。另一边随之调整，图片保持原有比例。
+	Type at least one recipient.	请至少键入一个收件人。
+	Type Character Code	输入字符代码
+	Type equations in LaTeX	以 LaTeX 输入公式
+	Type equations in the linear format (UnicodeMath)	以线性格式 (UnicodeMath) 输入公式
+	Type in Equation	在公式中输入
+	Type normal (non-math) text in the equation	在公式中输入普通（非数学）文本
+	Type Text	键入文本
+	Type the categories down the side and a column of values per series.	在左侧输入类别，每个系列输入一列数值。
+	Type the field's name and its switches, for example PAGE \\* roman.	键入域名及其开关，例如 PAGE \\* roman。
+	type the pages to print, like 1-3, 5	请键入要打印的页码，例如 1-3, 5
+	Type the password to stop the protection.	键入密码以停止保护。
+	Type the recipients, or load them from a file.	键入收件人，或从文件加载。
+	Typing replaces selected text	键入内容替换所选文字
+	U.A.E.	阿联酋
+	Ukraine	乌克兰
+	Ukrainian	乌克兰语
+	Unable to fit document to one page: content on the final page exceeds limits for aesthetic page reduction.	无法将文档调整为一页：最后一页的内容过多，无法在保持美观的前提下减少页数。
+	Unable to fit document to one page: explicit page or section breaks prevent page reduction.	无法将文档调整为一页：分页符或分节符使页数无法减少。
+	Unable to fit document to one page: no permitted typography adjustment could remove a page.	无法将文档调整为一页：在允许范围内调整排版也无法减少页数。
+	Unable to shrink document further without reducing text beyond readability limits.	无法再缩小文档，否则文字将难以阅读。
+	Unchecked symbol	未选中符号
+	Underbar	底线
+	Underbrace	下大括号
+	Underline Color	下划线颜色
+	Underline color	下划线颜色
+	Underline Words Only	仅给字词加下划线
+	Undo 1 Action	撤销 1 项操作
+	Undo Actions	撤销多项操作
+	Undo History	撤销历史记录
+	Undo {n} Actions	撤销 {n} 项操作
+@msg	unexpected data from Zotero: {_1}	Zotero 返回了意外的数据：{_1}
+	unexpected text after the formula	公式后有多余的文字
+	Unformatted Text	无格式文本
+	Ungroup	取消组合
+	Unicode	Unicode
+	Union of intersections	交集的并集
+	Union with Limits	带上下限的并集
+	Union with Lower Limit	带下限的并集
+	Union with Plus	带加号的并集
+	Union with Subscript-Superscript Limits	带上下标限的并集
+	Unions and Intersections	并集和交集
+	United Kingdom	英国
+	United States	美国
+@msg	unknown decorative text style `{id}`	未知的装饰文字样式 `{id}`
+	Unlink\nCitations	取消链接\n引文
+	Unlink Citations	取消引文链接
+	Unlink Fields	取消域链接
+	Unlock Fields	解除锁定域
+@msg	unsupported format: {format}	不支持的格式：{format}
+	unsupported or unreadable picture	图片格式不受支持或无法读取
+	unsupported recovery file	不支持的恢复文件
+	Untitled draft	未命名草稿
+	Up	上
+	Up Diagonal Dots	右上对角线点
+	Update automatically	自动更新
+	Update check is not supported in the web browser.	网页浏览器中不支持检查更新。
+	Update Field	更新域
+	Update fields before printing	打印前更新域
+	Update Index	更新索引
+	Update Style to Match Selection	更新样式以匹配所选内容
+	Update Styles from Template	从模板更新样式
+	Update Table	更新目录
+	Update Table of Figures	更新表目录
+	Update to Match	更新以匹配
+	Update to Match Selection	更新以匹配所选内容
+	Updates are off in this window: WordCraft was started with another program's AppImage settings. Start WordCraft from its own menu entry to update it.	此窗口已关闭更新：WordCraft 是带着其他程序的 AppImage 设置启动的。请从 WordCraft 自己的菜单项启动，然后再更新。
+	Updates for WordCraft are managed by Yu OS App Store.	WordCraft 的更新由 Yu OS 应用商店管理。
+	UPPERCASE	全部大写
+	Uppercase	大写
+	URGENT	紧急
+	URL	URL
+	Uruguay	乌拉圭
+	Use "a" before a consonant sound	在辅音音素前使用 "a"
+	Use "an" before a vowel sound	在元音音素前使用 "an"
+	Use a darker or lighter text colour, or change the shading behind it	请使用更深或更浅的文字颜色，或更改其背后的底纹
+	Use a key combination with Ctrl, Alt or a function key.	请使用包含 Ctrl、Alt 或功能键的组合键。
+	Use an Existing List…	使用现有列表…
+	Use Space Before/After (Layout › Paragraph) or a page break instead of empty paragraphs	请使用段前/段后间距（布局 › 段落）或分页符，不要使用空白段落
+	Use system setting	使用系统设置
+	Use the browser's full screen (F11)	请使用浏览器的全屏模式 (F11)
+	Use the Insert key to switch overtype on and off	用 Insert 键切换改写模式
+	Use the next heading level down, so the outline has no gaps	请使用下一级标题，让大纲不留空缺
+	User Name	用户名
+	User name:	用户名：
+	User templates:	用户模板：
+	Vector A	向量 A
+	Vector AB	向量 AB
+	Venezuela	委内瑞拉
+	Version History	版本历史记录
+	Version {version} ({build})	版本 {version}（{build}）
+	Vertical Alignment	垂直对齐方式
+	Vertical Bars	竖线
+	Vertical Dots	垂直点
+	Vietnamese	越南语
+	View Alt Text…	查看替代文字…
+	View and edit the document's custom properties.	查看和编辑文档的自定义属性。
+	View Gridlines	查看网格线
+	View Side by Side	并排查看
+	View State	视图状态
+	View › Focus hides everything but your words. I'll wait outside.	视图 › 专注 会隐藏文字以外的一切。我去外面等你。
+	Views	视图
+	Visual effects	视觉效果
+	Vivid 200%	鲜艳 200%
+	Voice	语音
+	Volume	卷
+	Volume Integral	体积分
+	Volume Integral with Limits	带积分限的体积分
+	Volume Integral with Stacked Limits	带堆叠积分限的体积分
+	W:	宽：
+	wait for the active print submission before changing settings	请等待当前打印任务提交完成，再更改设置
+	Wait for the print job to finish submitting before closing.	请等待打印任务提交完成后再关闭。
+	Waiting for the save to finish…	正在等待保存完成…
+	Waiting for Zotero…	正在等待 Zotero…
+	Warm Gradient with Outline	暖色渐变带轮廓
+	Washout	褪色
+	Wave	波浪线
+	Weather	天气
+	Web\nLayout	Web 版式视图
+	Web Layout	Web 版式视图
+	Web Page	网页
+	Web page (*.html)	网页 (*.html)
+	Wed	周三
+	Welsh	威尔士语
+	West	西区
+	When this document was first created	文档的创建日期
+	When this document was most recently printed	文档的上次打印日期
+	When this document was most recently saved	文档的上次保存日期
+	White Space	空白
+	White space	空白
+	Who last saved the document	最近一次保存此文档的人
+	Who the document properties name as author	文档作者
+	Whole document	整篇文档
+	Whole page	整页
+	Whole Table	整个表格
+	Widow/Orphan Control	孤行控制
+	Width and spacing	宽度和间距
+	Width:	宽度：
+	With:	替换为：
+	Word 2003 XML Document (*.xml)	Word 2003 XML 文档 (*.xml)
+	Word Count	字数统计
+	Word Document	Word 文档
+	Word document	Word 文档
+	Word document (*.docx)	Word 文档 (*.docx)
+	Word Left	左移一个单词
+	Word level	字词级
+	Word Macro-Enabled Document	启用宏的 Word 文档
+	Word Macro-Enabled Template	启用宏的 Word 模板
+	Word Right	右移一个单词
+	Word sources	Word 源
+	Word Template	Word 模板
+	Word template	Word 模板
+	Word XML Document (*.xml)	Word XML 文档 (*.xml)
+	WordArt	艺术字
+	WordCraft	WordCraft
+	WordCraft can't change the default apps here; use your system's settings	WordCraft 无法在此更改默认 App；请使用系统设置
+	WordCraft can't create files in this folder.	WordCraft 无法在此文件夹中创建文件。
+	WordCraft closed the document	WordCraft 已关闭文档
+	WordCraft doesn't support Zotero's document transfer; the citations are already stored the way Word keeps them	WordCraft 不支持 Zotero 的文档转移；引文已按 Word 的方式保存
+@msg	WordCraft doesn't support {m}	WordCraft 不支持 {m}
+	WordCraft is now the default app for Word documents.	WordCraft 现在是 Word 文档的默认应用。
+	WordCraft replaced the document this command started in	启动此命令的文档已在 WordCraft 中被替换
+@msg	WordCraft won't let this program edit the document: {_1}	WordCraft 不允许此程序编辑文档：{_1}
+	Words	字数
+	Words only	仅字词
+	Wrap\nText	环绕文字
+	Wrap Text	环绕文字
+	Wrap Text Sides	文字环绕侧
+	Write & Insert Fields	编写和插入域
+	Write a reply	写回复
+	x bar	x 上横线
+	XML	XML
+	Year	年份
+	YEN SIGN	人民币/日元符号
+	Yields	产生
+	You can also right-click the count in the status bar to change it.	你也可以右键点按状态栏中的计数来更改它。
+	Your changes will be lost if you don't save them.	如果不保存，你的更改将会丢失。
+	Your languages	你的语言
+	Your own dictionary	你自己的词典
+	Your system has animation effects turned off.	系统已关闭动画效果。
+	Your system has animation effects turned on.	系统已打开动画效果。
+	Zoom to	缩放至
+	Zotero	Zotero
+@msg	Zotero is still working on {_1}; finish in Zotero's window first	Zotero 仍在处理 {_1}；请先在 Zotero 窗口中完成
+@msg	Zotero isn't running (start Zotero and try again): {_1}	Zotero 没有运行（请启动 Zotero 后重试）：{_1}
+	Zotero works with the WordCraft desktop app	Zotero 需要与 WordCraft 桌面版 App 一起使用
+	Zotero: cancelled	Zotero：已取消
+	Zotero: done	Zotero：完成
+@msg	{_1} empty paragraphs in a row	连续 {_1} 个空白段落
+@msg	{_1} is larger than 200 MB	{_1} 大于 200 MB
+@msg	{_1} is larger than the custom dictionary limit	{_1} 超过了自定义词典的大小上限
+@msg	{_1} is not a regular file	{_1} 不是常规文件
+@msg	{_1}: could not be read as a file	{_1}：无法作为文件读取
+@msg	{_1}: file is larger than 2 GB	{_1}：文件大于 2 GB
+@msg	{_1}: file is read-only	{_1}：文件为只读
+@msg	{_1}: files are opened through the browser on the web	{_1}：网页版请通过浏览器打开文件
+@msg	{_1}: files are saved through the browser on the web	{_1}：网页版请通过浏览器保存文件
+@msg	{_1}: not a file	{_1}：不是文件
+	{added}; {count} couldn't be read: {names}	{added}；{count} 个无法读取：{names}
+	{added}; {n} skipped (limit {max})	{added}；已跳过 {n} 个（上限 {max}）
+@msg	{addr} is not on this computer; WordCraft only talks to Zotero on 127.0.0.1	{addr} 不在这台电脑上；WordCraft 只与 127.0.0.1 上的 Zotero 通信
+	{chars} characters	{chars} 个字符
+	{chars} characters (no spaces)	{chars} 个字符（不计空格）
+@msg	{chosen} pages × {copies} copies is more than the {MAX_PRINT_PAGES} pages one print job can hold	{chosen} 页 × {copies} 份，超过了单个打印任务最多 {MAX_PRINT_PAGES} 页的上限
+@msg	{code} isn't a character code	{code} 不是字符代码
+	{contributors} contributors · {commits} commits	{contributors} 位贡献者 · {commits} 次提交
+	{count} items highlighted	已突出显示 {count} 项
+	{count} of {total} pages will print	将打印 {total} 页中的 {count} 页
+	{count} of {total} recipients will be merged.	将合并 {total} 位收件人中的 {count} 位。
+@msg	{e}. macOS may be blocking WordCraft from this folder: allow it in System Settings › Privacy & Security › Files and Folders, or save somewhere else	{e}。macOS 可能阻止了 WordCraft 访问此文件夹：请在“系统设置 › 隐私与安全性 › 文件和文件夹”中允许它，或保存到其他位置
+@msg	{e}. {why} Use Save As to save the document in another folder, or {access}, then save again.	{e}。{why}请使用“另存为”将文档保存到其他文件夹，或者{access}，然后再次保存。
+@msg	{e}; a table holds at most {MAX_TABLE_ROWS} rows of {MAX_COLS} columns	{e}；表格最多可以有 {MAX_TABLE_ROWS} 行、{MAX_COLS} 列
+@msg	{failed}; removing the incomplete new file also failed ({e})	{failed}；移除不完整的新文件也失败了（{e}）
+@msg	{family} isn't a font you added	{family} 不是你添加的字体
+	{field}, record {n}	{field}，记录 {n}
+	{font} isn't installed on this computer, so its text is shown in {shown}. Line breaks and page count can differ from where the document was made. If you have the font file, add it with Add Font… at the end of this list.	此电脑上未安装 {font}，因此其文本以 {shown} 显示。换行和页数可能与文档制作时不同。如果你有该字体文件，请使用此列表末尾的“添加字体…”进行添加。
+	{group} settings	{group}设置
+@msg	{id} panicked: {msg}	{id} 意外出错：{msg}
+@msg	{id}: formatting is limited to the document's styles	{id}：此文档只能使用文档中的样式设置格式
+@msg	{id}: only the editable regions of this protected document can change	{id}：只能更改此受保护文档中的可编辑区域
+@msg	{id}: stop protection before changing a content control's locks	{id}：请先停止保护，再更改内容控件的锁定
+@msg	{id}: stop protection before changing the document's properties	{id}：请先停止保护，再更改文档属性
+@msg	{id}: stop protection before changing the privacy options	{id}：请先停止保护，再更改隐私选项
+@msg	{id}: stop protection before removing content with the inspector	{id}：请先停止保护，再使用文档检查器移除内容
+@msg	{id}: the style {name} is locked in this document	{id}：样式 {name} 在此文档中已锁定
+	{key} starts a new line without starting a new paragraph.	{key} 可以换行，但不开始新段落。
+	{key}+Click to follow link	按住 {key} 并点按可访问链接
+	{kind}, {columns} × {rows}, {size} ({paper})	{kind}，{columns} × {rows}，{size}（{paper}）
+@msg	{label} doesn't parse	无法解析 {label}
+@msg	{label} maps no characters	{label} 没有映射任何字符
+	{language} (default)	{language}（默认）
+	{language} (dictionary unreadable)	{language}（词典无法读取）
+	{language} (no dictionary)	{language}（无词典）
+	{language} ({region})	{language}（{region}）
+	{language} is now the document's default language.	{language} 现在是此文档的默认语言。
+	{language} proofing isn't installed.	未安装{language}校对工具。
+	{language}: no dictionary found	{language}：未找到词典
+	{language}: WordCraft doesn't check spelling or grammar in this language yet.	{language}：WordCraft 暂不检查此语言的拼写和语法
+	{language}: {file}	{language}：{file}
+	{language}: {file} (unreadable: {reason})	{language}：{file}（无法读取：{reason}）
+@msg	{list} and {more} more	{list} 以及另外 {more} 项
+	{names} and {n} more	{names} 等另外 {n} 个
+	{name}   {height} × {width} in	{name}   {height} × {width} 英寸
+	{name}   {height} × {width} mm	{name}   {height} × {width} 毫米
+@msg	{name} doesn't hold a number	{name} 中不是数字
+@msg	{name} has no numbers to test	{name} 没有可判断的数字
+	{name} is protected with a password.	{name} 受密码保护。
+	{name} options	{name} 选项
+@msg	{name} takes no arguments	{name} 不带参数
+@msg	{name} takes one argument	{name} 需要一个参数
+	{name} wasn't found.	未找到 {name}。
+@msg	{name}() needs an argument	{name}() 需要参数
+@msg	{name}: can't open web archives	{name}：无法打开网页归档
+@msg	{name}: can't open web pages	{name}：无法打开网页
+@msg	{name}: can't save as `.{other}`	{name}：无法保存为“.{other}”
+@msg	{name}: not a document or text file WordCraft can open	{name}：不是 WordCraft 可以打开的文档或文本文件
+@msg	{name}: not a document WordCraft can open ({e})	{name}：不是 WordCraft 可以打开的文档（{e}）
+@msg	{name}: unsupported format `.{ext}` (not a document or text file)	{name}：不支持的格式“.{ext}”（不是文档或文本文件）
+	{name}: {value}	{name}：{value}
+	{n} entries marked.	已标记 {n} 个条目。
+@plural	{n} font not installed|{n} fonts not installed	{n} 种字体未安装
+	{n} KB	{n} KB
+	{n} lines	{n} 行
+	{n} MB	{n} MB
+@plural	{n} missing font can be downloaded|{n} missing fonts can be downloaded	{n} 种缺少的字体可以下载
+	{n} pt	{n} 磅
+	{paper}   {width} × {height}	{paper}   {width} × {height}
+@msg	{path_str}: dictionary exceeds limit of {MAX_CUSTOM_WORDS} words	{path_str}：词典超过了 {MAX_CUSTOM_WORDS} 个单词的上限
+@msg	{path} already exists; choose another name	{path} 已存在；请换一个名称
+@msg	{path}: files are opened through the browser on the web	{path}：网页版请通过浏览器打开文件
+@msg	{path}: files are saved through the browser on the web	{path}：网页版请通过浏览器保存文件
+@msg	{p}: dictionary exceeds limit of {MAX_CUSTOM_WORDS} words	{p}：词典超过了 {MAX_CUSTOM_WORDS} 个单词的上限
+	{selected} of {chars} characters	已选 {selected} 个字符，共 {chars} 个
+	{selected} of {chars} characters (no spaces)	已选 {selected} 个字符，共 {chars} 个（不计空格）
+	{selected} of {words} words	{selected}/{words} 个字
+	{size} pt	{size} 磅
+	{status} (not compared: {items})	{status}（未比较：{items}）
+	{width} × {height} mm	{width} × {height} 毫米
+	{width} × {height} pixels	{width} × {height} 像素
+	{words} words	{words} 个字
+	– (en dash)	–（短划线）
+	— (em dash)	—（长划线）
+	“{text}” ({row}, {series}) isn't a number.	“{text}”（{row}，{series}）不是数字。
+@plural	…and {n} more|…and {n} more	…以及另外 {n} 项

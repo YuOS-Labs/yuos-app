@@ -9,7 +9,6 @@ fn a_document_tab_shows_its_pages_for_a_few_frames() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, crate::support::fixtures::pdf_pages(2)).unwrap();
             app
         }

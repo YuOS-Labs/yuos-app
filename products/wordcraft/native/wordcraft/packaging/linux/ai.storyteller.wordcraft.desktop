@@ -2,7 +2,9 @@
 Type=Application
 Name=WordCraft
 GenericName=Word Processor
+GenericName[zh_CN]=文字处理
 Comment=Write and design documents; open and save Word files
+Comment[zh_CN]=撰写和设计文档；打开和保存 Word 文件
 Exec=wordcraft %F
 TryExec=wordcraft
 Icon=ai.storyteller.wordcraft
@@ -11,4 +13,5 @@ StartupNotify=true
 StartupWMClass=ai.storyteller.wordcraft
 Categories=Office;WordProcessor;
 Keywords=word;processor;document;docx;writer;text;letter;report;
+Keywords[zh_CN]=文字处理;文档;写作;文本;信函;报告;
 MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.ms-word.document.macroEnabled.12;application/vnd.openxmlformats-officedocument.wordprocessingml.template;application/vnd.ms-word.template.macroEnabled.12;application/msword;application/msword-template;application/vnd.oasis.opendocument.text;application/rtf;text/rtf;text/markdown;text/x-tex;text/html;

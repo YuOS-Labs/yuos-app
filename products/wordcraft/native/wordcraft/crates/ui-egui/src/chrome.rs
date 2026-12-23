@@ -90,17 +90,12 @@ pub(crate) fn union(rects: impl IntoIterator<Item = egui::Rect>) -> Option<egui:
     rects.into_iter().filter(|r| r.is_positive()).reduce(|a, b| a.union(b))
 }
 
-/// The direction the interface flows in, for the text that carries a file name or path.
-pub(crate) fn interface_direction() -> craft::i18n::Direction {
-    if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr }
-}
-
 /// Why the caret's language isn't spell-checked (dictionary unreadable or missing), if it isn't.
 pub(crate) fn dictionary_problem(lang: &str, unreadable: &Option<(std::path::PathBuf, String)>, missing: Option<&str>) -> Option<String> {
     match (unreadable, missing) {
         (Some((file, reason)), _) => Some(crate::i18n::fmt(
             tl!("The spelling dictionary for {language} couldn't be read, so it isn't checked. File: {file}. Reason: {reason}"),
-            &[("language", lang), ("file", &craft::i18n::path(&file.to_string_lossy(), interface_direction())), ("reason", reason)],
+            &[("language", lang), ("file", &file.to_string_lossy()), ("reason", &crate::i18n::message(reason))],
         )),
         (None, Some(name)) => Some(crate::i18n::fmt(
             tl!(

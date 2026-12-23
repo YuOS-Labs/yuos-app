@@ -342,7 +342,7 @@ impl ScanTabState {
         self.show_photo(ui, draft);
         self.show_sensitivity(ui, draft);
         if let Some(problem) = self.scan.as_ref().and_then(|s| s.problem.clone()) {
-            Notice::new(Tone::Warn, problem).layout(NoticeLayout::Inline).show(ui);
+            Notice::new(Tone::Warn, crate::i18n::message(&problem)).layout(NoticeLayout::Inline).show(ui);
         } else {
             DrawPad::image(tl!("Preview"), self.shown.as_ref()).show(ui);
         }

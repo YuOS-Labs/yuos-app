@@ -22,6 +22,8 @@ craft-i18n = { workspace = true }
 # Quit from the menus asks the window to close, so the unsaved-changes check runs; on macOS a window
 # close also quits through `terminate:` (the Touch Bar crash, #1136).
 craft-quit = { workspace = true, features = ["ui"] }
+# The system's preferred languages, for the interface language ("js": the browser's on the web).
+sys-locale = { version = "0.3", features = ["js"] }
 pdfcraft-fonts = { workspace = true }
 pdfcraft-engine = { workspace = true }
 pdfcraft-cos = { workspace = true }
@@ -79,8 +81,6 @@ plist = "1.10"
 rustix = { version = "1.1.6", features = ["fs"] }
 
 [target.'cfg(windows)'.dependencies]
-# Auto interface language: the Windows display language, without starting a process.
-sys-locale = "0.3"
 # Region ▸ Measurement system for the default Units, read from the registry without starting reg.exe;
 # where the pointer is while files are dragged over the window (winit doesn't say).
 winsafe = { version = "0.0.29", default-features = false, features = ["advapi", "user"] }

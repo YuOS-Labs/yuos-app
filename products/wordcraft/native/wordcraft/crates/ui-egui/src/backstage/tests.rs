@@ -95,8 +95,7 @@ fn recovery_fixture() -> (WordApp, std::path::PathBuf) {
         .unwrap(),
     )
     .unwrap();
-    let mut app = new_app();
-    app.ui.language = "en".into();
+    let app = new_app();
     (app, root)
 }
 
@@ -200,7 +199,6 @@ fn recovery_does_not_replace_an_explicitly_opened_file() {
     // The Browse… pick is answered with the file.
     let files = Arc::new(ScriptedFiles::answering([Picked::Paths(vec![path])]));
     let mut app = app_with_files(&files);
-    app.ui.language = "en".into();
     app.ui.backstage = true;
     app.ui.backstage_page = "info".into();
     let (mut h, poll) = pending_recovery_harness(app, &root);

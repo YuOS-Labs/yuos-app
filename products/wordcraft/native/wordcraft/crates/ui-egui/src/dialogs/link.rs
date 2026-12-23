@@ -2,7 +2,7 @@ use craft::text::ui::hyperlink::{CurrentLink, HyperlinkAnswer, HyperlinkDialog, 
 use craft::ui::dialog::DialogId;
 use craft::ui::runtime::env::Label;
 
-use super::host::{DialogHooks, Keyed, Settle, open_with};
+use super::host::{DialogHooks, Keyed, Settle, error_label, open_with};
 use super::{Value, WordApp};
 use serde_json::json;
 
@@ -83,7 +83,7 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
             let places = link_places(app).map(|(_, refs)| refs).unwrap_or_default();
             let text = text.filter(|t| *t != tl!("<<Selection in document>>"));
             match link_params(&link.target, text.as_deref(), &places) {
-                Some(params) => app.run("insert.link", params).map(|_| ()).map_err(Label::from),
+                Some(params) => app.run("insert.link", params).map(|_| ()).map_err(|e| error_label(&e)),
                 None => Err(Label::from(tl!("That place is no longer in the document."))),
             }
         }

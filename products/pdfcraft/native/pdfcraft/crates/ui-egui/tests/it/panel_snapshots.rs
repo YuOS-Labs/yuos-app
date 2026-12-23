@@ -81,7 +81,6 @@ fn harness(panel: &'static str) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "panels.pdf", None, bytes).expect("opens");
             app.set_option(&egui::Context::default(), "panel", panel).unwrap();
             app
@@ -220,7 +219,6 @@ fn open(p: RightPanel) -> (Harness<'static, PdfCraftApp>, &'static str) {
                 crate::support::install_runtime(&cc.egui_ctx);
                 {
                     let mut app = crate::control::new_app();
-                    app.set_option(&egui::Context::default(), "language", "en").unwrap();
                     app.open_bytes(&egui::Context::default(), "old.pdf", None, old.clone()).unwrap();
                     app.open_bytes(&egui::Context::default(), "new.pdf", None, new.clone()).unwrap();
                     app

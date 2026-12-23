@@ -7,6 +7,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 fn options<const N: usize>(values: [(&'static str, &'static str); N]) -> Vec<(String, Label)> {
     values.into_iter().map(|(key, label)| (key.into(), label.into())).collect()
@@ -19,75 +20,79 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPara
         .into_iter()
         .map(|(key, _)| {
             let label = match key {
-                "small" => "Small (640 px wide)",
-                "large" => "Large (1280 px wide)",
-                "extraLarge" => "Extra Large (1920 px wide)",
-                _ => "Medium (960 px wide)",
+                "small" => tr("Small (640 px wide)"),
+                "large" => tr("Large (1280 px wide)"),
+                "extraLarge" => tr("Extra Large (1920 px wide)"),
+                _ => tr("Medium (960 px wide)"),
             };
             (key.to_owned(), Label::from(label))
         })
         .collect();
-    sizes.push(("custom".into(), "Custom width".into()));
+    sizes.push(("custom".into(), tr("Custom width").into()));
     let rows = vec![
         Param::new(
             "fmt",
-            "Export the presentation as:",
+            tr("Export the presentation as:"),
             ParamKind::radio(
                 options([
-                    ("pdf", "PDF document (.pdf)"),
-                    ("png", "PNG images (current slide)"),
-                    ("pngAll", "PNG images (all slides)"),
-                    ("jpeg", "JPEG image (current slide)"),
-                    ("jpegAll", "JPEG images (all slides)"),
-                    ("pptx", "PowerPoint Presentation (.pptx)"),
-                    ("outline", "Outline (.txt)"),
-                    ("gif", "Animated GIF (.gif)"),
-                    ("rtf", "Outline/RTF (.rtf)"),
+                    ("pdf", tr("PDF document (.pdf)")),
+                    ("png", tr("PNG images (current slide)")),
+                    ("pngAll", tr("PNG images (all slides)")),
+                    ("jpeg", tr("JPEG image (current slide)")),
+                    ("jpegAll", tr("JPEG images (all slides)")),
+                    ("pptx", tr("PowerPoint Presentation (.pptx)")),
+                    ("outline", tr("Outline (.txt)")),
+                    ("gif", tr("Animated GIF (.gif)")),
+                    ("rtf", tr("Outline/RTF (.rtf)")),
                 ]),
                 Some("pdf".into()),
             ),
         ),
         Param::new(
             "layout",
-            "Print layout:",
+            tr("Print layout:"),
             ParamKind::choice(
                 options([
-                    ("slides", "Full Page Slides"),
-                    ("notes", "Notes Pages"),
-                    ("h1", "Handouts (1 slide per page)"),
-                    ("h2", "Handouts (2 slides per page)"),
-                    ("h3", "Handouts (3 slides per page)"),
-                    ("h4", "Handouts (4 slides per page)"),
-                    ("h6", "Handouts (6 slides per page)"),
-                    ("h9", "Handouts (9 slides per page)"),
+                    ("slides", tr("Full Page Slides")),
+                    ("notes", tr("Notes Pages")),
+                    ("h1", tr("Handouts (1 slide per page)")),
+                    ("h2", tr("Handouts (2 slides per page)")),
+                    ("h3", tr("Handouts (3 slides per page)")),
+                    ("h4", tr("Handouts (4 slides per page)")),
+                    ("h6", tr("Handouts (6 slides per page)")),
+                    ("h9", tr("Handouts (9 slides per page)")),
                 ]),
                 Some("slides".into()),
             ),
         )
         .visible_when("fmt", "pdf"),
-        Param::new("hidden", "Include hidden slides", ParamKind::bool(false)).visible_when("fmt", "pdf"),
-        Param::new("pngTransparent", "Transparent background", ParamKind::bool(false))
+        Param::new("hidden", tr("Include hidden slides"), ParamKind::bool(false)).visible_when("fmt", "pdf"),
+        Param::new("pngTransparent", tr("Transparent background"), ParamKind::bool(false))
             .visible_when_in("fmt", ["png", "pngAll"])
-            .tooltip("Leave the slide background out: only what is on the slide is drawn"),
-        Param::new("gifSize", "Size:", ParamKind::choice(sizes, Some("medium".into()))).visible_when("fmt", "gif"),
-        Param::new("gifWidth", "Width (pixels):", ParamKind::int(Some(i64::from(MIN_WIDTH)), Some(i64::from(MAX_WIDTH)), i64::from(DEFAULT_WIDTH)))
-            .visible_when("fmt", "gif")
-            .visible_when("gifSize", "custom"),
-        Param::number("gifSeconds", "Seconds per slide:", DEFAULT_SECONDS, 0.1, 1)
+            .tooltip(tr("Leave the slide background out: only what is on the slide is drawn")),
+        Param::new("gifSize", tr("Size:"), ParamKind::choice(sizes, Some("medium".into()))).visible_when("fmt", "gif"),
+        Param::new(
+            "gifWidth",
+            tr("Width (pixels):"),
+            ParamKind::int(Some(i64::from(MIN_WIDTH)), Some(i64::from(MAX_WIDTH)), i64::from(DEFAULT_WIDTH)),
+        )
+        .visible_when("fmt", "gif")
+        .visible_when("gifSize", "custom"),
+        Param::number("gifSeconds", tr("Seconds per slide:"), DEFAULT_SECONDS, 0.1, 1)
             .bounds(Some(MIN_SECONDS), Some(MAX_SECONDS))
             .visible_when("fmt", "gif"),
-        Param::new("gifFrom", "From slide:", ParamKind::int(Some(1), Some(n), 1)).visible_when("fmt", "gif"),
-        Param::new("gifTo", "To slide:", ParamKind::int(Some(1), Some(n), n)).visible_when("fmt", "gif"),
-        Param::new("gifLoop", "Loop forever", ParamKind::bool(true)).visible_when("fmt", "gif"),
-        Param::new("gifHidden", "Include hidden slides", ParamKind::bool(false)).visible_when("fmt", "gif"),
+        Param::new("gifFrom", tr("From slide:"), ParamKind::int(Some(1), Some(n), 1)).visible_when("fmt", "gif"),
+        Param::new("gifTo", tr("To slide:"), ParamKind::int(Some(1), Some(n), n)).visible_when("fmt", "gif"),
+        Param::new("gifLoop", tr("Loop forever"), ParamKind::bool(true)).visible_when("fmt", "gif"),
+        Param::new("gifHidden", tr("Include hidden slides"), ParamKind::bool(false)).visible_when("fmt", "gif"),
     ];
     HostedParamDialog::new(ctx, "export", DialogFields::new(), move |fields| {
-        ParamDialog::new("export", "Export", rows.clone())
+        ParamDialog::new("export", tr("Export"), rows.clone())
             .values(Bind::bound(fields))
             .layout(ParamLayout::Document)
             .caption_column(true)
             .radios(RadioLayout::Column)
-            .ok_label(Label::from("Export"))
+            .ok_label(Label::from(tr("Export")))
     })
 }
 

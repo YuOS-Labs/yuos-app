@@ -37,8 +37,8 @@ pub(crate) fn show(ui: &mut Ui, show: &Show, doc: &Presentation, room: Rect, now
                 .surface(SurfaceKind::Canvas)
                 .background_press(BarBackgroundPress::Absorb)
                 .trailing(|ui, _| {
-                    IconButton::command(IconId::new("chevron_left"), ShowCommands::Previous).show(ui);
-                    IconButton::command(IconId::new("chevron_right"), ShowCommands::Next).show(ui);
+                    IconButton::command(IconId::new("chevron_left"), ShowCommands::Previous).label(Word::plain("Previous")).show(ui);
+                    IconButton::command(IconId::new("chevron_right"), ShowCommands::Next).label(Word::plain("Next")).show(ui);
                     Button::command(ShowCommands::End).label(Word::plain("Close")).show(ui);
                 })
                 .show(ui, |ui, _| {
@@ -51,10 +51,10 @@ pub(crate) fn show(ui: &mut Ui, show: &Show, doc: &Presentation, room: Rect, now
         Bar::new(Word::plain("Slide show controls"), BarKind::Tool).over_picture().background_press(BarBackgroundPress::Absorb).show(
             &mut child,
             |ui, _| {
-                IconButton::command(IconId::new("chevron_left"), ShowCommands::Previous).show(ui);
-                IconButton::command(IconId::new("chevron_right"), ShowCommands::Next).show(ui);
-                ToggleButton::command(ShowCommands::Pen).icon(IconId::new("pencil")).icon_only().show(ui);
-                ToggleButton::command(ShowCommands::Laser).icon(IconId::new("target")).icon_only().show(ui);
+                IconButton::command(IconId::new("chevron_left"), ShowCommands::Previous).label(Word::plain("Previous")).show(ui);
+                IconButton::command(IconId::new("chevron_right"), ShowCommands::Next).label(Word::plain("Next")).show(ui);
+                ToggleButton::command(ShowCommands::Pen).label(Word::plain("Pen")).icon(IconId::new("pencil")).icon_only().show(ui);
+                ToggleButton::command(ShowCommands::Laser).label(Word::plain("Laser")).icon(IconId::new("target")).icon_only().show(ui);
                 ToggleButton::command(ShowCommands::Black).label(Word::plain("Black")).show(ui);
                 ToggleButton::command(ShowCommands::White).label(Word::plain("White")).show(ui);
                 ToggleButton::command(ShowCommands::Grid).label(Word::plain("All")).show(ui);

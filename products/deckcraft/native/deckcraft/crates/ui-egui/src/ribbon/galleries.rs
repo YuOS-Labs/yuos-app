@@ -1,4 +1,5 @@
 use super::{SlideApp, Ui, Value, json};
+use crate::i18n::{tr, tr_in, trf};
 use crate::theme;
 use craft::ui::contract::{ActivateOn, Bind, BodyCx, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _};
 use craft::ui::display::{Picture, PictureSize};
@@ -91,14 +92,14 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
     let mut layouts = Vec::new();
     let mut groups = Vec::new();
     for (cat, title) in [
-        ("list", "List"),
-        ("process", "Process"),
-        ("cycle", "Cycle"),
-        ("hierarchy", "Hierarchy"),
-        ("relationship", "Relationship"),
-        ("matrix", "Matrix"),
-        ("pyramid", "Pyramid"),
-        ("picture", "Picture"),
+        ("list", tr("List")),
+        ("process", tr("Process")),
+        ("cycle", tr("Cycle")),
+        ("hierarchy", tr("Hierarchy")),
+        ("relationship", tr("Relationship")),
+        ("matrix", tr("Matrix")),
+        ("pyramid", tr("Pyramid")),
+        ("picture", tr("Picture")),
     ] {
         let start = layouts.len();
         layouts.extend(LAYOUTS.iter().copied().filter(|(kind, _)| category(kind) == cat));
@@ -108,9 +109,9 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
             groups.push(TileGroup::new(title, start, layouts.len() - start, title));
         }
     }
-    let source = craft::behavior::keyed(&layouts, |(kind, _)| *kind).with_text(|(_, label)| (*label).into());
+    let source = craft::behavior::keyed(&layouts, |(kind, _)| *kind).with_text(|(_, label)| tr(label).into());
     let selected = layouts.iter().find(|(kind, _)| *kind == current).map(|(kind, _)| craft::behavior::Selection::single(*kind)).unwrap_or_default();
-    let out = TileGrid::new("Diagram layouts")
+    let out = TileGrid::new(tr("Diagram layouts"))
         .id_salt(cmd)
         .card_columns(4)
         .aspect(DIAGRAM_TILE_ASPECT)
@@ -124,14 +125,15 @@ pub(crate) fn smartart_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<
         .show_items(ui, &source, &mut |kind, item| {
             let label = layouts.iter().find(|(name, _)| name == kind).map_or(*kind, |(_, label)| *label);
             // Layout pictures are opaque drawings on the tile: no transparency grid behind them.
-            let preview = Picture::rendered(label, pictures.key(kind, true), &thumbs, &pictures)
+            let preview = Picture::rendered(tr(label), pictures.key(kind, true), &thumbs, &pictures)
                 .aspect(ThumbAspect::new(96, 60))
                 .extent(PictureSize::Thumb(craft::ui::list::ThumbSize::Large))
                 .checker(false);
             item.tip(move |ui| {
                 preview.show(ui);
             });
-            Tile::new(label).picture(ThumbAspect::new(96, 60), Picture::rendered("", pictures.key(kind, false), &thumbs, &pictures).checker(false))
+            Tile::new(tr(label))
+                .picture(ThumbAspect::new(96, 60), Picture::rendered("", pictures.key(kind, false), &thumbs, &pictures).checker(false))
         });
     if let Some(kind) = activated(&out.response.events) {
         let mut args = extra;
@@ -175,17 +177,17 @@ pub fn shapes_gallery(ui: &mut Ui, cx: &mut BodyCx<'_>) -> Option<&'static str> 
     for cat in deckcraft_geom::preset::Category::ALL {
         let start = tiles.len();
         for (preset, glyph) in deckcraft_geom::preset::CATALOG.iter().zip(PRESET_GLYPHS.iter()).filter(|(preset, _)| preset.category == cat) {
-            tiles.push((preset.name, preset.label, IconSpec::glyph(glyph)));
+            tiles.push((preset.name, tr_in("shape", preset.label), IconSpec::glyph(glyph)));
         }
         if cat == deckcraft_geom::preset::Category::Lines {
-            for ((name, label), glyph) in deckcraft_engine::tools::FREEFORM_TOOLS.iter().zip(FREEFORM_GLYPHS.iter()) {
-                tiles.push((*name, *label, IconSpec::glyph(glyph)));
+            for (&(name, label), glyph) in deckcraft_engine::tools::FREEFORM_TOOLS.iter().zip(FREEFORM_GLYPHS.iter()) {
+                tiles.push((name, tr(label), IconSpec::glyph(glyph)));
             }
         }
-        groups.push(TileGroup::new(cat.label(), start, tiles.len() - start, cat.label()));
+        groups.push(TileGroup::new(tr(cat.label()), start, tiles.len() - start, cat.label()));
     }
     let source = craft::behavior::keyed(&tiles, |(name, _, _)| *name).with_text(|(_, label, _)| (*label).into());
-    let out = TileGrid::new("Shapes")
+    let out = TileGrid::new(tr("Shapes"))
         .card_columns(12)
         .content_cells()
         .caption(CaptionPlace::None)
@@ -306,27 +308,27 @@ fn apply_line_pick(app: &mut SlideApp, pick: Option<deckcraft_model::ColorRef>) 
 
 /// Shows outline colours, weights and dashes for the opener's colour-answer key.
 pub(crate) fn line_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, key: &str) {
-    if let Some(pick) = crate::panels::color_row::color_menu(app, ui, cx, key, Some("No Outline")) {
+    if let Some(pick) = crate::panels::color_row::color_menu(app, ui, cx, key, Some(tr("No Outline"))) {
         apply_line_pick(app, pick);
         cx.request_close();
     }
-    Menu::submenu_row(ui, "Weight", |ui, cx| {
+    Menu::submenu_row(ui, tr("Weight"), |ui, cx| {
         for w in [0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0] {
-            if MenuItem::new(format!("{w} pt")).show(ui).ran {
+            if MenuItem::new(trf!("{n} pt", n = w)).show(ui).ran {
                 let _ = app.run("shape.line", json!({"width": w}));
                 cx.request_close();
             }
         }
     });
-    Menu::submenu_row(ui, "Dashes", |ui, cx| {
+    Menu::submenu_row(ui, tr("Dashes"), |ui, cx| {
         for (l, d) in [
-            ("Solid", "solid"),
-            ("Round Dot", "sysDot"),
-            ("Square Dot", "sysDash"),
-            ("Dash", "dash"),
-            ("Dash Dot", "dashDot"),
-            ("Long Dash", "lgDash"),
-            ("Long Dash Dot", "lgDashDot"),
+            (tr("Solid"), "solid"),
+            (tr("Round Dot"), "sysDot"),
+            (tr("Square Dot"), "sysDash"),
+            (tr("Dash"), "dash"),
+            (tr("Dash Dot"), "dashDot"),
+            (tr("Long Dash"), "lgDash"),
+            (tr("Long Dash Dot"), "lgDashDot"),
         ] {
             if MenuItem::new(l).show(ui).ran {
                 let _ = app.run("shape.line", json!({"dash": d}));
@@ -339,14 +341,14 @@ pub(crate) fn line_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, ke
 /// Shows the shape outline menu, including endpoint arrow styles.
 pub fn outline_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, key: &str) {
     line_menu(app, ui, cx, key);
-    Menu::submenu_row(ui, "Arrows", |ui, cx| {
+    Menu::submenu_row(ui, tr("Arrows"), |ui, cx| {
         for (l, h, tl) in [
-            ("None", "none", "none"),
-            ("Arrow at end", "none", "triangle"),
-            ("Arrow at start", "triangle", "none"),
-            ("Arrows at both ends", "triangle", "triangle"),
-            ("Stealth end", "none", "stealth"),
-            ("Oval ends", "oval", "oval"),
+            (tr("None"), "none", "none"),
+            (tr("Arrow at end"), "none", "triangle"),
+            (tr("Arrow at start"), "triangle", "none"),
+            (tr("Arrows at both ends"), "triangle", "triangle"),
+            (tr("Stealth end"), "none", "stealth"),
+            (tr("Oval ends"), "oval", "oval"),
         ] {
             if MenuItem::new(l).show(ui).ran {
                 let _ = app.run("shape.line", json!({"head": h, "tail": tl}));
@@ -358,45 +360,45 @@ pub fn outline_menu(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>, key: &
 
 /// Shows effects whose picks leave the menu open for further adjustments.
 pub fn effects_menu(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
-    Menu::submenu_row(ui, "Shadow", |ui, _| {
+    Menu::submenu_row(ui, tr("Shadow"), |ui, _| {
         for (l, v) in [
-            ("No Shadow", "none"),
-            ("Outer", "outer"),
-            ("Bottom", "bottom"),
-            ("Centered", "center"),
-            ("Inner", "inner"),
-            ("Perspective", "perspective"),
+            (tr("No Shadow"), "none"),
+            (tr("Outer"), "outer"),
+            (tr("Bottom"), "bottom"),
+            (tr("Centered"), "center"),
+            (tr("Inner"), "inner"),
+            (tr("Perspective"), "perspective"),
         ] {
             if MenuItem::new(l).keep_open(true).show(ui).ran {
                 let _ = app.run("shape.effects", json!({"shadow": v}));
             }
         }
     });
-    Menu::submenu_row(ui, "Reflection", |ui, _| {
-        for (l, v) in [("No Reflection", "none"), ("Tight", "tight"), ("Half", "half"), ("Full", "full")] {
+    Menu::submenu_row(ui, tr("Reflection"), |ui, _| {
+        for (l, v) in [(tr("No Reflection"), "none"), (tr("Tight"), "tight"), (tr("Half"), "half"), (tr("Full"), "full")] {
             if MenuItem::new(l).keep_open(true).show(ui).ran {
                 let _ = app.run("shape.effects", json!({"reflection": v}));
             }
         }
     });
-    Menu::submenu_row(ui, "Glow", |ui, _| {
-        if MenuItem::new("No Glow").keep_open(true).show(ui).ran {
+    Menu::submenu_row(ui, tr("Glow"), |ui, _| {
+        if MenuItem::new(tr("No Glow")).keep_open(true).show(ui).ran {
             let _ = app.run("shape.effects", json!({"glow": null}));
         }
         for r in [5.0, 8.0, 11.0, 18.0] {
-            if MenuItem::new(format!("{r} pt glow")).keep_open(true).show(ui).ran {
+            if MenuItem::new(trf!("{radius} pt glow", radius = r)).keep_open(true).show(ui).ran {
                 let _ = app.run("shape.effects", json!({"glow": r}));
             }
         }
     });
-    Menu::submenu_row(ui, "Soft Edges", |ui, _| {
+    Menu::submenu_row(ui, tr("Soft Edges"), |ui, _| {
         for r in [0.0, 1.0, 2.5, 5.0, 10.0, 25.0] {
-            if MenuItem::new(if r == 0.0 { "No Soft Edges".to_string() } else { format!("{r} pt") }).keep_open(true).show(ui).ran {
+            if MenuItem::new(if r == 0.0 { tr("No Soft Edges").to_string() } else { trf!("{n} pt", n = r) }).keep_open(true).show(ui).ran {
                 let _ = app.run("shape.effects", json!({"softEdges": r}));
             }
         }
     });
-    Menu::submenu_row(ui, "Bevel", |ui, _| {
+    Menu::submenu_row(ui, tr("Bevel"), |ui, _| {
         for b in [
             "none",
             "circle",
@@ -412,12 +414,12 @@ pub fn effects_menu(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
             "hardEdge",
             "artDeco",
         ] {
-            if MenuItem::new(b).keep_open(true).show(ui).ran {
+            if MenuItem::new(tr(&crate::panels::preset_label(b)).to_owned()).keep_open(true).show(ui).ran {
                 let _ = app.run("shape.effects", json!({"bevel": b}));
             }
         }
     });
-    if MenuItem::new("Format Shape…").keep_open(true).show(ui).ran {
+    if MenuItem::new(tr("Format Shape…")).keep_open(true).show(ui).ran {
         let _ = app.run("view.pane", json!({"pane": "format", "tab": "effects"}));
     }
 }
@@ -436,7 +438,7 @@ pub(super) fn quick_styles(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>)
     ];
     let indices: Vec<usize> = (0..6 * slots.len()).collect();
     let source = craft::behavior::keyed(&indices, |index| *index);
-    let out = TileGrid::new("Quick Styles")
+    let out = TileGrid::new(tr("Quick Styles"))
         .natural_height(true)
         .card_columns(slots.len())
         .thumb_size(ThumbSize::Large)
@@ -448,7 +450,7 @@ pub(super) fn quick_styles(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>)
         .show_items(ui, &source, &mut |index, _| {
             let row = index / slots.len();
             let c = theme::to_color32(sc.get(slots[index % slots.len()]));
-            Tile::new(format!("Quick Style {}", index + 1)).thumb(ThumbAspect::new(40, 26), move |cx, rect| {
+            Tile::new(trf!("Quick Style {n}", n = index + 1)).thumb(ThumbAspect::new(40, 26), move |cx, rect| {
                 let (fill, stroke, text) = match row {
                     0 => (Color32::WHITE, c, Color32::BLACK),
                     2 => (c.gamma_multiply(0.35).to_opaque().lerp_to_gamma(Color32::WHITE, 0.6), Color32::TRANSPARENT, c),
@@ -493,8 +495,8 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
     let layouts = &master.layouts;
     let thumbs = thumb_source::thumbnails(ui.ctx());
     let pictures = DeckThumbs::new(doc.clone(), app.ui.grayscale);
-    let source = craft::behavior::keyed(layouts, |layout| layout.id).with_text(|layout| layout.name.as_str().into());
-    let out = TileGrid::new("Slide layouts")
+    let source = craft::behavior::keyed(layouts, |layout| layout.id).with_text(|layout| tr(&layout.name).into());
+    let out = TileGrid::new(tr("Slide layouts"))
         .id_salt(cmd)
         .natural_height(true)
         .card_columns(4)
@@ -504,10 +506,10 @@ pub(crate) fn layout_gallery(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_
         .activate(ActivateOn::Click)
         .slow_click_rename(false)
         .show_items(ui, &source, &mut |_, item| {
-            let name = &layouts[item.at].name;
+            let name = tr(&layouts[item.at].name).to_owned();
             Tile::new(name.clone()).picture(
                 ThumbAspect::new(96, 54),
-                thumb_source::picture(name.clone(), ThumbKey::Layout { master: 0, layout: Some(item.at) }, &thumbs, &pictures),
+                thumb_source::picture(name, ThumbKey::Layout { master: 0, layout: Some(item.at) }, &thumbs, &pictures),
             )
         });
     if let Some(layout) = activated(&out.response.events) {

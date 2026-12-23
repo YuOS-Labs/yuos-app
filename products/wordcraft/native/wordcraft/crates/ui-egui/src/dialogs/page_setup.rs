@@ -2,10 +2,10 @@ use craft::pages::ui::PageSetupDialog;
 use craft::pages::{DocumentGrid, GridKind, MAX_GRID_COUNT, Margins, Orientation, PageSetup, PageVerticalAlign};
 use craft::ui::contract::Bind;
 use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::runtime::env::{Label, UnitKind};
+use craft::ui::runtime::env::UnitKind;
 use wordcraft_doc::section::{DocGridType, PageVAlign};
 
-use super::host::{DialogHooks, Settle, open_with, run_as_one_step};
+use super::host::{DialogHooks, Settle, error_label, open_with, run_as_one_step};
 use super::{Value, WordApp};
 use egui::Ui;
 use serde_json::json;
@@ -213,7 +213,7 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
         return Settle::Keep;
     };
     let was = host.was.clone();
-    let result = apply(app, &setup, &was).map_err(Label::from);
+    let result = apply(app, &setup, &was).map_err(|e| error_label(&e));
     if let Some(host) = app.dialog_host.get_mut_by_id::<PageSetupHost>(id) {
         host.held.answer(result);
     }

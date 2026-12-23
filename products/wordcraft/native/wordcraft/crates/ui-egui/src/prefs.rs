@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::scroll::ScrollSpeed;
-use crate::{DEFAULT_TAB, DisplayServer, MAX_RECENT, MAX_RECENT_FONTS, StatusCount, dialogs_insert, i18n, panes, print_page, theme};
+use crate::{DEFAULT_TAB, DisplayServer, MAX_RECENT, MAX_RECENT_FONTS, StatusCount, dialogs_insert, panes, print_page, theme};
 
 /// The user's custom shortcuts. A wrapper because `craft::keymap::Overrides` has no `PartialEq`, which
 /// [`Settings`] needs to see whether a save is due.
@@ -98,8 +98,6 @@ pub struct Prefs {
     /// the default; a saved empty name stays empty (#4368).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub author: Option<String>,
-    /// Interface language: `auto` (follow the system) or a code from [`i18n::LANGUAGES`].
-    pub language: String,
     /// Editing preferences; the session owns them while running (see [`crate::WordApp::prefs`]).
     pub editing: wordcraft_engine::Prefs,
     /// Read Aloud speed (1 = normal) and whether it skips citations and bibliographies.
@@ -201,7 +199,6 @@ impl Default for Prefs {
             nav_collapsed: Default::default(),
             show_discord: true,
             author: None,
-            language: i18n::AUTO.into(),
             editing: wordcraft_engine::Prefs::default(),
             read_aloud_rate: 1.0,
             read_aloud_skip_citations: true,

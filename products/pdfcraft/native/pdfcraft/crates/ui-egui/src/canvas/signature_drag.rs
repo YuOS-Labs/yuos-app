@@ -605,7 +605,6 @@ mod tests {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::PdfCraftApp::for_unit_tests();
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "silent.pdf", None, bytes.clone()).unwrap();
                 app.set_option(&cc.egui_ctx, "left", "closed").unwrap();
                 app.set_option(&cc.egui_ctx, "panel", "none").unwrap();

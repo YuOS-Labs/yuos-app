@@ -205,7 +205,7 @@ pub fn confirm_dialog(app: &mut LightcraftApp, dlg: &Dialog) -> Result<serde_jso
             app.run("photo.analyze", p)
         }
         Dialog::SmartRules { id, name, rules, parent, allow_matching, remove_missing, .. } => {
-            let name = if name.trim().is_empty() { "Smart Album".to_string() } else { name.trim().to_string() };
+            let name = if name.trim().is_empty() { crate::i18n::tr("Smart Album").to_string() } else { name.trim().to_string() };
             if let Some(id) = *id
                 && super::no_match_album(app, Some(id)).is_some()
             {
@@ -234,13 +234,15 @@ pub fn confirm_dialog(app: &mut LightcraftApp, dlg: &Dialog) -> Result<serde_jso
                 None => created_in(app, "album.createSmart", json!({"name": name, "rules": {"ruleSet": rules}, "parent": parent})),
             }
         }
-        Dialog::NewSmartAlbum { name, parent } => {
-            created_in(app, "album.createSmart", json!({"name": if name.trim().is_empty() { "Smart Album" } else { name }, "parent": parent}))
-        }
+        Dialog::NewSmartAlbum { name, parent } => created_in(
+            app,
+            "album.createSmart",
+            json!({"name": if name.trim().is_empty() { crate::i18n::tr("Smart Album") } else { name }, "parent": parent}),
+        ),
         Dialog::CreatePreset { name, group, groups } => app.run(
             "preset.create",
             json!({
-                "name": if name.trim().is_empty() { "My Preset" } else { name },
+                "name": if name.trim().is_empty() { crate::i18n::tr("My Preset") } else { name },
                 "group": if group.trim().is_empty() { "User Presets" } else { group },
                 "groups": groups,
             }),

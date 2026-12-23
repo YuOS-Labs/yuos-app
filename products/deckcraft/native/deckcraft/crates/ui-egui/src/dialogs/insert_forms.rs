@@ -1,4 +1,5 @@
 use crate::SlideApp;
+use crate::i18n::tr;
 use craft::ui::choice::Segmented;
 use craft::ui::contract::{Bind, Entry, Show as _};
 use craft::ui::dialog::DialogHost;
@@ -14,20 +15,20 @@ fn form(ctx: &Context, id: &'static str, title: &'static str, fields: DialogFiel
 
 /// The table dimensions form.
 pub(crate) mod table {
-    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json};
+    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json, tr};
 
     /// Opens the table dimensions with positive row and column counts.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
         form(
             ctx,
             "table",
-            "Insert Table",
+            tr("Insert Table"),
             DialogFields::new(),
             vec![
-                Param::new("cols", "Number of columns:", ParamKind::int(Some(1), None, 5)),
-                Param::new("rows", "Number of rows:", ParamKind::int(Some(1), None, 2)),
+                Param::new("cols", tr("Number of columns:"), ParamKind::int(Some(1), None, 5)),
+                Param::new("rows", tr("Number of rows:"), ParamKind::int(Some(1), None, 2)),
             ],
-            "Insert",
+            tr("Insert"),
         )
     }
 
@@ -39,17 +40,17 @@ pub(crate) mod table {
 
 /// The comment composition form.
 pub(crate) mod comment {
-    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json};
+    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json, tr};
 
     /// Opens a multiline comment editor.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
         form(
             ctx,
             "comment",
-            "New Comment",
+            tr("New Comment"),
             DialogFields::new(),
-            vec![Param::new("text", "Comment", ParamKind::text("")).multiline(4).hint("Comment").full_width()],
-            "Post",
+            vec![Param::new("text", tr("Comment"), ParamKind::text("")).multiline(4).hint(tr("Comment")).full_width()],
+            tr("Post"),
         )
     }
 
@@ -66,25 +67,25 @@ pub(crate) mod comment {
 
 /// The outline insertion form.
 pub(crate) mod outline {
-    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json};
+    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json, tr};
 
     /// Opens an outline editor that preserves indentation.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
         form(
             ctx,
             "outline",
-            "Slides from Outline",
+            tr("Slides from Outline"),
             DialogFields::new(),
             vec![
                 Param::read_only_text(
                     "note",
                     "",
-                    "Paste or type an outline. Unindented lines become slide titles; tab-indented lines become bullets.",
+                    tr("Paste or type an outline. Unindented lines become slide titles; tab-indented lines become bullets."),
                 )
                 .full_width(),
-                Param::new("text", "Outline", ParamKind::text("")).multiline(10).mono().hint("Outline").full_width(),
+                Param::new("text", tr("Outline"), ParamKind::text("")).multiline(10).mono().hint(tr("Outline")).full_width(),
             ],
-            "Insert",
+            tr("Insert"),
         )
     }
 
@@ -96,13 +97,13 @@ pub(crate) mod outline {
 
 fn rename(ctx: &Context, params: &Value, id: &'static str, title: &'static str, target: Option<&'static str>) -> HostedParamDialog {
     let mut fields = DialogFields::from_pairs([("name", params.get("name").and_then(Value::as_str).unwrap_or_default())]);
-    let mut rows = vec![Param::new("name", "Name:", ParamKind::text(""))];
+    let mut rows = vec![Param::new("name", tr("Name:"), ParamKind::text(""))];
     if let Some(key) = target {
         // The target travels with its answer, including section index zero.
         fields.set(key, FieldValue::Json(params.get(key).cloned().unwrap_or_default()));
         rows.push(Param::new(key, key, ParamKind::int(Some(0), None, 0)).shown(false));
     }
-    form(ctx, id, title, fields, rows, "Rename")
+    form(ctx, id, title, fields, rows, tr("Rename"))
 }
 
 fn finish_rename(app: &mut SlideApp, result: &ParamResult) -> Result<(), String> {
@@ -120,11 +121,11 @@ fn finish_rename(app: &mut SlideApp, result: &ParamResult) -> Result<(), String>
 
 /// The section rename form.
 pub(crate) mod rename_section {
-    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename};
+    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename, tr};
 
     /// Opens a name editor carrying the section index.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, params: &Value) -> HostedParamDialog {
-        rename(ctx, params, "renameSection", "Rename Section", Some("index"))
+        rename(ctx, params, "renameSection", tr("Rename Section"), Some("index"))
     }
 
     /// Renames the section carried by the answer.
@@ -135,11 +136,11 @@ pub(crate) mod rename_section {
 
 /// The shape rename form.
 pub(crate) mod rename_shape {
-    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename};
+    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename, tr};
 
     /// Opens a name editor carrying the shape id.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, params: &Value) -> HostedParamDialog {
-        rename(ctx, params, "renameShape", "Rename", Some("id"))
+        rename(ctx, params, "renameShape", tr("Rename"), Some("id"))
     }
 
     /// Renames the shape carried by the answer.
@@ -150,11 +151,11 @@ pub(crate) mod rename_shape {
 
 /// The layout rename form.
 pub(crate) mod rename_layout {
-    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename};
+    use super::{Context, DialogHost, HostedParamDialog, ParamResult, SlideApp, Value, finish_rename, rename, tr};
 
     /// Opens the layout name editor.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, params: &Value) -> HostedParamDialog {
-        rename(ctx, params, "renameLayout", "Rename Layout", None)
+        rename(ctx, params, "renameLayout", tr("Rename Layout"), None)
     }
 
     /// Renames the active layout.
@@ -165,20 +166,20 @@ pub(crate) mod rename_layout {
 
 /// The linear equation insertion form.
 pub(crate) mod equation {
-    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json};
+    use super::{Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamKind, ParamResult, SlideApp, Value, form, json, tr};
 
     /// Opens the equation editor with its linear notation guide.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
         form(
             ctx,
             "equation",
-            "Equation",
+            tr("Equation"),
             DialogFields::new(),
             vec![
-                Param::read_only_text("note", "", "Type an equation in linear form (e.g. a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a).").full_width(),
-                Param::new("eq", "Equation", ParamKind::text("")).hint("Equation").full_width(),
+                Param::read_only_text("note", "", tr("Type an equation in linear form (e.g. a^2+b^2=c^2, x=(-b±√(b^2-4ac))/2a).")).full_width(),
+                Param::new("eq", tr("Equation"), ParamKind::text("")).hint(tr("Equation")).full_width(),
             ],
-            "Insert",
+            tr("Insert"),
         )
     }
 
@@ -204,20 +205,20 @@ pub(crate) mod smartart {
 
     /// Opens diagram kinds as segments alongside the item editor.
     pub(crate) fn open(_: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
-        let kind = Param::custom("kind", "Graphic", |ui, fields, custom| {
+        let kind = Param::custom("kind", tr("Graphic"), |ui, fields, custom| {
             let entries: Vec<_> = [
-                ("list", "Basic List"),
-                ("process", "Basic Process"),
-                ("cycle", "Basic Cycle"),
-                ("hierarchy", "Hierarchy"),
-                ("pyramid", "Pyramid"),
-                ("matrix", "Matrix"),
+                ("list", tr("Basic List")),
+                ("process", tr("Basic Process")),
+                ("cycle", tr("Basic Cycle")),
+                ("hierarchy", tr("Hierarchy")),
+                ("pyramid", tr("Pyramid")),
+                ("matrix", tr("Matrix")),
             ]
             .into_iter()
             .map(|(id, label)| Entry::new(id.to_owned(), label))
             .collect();
             let mut value = fields.text("kind").unwrap_or("process").to_owned();
-            let shown = Segmented::new("Graphic", Bind::bound(&mut value), &entries).show(ui);
+            let shown = Segmented::new(tr("Graphic"), Bind::bound(&mut value), &entries).show(ui);
             custom.gesture(&shown.events);
             if !shown.events.is_empty() {
                 fields.set("kind", value);
@@ -228,14 +229,14 @@ pub(crate) mod smartart {
         form(
             ctx,
             "smartart",
-            "Choose a Diagram Graphic",
+            tr("Choose a Diagram Graphic"),
             DialogFields::new(),
             vec![
-                Param::read_only_text("note", "", "Pick a graphic; type one item per line.").full_width(),
+                Param::read_only_text("note", "", tr("Pick a graphic; type one item per line.")).full_width(),
                 kind,
-                Param::new("text", "Diagram items", ParamKind::text("Plan\nBuild\nLaunch")).multiline(5).hint("Diagram items").full_width(),
+                Param::new("text", tr("Diagram items"), ParamKind::text("Plan\nBuild\nLaunch")).multiline(5).hint(tr("Diagram items")).full_width(),
             ],
-            "Insert",
+            tr("Insert"),
         )
     }
 

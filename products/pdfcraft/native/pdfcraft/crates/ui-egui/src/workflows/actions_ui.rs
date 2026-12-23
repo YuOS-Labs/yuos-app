@@ -298,13 +298,13 @@ impl PdfCraftApp {
                     .and_then(|r| write_result(host.files(), &dir, &name, &r.bytes));
                 match r {
                     Ok(()) => ok += 1,
-                    Err(e) => failed.push(format!("{name}: {e}")),
+                    Err(e) => failed.push(crate::ocr_ui::file_failed(&name, &e.to_string())),
                 }
             }
             job_count.set(total, total);
             let done =
                 if ok == 1 { crate::i18n::fmt(tl!("1 file done"), &[]) } else { crate::i18n::fmt(tl!("{n} files done"), &[("n", &ok.to_string())]) };
-            let mut msg = format!("{}: {done}", action.name);
+            let mut msg = crate::i18n::labelled(&action.name, &done);
             if !failed.is_empty() {
                 msg.push_str(&crate::i18n::fmt(tl!("; failed: {list}"), &[("list", &failed.join("; "))]));
             }

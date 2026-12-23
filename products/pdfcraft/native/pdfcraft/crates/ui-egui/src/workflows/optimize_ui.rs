@@ -955,7 +955,6 @@ mod tests {
                     .jobs(host_jobs.clone())
                     .build();
                 let mut app = PdfCraftApp::for_unit_tests_on(Arc::new(host));
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "notes.txt", None, b"hello".to_vec()).unwrap();
                 let (_, doc) = app.active_ids().unwrap();
                 app.optimize_jobs.submit(doc, Priority::BACKGROUND, |_| Err(EditError::Cancelled));

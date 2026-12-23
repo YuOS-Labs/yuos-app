@@ -171,7 +171,7 @@ fn param_drag(app: &mut LightcraftApp, ui: &mut egui::Ui, r: Rect, resp: &egui::
         && let Some(&id) = PARAM_AMOUNTS.get(region)
         && let Some(v) = set.and_then(|(s_id, v)| (s_id == id).then_some(v)).or_else(|| controls::get(d, id))
     {
-        let name = controls::find(id).map_or("", |s| s.label);
+        let name = controls::find(id).map_or("", |s| crate::i18n::tr(s.label));
         ui.painter().text(r.left_top() + vec2(6.0, 4.0), Align2::LEFT_TOP, format!("{name} {v:.0}"), t.font(11.0), t.text_dim);
     }
 }
@@ -249,8 +249,8 @@ pub(super) fn curve_editor(app: &mut LightcraftApp, ui: &mut egui::Ui, id: Photo
                         ui,
                         ("curve-channel", ch),
                         r,
-                        host::Target::new(format!("{} {ch}", crate::i18n::tr("Curve channel")))
-                            .tooltip(crate::i18n::tr_format!("{name} — double-click to reset it", name = name))
+                        host::Target::new(crate::i18n::tr_format!("Curve channel {ch}", ch = crate::i18n::tr(ch)))
+                            .tooltip(crate::i18n::tr_format!("{name} — double-click to reset it", name = crate::i18n::tr(name)))
                             .selected(sel),
                     )
                 });

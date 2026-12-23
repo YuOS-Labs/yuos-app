@@ -575,7 +575,7 @@ fn color_name(g: &SmartArtSpec, i: usize) -> String {
     g.items
         .get(i)
         .filter(|it| !it.text.is_empty())
-        .map_or_else(|| format!("{} ({})", tl!("Shape color"), i + 1), |it| format!("{}: {}", tl!("Shape color"), it.text))
+        .map_or_else(|| format!("{} ({})", tl!("Shape color"), i + 1), |it| crate::i18n::labelled(tl!("Shape color"), &it.text))
 }
 
 /// The Text Pane: a row per item, indented by level. Typing changes the graphic as you go (one

@@ -135,7 +135,7 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
             // (the project's text field: Esc gives the text back and stays in Settings, and with
             // the text back the line below has nothing to save)
             let widget = format!("field:settings.{key}");
-            let shown = field(ui, crate::text_field::TextField::singleline(&widget, &mut text).hint(hint_text).width(240.0));
+            let shown = field(ui, crate::text_field::TextField::singleline(&widget, &mut text).hint(crate::i18n::tr(hint_text)).width(240.0));
             if shown.committed() && text.trim() != value {
                 let _ = app.run("library.preferences", json!({"import": {key: text.trim()}}));
             }
@@ -246,7 +246,9 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
         {
             let reason = e.strip_prefix(folder.as_str()).and_then(|r| r.strip_prefix(": ")).unwrap_or(e);
             row(ui, t, "", |ui| {
-                ui.label(RichText::new(crate::i18n::tr_format!("Can't read this folder: {}", reason)).size(11.0).color(t.caution));
+                ui.label(
+                    RichText::new(crate::i18n::tr_format!("Can't read this folder: {}", crate::i18n::tr_message(reason))).size(11.0).color(t.caution),
+                );
             });
         }
         if d.auto_folder.is_some() {

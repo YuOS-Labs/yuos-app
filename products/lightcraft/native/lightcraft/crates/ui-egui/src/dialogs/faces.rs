@@ -15,6 +15,8 @@ use egui::RichText;
 use serde_json::{Value, json};
 
 use crate::LightcraftApp;
+use crate::i18n::{sentence, tr, tr_format, tr_message};
+use crate::panels::denoise::{licence_line, mb};
 use crate::panels::settings::{check, heading, hint};
 use crate::theme::Tokens;
 use crate::widgets::register;
@@ -233,7 +235,7 @@ fn gpu_section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, gpu: &Val
         } else if st["checking"] == true {
             (crate::i18n::tr("Checking the GPU…").to_string(), None)
         } else if let Some(device) = st["device"].as_str() {
-            (device.to_string(), None)
+            (tr_message(device), None)
         } else {
             (crate::i18n::tr("CPU").to_string(), st["why"].as_str())
         };
@@ -250,37 +252,6 @@ fn gpu_section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, gpu: &Val
         });
     }
     hint(ui, t, "A face model uses the GPU only when a check shows it gives the same results faster.");
-}
-
-/// A download-style size: decimal megabytes, as file managers and model pages show them.
-fn mb(bytes: Option<u64>) -> String {
-    match bytes {
-        Some(b) if b >= 10_000_000 => format!("{} MB", (b as f64 / 1e6).round() as u64),
-        Some(b) if b >= 1_000_000 => format!("{:.1} MB", b as f64 / 1e6),
-        Some(b) => format!("{} KB", (b as f64 / 1e3).round().max(1.0) as u64),
-        None => String::new(),
-    }
-}
-
-/// "its input is not an image" → "Its input is not an image."
-fn sentence(s: &str) -> String {
-    let s = s.trim();
-    let mut out = crate::i18n::upper_first(s);
-    if !out.is_empty() && !out.ends_with(['.', '!', '?']) {
-        out.push('.');
-    }
-    out
-}
-
-/// "Apache-2.0 · commercial use allowed"
-fn licence_line(m: &Value) -> String {
-    let name = m["licence"]["name"].as_str().filter(|s| !s.is_empty()).unwrap_or("Unknown licence");
-    let terms = match m["licence"]["commercial"].as_str() {
-        Some("yes") => "commercial use allowed",
-        Some("no") => "non-commercial use only",
-        _ => "terms unclear",
-    };
-    format!("{name} · {terms}")
 }
 
 fn open_page(app: &mut LightcraftApp, url: &str) {
@@ -357,11 +328,12 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     });
     // what is wrong with the user's own catalog (catalog.json in the models folder), if anything
     for e in list["catalog"]["errors"].as_array().into_iter().flatten().filter_map(Value::as_str).take(3) {
-        ui.add(egui::Label::new(RichText::new(format!("catalog.json: {e}")).font(t.font(11.5)).color(t.caution)).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("catalog.json: {}", tr_message(e))).font(t.font(11.5)).color(t.caution)).wrap());
     }
     if let Some(d) = all.iter().find(|m| m["role"] == "detector") {
         ui.add_space(4.0);
-        hint(ui, t, &format!("Faces are found by {} ({}, included).", d["name"].as_str().unwrap_or("the detector"), mb(d["sizeBytes"].as_u64())));
+        let name = d["name"].as_str().unwrap_or(tr("the detector"));
+        hint(ui, t, &tr_format!("Faces are found by {} ({}, included).", name, mb(d["sizeBytes"].as_u64())));
     }
 }
 
@@ -369,10 +341,10 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
 fn scan_progress(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     let (left, peak, faces) = (app.caches.faces_pending, app.caches.faces_peak.max(1), app.caches.faces_indexed);
     if left == 0 {
-        hint(ui, t, &format!("{faces} faces learned."));
+        hint(ui, t, &tr_format!("{faces} faces learned.", faces = faces));
         return;
     }
-    let text = format!("Scanning photos for faces: {left} left · {faces} faces so far");
+    let text = tr_format!("Scanning photos for faces: {left} left · {faces} faces so far", left = left, faces = faces);
     crate::progress::Progress::new(Some(1.0 - left as f32 / peak as f32)).label(text).widget("faces:scanProgress").show(ui);
 }
 
@@ -405,13 +377,13 @@ fn model_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, m: &Value, 
                 }));
                 // how fast it is, as times faster than a ResNet-100 model (milliseconds would depend on the computer),
                 // with whether it passed its test when it has been installed
-                let speed = m["speedText"].as_str().filter(|s| !s.is_empty());
+                let speed = m["speedText"].as_str().filter(|s| !s.is_empty()).map(tr_message);
                 let (line, ok) = match m["accepted"]["selfTest"].as_object() {
                     Some(test) if test.get("ok").and_then(Value::as_bool) == Some(true) => {
-                        (Some(speed.map_or("Works".to_string(), |s| format!("Works · {s}"))), true)
+                        (Some(speed.map_or_else(|| tr("Works").to_string(), |s| tr_format!("Works · {s}", s = s))), true)
                     }
-                    Some(_) => (Some("Failed its last test".to_string()), false),
-                    None => (speed.map(str::to_string), true),
+                    Some(_) => (Some(tr("Failed its last test").to_string()), false),
+                    None => (speed, true),
                 };
                 if let Some(line) = line {
                     ui.label(RichText::new(line).font(t.font(11.5)).color(if ok { t.text_dim } else { t.caution }));
@@ -420,9 +392,9 @@ fn model_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, m: &Value, 
                     (Some("running"), Some(d)) => {
                         let (got, total) = (d["bytes"].as_u64().unwrap_or(0), d["total"].as_u64().unwrap_or(0));
                         let text = if total > 0 && got >= total {
-                            "Checking…".to_string()
+                            tr("Checking…").to_string()
                         } else {
-                            format!("{} of {} from {host}", mb(Some(got)), mb(Some(total)))
+                            tr_format!("{} of {} from {host}", mb(Some(got)), mb(Some(total)), host = host)
                         };
                         crate::progress::Progress::new(crate::progress::fraction_of(got, total))
                             .label(text)
@@ -479,11 +451,20 @@ fn model_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, m: &Value, 
                             }
                             if !host.is_empty() {
                                 let label = if dl_state == Some("failed") { "Try again" } else { "Download" };
-                                let tip = format!(
-                                    "Shows the model's terms, then downloads {} from {host} and installs it{}. Nothing else is sent.",
-                                    mb(m["sizeBytes"].as_u64()),
-                                    if detector { "" } else { ", starts using it" }
-                                );
+                                let size = mb(m["sizeBytes"].as_u64());
+                                let tip = if detector {
+                                    tr_format!(
+                                        "Shows the model's terms, then downloads {size} from {host} and installs it. Nothing else is sent.",
+                                        size = size,
+                                        host = host
+                                    )
+                                } else {
+                                    tr_format!(
+                                        "Shows the model's terms, then downloads {size} from {host} and installs it, starts using it. Nothing else is sent.",
+                                        size = size,
+                                        host = host
+                                    )
+                                };
                                 let r = face_button(ui, &format!("faces:download:{id}"), label, true).on_hover_text(tip);
                                 if r.clicked() {
                                     open_download_dialog(app, m);
@@ -511,7 +492,7 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
             )
             .wrap(),
         );
-        ui.label(RichText::new(format!("{file} · {}", mb(info["sizeBytes"].as_u64()))).color(t.text_dim));
+        ui.label(RichText::new(tr_format!("{file} · {size}", file = file, size = mb(info["sizeBytes"].as_u64()))).color(t.text_dim));
         return;
     }
     let m = &info["model"];
@@ -525,35 +506,37 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
     let download = info["download"].is_string();
     let detector = m["role"] == "detector";
     if download {
-        let host = info["host"].as_str().unwrap_or("its own repository");
-        ui.add(
-            egui::Label::new(
-                RichText::new(format!(
-                    "Downloads from {host}. Once it has arrived and checked out, LightCraft installs it{}.",
-                    if detector { "" } else { ", starts using it and turns face recognition on" }
-                ))
-                .color(t.text_label),
+        let host = info["host"].as_str().unwrap_or(tr("its own repository"));
+        let text = if detector {
+            tr_format!("Downloads from {host}. Once it has arrived and checked out, LightCraft installs it.", host = host)
+        } else {
+            tr_format!(
+                "Downloads from {host}. Once it has arrived and checked out, LightCraft installs it, starts using it and turns face recognition on.",
+                host = host
             )
-            .wrap(),
-        );
+        };
+        ui.add(egui::Label::new(RichText::new(text).color(t.text_label)).wrap());
     }
     let commercial = m["licence"]["commercial"].as_str().unwrap_or("unknown");
     ui.label(RichText::new(licence_line(m)).font(t.semibold(12.5)).color(if commercial == "yes" { t.text } else { t.caution }));
     let notice = m["licence"]["notice"].as_str().unwrap_or("");
     if !notice.is_empty() {
-        ui.add(egui::Label::new(RichText::new(notice).color(t.text_label)).wrap());
+        ui.add(egui::Label::new(RichText::new(tr_message(notice)).color(t.text_label)).wrap());
     }
     let provenance = m["provenance"].as_str().unwrap_or("");
     if !provenance.is_empty() {
         ui.add(
-            egui::Label::new(RichText::new(crate::i18n::tr_format!("Trained on: {provenance}", provenance = provenance)).color(t.text_dim)).wrap(),
+            egui::Label::new(
+                RichText::new(crate::i18n::tr_format!("Trained on: {provenance}", provenance = tr_message(provenance))).color(t.text_dim),
+            )
+            .wrap(),
         );
     }
     if kind == "draft" {
         ui.add_space(2.0);
         ui.label(RichText::new(crate::i18n::tr("LightCraft does not know this model, so it assumed:")).color(t.text_label));
         for a in info["assumptions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-            ui.add(egui::Label::new(RichText::new(format!("•  {a}")).font(t.font(12.0)).color(t.text_dim)).wrap());
+            ui.add(egui::Label::new(RichText::new(format!("•  {}", tr_message(a))).font(t.font(12.0)).color(t.text_dim)).wrap());
         }
     }
     if let Some(url) = m["source"].as_str().or(m["licence"]["url"].as_str())
@@ -568,7 +551,7 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
     } else {
         "The model is kept on this computer only. LightCraft never uploads or shares it."
     };
-    ui.label(RichText::new(closing).font(t.font(11.5)).color(t.text_dim));
+    ui.label(RichText::new(tr(closing)).font(t.font(11.5)).color(t.text_dim));
 }
 
 /// Pressing Download: the model's terms first, in the same dialog as a model file. Accepting them starts the download;

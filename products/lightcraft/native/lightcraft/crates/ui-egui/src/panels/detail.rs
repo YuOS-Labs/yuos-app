@@ -807,7 +807,8 @@ fn none_message(app: &LightcraftApp, ui: &egui::Ui, p: &egui::Painter, canvas: R
         Some(e) => {
             // wrapped and clipped to `canvas`, which is the After side of a wipe: a long error stays off the Before side
             let heading = crate::i18n::tr("This photo can't be opened");
-            centred_lines(p, canvas, &[(heading, t.semibold(14.0), t.text), (e, t.font(12.0), t.text_dim)], 4.0);
+            let why = crate::i18n::tr_message(e);
+            centred_lines(p, canvas, &[(heading, t.semibold(14.0), t.text), (why.as_str(), t.font(12.0), t.text_dim)], 4.0);
         }
         None if app.ui.settings.loupe_messages => {
             p.text(canvas.center(), Align2::CENTER_CENTER, crate::i18n::tr("Rendering…"), t.font(13.0), t.text_dim);
@@ -823,7 +824,8 @@ fn before_failed(app: &LightcraftApp, ui: &egui::Ui, p: &egui::Painter, canvas: 
     let t = Tokens::get(ui.ctx());
     let offline = app.session.catalog.photo(id).is_some_and(|ph| crate::thumb::offline_original(app, ph).is_some());
     let hint = crate::thumb::failure_hint(offline);
-    let r = centred_lines(p, canvas, &[(error, t.font(12.0), t.text_dim), (hint, t.font(12.0), t.text_dim)], 6.0);
+    let error = crate::i18n::tr_message(error);
+    let r = centred_lines(p, canvas, &[(error.as_str(), t.font(12.0), t.text_dim), (hint, t.font(12.0), t.text_dim)], 6.0);
     let said = format!("{error}\n{hint}");
     let resp = ui.interact(r.intersect(canvas), egui::Id::unique(("loupe-before-failed", id.0)), egui::Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, said.clone()));

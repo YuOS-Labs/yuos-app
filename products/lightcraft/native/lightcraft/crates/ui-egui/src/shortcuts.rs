@@ -31,7 +31,7 @@ pub fn bindable() -> &'static [Bindable] {
     static ALL: OnceLock<Vec<Bindable>> = OnceLock::new();
     ALL.get_or_init(|| {
         let mut v: Vec<Bindable> = Vec::new();
-        for (id, label, sc, _) in crate::menus::ui_commands() {
+        for (id, label, sc, _) in crate::menus::UI_COMMANDS {
             if !v.iter().any(|b| b.id == *id) {
                 v.push(Bindable { id, label, default: *sc });
             }

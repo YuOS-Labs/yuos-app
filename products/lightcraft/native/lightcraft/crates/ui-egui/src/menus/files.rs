@@ -196,7 +196,8 @@ pub(super) fn show_in_folders(app: &mut LightcraftApp, id: Option<lightcraft_cat
 /// is reported in the result's `failed` (and a toast), not as an error.
 pub(super) fn edit_in(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photocraft: bool) -> Result<Value, String> {
     // every way in (menu, shortcut, context menu, the control channel) says why nothing opened
-    edit_in_inner(app, ctx, p, photocraft).inspect_err(|e| app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = e)))
+    edit_in_inner(app, ctx, p, photocraft)
+        .inspect_err(|e| app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = crate::i18n::tr_message(e))))
 }
 
 fn edit_in_inner(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photocraft: bool) -> Result<Value, String> {
@@ -246,7 +247,7 @@ fn edit_in_inner(app: &mut LightcraftApp, ctx: &egui::Context, p: &Value, photoc
     if let Some(e) = failed {
         // the copies are in the library already (one undo step): an error would invite a retry
         // that makes another set, so the result says what failed and the toast says why
-        app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = e));
+        app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = crate::i18n::tr_message(&e)));
         return Ok(r);
     }
     match copies.as_slice() {
@@ -275,7 +276,7 @@ pub(super) fn open_original_in(app: &mut LightcraftApp, ctx: &egui::Context, p: 
     let r = r?;
     let opened = r["opened"].as_array().map_or(0, Vec::len);
     match (r["failed"].as_str(), r["opened"][0]["path"].as_str()) {
-        (Some(e), _) => app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = e)),
+        (Some(e), _) => app.toast(ctx, crate::i18n::tr_format!("Couldn't open the editor: {e}", e = crate::i18n::tr_message(e))),
         (None, Some(path)) if opened == 1 => {
             let name = std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             app.toast(ctx, crate::i18n::tr_format!("{name} opened in the other editor", name = name));

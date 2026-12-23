@@ -1,4 +1,5 @@
 use super::{SlideApp, Ui, json, run};
+use crate::i18n::tr;
 use craft::behavior::keyed;
 use craft::i18n::Word;
 use craft::ui::contract::{ActivateOn, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _};
@@ -100,8 +101,10 @@ pub(super) fn designer(app: &mut SlideApp, ui: &mut Ui) {
         .into_iter()
         .map(|(id, tip)| (format!("layout:{id}"), Label::from(Word::plain(tip))))
         .collect();
-    let themes: Vec<_> =
-        deckcraft_model::theme::builtin_themes().into_iter().map(|theme| (format!("theme:{}", theme.name), Label::from(theme.name))).collect();
+    let themes: Vec<_> = deckcraft_model::theme::builtin_themes()
+        .into_iter()
+        .map(|theme| (format!("theme:{}", theme.name), Label::from(tr(&theme.name).to_owned())))
+        .collect();
     let thumbs = Thumbnails::in_context(ui.ctx(), "deckcraft.ideas", ThumbnailOptions::new());
     if ideas.is_empty() {
         Text::new(Word::plain("Add a title with a picture or some text to get layout ideas.")).shade(Shade::Muted).show(ui);

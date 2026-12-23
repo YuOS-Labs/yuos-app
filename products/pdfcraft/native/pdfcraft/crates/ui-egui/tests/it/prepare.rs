@@ -32,7 +32,6 @@ fn harness_on(app: PdfCraftApp, name: &'static str, bytes: Vec<u8>) -> Harness<'
         {
             cc.egui_ctx.options_mut(|options| options.warn_on_id_clash = true);
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -1940,7 +1939,6 @@ fn fields_sharing_a_name_each_show_their_own_formula() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "dup.pdf", None, bytes.clone()).unwrap();
             app
         }

@@ -87,10 +87,9 @@ fn the_stack_badge_tooltip_is_translated_in_the_grid_and_the_filmstrip() {
     let ids = first_photos(&mut h, 2);
     run(&mut h, "stack.group", json!({"ids": [ids[0].0, ids[1].0], "collapsed": false}));
     h.settle(SETTLE);
-    let r = h.request("ui.set", json!({"language": "de"}), T);
-    assert_eq!(r["ok"], true, "{r}");
-    let german = Locale::De.tr("Stack — click to collapse (S)");
-    let said = |t: &str| t == german;
+    crate::i18n::set_language(Locale::ZhHans);
+    let chinese = Locale::ZhHans.tr("Stack — click to collapse (S)");
+    let said = |t: &str| t == chinese;
     assert!(hover_says(&mut h, &format!("stack:{}", ids[0].0), said), "{:?}", h.painted_text());
     h.request("ui.move", json!({"x": 1, "y": 1}), T);
     h.request("ui.set", json!({"view": "detail"}), T);

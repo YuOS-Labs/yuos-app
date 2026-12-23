@@ -23,18 +23,19 @@ pub fn start(app: &mut LightcraftApp, id: &str, p: &Value) -> Result<Value, Stri
     }
     let mut params = p.clone();
     if p.get("path").and_then(Value::as_str).is_none_or(|x| x.trim().is_empty()) {
+        let name = crate::i18n::tr("Slideshow");
         let req = match p.get("format").and_then(Value::as_str) {
             Some("jpeg") => PickRequest {
                 kind: PickKind::Save,
                 title: Some(crate::i18n::tr("Export Slideshow: folder for the JPEG files").to_string()),
                 filter: None,
-                file_name: Some("Slideshow".into()),
+                file_name: Some(name.into()),
             },
             Some("video") if p.get("container").and_then(Value::as_str) == Some("webm") => {
-                PickRequest::save(crate::i18n::tr("Export Slideshow"), "WebM", &["webm"], "Slideshow.webm")
+                PickRequest::save(crate::i18n::tr("Export Slideshow"), "WebM", &["webm"], format!("{name}.webm"))
             }
-            Some("video") => PickRequest::save(crate::i18n::tr("Export Slideshow"), "MP4", &["mp4"], "Slideshow.mp4"),
-            _ => PickRequest::save(crate::i18n::tr("Export Slideshow"), "PDF", &["pdf"], "Slideshow.pdf"),
+            Some("video") => PickRequest::save(crate::i18n::tr("Export Slideshow"), "MP4", &["mp4"], format!("{name}.mp4")),
+            _ => PickRequest::save(crate::i18n::tr("Export Slideshow"), "PDF", &["pdf"], format!("{name}.pdf")),
         };
         let paths = match crate::pick::ask(app, id, p, "path", req, |_| None) {
             Picked::Now(paths) => paths,

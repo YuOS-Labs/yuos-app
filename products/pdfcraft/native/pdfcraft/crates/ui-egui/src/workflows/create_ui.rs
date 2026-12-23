@@ -441,7 +441,6 @@ mod tests {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = PdfCraftApp::for_unit_tests_on(host);
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.session = std::mem::take(&mut app.session).with_clock(|| 1_700_000_000);
                 app.open_bytes(&egui::Context::default(), "notes.pdf", None, source).unwrap();
                 app

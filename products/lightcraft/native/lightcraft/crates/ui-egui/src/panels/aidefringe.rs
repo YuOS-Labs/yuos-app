@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use super::settings::{heading, hint};
 use crate::LightcraftApp;
-use crate::i18n::{tr, tr_format};
+use crate::i18n::{sentence, tr, tr_format, tr_message};
 use crate::theme::Tokens;
 use crate::widgets::register;
 
@@ -119,7 +119,7 @@ pub fn section(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &Deve
         }
         Some("failed") => {
             egui::Frame::NONE.inner_margin(crate::widgets::panel_margin(0.0, gap.row)).show(ui, |ui| {
-                note(ui, &tr_format!("AI Defringe failed: {why}", why = photo["error"].as_str().unwrap_or("")), t.caution);
+                note(ui, &tr_format!("AI Defringe failed: {why}", why = tr_message(photo["error"].as_str().unwrap_or(""))), t.caution);
                 ui.add_space(gap.row);
                 let r = ui.small_button(tr("Try again"));
                 register(ui, "aidefringe:retry", r.rect);
@@ -160,7 +160,7 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         });
         ui.label(RichText::new(tr_format!("Licence: {licence}", licence = m["licence"].as_str().unwrap_or(""))).color(t.text_label));
         if let Some(n) = m["notice"].as_str() {
-            ui.add(egui::Label::new(RichText::new(n).color(t.text_dim)).wrap());
+            ui.add(egui::Label::new(RichText::new(tr_message(n)).color(t.text_dim)).wrap());
         }
         let r = crate::button::Button::new("Remove").widget("aidefringe:remove").show(ui);
         if r.clicked() {
@@ -196,7 +196,7 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             ui.label(RichText::new(info["name"].as_str().unwrap_or("")).font(t.semibold(13.0)).color(t.text));
             ui.label(RichText::new(tr_format!("Licence: {licence}", licence = info["licence"].as_str().unwrap_or(""))).color(t.text_label));
             if let Some(n) = info["notice"].as_str() {
-                ui.add(egui::Label::new(RichText::new(n).color(t.text_dim)).wrap());
+                ui.add(egui::Label::new(RichText::new(tr_message(n)).color(t.text_dim)).wrap());
             }
             hint(ui, t, "Installing it means you accept its licence and its notice above.");
             ui.horizontal(|ui| {
@@ -217,7 +217,7 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         });
     }
     if let Some(why) = app.caches.aidefringe.rejected.clone() {
-        hint(ui, t, &why);
+        hint(ui, t, &sentence(&why));
     }
 }
 

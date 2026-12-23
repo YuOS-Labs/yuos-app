@@ -1529,7 +1529,7 @@ fn mask_keys(app: &mut LightcraftApp, ui: &mut egui::Ui, map: &CanvasMap, d: &De
             None if ui.ctx().memory(|mem| mem.has_focus(crate::canvas_keys::id(&key))) => clip.clamp(map.screen(at)),
             None => continue,
         };
-        let mask_name = if m.name.trim().is_empty() { format!("{} {mid}", crate::i18n::tr("Mask")) } else { m.name.clone() };
+        let mask_name = if m.name.trim().is_empty() { format!("{} {mid}", crate::i18n::tr("Mask")) } else { crate::i18n::numbered_name(&m.name) };
         let name = mask_handle_name(&mask_name, shape, handle);
         let keys = crate::canvas_keys::handle(ui, &key, &name, crate::canvas_keys::position_text(at.x, at.y), q);
         if armed {

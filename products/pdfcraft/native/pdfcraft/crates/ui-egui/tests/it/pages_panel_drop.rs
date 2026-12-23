@@ -15,7 +15,6 @@ fn harness(pages: usize, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harn
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = scripted_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(pages)).unwrap();
         setup(&mut app);
         app

@@ -32,7 +32,6 @@ fn names(app: &PdfCraftApp) -> Vec<&str> {
 
 fn app_with(files: &[&str]) -> PdfCraftApp {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.recent.extend(files.iter().map(|n| recent_file(n)));
     app
 }
@@ -201,7 +200,6 @@ fn restoring_settings_does_not_check_recent_files_and_a_frame_drops_the_gone_one
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = support::inline_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             restore(&mut app, &json);
             app
         }

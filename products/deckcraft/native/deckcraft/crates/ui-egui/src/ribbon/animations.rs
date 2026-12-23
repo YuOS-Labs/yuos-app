@@ -1,4 +1,5 @@
 use super::design::{grid_pick, tile_groups};
+use crate::i18n::{tr, tr_in};
 use crate::{SlideApp, icons::Icon};
 use craft::keymap::CommandRef;
 use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
@@ -24,15 +25,15 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         let id = d.selection.shapes.first()?;
         slide.animations.iter().find(|a| a.shape == *id).cloned()
     });
-    row.group(RibbonGroup::new("preview", "Preview", Icon::Preview.id().into()), |ui| {
+    row.group(RibbonGroup::new("preview", tr("Preview"), Icon::Preview.id().into()), |ui| {
         ToggleButton::command("animation.preview")
-            .label("Preview")
+            .label(tr("Preview"))
             .icon(Icon::Preview.id())
             .arrangement(Arrangement::Stacked)
-            .tooltip("Play this slide's animations on the canvas")
+            .tooltip(tr("Play this slide's animations on the canvas"))
             .show(ui);
     });
-    row.group(RibbonGroup::new("animations", "Animation", Icon::AnimEntrance.id().into()), |ui| {
+    row.group(RibbonGroup::new("animations", tr("Animation"), Icon::AnimEntrance.id().into()), |ui| {
         ui.horizontal(|ui| {
             let quick: Vec<_> = deckcraft_model::anim::ANIMATIONS
                 .iter()
@@ -55,8 +56,12 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     )
                 })
                 .collect();
-            let classes =
-                [(AnimClass::Entrance, "Entrance"), (AnimClass::Emphasis, "Emphasis"), (AnimClass::Exit, "Exit"), (AnimClass::Path, "Motion Paths")];
+            let classes = [
+                (AnimClass::Entrance, tr("Entrance")),
+                (AnimClass::Emphasis, tr("Emphasis")),
+                (AnimClass::Exit, tr("Exit")),
+                (AnimClass::Path, tr("Motion Paths")),
+            ];
             let all: Vec<_> = classes.iter().flat_map(|(class, _)| deckcraft_model::anim::ANIMATIONS.iter().filter(move |a| a.2 == *class)).collect();
             let sections: Vec<_> = classes.iter().map(|(class, label)| (*label, all.iter().filter(|a| a.2 == *class).count())).collect();
             let groups = tile_groups(&sections);
@@ -70,21 +75,21 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 .iter()
                 .zip(&paints)
                 .enumerate()
-                .map(|(i, (a, paint))| GalleryItem { key: i, label: a.1.into(), face: GalleryFace::Paint(&**paint) })
+                .map(|(i, (a, paint))| GalleryItem { key: i, label: tr_in("animation", a.1).into(), face: GalleryFace::Paint(&**paint) })
                 .collect();
             let mut more_pick = None;
             let mut more = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
                 if let Some(index) =
-                    grid_pick(ui, TileGrid::new("Animations").groups(&groups).card_columns(7).enabled(has_sel), all.len(), more_selected, |i| {
+                    grid_pick(ui, TileGrid::new(tr("Animations")).groups(&groups).card_columns(7).enabled(has_sel), all.len(), more_selected, |i| {
                         let a = all[i];
-                        Tile::new(a.1).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
+                        Tile::new(tr_in("animation", a.1)).thumb(ThumbAspect::new(1, 1), move |cx, r| paint_anim_tile(cx, r, a.2))
                     })
                 {
                     more_pick = Some(index);
                     cx.request_close();
                 }
             };
-            let output = Gallery::new("Animations", &items, selected.as_ref())
+            let output = Gallery::new(tr("Animations"), &items, selected.as_ref())
                 .tiles(13, 4)
                 // Tiles as wide as the old ribbon's (50 by 56 points), so the effect names under them read whole.
                 .aspect(ThumbAspect::new(7, 5))
@@ -98,20 +103,20 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             let effect_rows = cur.as_ref().map(|c| animation_effect_rows(&c.effect, c.class, Some(c.option.as_str()))).unwrap_or_default();
             let effect = cur.as_ref().map(|c| c.effect.as_str()).unwrap_or_default();
             let build = cur.as_ref().map(|c| text_build_id(c.text_build));
-            let button = Button::new("Effect\nOptions")
+            let button = Button::new(tr("Effect\nOptions"))
                 .icon(Icon::EffectOptions.id())
                 .arrangement(Arrangement::Stacked)
                 .enabled(cur.is_some())
                 .popup(PopupKind::Menu)
                 .show(ui);
-            Menu::new("Effect Options").opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
+            Menu::new(tr("Effect Options")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
                 for &(option, on) in &effect_rows {
-                    if MenuItem::new(animation_option_label(effect, option)).radio_mark(on).show(ui).ran {
+                    if MenuItem::new(tr(&animation_option_label(effect, option)).to_owned()).radio_mark(on).show(ui).ran {
                         let _ = app.run("animation.options", json!({"option": option}));
                     }
                 }
                 for (id, on) in marked_options(&["asOne", "byParagraph"], build) {
-                    let label = if id == "byParagraph" { "By Paragraph" } else { "As One Object" };
+                    let label = if id == "byParagraph" { tr("By Paragraph") } else { tr("As One Object") };
                     if MenuItem::new(label).radio_mark(on).show(ui).ran {
                         let _ = app.run("animation.options", json!({"textBuild": id}));
                     }
@@ -119,47 +124,47 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         });
     });
-    row.group(RibbonGroup::new("advanced-animation", "Advanced Animation", Icon::AddAnimation.id().into()), |ui| {
+    row.group(RibbonGroup::new("advanced-animation", tr("Advanced Animation"), Icon::AddAnimation.id().into()), |ui| {
         ui.horizontal(|ui| {
-            let button = Button::new("Add\nAnimation")
+            let button = Button::new(tr("Add\nAnimation"))
                 .icon(Icon::AddAnimation.id())
                 .arrangement(Arrangement::Stacked)
                 .enabled(has_sel)
                 .popup(PopupKind::Menu)
                 .show(ui);
-            Menu::new("Add Animation").opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
+            Menu::new(tr("Add Animation")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
                 for (class, label) in [
-                    (AnimClass::Entrance, "Entrance"),
-                    (AnimClass::Emphasis, "Emphasis"),
-                    (AnimClass::Exit, "Exit"),
-                    (AnimClass::Path, "Motion Paths"),
+                    (AnimClass::Entrance, tr("Entrance")),
+                    (AnimClass::Emphasis, tr("Emphasis")),
+                    (AnimClass::Exit, tr("Exit")),
+                    (AnimClass::Path, tr("Motion Paths")),
                 ] {
                     MenuItem::heading(label).show(ui);
                     for a in deckcraft_model::anim::ANIMATIONS.iter().filter(|a| a.2 == class) {
                         // An effect's name shows as written: `&&` keeps its ampersand from marking a mnemonic.
-                        if MenuItem::new(a.1.replace('&', "&&")).show(ui).ran {
+                        if MenuItem::new(tr_in("animation", a.1).replace('&', "&&")).show(ui).ran {
                             let _ = app.run("animation.add", json!({"effect": a.0, "class": a.2.xml()}));
                         }
                     }
                 }
             });
             Button::command(CommandRef::with_params("view.pane", json!({"pane": "animation"})))
-                .label("Animation\nPane")
+                .label(tr("Animation\nPane"))
                 .icon(Icon::AnimationPane.id())
                 .arrangement(Arrangement::Stacked)
                 .show(ui);
-            let button = Button::new("Trigger")
+            let button = Button::new(tr("Trigger"))
                 .icon(Icon::Trigger.id())
                 .arrangement(Arrangement::Stacked)
                 .enabled(cur.is_some())
                 .popup(PopupKind::Menu)
                 .show(ui);
-            Menu::new("Trigger").opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
-                if MenuItem::new("On Click of… (none)").show(ui).ran {
+            Menu::new(tr("Trigger")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
+                if MenuItem::new(tr("On Click of… (none)")).show(ui).ran {
                     let _ = app.run("animation.timing", json!({"trigger": null}));
                 }
                 let shapes: Vec<_> = app.session.active().map(|d| d.shapes().iter().map(|s| (s.id.0, s.name.clone())).collect()).unwrap_or_default();
-                Menu::submenu_row(ui, "On Click Of", |ui, _| {
+                Menu::submenu_row(ui, tr("On Click Of"), |ui, _| {
                     for (id, name) in &shapes {
                         if MenuItem::new(name.clone()).show(ui).ran {
                             let _ = app.run("animation.timing", json!({"trigger": id}));
@@ -172,18 +177,18 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 app,
                 ui,
                 (Icon::AnimationPainter, Arrangement::Stacked),
-                "Animation\nPainter",
+                tr("Animation\nPainter"),
                 "animation.painter",
                 armed,
-                "Animation Painter (double-click to keep it on)",
+                tr("Animation Painter (double-click to keep it on)"),
             );
         });
     });
-    row.group(RibbonGroup::new("timing", "Timing", Icon::Duration.id().into()), |ui| {
+    row.group(RibbonGroup::new("timing", tr("Timing"), Icon::Duration.id().into()), |ui| {
         let starts = [
-            Entry::new("onClick".to_string(), "On Click"),
-            Entry::new("withPrevious".to_string(), "With Previous"),
-            Entry::new("afterPrevious".to_string(), "After Previous"),
+            Entry::new("onClick".to_string(), tr("On Click")),
+            Entry::new("withPrevious".to_string(), tr("With Previous")),
+            Entry::new("afterPrevious".to_string(), tr("After Previous")),
         ];
         let start = cur
             .as_ref()
@@ -201,15 +206,15 @@ pub(crate) fn animations(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
 
 /// The Timing group's labelled Start, Duration and Delay fields over the current animation `cur`.
 fn timing(app: &mut SlideApp, ui: &mut Ui, cur: Option<&deckcraft_model::Animation>, starts: &[Entry<String>], start: &str) {
-    let mut field = Field::new("Start")
-        .id_salt("start")
-        .show(ui, |ui, _| Select::new("Start", Bind::given(start.to_owned()), starts).enabled(cur.is_some()).show(ui).events.committed().cloned());
+    let mut field = Field::new(tr("Start")).id_salt("start").show(ui, |ui, _| {
+        Select::new(tr("Start"), Bind::given(start.to_owned()), starts).enabled(cur.is_some()).show(ui).events.committed().cloned()
+    });
     if let Some(start) = field.settle(|_, value| value.take()).flatten() {
         let _ = app.run("animation.timing", json!({"start": start}));
     }
     for (label, key, seconds) in [
-        ("Duration", "duration", cur.map(|c| c.duration_ms as f64 / 1000.0).unwrap_or(0.5)),
-        ("Delay", "delay", cur.map(|c| c.delay_ms as f64 / 1000.0).unwrap_or(0.0)),
+        (tr("Duration"), "duration", cur.map(|c| c.duration_ms as f64 / 1000.0).unwrap_or(0.5)),
+        (tr("Delay"), "delay", cur.map(|c| c.delay_ms as f64 / 1000.0).unwrap_or(0.0)),
     ] {
         let mut field = Field::new(label).id_salt(key).show(ui, |ui, _| {
             NumberField::new(label, Bind::given(Some(seconds)))

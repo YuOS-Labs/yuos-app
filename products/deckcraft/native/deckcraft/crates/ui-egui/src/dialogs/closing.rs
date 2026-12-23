@@ -11,6 +11,7 @@ use serde_json::json;
 
 use crate::SlideApp;
 use crate::app::files::SaveOutcome;
+use crate::i18n::{message, shown_title, tr};
 
 /// Opens the guard's current document question, if one is needed: Quit asks about every unsaved presentation, Close
 /// about the active one.
@@ -87,12 +88,12 @@ pub(crate) fn pump(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost) {
                     step = GuardStep::Discard(uid);
                     continue;
                 };
-                let mut prompt = UnsavedChangesDialog::new(closing.scope, doc.title())
+                let mut prompt = UnsavedChangesDialog::new(closing.scope, shown_title(doc))
                     .document_wording(true)
                     .remaining(closing.guard.remaining())
-                    .note("Your changes will be lost if you don't save them.");
+                    .note(tr("Your changes will be lost if you don't save them."));
                 if let Some(reason) = closing.reason.take() {
-                    prompt = prompt.reason(reason);
+                    prompt = prompt.reason(message(&reason));
                 }
                 host.open(prompt);
                 closing.asked = true;

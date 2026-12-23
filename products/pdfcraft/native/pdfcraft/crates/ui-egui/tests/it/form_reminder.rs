@@ -34,7 +34,6 @@ fn harness(saved: Option<PdfCraftSettings>, bytes: Vec<u8>) -> Harness<'static, 
         if let Some(settings) = saved {
             app.apply_settings(&settings);
         }
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
         app.open_bytes(&cc.egui_ctx, "synthetic-form.pdf", None, bytes).unwrap();
         app.set_option(&cc.egui_ctx, "left", "closed").unwrap();
         app.set_option(&cc.egui_ctx, "panel", "none").unwrap();

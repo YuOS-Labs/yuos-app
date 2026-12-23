@@ -99,7 +99,7 @@ pub(super) fn show(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>) {
     let sheets = match wordcraft_engine::print::sheets(&params, lay, app.session.current_pages(lay)) {
         Ok(sheets) => sheets,
         Err(error) => {
-            Text::new(error.to_string()).show(ui);
+            Text::new(crate::i18n::message(&error.to_string())).show(ui);
             return;
         }
     };

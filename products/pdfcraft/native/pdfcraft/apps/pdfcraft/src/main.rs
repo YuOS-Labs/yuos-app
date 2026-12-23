@@ -7,7 +7,7 @@
 //!
 //! View options (applied after the files open; also the seed of the UI control channel):
 //! `--page N  --zoom 150  --layout single|continuous|two-up|two-page  --continuous on|off  --panel comments|bookmarks|pages|fields|layers|attachments|none
-//!  --theme light|dark|system  --language auto|<code>  --mode all|read|edit|convert|sign  --tool <catalogue id>  --left open|closed
+//!  --theme light|dark|system  --mode all|read|edit|convert|sign  --tool <catalogue id>  --left open|closed
 //!  --organize on  --fields on  --dialog properties|shortcuts|about  --palette <query>  --home on
 //!  --cover on|off  --default-layout single|continuous|two-up|two-page  --default-continuous on|off  --default-zoom fit-width|fit-page|<percent>  --always-default-view on|off
 //!  --page-gaps on|off  --default-page-gaps on|off  --recent-files 0..50
@@ -434,17 +434,10 @@ fn main() -> eframe::Result {
     // Who draws the window frame: the platform and Preferences ▸ Use system title bar decide,
     // unless `PDFCRAFT_TITLEBAR` overrides them. The store is read here and opened again by the
     // app (each window attempt opens its own: the OpenGL retry runs the creator again).
-    // The interface language is read the same way, for the fonts the runtime installs with.
     startup_stage(startup_time, "reading startup preferences");
-    let (title_bar, saved_lang) = {
-        let settings = pdfcraft_ui_egui::settings::open();
-        let saved = settings.get();
-        let title_bar = saved.layout.system_title_bar.map_or(Default::default(), |on| {
-            if on { craft::window::policy::TitleBarPref::System } else { craft::window::policy::TitleBarPref::Integrated }
-        });
-        (title_bar, saved.behavior.language.clone())
-    };
-    let lang = startup_lang(saved_lang.as_deref(), &options);
+    let title_bar = pdfcraft_ui_egui::settings::open().get().layout.system_title_bar.map_or(Default::default(), |on| {
+        if on { craft::window::policy::TitleBarPref::System } else { craft::window::policy::TitleBarPref::Integrated }
+    });
     let choice = renderer_choice(std::env::var("PDFCRAFT_RENDERER").ok().as_deref());
     let first = if choice == RendererChoice::Gl { eframe::Renderer::Glow } else { eframe::Renderer::Wgpu };
     let windows_build = compatibility_frame::windows_build();
@@ -460,7 +453,6 @@ fn main() -> eframe::Result {
         skipped,
         frame,
         requires_native_frame,
-        lang,
         two_paged,
         nightly_watch: nightly_watch.clone(),
     };
@@ -638,8 +630,6 @@ struct Launch {
     /// Who draws the root window's frame.
     frame: craft::window::policy::Decision,
     requires_native_frame: bool,
-    /// The language the interface starts in, whose fonts are installed with the runtime.
-    lang: pdfcraft_ui_egui::i18n::Lang,
     two_paged: bool,
     nightly_watch: nightly_session::Shared,
 }
@@ -651,23 +641,14 @@ impl Launch {
     }
 }
 
-/// The language the interface starts in: the last valid `--language`, else the saved preference,
-/// else the system's, as the app applies them once it is created.
-fn startup_lang(saved: Option<&str>, options: &[(String, String)]) -> pdfcraft_ui_egui::i18n::Lang {
-    use pdfcraft_ui_egui::i18n::{AUTO, Lang, normalize_pref};
-    let given = options.iter().rev().filter(|(key, _)| key == "language").find_map(|(_, value)| normalize_pref(value));
-    Lang::from_pref(given.or_else(|| saved.and_then(normalize_pref)).unwrap_or(AUTO))
-}
-
-/// Installs the framework runtime on eframe's context, with the root window's frame and the
-/// interface fonts of `lang`. Once per context, before the app is built.
-fn install_runtime(
-    cc: &eframe::CreationContext<'_>,
-    frame: craft::window::policy::Decision,
-    lang: pdfcraft_ui_egui::i18n::Lang,
-) -> Result<(), String> {
+/// Installs the framework runtime on eframe's context, with the root window's frame, and the
+/// interface language with its fonts. Once per context, before the app is built.
+fn install_runtime(cc: &eframe::CreationContext<'_>, frame: craft::window::policy::Decision) -> Result<(), String> {
     use craft::host::target::{Backend, ShellInfo};
     use craft::ui::InstallSpec;
+    // Set now, so what is said before the first frame (a file that didn't open) is in it too.
+    let lang = pdfcraft_ui_egui::i18n::system_lang();
+    pdfcraft_ui_egui::i18n::set_current(lang);
     let ctx = cc.egui_ctx.clone();
     let system = craft::ui::runtime::env::SystemReader::start(move || ctx.request_repaint());
     #[cfg(target_os = "windows")]
@@ -728,27 +709,15 @@ fn app_creator<'a>(
     instance: Option<&'a single_instance::Server>,
     #[cfg(target_os = "macos")] apple_events: &'a apple_events::AppleEvents,
 ) -> eframe::AppCreator<'a> {
-    let Launch {
-        startup_time,
-        files,
-        options,
-        control,
-        create_images,
-        combine,
-        skipped,
-        frame,
-        requires_native_frame,
-        lang,
-        two_paged,
-        nightly_watch,
-    } = launch;
+    let Launch { startup_time, files, options, control, create_images, combine, skipped, frame, requires_native_frame, two_paged, nightly_watch } =
+        launch;
     // Whether the app's own bar is the title bar, so the window is undecorated.
     #[cfg(target_os = "windows")]
     let integrated = !matches!(frame.frame, craft::window::policy::Frame::Native);
     Box::new(move |cc| {
         started.set(true);
         startup_stage(startup_time, "renderer ready, installing fonts and runtime");
-        install_runtime(cc, frame, lang)?;
+        install_runtime(cc, frame)?;
         let ctx = cc.egui_ctx.clone();
         let wake = craft::host::Wake::new(move || ctx.request_repaint());
         // Files a second launch hands over arrive through the single-instance server.

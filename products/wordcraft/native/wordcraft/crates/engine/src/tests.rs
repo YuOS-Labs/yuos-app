@@ -12045,25 +12045,6 @@ fn new_documents_follow_the_regions_english() {
     assert_eq!(s.region_english(), None);
 }
 
-/// A Spanish interface writes new documents in the region's Spanish (#3360): Uruguay's on a
-/// Uruguayan system, Mexico's on a Mexican one, Spain's elsewhere.
-#[test]
-fn new_documents_follow_the_regions_spanish() {
-    let mut s = s();
-    s.system_region = wordcraft_geom::Region::from_tag("es_UY.UTF-8");
-    assert_eq!(s.region_spanish(), "es-UY");
-    // The ISO 639-2 code is Spanish too (CodeRabbit review on #3562).
-    s.system_region = wordcraft_geom::Region::from_tag("spa_MX.UTF-8");
-    assert_eq!(s.region_spanish(), "es-MX");
-    s.system_region = wordcraft_geom::Region::from_tag("es_UY.UTF-8");
-    s.set_editing_language(Some(&s.region_spanish()));
-    assert_eq!(s.doc.styles.default_chr.lang.as_deref(), Some("es-UY"), "the untouched document follows");
-    for (tag, spanish) in [("es-MX", "es-MX"), ("es-419", "es-419"), ("es-ES", "es-ES"), ("en-US", "es-ES"), ("fr-FR", "es-ES"), ("auto", "es-UY")] {
-        run(&mut s, "file.options", json!({"region": tag}));
-        assert_eq!(s.region_spanish(), spanish, "{tag}");
-    }
-}
-
 // Hand-written synthetic fixtures (no system dictionary data): Spain's has `vosotros` forms,
 // Uruguay's has `vos` ones' verbs only (the forms come from the voseo rules).
 const SPANISH_TEST_AFF: &str =

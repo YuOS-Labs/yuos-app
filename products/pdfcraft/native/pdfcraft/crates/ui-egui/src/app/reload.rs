@@ -238,7 +238,6 @@ mod tests {
                 crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
                 {
                     let mut app = PdfCraftApp::with_host(host, services);
-                    app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                     app.open_path(&path);
                     app
                 }

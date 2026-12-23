@@ -317,7 +317,7 @@ impl WordForm for NumberingForm {
             f.chapter_level = level;
         }
         let separator_title = Label::from(tl!("Separator:").to_string());
-        let separators: Vec<Entry<String>> = SEPARATORS.iter().map(|(v, l)| Entry::new(v.to_string(), Label::from(l.to_string()))).collect();
+        let separators: Vec<Entry<String>> = SEPARATORS.iter().map(|(v, l)| Entry::new(v.to_string(), Label::from(tl!(l).to_string()))).collect();
         if let Some(separator) = Field::new(separator_title.clone())
             .show(ui, |ui, _| {
                 Select::new(separator_title.clone(), Bind::given(Mixed::Same(f.separator.clone())), &separators)

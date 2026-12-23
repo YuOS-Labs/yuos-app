@@ -147,7 +147,7 @@ impl WordApp {
             Err(e) => {
                 drop(store);
                 let e = e.to_string();
-                self.status(crate::i18n::fmt(tl!("Could not save the preferences: {error}"), &[("error", e.as_str())]));
+                self.status(crate::i18n::fmt(tl!("Could not save the preferences: {error}"), &[("error", &crate::i18n::message(&e))]));
                 Some(Err(e))
             }
         }

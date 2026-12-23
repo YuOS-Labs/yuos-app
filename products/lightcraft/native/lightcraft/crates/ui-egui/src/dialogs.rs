@@ -49,11 +49,20 @@ pub const ABOUT_TABS: &[(&str, &str)] = &[("about", "About"), ("contributors", "
 
 /// Help ▸ What's New (docs/whats-new.md).
 pub const WHATS_NEW: &str = include_str!("../../../docs/whats-new.md");
+/// The same notes in Simplified Chinese, block by block.
+const WHATS_NEW_ZH_HANS: &str = include_str!("../../../docs/whats-new.zh-hans.md");
 
-/// A translated line of What's New with the symbols the dialog shows. The notes are written like the
-/// docs, with symbols Inter lacks (issue #1950): ▸ between menu items shows as → (as in the
-/// translations), the activity stack's ✕ as ×, and the sidebar's full-width ＋, which only the CJK
-/// faces have, as +.
+/// The What's New text in `language`.
+pub(crate) fn whats_new(language: crate::i18n::Locale) -> &'static str {
+    match language {
+        crate::i18n::Locale::En => WHATS_NEW,
+        crate::i18n::Locale::ZhHans => WHATS_NEW_ZH_HANS,
+    }
+}
+
+/// What's New with the symbols the dialog shows. The notes are written like the docs, with symbols
+/// Inter lacks (issue #1950): ▸ between menu items shows as →, the activity stack's ✕ as ×, and the
+/// sidebar's full-width ＋, which only the CJK faces have, as +.
 pub(crate) fn whats_new_glyphs(text: &str) -> String {
     text.replace('▸', "→").replace('✕', "×").replace('＋', "+")
 }
@@ -1234,11 +1243,9 @@ enum WhatsNewBlock {
 
 /// The blocks of `docs/whats-new.md`. Its paragraphs and bullets are wrapped across several lines
 /// in the file; a wrapped line continues the block above it instead of starting a new one, so a
-/// sentence isn't broken where the file wraps it (#4383). Each line is still translated on its
-/// own (`tr`), as the catalogs hold it, and the translations are joined with a space. The joined
-/// text then loses its Markdown ([`plain_markdown`]), so a link or emphasis that the file wraps
-/// over two lines is read whole.
-fn whats_new_blocks(text: &str, tr: impl Fn(&str) -> String) -> Vec<WhatsNewBlock> {
+/// sentence isn't broken where the file wraps it (#4383). The joined text then loses its Markdown
+/// ([`plain_markdown`]), so a link or emphasis that the file wraps over two lines is read whole.
+fn whats_new_blocks(text: &str) -> Vec<WhatsNewBlock> {
     let mut blocks = Vec::new();
     let mut open: Option<WhatsNewBlock> = None;
     let flush = |open: &mut Option<WhatsNewBlock>, blocks: &mut Vec<WhatsNewBlock>| {
@@ -1250,23 +1257,23 @@ fn whats_new_blocks(text: &str, tr: impl Fn(&str) -> String) -> Vec<WhatsNewBloc
         let l = line.trim_end();
         if let Some(h) = l.strip_prefix("### ") {
             flush(&mut open, &mut blocks);
-            blocks.push(WhatsNewBlock::Change(plain_markdown(&tr(h))));
+            blocks.push(WhatsNewBlock::Change(plain_markdown(h)));
         } else if let Some(h) = l.strip_prefix("## ") {
             flush(&mut open, &mut blocks);
-            blocks.push(WhatsNewBlock::Release(plain_markdown(&tr(h))));
+            blocks.push(WhatsNewBlock::Release(plain_markdown(h)));
         } else if l.starts_with("# ") || l.trim().is_empty() {
             flush(&mut open, &mut blocks);
         } else if let Some(b) = l.strip_prefix("- ") {
             flush(&mut open, &mut blocks);
-            open = Some(WhatsNewBlock::Bullet(tr(b)));
+            open = Some(WhatsNewBlock::Bullet(b.to_string()));
         } else {
-            let more = tr(l.trim());
+            let more = l.trim();
             match &mut open {
                 Some(WhatsNewBlock::Bullet(s) | WhatsNewBlock::Paragraph(s)) => {
                     s.push(' ');
-                    s.push_str(&more);
+                    s.push_str(more);
                 }
-                _ => open = Some(WhatsNewBlock::Paragraph(more)),
+                _ => open = Some(WhatsNewBlock::Paragraph(more.to_string())),
             }
         }
     }
@@ -1376,8 +1383,7 @@ fn markdown_span(from: &str, prev: Option<char>, depth: usize) -> (String, usize
 }
 
 /// The What's New blocks in the current language, parsed once per language and reused on every
-/// redraw: the dialog repaints while it scrolls, and the whole history would be re-translated and
-/// re-parsed each frame.
+/// redraw: the dialog repaints while it scrolls, and the whole history would be re-parsed each frame.
 fn whats_new_cached() -> std::rc::Rc<[WhatsNewBlock]> {
     type Cached = Option<(crate::i18n::Locale, std::rc::Rc<[WhatsNewBlock]>)>;
     thread_local! {
@@ -1387,7 +1393,7 @@ fn whats_new_cached() -> std::rc::Rc<[WhatsNewBlock]> {
     CACHE.with_borrow_mut(|cache| match cache {
         Some((cached, blocks)) if *cached == language => blocks.clone(),
         _ => {
-            let blocks: std::rc::Rc<[WhatsNewBlock]> = whats_new_blocks(WHATS_NEW, |line| whats_new_glyphs(crate::i18n::tr(line))).into();
+            let blocks: std::rc::Rc<[WhatsNewBlock]> = whats_new_blocks(&whats_new_glyphs(whats_new(language))).into();
             *cache = Some((language, blocks.clone()));
             blocks
         }
@@ -1484,7 +1490,9 @@ fn kept_path_buttons(
     {
         match write("recently-deleted-paths.txt", paths.join("\n").as_bytes()) {
             Ok(()) => app.toast(ui.ctx(), crate::i18n::tr("Path list sent for saving")),
-            Err(error) => app.toast_error(ui.ctx(), crate::i18n::tr_format!("Could not save the path list: {error}", error = error)),
+            Err(error) => {
+                app.toast_error(ui.ctx(), crate::i18n::tr_format!("Could not save the path list: {error}", error = crate::i18n::tr_message(&error)))
+            }
         }
     }
 }
@@ -1495,7 +1503,7 @@ fn system_info_body(ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     egui::Grid::new("sysinfo").num_columns(2).spacing([16.0, 4.0]).striped(true).show(ui, |ui| {
         for (k, v) in rows.iter() {
             ui.label(egui::RichText::new(crate::i18n::tr(k)).color(t.text_dim));
-            ui.add(egui::Label::new(egui::RichText::new(v).color(t.text_label)).wrap());
+            ui.add(egui::Label::new(egui::RichText::new(crate::i18n::tr_message(v)).color(t.text_label)).wrap());
             ui.end_row();
         }
     });
@@ -1692,7 +1700,7 @@ fn whole_number(ui: &mut egui::Ui, name: &str, label: &str, value: &mut i32, ran
         .fixed_decimals(0)
         .show_at(ui, rect);
     if !suffix.trim().is_empty() {
-        ui.label(suffix.trim());
+        ui.label(crate::i18n::tr(suffix.trim()));
     }
     if ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx()) {
         return;
@@ -1784,9 +1792,9 @@ fn capture_time_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg
         };
         ui.label(
             egui::RichText::new(match after {
-                Some(a) => format!("{name}: {} → {}", cur.replace('T', " "), a.replace('T', " ")),
+                Some(a) => crate::i18n::titled(&name, &format!("{} → {}", cur.replace('T', " "), a.replace('T', " "))),
                 None if unreadable && !(mode == "set" && n == 1) => crate::i18n::tr("The active photo's capture time can't be read").to_string(),
-                None => "Enter a date as YYYY-MM-DD HH:MM:SS".into(),
+                None => crate::i18n::tr("Enter a date as YYYY-MM-DD HH:MM:SS").to_string(),
             })
             .color(t.text_label),
         );
@@ -1887,8 +1895,11 @@ fn label_name_field(ui: &mut egui::Ui, alias: &str, label: &str, value: &mut Str
 fn merge_keywords_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::MergeKeywords { from, into } = dlg else { return };
     ui.label(
-        egui::RichText::new(crate::i18n::tr_format!("Replace {} with:", from.iter().map(|f| format!("“{f}”")).collect::<Vec<_>>().join(", ")))
-            .color(t.text_label),
+        egui::RichText::new(crate::i18n::tr_format!(
+            "Replace {} with:",
+            from.iter().map(|f| format!("“{f}”")).collect::<Vec<_>>().join(crate::i18n::tr(", "))
+        ))
+        .color(t.text_label),
     );
     if dialog_field(ui, "field:keywordInto", into, "Keyword") {
         *confirm = true;
@@ -2021,7 +2032,7 @@ fn contact_sheet_body(app: &mut LightcraftApp, ui: &mut egui::Ui, dlg: &mut Dial
             options.paper = paper;
         }
     });
-    dialog_check(ui, "check:contactSheetLandscape", "Landscape", &mut options.landscape);
+    dialog_check(ui, "check:contactSheetLandscape", crate::i18n::orientation(true), &mut options.landscape);
     field(ui, "Columns", |ui| {
         let mut columns = options.columns as i32;
         whole_number(ui, "field:contactSheetColumns", "Columns", &mut columns, 1..=8, "");
@@ -2305,9 +2316,11 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
     }
     use craft::ui::patterns::form_dialogs::{AboutDialog, AboutInfo, AboutLink};
     // The channel's name and version line (Nightly: `0.21.0 (nightly-v1)`), and on Nightly the exact source
-    // commit, so a report can name the build (plain text, as the catalogs carry no translated sentence for it).
+    // commit, so a report can name the build.
     let version = match crate::channel::commit() {
-        Some(commit) => format!("{} · Nightly build {}", crate::channel::display_version(), &commit[..commit.len().min(12)]),
+        Some(commit) => {
+            crate::i18n::tr_format!("{} · Nightly build {}", crate::channel::display_version(), &commit[..commit.len().min(12)])
+        }
         None => crate::channel::display_version(),
     };
     let info = AboutInfo::new(crate::channel::name(), crate::i18n::tr("A clean-room, pure-Rust photo library and raw developer."), version)
@@ -2471,13 +2484,13 @@ fn dialog_content(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, body_m
 
 #[cfg(test)]
 mod whats_new_tests {
-    use super::{WHATS_NEW, WhatsNewBlock as B, plain_markdown, whats_new_blocks, whats_new_cached};
+    use super::{WHATS_NEW, WhatsNewBlock as B, plain_markdown, whats_new, whats_new_blocks, whats_new_cached};
 
     #[test]
     fn wrapped_lines_continue_their_bullet_or_paragraph() {
         // #4383: the file wraps a bullet over indented lines; they're one bullet, not one per line.
         let text = "# What's new\n\n## Unreleased\n\n### Flatpak updates\n- Help can now update Flatpak bundles.\n  This repair must arrive first. Flatpaks\n  keep their version.\n- Second `cmd` item.\n\nA paragraph that\nwraps here.\n\n### Grain\n- Grain is new. See [film grain](grain.md).\n";
-        let blocks = whats_new_blocks(text, str::to_string);
+        let blocks = whats_new_blocks(text);
         assert_eq!(
             blocks,
             [
@@ -2493,14 +2506,6 @@ mod whats_new_tests {
     }
 
     #[test]
-    fn each_line_is_translated_as_the_catalog_holds_it() {
-        // The catalogs are keyed by the file's lines, so the joined text is made of translated lines.
-        let text = "### Change\n- first line\n  second line\n";
-        let blocks = whats_new_blocks(text, |s| format!("<{s}>"));
-        assert_eq!(blocks, [B::Change("<Change>".into()), B::Bullet("<first line> <second line>".into())]);
-    }
-
-    #[test]
     fn links_show_their_label() {
         assert_eq!(plain_markdown("See [film grain](grain.md)."), "See film grain.");
         assert_eq!(plain_markdown("[a](x.md) and [b](y.md)"), "a and b");
@@ -2510,7 +2515,7 @@ mod whats_new_tests {
             assert_eq!(plain_markdown(text), text.replace("[b](c)", "b"), "{text}");
         }
         // A link the file wraps over two lines is whole once they are joined.
-        let blocks = whats_new_blocks("- See the [AI\n  Denoise](denoise.md) page.\n", str::to_string);
+        let blocks = whats_new_blocks("- See the [AI\n  Denoise](denoise.md) page.\n");
         assert_eq!(blocks, [B::Bullet("See the AI Denoise page.".into())]);
     }
 
@@ -2532,14 +2537,14 @@ mod whats_new_tests {
             assert_eq!(plain_markdown(text), text, "{text}");
         }
         // Emphasis wrapped over two lines of the file, and a link inside emphasis.
-        let blocks = whats_new_blocks("- the window's **Remove from\n  List** does the same; **[docs](a.md)**.\n", str::to_string);
+        let blocks = whats_new_blocks("- the window's **Remove from\n  List** does the same; **[docs](a.md)**.\n");
         assert_eq!(blocks, [B::Bullet("the window's Remove from List does the same; docs.".into())]);
         // A code span inside emphasis keeps its asterisk; the emphasis closes after it.
         assert_eq!(plain_markdown("*Match `*.jpg` files* now"), "Match *.jpg files now");
         assert_eq!(plain_markdown("**All `*` and `**` kept**."), "All * and ** kept.");
         assert_eq!(plain_markdown("*open `tick only* here"), "open tick only here");
         // Headings lose their code ticks too.
-        let blocks = whats_new_blocks("### `--import <folder>` takes HEIC\n### `>=` and `<=` work\n", str::to_string);
+        let blocks = whats_new_blocks("### `--import <folder>` takes HEIC\n### `>=` and `<=` work\n");
         assert_eq!(blocks, [B::Change("--import <folder> takes HEIC".into()), B::Change(">= and <= work".into())]);
         // Deep nesting stops at the limit instead of recursing on.
         let deep = format!("{}x{}", "**[".repeat(40), "](a)**".repeat(40));
@@ -2548,20 +2553,23 @@ mod whats_new_tests {
 
     #[test]
     fn the_shipped_notes_have_no_raw_links_or_split_bullets() {
-        let blocks = whats_new_blocks(WHATS_NEW, str::to_string);
         let wrapped = WHATS_NEW.lines().filter(|l| l.starts_with("  ") && !l.trim().is_empty()).count();
         assert!(wrapped > 0, "the notes wrap their bullets");
-        for block in &blocks {
-            let (B::Bullet(s) | B::Paragraph(s) | B::Change(s) | B::Release(s)) = block;
-            assert!(!s.contains("]("), "raw link in {s}");
-            assert!(!s.contains('`'), "code tick in {s}");
-            assert!(!s.contains("**"), "raw emphasis in {s}");
+        for language in crate::i18n::Locale::ALL {
+            let text = whats_new(*language);
+            let blocks = whats_new_blocks(text);
+            for block in &blocks {
+                let (B::Bullet(s) | B::Paragraph(s) | B::Change(s) | B::Release(s)) = block;
+                assert!(!s.contains("]("), "raw link in {s}");
+                assert!(!s.contains('`'), "code tick in {s}");
+                assert!(!s.contains("**"), "raw emphasis in {s}");
+            }
+            // Every wrapped line was joined into the block above it: no block starts with lower-case
+            // text cut from the middle of a sentence because of a wrap.
+            let bullets = blocks.iter().filter(|b| matches!(b, B::Bullet(_))).count();
+            let starts = text.lines().filter(|l| l.starts_with("- ")).count();
+            assert_eq!(bullets, starts);
         }
-        // Every wrapped line was joined into the block above it: no block starts with lower-case
-        // text cut from the middle of a sentence because of a wrap.
-        let bullets = blocks.iter().filter(|b| matches!(b, B::Bullet(_))).count();
-        let starts = WHATS_NEW.lines().filter(|l| l.starts_with("- ")).count();
-        assert_eq!(bullets, starts);
     }
 
     #[test]
@@ -2571,12 +2579,7 @@ mod whats_new_tests {
         crate::i18n::set_language(crate::i18n::Locale::En);
         let english = whats_new_cached();
         assert!(std::rc::Rc::ptr_eq(&english, &whats_new_cached()), "a redraw reuses the parsed blocks");
-        let headings = || WHATS_NEW.lines().filter_map(|l| l.strip_prefix("### "));
-        let other = *crate::i18n::Locale::ALL
-            .iter()
-            .find(|l| **l != crate::i18n::Locale::En && headings().any(|h| l.tr(h) != h))
-            .expect("a language that translates the notes");
-        crate::i18n::set_language(other);
+        crate::i18n::set_language(crate::i18n::Locale::ZhHans);
         let translated = whats_new_cached();
         crate::i18n::set_language(before);
         assert_ne!(english, translated, "the blocks are re-read in the new language");

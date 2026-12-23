@@ -852,13 +852,21 @@ pub fn show(app: &mut crate::LightcraftApp, ui: &mut egui::Ui) {
     let t = crate::theme::Tokens::get(ui.ctx());
     let mut workspace = current(app);
     if let Err(error) = validate(&workspace) {
-        app.ui.toast = Some((crate::i18n::tr_format!("Panel layout could not be restored: {error}", error = error), app.tick_now() + 8.0, None));
+        app.ui.toast = Some((
+            crate::i18n::tr_format!("Panel layout could not be restored: {error}", error = crate::i18n::tr_message(&error)),
+            app.tick_now() + 8.0,
+            None,
+        ));
         workspace = from_ui(app);
     }
     if let Err(error) = sync(&mut workspace, app) {
         // A locked workspace can refuse a legacy visibility request. Keep the valid layout.
         publish_visibility(app, &workspace);
-        app.ui.toast = Some((crate::i18n::tr_format!("Panel move was not applied: {error}", error = error), app.tick_now() + 8.0, None));
+        app.ui.toast = Some((
+            crate::i18n::tr_format!("Panel move was not applied: {error}", error = crate::i18n::tr_message(&error)),
+            app.tick_now() + 8.0,
+            None,
+        ));
     }
     // Legacy visibility commands may replace the layout before this render starts.
     cancel_replaced_gesture(app, Some(&workspace));
@@ -947,7 +955,11 @@ pub fn show(app: &mut crate::LightcraftApp, ui: &mut egui::Ui) {
     publish_visibility(app, &workspace);
     if let Err(error) = synced {
         // A panel body changed a visibility flag a locked workspace refuses: the layout stands.
-        app.ui.toast = Some((crate::i18n::tr_format!("Panel move was not applied: {error}", error = error), app.tick_now() + 8.0, None));
+        app.ui.toast = Some((
+            crate::i18n::tr_format!("Panel move was not applied: {error}", error = crate::i18n::tr_message(&error)),
+            app.tick_now() + 8.0,
+            None,
+        ));
     }
     app.ui.docking = Some(workspace);
     if stale {
@@ -962,7 +974,11 @@ pub fn show(app: &mut crate::LightcraftApp, ui: &mut egui::Ui) {
             .map_err(|error| error.to_string())
             .and_then(|action| command_impl(app, false, &json!({"action": action}), true))
         {
-            app.ui.toast = Some((crate::i18n::tr_format!("Panel move was not applied: {error}", error = error), app.tick_now() + 8.0, None));
+            app.ui.toast = Some((
+                crate::i18n::tr_format!("Panel move was not applied: {error}", error = crate::i18n::tr_message(&error)),
+                app.tick_now() + 8.0,
+                None,
+            ));
         }
     }
     remember_rendered(ui.ctx(), app);

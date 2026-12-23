@@ -226,7 +226,7 @@ fn passwords(ui: &mut Ui, st: &mut RestrictPane, confirm: bool) {
 
 fn message(ui: &mut Ui, message: &str) {
     if !message.is_empty() {
-        Notice::new(Tone::Bad, message.to_owned()).show(ui);
+        Notice::new(Tone::Bad, crate::i18n::message(message)).show(ui);
     }
 }
 

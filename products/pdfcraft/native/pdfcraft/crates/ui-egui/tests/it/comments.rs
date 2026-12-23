@@ -51,7 +51,6 @@ fn harness_with_size(bytes: Vec<u8>, size: egui::Vec2, setup: impl FnOnce(&mut P
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, bytes).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -72,7 +71,6 @@ fn harness_copying(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::app_with_clipboard(clipboard);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, TEXT_FIXTURE.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -93,7 +91,6 @@ fn harness_on_files(files: std::sync::Arc<ScriptedFiles>, setup: impl FnOnce(&mu
             let info = AppInfo { id: "pdfcraft", name: "PdfCraft", version: env!("CARGO_PKG_VERSION") };
             let host = Host::builder(info).files(files).build();
             let mut app = PdfCraftApp::with_host(std::sync::Arc::new(host), crate::control::services());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, TEXT_FIXTURE.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -958,7 +955,6 @@ fn pen_harness() -> (Harness<'static, PdfCraftApp>, std::sync::Arc<craft::host::
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, TEXT_FIXTURE.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -2103,7 +2099,6 @@ fn delete_one_reply_row() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::app_with_clipboard(clipboard);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, REPLY_THREAD.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -3145,7 +3140,6 @@ fn attachment_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "annexed.pdf", None, attachment_comment_fixture()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             setup(&mut app);
@@ -3245,7 +3239,6 @@ fn hovering_a_comment_shows_its_author_and_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "hover.pdf", None, pdf.into_bytes()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             // No Comments panel: the comment's text should only appear in the hover popup.
@@ -3279,7 +3272,6 @@ fn preference_hides_author_only_highlight_hover_previews() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "highlight_hover.pdf", None, pdf.into_bytes()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -3328,7 +3320,6 @@ fn markup_hover_harness(pdf: Vec<u8>, view_rotation: u16) -> Harness<'static, Pd
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "markup.pdf", None, pdf).expect("opens synthetic markup");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -4168,7 +4159,6 @@ fn a_double_click_on_a_replace_text_opens_its_one_window() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "replace.pdf", None, pdf.clone()).expect("opens");
                 app.set_option(&egui::Context::default(), "left", "closed").unwrap();
                 app
@@ -4207,7 +4197,6 @@ fn a_double_click_opens_a_notes_pop_up_which_drags_and_closes() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text.pdf", None, TEXT_FIXTURE.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();

@@ -15,8 +15,6 @@ pub(crate) struct ShortcutsSession {
     state: DialogState,
     keymap: Keymap,
     options: Options,
-    /// The interface language the keymap's labels are in.
-    language: &'static str,
 }
 
 /// The keymap the window lists: the catalog the keys run on, its labels in the current interface
@@ -88,7 +86,7 @@ impl PdfCraftApp {
         options.fixed = fixed_rows(ctx);
         // The catalog the keys run on, in the app scope; the page view's own keys are the fixed rows.
         let keymap = keymap(ctx);
-        self.shortcuts = Some(ShortcutsSession { state: DialogState::new(), keymap, options, language: crate::i18n::current().code() });
+        self.shortcuts = Some(ShortcutsSession { state: DialogState::new(), keymap, options });
     }
 
     /// Shows the shortcuts window for one pass; closing it drops the session.
@@ -96,13 +94,8 @@ impl PdfCraftApp {
         let Some(session) = self.shortcuts.as_mut() else {
             return;
         };
-        let ShortcutsSession { state, keymap: listed, options, language } = session;
+        let ShortcutsSession { state, keymap: listed, options } = session;
         options.fixed = fixed_rows(ui.ctx());
-        // The interface language changed while the window is open: list the labels in the new one.
-        if *language != crate::i18n::current().code() {
-            *listed = keymap(ui.ctx());
-            *language = crate::i18n::current().code();
-        }
         ShortcutsDialog::new(listed).options(options).show(ui, state);
         if !state.is_open() {
             self.shortcuts = None;

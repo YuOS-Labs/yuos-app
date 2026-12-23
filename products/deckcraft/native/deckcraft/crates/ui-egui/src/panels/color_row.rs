@@ -14,6 +14,7 @@ use egui::Ui;
 
 use crate::SlideApp;
 use crate::eyedropper::{self, Target};
+use crate::i18n::tr;
 
 craft::ui::words! {
     /// The accessible name of a colour opener beside its property label.
@@ -60,7 +61,7 @@ pub(crate) fn color_row(
     none: Option<&str>,
     on_pick: impl FnOnce(&mut SlideApp, Option<ColorRef>),
 ) {
-    color_row_named(app, ui, key, label, label == "Color", none, on_pick);
+    color_row_named(app, ui, key, label, label == tr("Color"), none, on_pick);
 }
 
 /// Like [`color_row`], with the opener showing `current` as a chip in place of its word: a colour that is always set

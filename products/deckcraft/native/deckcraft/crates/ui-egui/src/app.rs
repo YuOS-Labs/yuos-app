@@ -9,6 +9,7 @@ use super::{
     AnimPreview, FileTarget, HashMap, InputTarget, Perf, Platform, Session, SlideApp, Target, UiRequest, Value, backstage, dialogs, doc_window, json,
     media, menus, preview, qat, ribbon, show, sorter, status, toast,
 };
+use crate::i18n::tr;
 use craft::ui::contract::{Bind, CommandSet as _, Tracked};
 use craft::ui::runtime::commands::{CommandGate, CommandInput};
 use craft::ui::runtime::env::{Scale, WindowKey};
@@ -272,7 +273,7 @@ impl SlideApp {
 
     /// Posts a notice through the next shell pass, including over the File and show pages.
     pub fn notify(&mut self, msg: impl Into<String>) {
-        self.notices.enqueue(craft::ui::notices::PostedNotice::new(msg));
+        self.notices.enqueue(craft::ui::notices::PostedNotice::new(crate::i18n::message(&msg.into())));
     }
 
     /// Returns a status message only while its six-second linger is active.
@@ -422,7 +423,7 @@ impl SlideApp {
         let editor = !show_page && self.backstage.is_none() && self.session.active().is_some();
         AppShell::new(WindowKey::main())
             .title_bar(|_| None, |ui, cx, app| ribbon::title_bar(app, ui, cx))
-            .top(Slot::new("ribbon").label("Ribbon").visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| ribbon::show(app, ui))
+            .top(Slot::new("ribbon").label(tr("Ribbon")).visible(editor).size(SlotSize::Content), |_| None, |ui, _, app| ribbon::show(app, ui))
             .status(editor, |_| None, |ui, _, app| status::status_bar(app, ui))
             .page(
                 show_page || self.backstage.is_some(),
@@ -468,7 +469,7 @@ impl SlideApp {
                 &entries,
                 &craft::ui::menu::search::Synonyms::of(&view.words::<craft::ui::menu::search::SearchWords>()),
             );
-            let out = craft::ui::patterns::panels::CommandPalette::new("Command Palette", &entries, &index, Bind::bound(&mut self.palette_open))
+            let out = craft::ui::patterns::panels::CommandPalette::new(tr("Command Palette"), &entries, &index, Bind::bound(&mut self.palette_open))
                 .state(Bind::bound(&mut self.palette_state))
                 .recents(Bind::bound(&mut self.palette_recents))
                 .show(ui);
@@ -585,7 +586,7 @@ impl SlideApp {
             "reveal file",
             Box::new(move || {
                 if let Err(error) = craft::platform::open::reveal(&path) {
-                    notices.enqueue(craft::ui::notices::PostedNotice::new(error));
+                    notices.enqueue(craft::ui::notices::PostedNotice::new(crate::i18n::message(&error.to_string())));
                 }
             }),
         );

@@ -51,7 +51,7 @@ fn perf_now() -> f64 {
 
 fn set_status(text: &str) {
     if let Some(el) = window().and_then(|w| w.document()).and_then(|d| d.get_element_by_id("lightcraft_status")) {
-        el.set_text_content(Some(text));
+        el.set_text_content(Some(&lightcraft_ui_egui::i18n::tr_message(text)));
     }
 }
 
@@ -973,11 +973,10 @@ impl eframe::App for WebApp {
     }
 }
 
-/// "Auto" follows the browser's languages (issue #2085): the first of `navigator.languages` (else
-/// `navigator.language`) that LightCraft ships becomes the UI's default. Every step is fallible
-/// (as in [`crate::safety::acquire_tab_lock`]): without a usable navigator Auto stays English,
-/// as before.
-fn install_browser_language() {
+/// The UI follows the browser's languages (issue #2085): the first of `navigator.languages` (else
+/// `navigator.language`) that LightCraft ships. Every step is fallible (as in
+/// [`crate::safety::acquire_tab_lock`]): without a usable navigator the UI stays English.
+fn follow_browser_language() {
     let navigator = match js_sys::Reflect::get(&js_sys::global(), &"navigator".into()) {
         Ok(navigator) => navigator,
         Err(e) => {
@@ -1001,10 +1000,7 @@ fn install_browser_language() {
     {
         tags.push(language);
     }
-    if let Some(language) = lightcraft_ui_egui::i18n::locale_from_tags(&tags) {
-        lightcraft_ui_egui::i18n::set_default_language(language);
-        log::info!("lightcraft: default language {language:?} from the browser's languages");
-    }
+    lightcraft_ui_egui::i18n::set_language(lightcraft_ui_egui::i18n::locale_from_tags(&tags));
 }
 
 /// Start the app with the separately fetched Simplified Chinese font (empty in font-free builds).
@@ -1012,7 +1008,7 @@ fn install_browser_language() {
 pub fn start(chinese_font: Vec<u8>) {
     eframe::WebLogger::init(log::LevelFilter::Info).ok();
     safety::install_panic_hook();
-    install_browser_language();
+    follow_browser_language();
     log::info!("lightcraft: wasm instantiated at {:.0} ms", perf_now());
     if chinese_font.is_empty() {
         log::warn!("lightcraft: no Simplified Chinese font supplied; Chinese-only glyphs will show as boxes");

@@ -127,7 +127,7 @@ struct Hit {
 
 fn results(app: &mut WordApp, ui: &mut Ui) {
     let results = app.session.find.results.clone();
-    Text::new(format!("{} results", results.len())).show(ui);
+    Text::new(crate::i18n::tn(results.len() as u64, "{n} result", "{n} results")).show(ui);
     // Each hit with its surrounding text, the hit itself marked.
     let mut hits: Vec<Hit> = Vec::new();
     for (a, b) in results.iter().take(500) {

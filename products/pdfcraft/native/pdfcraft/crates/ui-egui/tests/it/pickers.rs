@@ -124,7 +124,6 @@ fn rig_with_file_service(docs: &[usize], files: Arc<ScriptedFiles>, file_service
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::with_host(host, services);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for (i, n) in docs.iter().enumerate() {
                 app.open_bytes(&egui::Context::default(), &format!("doc{i}.pdf"), None, fixture(*n)).unwrap();
             }

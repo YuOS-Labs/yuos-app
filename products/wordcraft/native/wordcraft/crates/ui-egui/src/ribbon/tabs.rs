@@ -51,18 +51,18 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
         .into_iter()
         .map(|(name, value)| choice("view.readColumnWidth", json!(value), tl!(name).to_string(), column == name))
         .collect();
-    let column_label = format!("{}: {}", tl!("Column width"), tl!(column));
+    let column_label = crate::i18n::labelled(tl!("Column width"), tl!(column));
 
     let pct = (view.read_zoom * 100.0).round() as u32;
     let sizes: Vec<Entry<CommandRef>> =
         [75, 90, 100, 110, 125, 150].into_iter().map(|p| choice("view.readTextSize", json!(p), format!("{p}%"), pct == p)).collect();
-    let size_label = format!("{}: {pct}%", tl!("Text size"));
+    let size_label = crate::i18n::labelled(tl!("Text size"), &format!("{pct}%"));
 
     let spacing = view.read_line_spacing;
     let mut spacings = vec![choice("view.readLineSpacing", json!("document"), tl!("Document").to_string(), spacing.is_none())];
     spacings.extend([1.0, 1.25, 1.5, 2.0].into_iter().map(|v| choice("view.readLineSpacing", json!(v), format!("{v}×"), spacing == Some(v))));
     let spacing_text = spacing.map_or_else(|| tl!("Document").to_owned(), |v| format!("{v}×"));
-    let spacing_label = format!("{}: {}", tl!("Line spacing"), spacing_text);
+    let spacing_label = crate::i18n::labelled(tl!("Line spacing"), &spacing_text);
 
     use wordcraft_engine::cmd::view::ReadPageColor;
     let current = view.read_page_color;
@@ -74,7 +74,7 @@ pub(super) fn reading_toolbar(app: &mut WordApp, ui: &mut Ui) {
     let color_name = color_names.iter().find(|c| c.0 == current).map_or_else(|| tl!("None"), |c| c.1);
     let colors: Vec<Entry<CommandRef>> =
         color_names.iter().map(|(color, name, value)| choice("view.readPageColor", json!(value), name.to_string(), current == *color)).collect();
-    let color_label = format!("{}: {}", tl!("Page color"), color_name);
+    let color_label = crate::i18n::labelled(tl!("Page color"), color_name);
 
     // The bar's closures only record what was picked: the commands run after the bar, which holds no `app`.
     let mut picked: Vec<CommandRef> = Vec::new();

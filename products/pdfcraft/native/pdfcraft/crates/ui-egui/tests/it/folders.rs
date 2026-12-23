@@ -74,7 +74,6 @@ fn session(files: ScriptedFiles, setup: impl FnOnce(&mut PdfCraftApp) + 'static)
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(crate::support::host_with(host_jobs, files));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -294,10 +293,8 @@ fn pinned_folders_survive_a_restart() {
     let dir = TempFolder::new("restart");
     let folder = dir.path();
     let mut a = crate::control::new_app();
-    a.set_option(&egui::Context::default(), "language", "en").unwrap();
     assert!(a.pin_folder(&folder));
     let mut b = crate::control::new_app();
-    b.set_option(&egui::Context::default(), "language", "en").unwrap();
     b.apply_settings(&a.settings_snapshot());
     assert_eq!(b.pinned.folders, [folder]);
     for hostile in ["{\"pinned_folders\": [5, \"relative/path\"]}", "{not json"] {

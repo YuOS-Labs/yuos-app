@@ -276,14 +276,14 @@ fn length_fields_follow_the_region() {
     assert_eq!(length(72.0, Unit::Inches, &us), "1\"");
 }
 
-/// #1734: a Russian interface shows centimetres as `см`, as Word does.
+/// #1734: a Chinese interface shows centimetres as `厘米`, as Word does.
 #[test]
 fn length_units_follow_the_interface_language() {
     if !crate::i18n::catalogs_embedded() {
         return;
     }
     let mut a = app();
-    a.run("ui.language", json!({"value": "ru"})).unwrap();
+    a.lang = crate::i18n::Lang::from_code("zh-hans").unwrap();
     let mut h = crate::test_harness::builder().build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -294,9 +294,9 @@ fn length_units_follow_the_interface_language() {
     );
     // The frames bind the interface language through the input the app hands the runtime.
     crate::test_harness::frames(&mut h, 2);
-    assert_eq!(unit_suffix(Unit::Centimeters), " см");
-    assert_eq!(length(72.0, Unit::Centimeters, &craft::i18n::Format::from_tag("ru-RU")), "2,54 см");
-    h.state_mut().run("ui.language", json!({"value": "en"})).unwrap();
+    assert_eq!(unit_suffix(Unit::Centimeters), " 厘米");
+    assert_eq!(length(72.0, Unit::Centimeters, &craft::i18n::Format::from_tag("zh-CN")), "2.54 厘米");
+    h.state_mut().lang = crate::i18n::Lang::EN;
     crate::test_harness::frames(&mut h, 2);
     assert_eq!(unit_suffix(Unit::Millimeters), " mm", "English keeps the English names");
 }

@@ -50,7 +50,6 @@ fn harness_on(fixture: &[u8], files: Option<Arc<ScriptedFiles>>, path: Option<St
                 Some(files) => crate::control::app_with_files(files.clone()),
                 None => crate::control::new_app(),
             };
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", path.clone(), fixture.clone()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -954,7 +953,6 @@ fn signing_draws_a_signature_once_and_places_it() {
     assert_eq!(h.state().views[0].session.comments.primary(), Some((0, 0)));
     // The signature is remembered (persisted with the app's settings).
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, h.state());
     assert!(again.signature.is_some());
 }
@@ -985,7 +983,6 @@ fn typed_signatures_and_initials() {
     assert_eq!(items(&h).iter().filter(|(t, _)| t == "Stamp").count(), 2);
     // Both are remembered.
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, h.state());
     assert_eq!(again.signature, h.state().signature);
     assert_eq!(again.initials, Some(SavedSig::Typed("GH".into())));
@@ -1037,7 +1034,6 @@ fn changing_saved_signatures_and_initials_preserves_placed_marks() {
     click(&mut h, 40.0, 100.0);
     assert_eq!(items(&h).len(), 3);
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, h.state());
     assert_eq!(again.signature, Some(SavedSig::Typed("Grace Hopper".into())));
     assert_eq!(again.initials, Some(SavedSig::Typed("GH".into())));
@@ -1130,7 +1126,6 @@ fn saved_signature_cards_remove_and_add_without_changing_the_document() {
     assert_eq!(h.state().signature, None);
     assert_eq!(h.state().initials, Some(SavedSig::Typed("AL".into())));
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, h.state());
     assert_eq!(again.signature, None, "removal survives restart");
     h.get_by_label("Add signature").click();
@@ -1261,7 +1256,6 @@ fn image_signatures_and_initials_can_be_imported_placed_and_remembered() {
     let settings = serde_json::to_string(&state.settings_snapshot()).unwrap();
     assert!(!settings.contains(&path.to_string_lossy().to_string()), "only the image is saved, never its source path");
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, state);
     assert_eq!(again.signature, state.signature);
     assert_eq!(again.initials, state.initials);
@@ -1745,7 +1739,6 @@ fn image_import_cancel_clear_and_errors_preserve_saved_signatures() {
     assert!(!can_apply(&h), "the stale answer did not reach the new draft");
     // Malformed settings are ignored while legacy typed/drawn values still restore.
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_json(&mut again, r#"{"signature_text":"Ada","signature_image":{"Image":"bm90IGFuIGltYWdl"},"initials":{"Image":"%%%"}}"#);
     assert_eq!(again.signature, Some(SavedSig::Typed("Ada".into())));
     assert!(again.initials.is_none());
@@ -2313,7 +2306,6 @@ fn scanned_signatures_are_framed_cleaned_adjusted_placed_and_remembered() {
     assert!(!settings.contains(&path.to_string_lossy().to_string()));
     assert!(settings.len() < 200_000, "only the trimmed signature is kept: {} bytes", settings.len());
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     restore_from(&mut again, h.state());
     assert_eq!(again.signature, h.state().signature);
     std::fs::remove_file(path).unwrap();

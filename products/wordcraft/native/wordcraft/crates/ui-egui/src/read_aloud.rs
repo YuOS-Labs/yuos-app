@@ -163,7 +163,7 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui) {
         // The error `poll` saw this frame, not the worker's latest: the player thread can set
         // one between the two, and the window would show a message the status bar hasn't.
         if let Some(e) = app.read_aloud_error.as_ref().filter(|e| app.session.read_aloud.error().as_ref() == Some(*e)) {
-            Notice::new(Tone::Bad, e.clone()).show(ui);
+            Notice::new(Tone::Bad, crate::i18n::message(e)).show(ui);
         }
     });
     // Escape and the close box both write the bound open state.

@@ -49,7 +49,6 @@ fn automatic_text_tagging_opens_reviewable_tags() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }
@@ -73,7 +72,6 @@ fn checking_fixing_skipping_and_reporting() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(scripted);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }
@@ -141,7 +139,6 @@ fn a_rule_skipped_in_one_document_is_not_skipped_in_another() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "a.pdf", None, FIXTURE.to_vec()).unwrap();
             app.open_bytes(&egui::Context::default(), "b.pdf", None, FIXTURE.to_vec()).unwrap();
             app.active = Some(0);
@@ -196,7 +193,6 @@ fn checker_summary_does_not_hide_manual_review() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }
@@ -227,7 +223,6 @@ fn a_saved_page_range_past_the_document_still_checks_its_pages() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }
@@ -247,7 +242,6 @@ fn tagging_form_fields_opens_the_tags_panel() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, FORM_FIXTURE.to_vec()).unwrap();
             app
         }
@@ -291,7 +285,6 @@ fn checker_shows_a_figure_finding_on_its_page() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -320,7 +313,6 @@ fn setting_alternate_text_figure_by_figure() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -356,7 +348,6 @@ fn tags_panel_edits_a_tag_property_and_undoes_it() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -400,7 +391,6 @@ fn tags_panel_moves_a_tag_within_its_siblings() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -424,7 +414,6 @@ fn tags_panel_marks_a_leaf_tag_as_an_artifact() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -448,7 +437,6 @@ fn checker_finding_opens_its_structure_tag() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figures.pdf", None, FIGURES.to_vec()).unwrap();
             app
         }
@@ -482,7 +470,6 @@ fn finding_untagged_content_shows_the_focused_accessibility_results() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }

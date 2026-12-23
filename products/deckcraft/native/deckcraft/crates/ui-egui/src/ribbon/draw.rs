@@ -1,4 +1,5 @@
 use super::{Icon, SlideApp, states};
+use crate::i18n::tr;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button, ToggleButton};
 use craft::ui::contract::{Props as _, Show as _, TooltipSpec};
@@ -8,42 +9,42 @@ use serde_json::json;
 /// The Tools group's toggles.
 pub(super) fn tools() -> [(Icon, &'static str, ToolKind); 2] {
     [
-        (Icon::LassoSelect, "Select", ToolKind::Select),
-        (Icon::Eraser, "Eraser", ToolKind::Ink { mode: "eraser".into(), color: deckcraft_color::Rgba::BLACK, width: 2.0 }),
+        (Icon::LassoSelect, tr("Select"), ToolKind::Select),
+        (Icon::Eraser, tr("Eraser"), ToolKind::Ink { mode: "eraser".into(), color: deckcraft_color::Rgba::BLACK, width: 2.0 }),
     ]
 }
 
 /// The Pens group's toggles.
 pub(super) fn pens() -> [(Icon, &'static str, ToolKind); 5] {
     [
-        (Icon::Pen, "Black Pen", "pen", deckcraft_color::Rgba::rgb(20, 20, 20), 1.5),
-        (Icon::Pen, "Red Pen", "pen", deckcraft_color::Rgba::rgb(0xD8, 0x3F, 0x3F), 1.5),
-        (Icon::Pen, "Blue Pen", "pen", deckcraft_color::Rgba::rgb(0x2E, 0x6F, 0xD8), 1.5),
-        (Icon::Pencil, "Pencil", "pen", deckcraft_color::Rgba::rgb(90, 90, 90), 1.0),
-        (Icon::HighlighterPen, "Highlighter", "highlighter", deckcraft_color::Rgba::rgb(255, 230, 0), 10.0),
+        (Icon::Pen, tr("Black Pen"), "pen", deckcraft_color::Rgba::rgb(20, 20, 20), 1.5),
+        (Icon::Pen, tr("Red Pen"), "pen", deckcraft_color::Rgba::rgb(0xD8, 0x3F, 0x3F), 1.5),
+        (Icon::Pen, tr("Blue Pen"), "pen", deckcraft_color::Rgba::rgb(0x2E, 0x6F, 0xD8), 1.5),
+        (Icon::Pencil, tr("Pencil"), "pen", deckcraft_color::Rgba::rgb(90, 90, 90), 1.0),
+        (Icon::HighlighterPen, tr("Highlighter"), "highlighter", deckcraft_color::Rgba::rgb(255, 230, 0), 10.0),
     ]
     .map(|(icon, label, mode, color, width)| (icon, label, ToolKind::Ink { mode: mode.into(), color, width }))
 }
 
 /// Opens the drawing tools and ink conversion groups.
 pub(crate) fn draw(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("tools", "Tools", Icon::LassoSelect.id().into()), |ui| {
+    row.group(RibbonGroup::new("tools", tr("Tools"), Icon::LassoSelect.id().into()), |ui| {
         for (icon, label, kind) in tools() {
             ToggleButton::command(states::tool_ref(&kind, false)).label(label).icon(icon.id()).arrangement(Arrangement::Stacked).show(ui);
         }
     });
-    row.group(RibbonGroup::new("pens", "Pens", Icon::Pen.id().into()), |ui| {
+    row.group(RibbonGroup::new("pens", tr("Pens"), Icon::Pen.id().into()), |ui| {
         for (icon, label, kind) in pens() {
             ToggleButton::command(states::tool_ref(&kind, false)).label(label).icon(icon.id()).arrangement(Arrangement::Stacked).show(ui);
         }
     });
-    row.group(RibbonGroup::new("convert", "Convert", Icon::InkToShape.id().into()), |ui| {
+    row.group(RibbonGroup::new("convert", tr("Convert"), Icon::InkToShape.id().into()), |ui| {
         let has_ink = app.session.doc().is_ok_and(|d| d.shapes().iter().any(|s| matches!(s.kind, deckcraft_model::ShapeKind::Ink { .. })));
-        if Button::new("Ink to Shape")
+        if Button::new(tr("Ink to Shape"))
             .icon(Icon::InkToShape.id())
             .arrangement(Arrangement::Stacked)
             .enabled(has_ink)
-            .tooltip(TooltipSpec::new("Ink to Shape: turn drawn lines, rectangles, ovals and triangles into shapes"))
+            .tooltip(TooltipSpec::new(tr("Ink to Shape: turn drawn lines, rectangles, ovals and triangles into shapes")))
             .show(ui)
             .clicked()
         {
@@ -51,9 +52,10 @@ pub(crate) fn draw(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             let _ = app.run(&select.id, select.params);
             let _ = app.run("draw.inkToShape", json!({}));
         }
-        for (icon, label, reason) in
-            [(Icon::InkToText, "Ink to Text", "Ink to Text (coming soon)"), (Icon::InkToMath, "Ink to Math", "Ink to Math (coming soon)")]
-        {
+        for (icon, label, reason) in [
+            (Icon::InkToText, tr("Ink to Text"), tr("Ink to Text (coming soon)")),
+            (Icon::InkToMath, tr("Ink to Math"), tr("Ink to Math (coming soon)")),
+        ] {
             Button::new(label)
                 .icon(icon.id())
                 .arrangement(Arrangement::Stacked)

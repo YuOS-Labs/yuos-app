@@ -179,9 +179,7 @@ mod tests {
         let clipboard = craft::platform::clipboard::Clipboard::new(craft::platform::clipboard::EventClipboard::new(|| 0, |_| Ok(0)));
         let watch = craft::platform::watch::FileWatch::new(wake.clone());
         let services = crate::AppServices::new(wake, clipboard, None, None, intake, watch);
-        let mut app = PdfCraftApp::with_host(Arc::new(host), services);
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
-        app
+        PdfCraftApp::with_host(Arc::new(host), services)
     }
 
     /// Runs the queued opens and takes their results, as the next frame would.

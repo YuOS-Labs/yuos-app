@@ -1,5 +1,6 @@
 //! Browser presenter peer; the audience owns playback and this page emits requests.
 
+use craft::host::{AppInfo, Host};
 use craft::i18n::Word;
 use craft::ui::contract::{Politeness, Props as _, Show as _};
 use craft::ui::fonts::{I18nScripts, UiFonts};
@@ -10,6 +11,7 @@ use craft::ui::runtime::frame::FrameInput;
 use craft::ui::shell::{AppShell, embed};
 use craft::web_host::link::{LinkLimits, LinkState, WindowLink};
 use craft::web_host::popup::{PopupOpener, PopupPeer};
+use deckcraft_ui_egui::i18n::{localize, tr};
 use deckcraft_ui_egui::presenter::{Command, Preview, Snapshot, SnapshotDelta, merge};
 // PLAN: assumed pub const SHOW_SCOPE: craft::ui::runtime::commands::CommandScope in presenter_view (show-w7)
 use deckcraft_ui_egui::presenter_view::{NextPic, PresenterModel, PreviewPic, SHOW_SCOPE, presenter_body};
@@ -57,12 +59,15 @@ pub struct PopupApp {
 impl PopupApp {
     /// Installs the page runtime and connects to its same-origin audience window.
     pub fn new(ctx: &egui::Context, install: craft::ui::runtime::InstallSpec) -> Result<Self, String> {
-        embed::install(ctx, install, &UiFonts::new(&I18nScripts)).map_err(|error| error.to_string())?;
+        let host = localize(Host::builder(AppInfo { id: "deckcraft", name: "DeckCraft", version: env!("CARGO_PKG_VERSION") })).build();
+        let fonts = UiFonts::new(&I18nScripts).ui_language(host.language_code());
+        embed::install(ctx, install, &fonts).map_err(|error| error.to_string())?;
+        host.install(ctx);
         let wake = ctx.clone();
         let peer = PopupPeer::connect("deckcraft", limits(MAX_SNAPSHOT, MAX_COMMAND), move || wake.request_repaint())
             .ok_or_else(|| "The audience window is unavailable".to_owned())?;
         if let Some(document) = web_sys::window().and_then(|window| window.document()) {
-            document.set_title("Presenter View — DeckCraft");
+            document.set_title(&format!("{} — DeckCraft", tr("Presenter View")));
         }
         Ok(Self {
             peer,
@@ -176,7 +181,11 @@ impl PopupApp {
 
 impl eframe::App for PopupApp {
     fn raw_input_hook(&mut self, ctx: &egui::Context, _input: &mut egui::RawInput) {
-        embed::before_input(ctx, |_| FrameInput::new(deckcraft_ui_egui::theme::root_env()));
+        embed::before_input(ctx, |_| {
+            let mut input = FrameInput::new(deckcraft_ui_egui::theme::root_env());
+            input.host = Host::try_of_ctx(ctx);
+            input
+        });
     }
 
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {

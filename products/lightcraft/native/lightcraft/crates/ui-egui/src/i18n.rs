@@ -1,223 +1,78 @@
 //! Presentation-only localization. Command ids, user names and catalog data remain unchanged.
 //!
-//! A language is one entry in [`language_table!`] below: its BCP-47 code, the endonym shown in the
-//! Settings language row, the ISO 15924 script its text needs (which picks the CJK font fallback), and its
-//! message catalog (`locales/<code>.json`, embedded at build time). Adding a language is that entry
-//! plus its catalogs and the corresponding language command in `menus.rs`. Settings read the
-//! locale table, while the control channel uses the command mapping.
+//! The UI is written in English and translated to Simplified Chinese: `locales/zh-hans.json` holds
+//! the plain messages (embedded at build time), `locales/zh-hans-formats.json` the ones with
+//! values (`build.rs` compiles them into `tr_format!`) and `locales/zh-hans-messages.json` the
+//! ones that arrive with their values filled in, such as the engine's errors ([`tr_message`]).
+//!
+//! The system decides the language: the host reads it once at start and gives it to
+//! [`set_language`]. There is no language setting.
 
-use std::{cell::RefCell, collections::BTreeMap, sync::OnceLock};
+use std::{collections::BTreeMap, sync::OnceLock};
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-
-/// The language table.
-///
-/// The source language comes first and alone: it is the text the UI is authored in, which every
-/// other language translates. `name` is written in the language itself (an endonym, so a user who
-/// cannot read the current UI language can still find their own).
-macro_rules! language_table {
-    ($source:ident, $source_code:literal; $( $variant:ident, $code:literal, $name:literal, $script:literal, $catalog:expr );* $(;)?) => {
-        /// A UI language.
-        #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
-        pub enum Locale {
-            /// The language the UI is written in.
-            #[default]
-            $source,
-            $($variant,)*
-        }
-
-        impl Locale {
-            /// Every language, in menu order (the source language first).
-            pub const ALL: &'static [Self] = &[Self::$source, $(Self::$variant,)*];
-
-            pub const fn code(self) -> &'static str {
-                match self { Self::$source => $source_code, $(Self::$variant => $code,)* }
-            }
-
-            /// The language's own name, as shown in the Settings language row.
-            pub const fn name(self) -> &'static str {
-                match self { Self::$source => "English", $(Self::$variant => $name,)* }
-            }
-
-            /// The ISO 15924 script this language is written in (`"Latn"`, `"Jpan"`, `"Hans"`…):
-            /// the craft-fonts faces for it are the ones this language needs.
-            pub const fn script(self) -> &'static str {
-                match self { Self::$source => "Latn", $(Self::$variant => $script,)* }
-            }
-
-            /// The language's embedded catalog, parsed once. The source language has none: its
-            /// lookups return the source text itself.
-            fn catalog(self) -> &'static BTreeMap<String, String> {
-                static CATALOGS: OnceLock<BTreeMap<Locale, BTreeMap<String, String>>> = OnceLock::new();
-                static EMPTY: OnceLock<BTreeMap<String, String>> = OnceLock::new();
-                // A malformed catalog logs and comes back empty: a broken translation degrades to
-                // English text, it never takes the app down. An empty translation is a missing one.
-                let parse = |catalog: Option<&'static str>| match catalog {
-                    Some(json) => match serde_json::from_str::<BTreeMap<String, String>>(json) {
-                        Ok(mut messages) => {
-                            messages.retain(|_, text| !text.is_empty());
-                            messages
-                        }
-                        Err(error) => {
-                            log::error!("Invalid message catalog for {}: {error}", self.code());
-                            BTreeMap::new()
-                        }
-                    },
-                    None => BTreeMap::new(),
-                };
-                CATALOGS
-                    .get_or_init(|| {
-                        Locale::ALL
-                            .iter()
-                            .map(|language| {
-                                let catalog = match *language { $(Self::$variant => Some($catalog),)* _ => None };
-                                (*language, parse(catalog))
-                            })
-                            .collect()
-                    })
-                    .get(&self)
-                    .unwrap_or_else(|| EMPTY.get_or_init(BTreeMap::new))
-            }
-
-            pub fn parse(code: &str) -> Option<Self> {
-                match code { $source_code => Some(Self::$source), $($code => Some(Self::$variant),)* _ => None }
-            }
-
-            /// Lenient lookup: `zh`, `zh-CN`, `zh_Hans`, `en-US`, `ja_JP.UTF-8`… all reach a
-            /// shipped language. A region or script the table does not ship falls back to the
-            /// language itself, so a user is never left with no language at all.
-            pub fn parse_tag(tag: &str) -> Option<Self> {
-                let tag = tag.split(['.', '@']).next().unwrap_or(tag).replace('_', "-");
-                let lower = tag.to_ascii_lowercase();
-                if let Some(exact) = Self::ALL.iter().find(|language| language.code().eq_ignore_ascii_case(&lower)) {
-                    return Some(*exact);
-                }
-                let mut parts = lower.split('-');
-                let language = parts.next()?;
-                // `zh-Hans-CN`, `zh-CN` and `zh` all name the same base language.
-                let script = parts.next().and_then(|part| match part {
-                    "hans" | "cn" | "sg" => Some("Hans"),
-                    "hant" | "tw" | "hk" | "mo" => Some("Hant"),
-                    _ => None,
-                });
-                Self::ALL
-                    .iter()
-                    .find(|candidate| {
-                        let base = candidate.code().split('-').next().unwrap_or_default();
-                        base == language && script.is_none_or(|script| candidate.script() == script)
-                    })
-                    .copied()
-            }
-
-            pub fn tr(self, source: &str) -> &str {
-                tr_in(self, source)
-            }
-        }
-    };
-}
-
-// The source language, then one entry per translation: code, endonym, ISO 15924 script, embedded
-// catalog (`locales/<code>.json`).
-language_table! {
-    En, "en";
-    ZhHans, "zh-hans", "简体中文", "Hans", include_str!("../locales/zh-hans.json");
-    ZhHant, "zh-hant", "繁體中文（台灣）", "Hant", include_str!("../locales/zh-hant.json");
-    Ja, "ja", "日本語", "Jpan", include_str!("../locales/ja.json");
-    PtBr, "pt-br", "Português (Brasil)", "Latn", include_str!("../locales/pt-br.json");
-    Es, "es", "Español", "Latn", include_str!("../locales/es.json");
-    De, "de", "Deutsch", "Latn", include_str!("../locales/de.json");
-    Ru, "ru", "Русский", "Cyrl", include_str!("../locales/ru.json");
-    Fr, "fr", "Français", "Latn", include_str!("../locales/fr.json");
-    Uk, "uk", "Українська", "Cyrl", include_str!("../locales/uk.json");
-    Pl, "pl", "Polski", "Latn", include_str!("../locales/pl.json");
-    Cs, "cs", "Čeština", "Latn", include_str!("../locales/cs.json");
-    It, "it", "Italiano", "Latn", include_str!("../locales/it.json");
-    Ka, "ka", "ქართული", "Geor", include_str!("../locales/ka.json");
-    Sv, "sv", "Svenska", "Latn", include_str!("../locales/sv.json");
-    Fi, "fi", "Suomi", "Latn", include_str!("../locales/fi.json");
-    Id, "id", "Bahasa Indonesia", "Latn", include_str!("../locales/id.json");
-    Vi, "vi", "Tiếng Việt", "Latn", include_str!("../locales/vi.json");
+/// A UI language.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Locale {
+    /// The language the UI is written in.
+    #[default]
+    En,
+    ZhHans,
 }
 
 impl Locale {
-    /// Every language in the order the Settings row lists them: English first
-    /// (the source language), then the rest by their own name with accents folded, so Čeština
-    /// sits under C. Names in other scripts follow the Latin ones in code point order: Cyrillic,
-    /// Georgian, then the CJK languages.
-    pub fn for_picker() -> Vec<Self> {
-        let mut rest: Vec<Self> = Self::ALL.iter().copied().filter(|l| *l != Self::En).collect();
-        rest.sort_by_cached_key(|l| name_sort_key(l.name()));
-        std::iter::once(Self::En).chain(rest).collect()
+    pub const ALL: &'static [Self] = &[Self::En, Self::ZhHans];
+
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::En => "en",
+            Self::ZhHans => "zh-hans",
+        }
     }
-}
 
-/// `name` lowercased with the Latin accents that occur in language names folded away, so a
-/// byte-wise sort reads alphabetically. Other scripts are left as they are.
-fn name_sort_key(name: &str) -> String {
-    name.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| match c {
-            'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
-            'ç' | 'ć' | 'č' => 'c',
-            'è'..='ë' | 'ē' | 'ě' | 'ę' | 'ế' | 'ệ' => 'e',
-            'ì'..='ï' | 'ī' => 'i',
-            'ñ' | 'ń' | 'ň' => 'n',
-            'ò'..='ö' | 'ø' | 'ő' => 'o',
-            'ś' | 'š' => 's',
-            'ù'..='ü' | 'ū' | 'ů' | 'ű' => 'u',
-            'ý' | 'ÿ' => 'y',
-            'ź' | 'ż' | 'ž' => 'z',
-            c => c,
-        })
-        .collect()
-}
-
-// The settings file stores the BCP-47 code (`"zh-hans"`), never the Rust variant name, so a
-// language can be renamed in code without invalidating anyone's settings.
-impl Serialize for Locale {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.code())
+    /// The language's embedded catalog, parsed once. English has none: its lookups return the
+    /// source text itself. An empty translation is a missing one.
+    fn catalog(self) -> &'static BTreeMap<String, String> {
+        static CHINESE: OnceLock<BTreeMap<String, String>> = OnceLock::new();
+        static EMPTY: BTreeMap<String, String> = BTreeMap::new();
+        match self {
+            Self::En => &EMPTY,
+            Self::ZhHans => CHINESE.get_or_init(|| {
+                let mut messages: BTreeMap<String, String> = serde_json::from_str(include_str!("../locales/zh-hans.json")).unwrap_or_else(|error| {
+                    log::error!("Invalid message catalog for zh-hans: {error}");
+                    BTreeMap::new()
+                });
+                messages.retain(|_, text| !text.is_empty());
+                messages
+            }),
+        }
     }
-}
 
-impl<'de> Deserialize<'de> for Locale {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let code = String::deserialize(deserializer)?;
-        Locale::parse(&code).or_else(|| Locale::parse_tag(&code)).ok_or_else(|| serde::de::Error::custom(format!("unknown language {code:?}")))
+    /// The language a locale tag names, whatever its script, region or encoding: `en-US`, `zh`,
+    /// `zh-TW`, `zh_Hans`, `zh_CN.UTF-8`…
+    pub fn parse_tag(tag: &str) -> Option<Self> {
+        match tag.split(['-', '_', '.', '@']).next()?.to_ascii_lowercase().as_str() {
+            "en" => Some(Self::En),
+            "zh" => Some(Self::ZhHans),
+            _ => None,
+        }
+    }
+
+    pub fn tr(self, source: &str) -> &str {
+        tr_in(self, source)
     }
 }
 
 thread_local! {
     static LOCALE: std::cell::Cell<Locale> = const { std::cell::Cell::new(Locale::En) };
-    /// The host's answer for the "Auto" language ([`set_default_language`]).
-    static DEFAULT_LANGUAGE: std::cell::Cell<Option<Locale>> = const { std::cell::Cell::new(None) };
 }
 
-/// Install the language the "Auto" setting resolves to when nothing is stored. The browser host
-/// calls this once at startup with the browser's own languages ([`locale_from_tags`]); the
-/// desktop host doesn't: there Auto keeps following the environment. Must run before the UI state
-/// is first constructed.
-pub fn set_default_language(language: Locale) {
-    DEFAULT_LANGUAGE.with(|slot| slot.set(Some(language)));
+/// The language for the system's `tags` (BCP 47, most wanted first): the first one LightCraft
+/// ships, else English.
+pub fn locale_from_tags(tags: &[String]) -> Locale {
+    tags.iter().find_map(|tag| Locale::parse_tag(tag)).unwrap_or_default()
 }
 
-/// The first of `tags` (BCP-47, most preferred first, as `navigator.languages` lists them) that
-/// names a shipped language; None when none does.
-pub fn locale_from_tags(tags: &[String]) -> Option<Locale> {
-    tags.iter().find_map(|tag| Locale::parse_tag(tag))
-}
-
-/// The UI language "Auto" resolves to: the environment's (`LIGHTCRAFT_LANGUAGE=zh-hans`, for
-/// headless runs), or the host-installed default ([`set_default_language`], the browser's languages
-/// on the web), else English.
-pub fn default_language() -> Locale {
-    std::env::var("LIGHTCRAFT_LANGUAGE")
-        .ok()
-        .and_then(|value| Locale::parse_tag(&value))
-        .or_else(|| DEFAULT_LANGUAGE.with(std::cell::Cell::get))
-        .unwrap_or(Locale::En)
-}
-
+/// Show the UI in `language`. The host calls this once at start, on the thread that draws.
 pub fn set_language(language: Locale) {
     LOCALE.with(|value| value.set(language));
 }
@@ -266,8 +121,7 @@ pub(crate) fn framework_lang(language: Locale) -> Option<craft::i18n::Lang> {
     framework_catalogs().from_code(language.code())
 }
 
-/// LightCraft's catalogs as craft-i18n catalogs, built once: a row per translated message (a `"<context>|<source>"`
-/// key is a row of that context), and for a message that names the app ("About LightCraft") the same row with
+/// LightCraft's catalogs as craft-i18n catalogs, built once: a row per translated message, and for a message that names the app ("About LightCraft") the same row with
 /// `{app}` in its place, as the framework's words write it ("About {app}"). Rows craft-i18n would refuse (different
 /// placeholders, a trailing … on one side only, control characters) are left out, so they stay English rather than
 /// being logged as broken.
@@ -277,7 +131,7 @@ pub(crate) fn framework_catalogs() -> &'static std::sync::Arc<craft::i18n::I18n>
         let offered: Vec<&str> = Locale::ALL.iter().filter(|language| !language.catalog().is_empty()).map(|language| language.code()).collect();
         let catalogs = offered
             .iter()
-            .filter_map(|code| Locale::parse(code))
+            .filter_map(|code| Locale::parse_tag(code))
             .map(|language| (language.code().to_owned(), String::new(), craft_catalog(language)));
         let (i18n, problems) = craft::i18n::I18n::from_owned(catalogs.collect::<Vec<_>>(), &offered);
         for problem in problems {
@@ -304,33 +158,31 @@ fn craft_catalog(language: Locale) -> String {
         names.sort_unstable();
         names
     }
-    let mut rows = String::new();
+    let (mut rows, mut counted) = (String::new(), String::new());
     let mut seen = std::collections::BTreeSet::new();
-    let mut add = |context: &str, source: &str, translation: &str| {
+    let mut add = |source: &str, translation: &str| {
         let hidden = |text: &str| text.chars().any(|c| c != '\n' && c != '\t' && (c.is_control() || c == '\u{feff}'));
         let fits = !source.is_empty()
             && !translation.is_empty()
-            && !context.starts_with(['@', '#'])
-            && ![context, source, translation].into_iter().any(hidden)
+            && ![source, translation].into_iter().any(hidden)
             && placeholders(source) == placeholders(translation)
             && source.ends_with('…') == translation.ends_with('…');
-        if fits && seen.insert((context.to_owned(), source.to_owned())) {
-            rows.push_str(&format!("{}\t{}\t{}\n", escape(context), escape(source), escape(translation)));
+        if fits && seen.insert(source.to_owned()) {
+            rows.push_str(&format!("\t{}\t{}\n", escape(source), escape(translation)));
         }
     };
     for (key, translation) in language.catalog() {
-        // a contextual message (`tr_ctx`): its context is a plain word before the bar
-        match key.split_once('|') {
-            Some((context, source)) if !context.is_empty() && context.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') => {
-                add(context, source, translation);
-            }
-            _ => add("", key, translation),
+        // a counted word's English forms, "{n} commit|{n} commits": Chinese has the one form of its last half
+        if key.starts_with("{n} ") && key.contains("|{n} ") {
+            counted.push_str(&format!("@plural\t{}\t{}\n", escape(key), escape(translation.rsplit('|').next().unwrap_or(translation))));
+            continue;
         }
+        add(key, translation);
         if key.contains(APP_NAME) && translation.contains(APP_NAME) && !key.contains("{app}") {
-            add("", &key.replace(APP_NAME, "{app}"), &translation.replace(APP_NAME, "{app}"));
+            add(&key.replace(APP_NAME, "{app}"), &translation.replace(APP_NAME, "{app}"));
         }
     }
-    rows
+    rows + &counted
 }
 
 /// Translate a built-in display label, preserving unknown labels verbatim.
@@ -339,34 +191,94 @@ pub fn tr(source: &str) -> &str {
     tr_in(language(), source)
 }
 
-/// [`tr`] for a message whose translation depends on where it appears: a catalog entry keyed
-/// `"<context>|<source>"` wins, else the plain message. A language adds the contextual entry only
-/// where its shared translation reads wrongly there (Japanese はい / いいえ as a rule's value).
-fn tr_ctx_in<'a>(language: Locale, context: &str, source: &'a str) -> &'a str {
-    match language.catalog().get(&format!("{context}|{source}")) {
-        Some(translation) => translation.as_str(),
-        None => tr_in(language, source),
-    }
-}
-
-/// Catalog values are `'static` (they live in the embedded file), so a translation can be handed
-/// out for as long as the `'static` key it was looked up by.
 fn tr_in(language: Locale, source: &str) -> &str {
-    if language.catalog().is_empty() {
-        return source;
-    }
-    thread_local! {
-        static VERBATIM: RefCell<BTreeMap<Locale, BTreeMap<String, &'static str>>> = const { RefCell::new(BTreeMap::new()) };
-    }
-    VERBATIM.with_borrow_mut(|cache| {
-        let verbatim = cache.entry(language).or_insert_with(|| catalog_verbatim(language));
-        verbatim.get(source).copied().unwrap_or(source)
-    })
+    language.catalog().get(source).map_or(source, String::as_str)
 }
 
-/// One language's catalog keyed for lookup, with values that outlive the catalog's own borrow.
-fn catalog_verbatim(language: Locale) -> BTreeMap<String, &'static str> {
-    language.catalog().iter().map(|(key, value)| (key.clone(), value.as_str())).collect()
+/// Translate a message that arrives with its values filled in: an error or a state from the
+/// engine, a notice from the host. Those stay English for commands, agents and logs, so they are
+/// translated where they are shown, by the shape of their text (`zh-hans-messages.json`:
+/// `"{path}: not a folder"`). A value named `{e}` (or `{e2}`) is a message itself, the reason for
+/// this one, and is translated too. A message of no known shape is shown as it came.
+pub fn tr_message(message: &str) -> String {
+    static SHAPES: OnceLock<Vec<Shape>> = OnceLock::new();
+    let language = language();
+    if language == Locale::En {
+        return message.to_owned();
+    }
+    if let Some(text) = language.catalog().get(message) {
+        return text.clone();
+    }
+    let shapes = SHAPES.get_or_init(|| {
+        let messages: BTreeMap<String, String> = serde_json::from_str(include_str!("../locales/zh-hans-messages.json")).unwrap_or_else(|error| {
+            log::error!("Invalid message shapes for zh-hans: {error}");
+            BTreeMap::new()
+        });
+        let mut shapes: Vec<Shape> = messages.iter().map(|(source, translation)| Shape::new(source, translation)).collect();
+        // the most telling shape first: "{path}: not a folder" before "{path}: {e}"
+        shapes.sort_by_key(|shape| std::cmp::Reverse(shape.source.text.iter().map(String::len).sum::<usize>()));
+        shapes
+    });
+    shapes.iter().find_map(|shape| shape.translate(message)).unwrap_or_else(|| message.to_owned())
+}
+
+/// A message's text split around its `{…}` values, and the values' names (`{}` is named by its place).
+struct Pieces {
+    text: Vec<String>,
+    names: Vec<String>,
+}
+
+impl Pieces {
+    fn of(message: &str) -> Self {
+        let (mut text, mut names) = (Vec::new(), Vec::new());
+        let mut rest = message;
+        while let Some((before, after)) = rest.split_once('{')
+            && let Some((name, after)) = after.split_once('}')
+        {
+            text.push(before.to_owned());
+            names.push(if name.is_empty() { names.len().to_string() } else { name.to_owned() });
+            rest = after;
+        }
+        text.push(rest.to_owned());
+        Self { text, names }
+    }
+}
+
+/// A message of `zh-hans-messages.json` and its translation.
+struct Shape {
+    source: Pieces,
+    translation: Pieces,
+}
+
+impl Shape {
+    fn new(source: &str, translation: &str) -> Self {
+        Self { source: Pieces::of(source), translation: Pieces::of(translation) }
+    }
+
+    /// `message` translated, when it is this message with some values.
+    fn translate(&self, message: &str) -> Option<String> {
+        let (first, others) = self.source.text.split_first()?;
+        let mut rest = message.strip_prefix(first.as_str())?;
+        let mut values = Vec::new();
+        for (i, text) in others.iter().enumerate() {
+            let last = i + 1 == others.len();
+            let (value, after) = if last { (rest.strip_suffix(text.as_str())?, "") } else { rest.split_once(text.as_str())? };
+            values.push(value);
+            rest = after;
+        }
+        if !rest.is_empty() {
+            return None;
+        }
+        let mut out = String::new();
+        for (i, text) in self.translation.text.iter().enumerate() {
+            out.push_str(text);
+            if let Some(name) = self.translation.names.get(i) {
+                let value = values.get(self.source.names.iter().position(|own| own == name)?)?;
+                out.push_str(&if matches!(name.as_str(), "e" | "e2") { tr_message(value) } else { (*value).to_owned() });
+            }
+        }
+        Some(out)
+    }
 }
 
 /// `"s"` for a count other than one: the plural ending of English messages. Computed before a [`tr_format!`] rather
@@ -379,6 +291,22 @@ pub(crate) fn plural_s(n: usize) -> &'static str {
 // `locales/*-formats.json`.
 include!(concat!(env!("OUT_DIR"), "/tr-formats.rs"));
 
+/// "Portrait" or "Landscape" for a page. The same English words name photos of people and of scenery (preset groups, a
+/// mask), which Chinese calls something else.
+pub(crate) fn orientation(landscape: bool) -> &'static str {
+    match (language(), landscape) {
+        (Locale::En, false) => "Portrait",
+        (Locale::En, true) => "Landscape",
+        (_, false) => tr("Portrait (tall)"),
+        (_, true) => tr("Landscape (wide)"),
+    }
+}
+
+/// "Title: text", with the language's own colon.
+pub(crate) fn titled(title: &str, text: &str) -> String {
+    tr_format!("{title}: {text}", title = title, text = text)
+}
+
 /// Feedback after the browser confirms a clipboard write.
 pub(crate) fn copied_file_paths(count: usize) -> String {
     if count == 1 { tr("Copied one file path").to_owned() } else { tr_format!("Copied {count} file paths", count = count) }
@@ -386,12 +314,12 @@ pub(crate) fn copied_file_paths(count: usize) -> String {
 
 /// The web build's notice for a dropped file the browser could not read.
 pub fn dropped_file_unreadable(name: &str, error: &str) -> String {
-    tr_format!("Could not read {name}: {e}", name = name, e = error)
+    tr_format!("Could not read {name}: {e}", name = name, e = tr_message(error))
 }
 
 /// The web build's notice for dropped files the library refused.
 pub fn dropped_import_failed(error: &str) -> String {
-    tr_format!("Import failed: {e}", e = error)
+    tr_format!("Import failed: {e}", e = tr_message(error))
 }
 
 /// The web build's notice for `n` dropped photos that joined the library.
@@ -430,8 +358,10 @@ pub fn dropped_photos_unreadable(n: usize) -> String {
 /// (issue #260), in the UI language: the error and, when there is one, the log file to look in.
 pub fn startup_failed_message(error: &str, log_file: Option<&str>) -> (String, String) {
     let text = match log_file {
-        Some(path) => tr_format!("LightCraft could not open its window: {e}\n\nThe log file has the details: {path}", e = error, path = path),
-        None => tr_format!("LightCraft could not open its window: {e}", e = error),
+        Some(path) => {
+            tr_format!("LightCraft could not open its window: {e}\n\nThe log file has the details: {path}", e = tr_message(error), path = path)
+        }
+        None => tr_format!("LightCraft could not open its window: {e}", e = tr_message(error)),
     };
     (tr("LightCraft could not start").to_string(), text)
 }
@@ -441,26 +371,25 @@ pub fn startup_failed_message(error: &str, log_file: Option<&str>) -> (String, S
 /// language: what happened and, when there is one, the log file to look in.
 pub fn stopped_message(error: &str, log_file: Option<&str>) -> (String, String) {
     let text = match log_file {
-        Some(path) => tr_format!("LightCraft stopped unexpectedly: {e}\n\nThe log file has the details: {path}", e = error, path = path),
-        None => tr_format!("LightCraft stopped unexpectedly: {e}", e = error),
+        Some(path) => tr_format!("LightCraft stopped unexpectedly: {e}\n\nThe log file has the details: {path}", e = tr_message(error), path = path),
+        None => tr_format!("LightCraft stopped unexpectedly: {e}", e = tr_message(error)),
     };
     (tr("LightCraft stopped").to_string(), text)
 }
 
-/// Whether sentence case may upper-case `c`. Georgian has no case: upper-casing Mkhedruli would
-/// turn it into Mtavruli, a different (all-caps) script, so Georgian letters stay as written.
-pub fn capitalizes(c: char) -> bool {
-    !matches!(c, '\u{10A0}'..='\u{10FF}' | '\u{1C90}'..='\u{1CBF}' | '\u{2D00}'..='\u{2D2F}')
-}
-
-/// `text` with its first letter upper-cased ("its input" → "Its input"), unless [`capitalizes`]
-/// says that letter has no capital to take.
+/// `text` with its first letter upper-cased ("its input" → "Its input").
 pub fn upper_first(text: &str) -> String {
     let mut chars = text.chars();
-    match chars.next() {
-        Some(first) if capitalizes(first) => first.to_uppercase().chain(chars).collect(),
-        _ => text.to_string(),
+    chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
+}
+
+/// An engine's reason as a sentence for display: "its input is not an image" → "Its input is not an image."
+pub(crate) fn sentence(text: &str) -> String {
+    let mut out = upper_first(&tr_message(text.trim()));
+    if !out.is_empty() && !out.ends_with(['.', '!', '?', '。', '！', '？']) {
+        out.push(if language() == Locale::ZhHans { '。' } else { '.' });
     }
+    out
 }
 
 /// A stock preset's or profile's name in the UI language; an imported or user-edited name stays
@@ -473,6 +402,16 @@ pub fn builtin_label(source: &str, builtin: bool) -> &str {
 /// its file named it (it may happen to match a message, like "Vivid").
 pub fn profile_label<'a>(id: &str, name: &'a str) -> &'a str {
     builtin_label(name, lightcraft_engine::presets::profile(id).is_some())
+}
+
+/// The name of a virtual copy or a mask for display: the one LightCraft gave it ("Copy 1", "Mask 2") in the UI
+/// language, one the user gave it as written.
+pub fn numbered_name(name: &str) -> String {
+    match name.split_once(' ').filter(|(_, number)| number.parse::<u32>().is_ok()) {
+        Some(("Copy", number)) => tr_format!("Copy {number}", number = number),
+        Some(("Mask", number)) => tr_format!("Mask {number}", number = number),
+        _ => name.to_string(),
+    }
 }
 
 /// An Activity (history) step for display. The step's stored label stays English; generated steps
@@ -490,7 +429,7 @@ pub fn history_label(source: &str, presets: &[lightcraft_develop::Preset]) -> St
     if let Some(name) = source.strip_prefix("Quick Develop: ") {
         return tr_format!("Quick Develop: {name}", name = tr(name));
     }
-    tr(source).to_string()
+    tr_message(source)
 }
 
 /// A library source's heading (All Photos, Recently Deleted…) in the UI language; an album's
@@ -525,10 +464,8 @@ pub fn album_loop_note(catalog: &lightcraft_catalog::Catalog, id: lightcraft_cat
 
 /// A date group heading (`2026-09-20`, `2026-09`, `2026`) in the UI language: the grid's full
 /// form, or the date sidebar's `short` one ("Sunday, 20" / "September" / "2026"; a fold of days
-/// such as `2026-09-01/2026-09-18` reads "September 2026, 1–18" in English, with the month in the
-/// language's own words elsewhere). English keeps the
-/// catalog's own wording; every other language formats it with its `*-formats.json` date
-/// patterns and weekday names. The grouping keys themselves never change.
+/// such as `2026-09-01/2026-09-18` reads "September 2026, 1–18"). English keeps the catalog's own
+/// wording; Chinese formats it with its `zh-hans-formats.json` date patterns and weekday names. The grouping keys themselves never change.
 pub fn date_group_label(key: &str, short: bool) -> String {
     let label = lightcraft_catalog::dates::group_label(key);
     if language() == Locale::En {
@@ -625,8 +562,7 @@ pub fn problem_line(problem: &lightcraft_catalog::rules::Problem) -> String {
 
 fn problem_text_in(language: Locale, problem: &lightcraft_catalog::rules::Problem) -> String {
     let issue = tr_in(language, problem.issue.text());
-    // Japanese and Chinese catalogs join a label and its text with a full-width colon
-    let colon = if matches!(language.script(), "Jpan" | "Hans" | "Hant") { "：" } else { ": " };
+    let colon = if language == Locale::ZhHans { "：" } else { ": " };
     match problem.field.as_deref() {
         Some(field) => format!("{}{colon}{issue}", tr_in(language, lightcraft_catalog::rules::field_label(field).unwrap_or(field))),
         None => issue.to_string(),
@@ -642,8 +578,8 @@ fn problem_line_in(language: Locale, problem: &lightcraft_catalog::rules::Proble
     format!("#{} {}", at.join("."), problem_text_in(language, problem))
 }
 
-/// What people read for smart-album choice `id` of `field` ("Gemeinfrei" for `publicDomain` in
-/// German); an id the field doesn't know, as written.
+/// What people read for smart-album choice `id` of `field` ("公共领域" for `publicDomain` in
+/// Chinese); an id the field doesn't know, as written.
 pub fn choice_text<'a>(field: &str, id: &'a str) -> &'a str {
     choice_text_in(language(), field, id)
 }
@@ -652,16 +588,13 @@ fn choice_text_in<'a>(language: Locale, field: &str, id: &'a str) -> &'a str {
     lightcraft_catalog::rules::choice_label(field, id).map_or(id, |label| tr_in(language, label))
 }
 
-/// What people read for a smart-album yes/no value ("Ja" / "Nein" in German).
+/// What people read for a smart-album yes/no value ("是" / "否" in Chinese).
 pub fn bool_text(b: bool) -> &'static str {
     bool_text_in(language(), b)
 }
 
-/// The context of a smart-album yes/no value ([`tr_ctx_in`]).
-const BOOL_CONTEXT: &str = "smart album value";
-
 fn bool_text_in(language: Locale, b: bool) -> &'static str {
-    tr_ctx_in(language, BOOL_CONTEXT, lightcraft_catalog::rules::bool_label(b))
+    tr_in(language, lightcraft_catalog::rules::bool_label(b))
 }
 
 /// A rule summary for display, keeping free-text rule values verbatim.
@@ -726,25 +659,3 @@ mod gaps;
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod picker_order_tests {
-    use super::*;
-
-    #[test]
-    fn picker_lists_english_first_then_names_alphabetically() {
-        let order = Locale::for_picker();
-        assert_eq!(order.first(), Some(&Locale::En));
-        assert_eq!(order.len(), Locale::ALL.len());
-        let keys: Vec<String> = order[1..].iter().map(|l| name_sort_key(l.name())).collect();
-        assert!(keys.windows(2).all(|w| w[0] <= w[1]), "{keys:?}");
-        assert_eq!(name_sort_key("Čeština"), "cestina");
-    }
-
-    #[test]
-    fn language_commands_list_the_picker_order() {
-        let menu: Vec<&str> = crate::menus::LANGUAGE_COMMANDS.iter().map(|c| c.1).collect();
-        let picker: Vec<&str> = Locale::for_picker().into_iter().map(Locale::name).collect();
-        assert_eq!(menu, picker, "the language commands and the Settings row list the languages the same way");
-    }
-}

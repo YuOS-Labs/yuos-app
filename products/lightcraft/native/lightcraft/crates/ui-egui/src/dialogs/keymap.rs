@@ -258,7 +258,7 @@ fn apply(app: &mut LightcraftApp, ctx: &egui::Context, params: serde_json::Value
                 .map(|id| shortcuts::find_bindable(id).map_or(id, |b| crate::i18n::tr(b.label)).to_string())
                 .collect();
             if !lost.is_empty() {
-                app.toast_for(ctx, crate::i18n::tr_format!("Removed from {}", lost.join(", ")), 3.0);
+                app.toast_for(ctx, crate::i18n::tr_format!("Removed from {}", lost.join(crate::i18n::tr(", "))), 3.0);
             }
         }
         Err(e) => app.toast_for(ctx, e, 3.0),

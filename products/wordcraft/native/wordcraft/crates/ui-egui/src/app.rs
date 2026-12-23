@@ -97,6 +97,7 @@ impl WordApp {
             session,
             ui: super::prefs::Prefs { tab, backstage, backstage_page, nav_collapsed, ..super::prefs::Prefs::default() },
             services,
+            lang: i18n::system_lang(),
             host: std::sync::Arc::new(craft::host::Host::builder(super::APP).i18n(i18n::catalogs()).lang(craft::i18n::Lang::EN).build()),
             settings: None,
             settings_notices: Default::default(),
@@ -194,11 +195,9 @@ impl WordApp {
     }
 
     /// This frame's root values: the wheel speed, the Alt-code pages, the interface mode,
-    /// motion, scale, direction and the component set (WordCraft takes the productivity set). Built from the saved settings every frame, so a change
+    /// motion, scale and the component set (WordCraft takes the productivity set). Built from the saved settings every frame, so a change
     /// applies at once.
     pub fn root_env(&self) -> RootEnv {
-        let lang = i18n::Lang::from_pref(&self.ui.language);
-        let direction = if lang.rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
         let locale = sys_locale::get_locale();
         #[cfg(windows)]
         let (ansi, oem) = craft::codepage::windows_code_pages(locale.as_deref());
@@ -211,7 +210,6 @@ impl WordApp {
         let point = self.ui.scroll_speed.wheel_factor();
         let mut env = RootEnv::new()
             .scale(self.ui.interface_size.scale(self.native_scale, self.auto_scale_limit))
-            .direction(direction)
             .mode(self.ui.theme.mode())
             .wheel_speed(WheelSpeed::new(line, point))
             .alt_code_pages(AltCodePages::new(ansi, oem))
@@ -275,10 +273,9 @@ impl WordApp {
             );
         }
         self.fonts_frames = self.fonts_frames.saturating_add(1).min(2);
-        let lang = i18n::Lang::from_pref(&self.ui.language);
-        i18n::apply_language(lang);
-        if self.host.lang() != lang.craft_lang() {
-            self.host = std::sync::Arc::new(self.host.with_lang(lang.craft_lang()));
+        i18n::apply_language(self.lang);
+        if self.host.lang() != self.lang.craft_lang() {
+            self.host = std::sync::Arc::new(self.host.with_lang(self.lang.craft_lang()));
         }
         let commands: CommandInput = self.command_input();
         FrameInput::new(self.root_env()).commands(commands).host(self.host.clone())
@@ -327,7 +324,7 @@ impl WordApp {
 
     /// Per-frame logic before layout: background work, the control channel, file results.
     pub fn logic(&mut self, ctx: &egui::Context) {
-        let lang = i18n::Lang::from_pref(&self.ui.language);
+        let lang = self.lang;
         if self.ctx.is_none() {
             theme::set_dark_text_curve(ctx);
             self.ctx = Some(ctx.clone());
@@ -338,17 +335,9 @@ impl WordApp {
         // interface's language, as Word prints them in its own.
         wordcraft_engine::set_bookmark_error(i18n::tr(lang, "Error! Bookmark not defined."));
         wordcraft_engine::set_reference_error(i18n::tr(lang, "Error! Reference source not found."));
-        // New documents are written in the interface's language when WordCraft can proof it
-        // (a Polish interface: Polish spelling, grammar and hyphenation from the first word).
-        // An English interface writes the region's English (English (UK) on a British system,
-        // #1045), a Spanish one the region's Spanish (Spanish (Uruguay) on a Uruguayan system,
-        // Spain's elsewhere, #3360).
-        let editing = match lang.editing_lang() {
-            Some(t) => Some(t.to_string()),
-            None if lang.code() == "en" => self.session.region_english(),
-            None if lang.code() == "es" => Some(self.session.region_spanish()),
-            None => None,
-        };
+        // An English interface writes new documents in the region's English (English (UK) on a
+        // British system, #1045).
+        let editing = if lang == i18n::Lang::EN { self.session.region_english() } else { None };
         if self.applied_editing.as_ref().is_none_or(|(l, e)| *l != lang || *e != editing) {
             self.session.set_editing_language(editing.as_deref());
             self.applied_editing = Some((lang, editing));

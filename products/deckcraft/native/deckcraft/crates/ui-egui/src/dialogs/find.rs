@@ -1,5 +1,6 @@
 // PLAN: shell-w11 must enable craft's text-find feature in crates/ui-egui/Cargo.toml; both find imports below require it, and the reported inference errors follow from their absence.
 use crate::SlideApp;
+use crate::i18n::trf;
 use craft::text::find::FindOptions;
 use craft::text::ui::find::{FindReplaceDialog, FindRequest, FindTab};
 use craft::ui::dialog::{DialogHost, DialogId, StackDialog as _};
@@ -50,7 +51,7 @@ pub(crate) fn pump(app: &mut SlideApp, _ctx: &Context, host: &mut DialogHost) {
             let mut params = query_params(&query, options);
             params["with"] = json!(with);
             let message = match app.session.execute("text.replace", &params) {
-                Ok(value) => format!("Replaced {} occurrence(s).", value.get("replaced").and_then(Value::as_u64).unwrap_or(0)),
+                Ok(value) => trf!("Replaced {n} occurrence(s).", n = value.get("replaced").and_then(Value::as_u64).unwrap_or(0)),
                 Err(_) => not_found(&query),
             };
             app.dialogs.find.current = None;
@@ -68,7 +69,7 @@ fn query_params(query: &str, options: FindOptions) -> Value {
 }
 
 fn not_found(query: &str) -> String {
-    format!("DeckCraft can't find “{query}”.")
+    trf!("DeckCraft can't find “{query}”.", query)
 }
 
 fn find_next(app: &mut SlideApp, query: &str, options: FindOptions) -> String {
@@ -86,6 +87,10 @@ fn find_next(app: &mut SlideApp, query: &str, options: FindOptions) -> String {
     }
     app.dialogs.find.current = Some(found.clone());
     app.dialogs.find.next = n + 1;
-    let notes = if found.get("shape").is_some_and(Value::is_null) { " (notes)" } else { "" };
-    format!("Match {} of {} on slide {}{notes}.", n + 1, matches.len(), found.get("slide").and_then(Value::as_u64).unwrap_or(0) + 1)
+    let slide = found.get("slide").and_then(Value::as_u64).unwrap_or(0) + 1;
+    if found.get("shape").is_some_and(Value::is_null) {
+        trf!("Match {n} of {count} on slide {slide} (notes).", n = n + 1, count = matches.len(), slide)
+    } else {
+        trf!("Match {n} of {count} on slide {slide}.", n = n + 1, count = matches.len(), slide)
+    }
 }

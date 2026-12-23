@@ -37,7 +37,6 @@ fn harness_stepping(step_dt: f32, options: &'static [(&'static str, &'static str
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, PAGES.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -155,7 +154,6 @@ fn mixed_harness(options: &'static [(&'static str, &'static str)]) -> Harness<'s
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "mixed.pdf", None, MIXED.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -231,7 +229,6 @@ fn page_gaps_comparison_harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.open_bytes(&egui::Context::default(), "old.pdf", None, PAGES.to_vec()).unwrap();
             app.open_bytes(&egui::Context::default(), "new.pdf", None, PAGES.to_vec()).unwrap();
@@ -512,7 +509,6 @@ fn layout_option_rejects_typos() {
 #[test]
 fn view_options_without_a_document() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     assert!(app.set_option(&egui::Context::default(), "default-layout", "single").is_ok(), "the default needs no document");
     assert_eq!(app.view_defaults.display, pdfcraft_ui_egui::canvas::PageDisplay::Single);
     assert!(app.set_option(&egui::Context::default(), "cover", "on").is_err(), "cover needs an open document");
@@ -536,7 +532,6 @@ fn default_page_display_is_used_for_new_documents() {
     // Persisted preferences survive a restart.
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     assert_eq!(fresh.view_defaults.display, PageDisplay::Single);
     // Garbage keeps the previous default; casing is forgiven; legacy files lack the key.
@@ -545,7 +540,6 @@ fn default_page_display_is_used_for_new_documents() {
     fresh.apply_settings(&saved_default_layout("TWO-UP"));
     assert_eq!(fresh.view_defaults.display, PageDisplay::TwoUp);
     let mut legacy = crate::control::new_app();
-    legacy.set_option(&egui::Context::default(), "language", "en").unwrap();
     legacy.apply_settings(&PdfCraftSettings::default());
     assert_eq!(legacy.view_defaults.display, PageDisplay::Single);
     assert!(legacy.view_defaults.continuous, "a legacy file without the key keeps the factory default");
@@ -577,7 +571,6 @@ fn default_zoom_is_used_for_new_documents() {
     // Saved settings keep it, and garbage leaves it alone.
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     let mut garbage = PdfCraftSettings::default();
     garbage.behavior.default_zoom = Some("bogus".to_owned());
@@ -639,7 +632,6 @@ fn the_rail_page_box_and_position_fit_a_long_document() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "long.pdf", None, long_labelled_pdf(1500)).expect("opens");
         app
     });
@@ -664,7 +656,6 @@ fn always_use_my_default_zoom_and_page_layout_ignores_what_the_pdf_asks_for() {
     let asks = String::from_utf8_lossy(PAGES).replace("/Pages 2 0 R >>", "/Pages 2 0 R /OpenAction [4 0 R /Fit] /PageLayout /TwoPageLeft >>");
     let open = |always: Option<&str>| {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         if let Some(on) = always {
             app.set_option(&egui::Context::default(), "always-default-view", on).unwrap();
         }
@@ -1036,7 +1027,6 @@ fn bookmarks_harness(name: &'static str, pdf: &'static [u8]) -> Harness<'static,
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, pdf.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "bookmarks").unwrap();
@@ -1185,7 +1175,6 @@ fn form_harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, FORM.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app
@@ -1286,7 +1275,6 @@ fn highlight_fields_leaves_read_only_fields_alone() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "locked.pdf", None, LOCKED.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1319,7 +1307,6 @@ fn highlight_fields_leaves_a_groups_read_only_button_alone() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "radio.pdf", None, LOCKED_RADIO.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1350,7 +1337,6 @@ fn highlight_fields_leaves_push_buttons_alone() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "button.pdf", None, BUTTON_AND_TEXT.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1378,7 +1364,6 @@ fn the_viewer_runs_the_pages_open_action_and_its_timers() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "timer.pdf", None, PAGE_TIMER.to_vec()).expect("opens");
             app
         }
@@ -1501,7 +1486,6 @@ fn page_actions_and_timers_wait_under_a_dialog() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "timer.pdf", None, PAGE_TIMER.to_vec()).expect("opens");
             assert!(app.execute(&egui::Context::default(), "help.shortcuts"), "the shortcuts dialog opens");
             app
@@ -1534,7 +1518,6 @@ fn timers_wait_for_the_page_a_page_action_goes_to() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "hop.pdf", None, PAGE_HOP.to_vec()).expect("opens");
             app
         }
@@ -1586,7 +1569,6 @@ fn a_timer_writing_the_focused_field_shows_in_its_editor() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "clock.pdf", None, FIELD_TIMER.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -1637,7 +1619,6 @@ fn buttons_take_presses_as_the_scripts_show_them() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "frames.pdf", None, SHOWN_BY_SCRIPT.to_vec()).expect("opens");
             app
         }
@@ -1675,7 +1656,6 @@ fn a_groups_read_only_button_is_not_chosen_by_a_click() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "radio.pdf", None, LOCKED_RADIO.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1724,7 +1704,6 @@ fn required_radio_buttons_get_a_round_red_border() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "radios.pdf", None, RADIOS.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1774,7 +1753,6 @@ fn round_check_boxes_get_a_round_highlight() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "checks.pdf", None, ROUND_CHECKS.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1822,7 +1800,6 @@ fn field_highlighting_is_on_by_default_and_remembered() {
     assert!(!h.state().views[1].session.highlight_fields, "the next document opens plain");
     let saved = h.state().settings_snapshot();
     let mut next = crate::control::new_app();
-    next.set_option(&egui::Context::default(), "language", "en").unwrap();
     next.apply_settings(&saved);
     next.open_bytes(&egui::Context::default(), "form.pdf", None, FORM.to_vec()).expect("opens");
     assert!(!next.views[0].session.highlight_fields, "and so does the next session");
@@ -1840,7 +1817,6 @@ fn stored_field_highlight_choice_wins_over_the_default() {
         (r#"{"behavior": {"highlight_fields": null}}"#, true),
     ] {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         // A value of the wrong type does not read as settings: the app keeps its default.
         app.apply_settings(&serde_json::from_str::<PdfCraftSettings>(stored).unwrap_or_default());
         app.open_bytes(&egui::Context::default(), "form.pdf", None, FORM.to_vec()).expect("opens");
@@ -1983,7 +1959,6 @@ trailer << /Root 1 0 R >>
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "lines.pdf", None, bytes.clone()).expect("opens");
                 app.set_option(&egui::Context::default(), "left", "closed").unwrap();
                 app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -2037,7 +2012,6 @@ fn sidebar_collapse_and_resize_preserves_scroll_position() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, PAGES.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "bookmarks").unwrap();
@@ -2115,7 +2089,6 @@ fn final_spread_at_scroll_end(heights: &[u32], cover: bool) -> (Vec<(usize, egui
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "unequal-spreads.pdf", None, pdf.as_bytes().to_vec()).unwrap();
             for (key, value) in [("left", "closed"), ("panel", "none"), ("layout", "two-up"), ("zoom", "200")] {
                 app.set_option(&egui::Context::default(), key, value).unwrap();
@@ -2193,7 +2166,6 @@ fn switching_modes_keeps_the_current_page_at_fixed_zoom() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, pdf.into_bytes()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
             app
@@ -2241,7 +2213,6 @@ fn long_view_menu_fits_a_short_window() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, PAGES.to_vec()).unwrap();
             app
         }
@@ -2442,7 +2413,6 @@ fn the_pages_panel_tools_insert_from_a_file_and_extract() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, PAGES.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "pages").unwrap();
@@ -2735,7 +2705,6 @@ fn full_screen_hides_the_notice_bar_and_the_page_fits_whole() {
         crate::support::install_runtime(&cc.egui_ctx);
         let ctx = egui::Context::default();
         let mut app = crate::control::new_app();
-        app.set_option(&ctx, "language", "en").unwrap();
         app.open_bytes(&ctx, "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).expect("opens");
         app.set_option(&ctx, "left", "closed").unwrap();
         app.set_option(&ctx, "panel", "none").unwrap();
@@ -2837,7 +2806,6 @@ fn presenting_pdf(pdf: &'static [u8], options: &'static [(&'static str, &'static
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "slides.pdf", None, pdf.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -3283,7 +3251,6 @@ fn a_page_whose_content_was_cut_is_named_in_a_notice() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.attach_control(craft::automation::ControlChannel::new(channel), None);
             app.open_bytes(&egui::Context::default(), "cut.pdf", None, pdf).expect("opens");
             app

@@ -58,7 +58,6 @@ fn harness_with(dir: std::path::PathBuf, pdf: &'static [u8]) -> Harness<'static,
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "contract.pdf", None, pdf.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app
@@ -337,7 +336,6 @@ fn assert_trust_and_id_persist(h: &Harness<'static, PdfCraftApp>) {
     // Trusted certificates and the ID list persist.
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     assert_eq!((fresh.digital_ids.len(), fresh.session.trusted_certificates().len()), (1, 1));
 }
@@ -398,7 +396,6 @@ fn save_as_keeps_a_signed_document_incremental() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(app_files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "contract.pdf", None, bytes).expect("opens");
             app.session.set_trusted_certificates(vec![cert]);
             app
@@ -456,7 +453,6 @@ fn save_as_appends_to_a_document_whose_field_walk_passes_a_signature_over() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(app_files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes).expect("opens");
             app
         }
@@ -746,54 +742,45 @@ fn stamped(path: &std::path::Path) -> String {
     text
 }
 
-/// A signature signed in German is stamped with German labels. In Simplified Chinese, whose
-/// labels the signature's font can't draw, it is stamped with English ones and the dialog says
-/// so under the preview: signing neither fails nor writes `?` for them.
+/// In Simplified Chinese, whose labels the signature's font can't draw, a signature is stamped with
+/// English ones and the dialog says so under the preview: signing neither fails nor writes `?` for them.
 #[test]
-fn the_signature_labels_follow_the_interface_language() {
-    if crate::support::skip_without_catalogs("the_signature_labels_follow_the_interface_language") {
+fn signature_labels_the_font_cannot_draw_are_in_english() {
+    let name = "signature_labels_the_font_cannot_draw_are_in_english";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     use pdfcraft_ui_egui::i18n::{Lang, tr};
     let p12 = concat!(env!("CARGO_MANIFEST_DIR"), "/../sign/tests/data/ec-p256.p12");
     let cert = pdfcraft_engine::sign::pkcs12::open(&std::fs::read(p12).unwrap(), "test").unwrap().certificate;
-    let note = "The labels are in English: the signature's font can't draw them in this language.";
-    for (code, labels, in_english) in [("de", ["(Digital", "(Grund:", "(Datum:"], false), ("zh-hans", ["(Digitally", "(Reason:", "(Date:"], true)] {
-        // Only the Chinese case needs a face that draws Chinese; German still runs without one.
-        if in_english && crate::support::skip_without_glyphs("the_signature_labels_follow_the_interface_language", code, "") {
-            continue;
-        }
-        let dir = dir().join(code);
-        std::fs::create_dir_all(&dir).unwrap();
-        let mut h = harness(dir.clone());
-        let lang = Lang::from_code(code).unwrap();
-        h.set_option("language", code).unwrap();
-        let ctx_h = h.ctx.clone();
-        h.state_mut().start_signing(&ctx_h, 0, Some([20.0, 110.0, 280.0, 180.0]), None, None);
-        let entry = h.state_mut().add_digital_id(p12, &cert);
-        {
-            let d = h.state_mut().sign_draft.as_mut().unwrap();
-            (d.selected, d.step, d.password, d.reason) = (Some(entry), SignStep::SignAs, "test".into(), "OK".into());
-            d.appearance.reason = true;
-        }
-        h.run_steps(3);
-        assert_eq!(h.query_all_by_label(tr(lang, note)).count(), usize::from(in_english), "{code}: the note under the preview");
-        field(&h, tr(lang, "Sign")).click();
-        h.run_steps(6);
-        assert_eq!(h.state().sign_draft.as_ref().and_then(|d| d.error.clone()), None, "{code}");
-        let content = stamped(&dir.join("contract_signed.pdf"));
-        for label in labels {
-            assert!(content.contains(label), "{code}: {label}: {content}");
-        }
-        assert!(!content.contains('?'), "{code}: {content}");
-        assert_eq!(content.contains("Digitally") || content.contains("Reason"), in_english, "{code}: {content}");
+    let dir = dir();
+    let mut h = harness(dir.clone());
+    let lang = Lang::from_code("zh-hans").unwrap();
+    h.state_mut().lang = lang;
+    let ctx_h = h.ctx.clone();
+    h.state_mut().start_signing(&ctx_h, 0, Some([20.0, 110.0, 280.0, 180.0]), None, None);
+    let entry = h.state_mut().add_digital_id(p12, &cert);
+    {
+        let d = h.state_mut().sign_draft.as_mut().unwrap();
+        (d.selected, d.step, d.password, d.reason) = (Some(entry), SignStep::SignAs, "test".into(), "OK".into());
+        d.appearance.reason = true;
     }
+    h.run_steps(3);
+    let note = "The labels are in English: the signature's font can't draw them in this language.";
+    assert_eq!(h.query_all_by_label(tr(lang, note)).count(), 1, "the note under the preview");
+    field(&h, tr(lang, "Sign")).click();
+    h.run_steps(6);
+    assert_eq!(h.state().sign_draft.as_ref().and_then(|d| d.error.clone()), None);
+    let content = stamped(&dir.join("contract_signed.pdf"));
+    for label in ["(Digitally", "(Reason:", "(Date:"] {
+        assert!(content.contains(label), "{label}: {content}");
+    }
+    assert!(!content.contains('?'), "{content}");
 }
 
 #[test]
 fn os_store_identities_are_not_persisted() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     for path in ["windows:Store signer", "keychain:Store signer", "file-id.p12"] {
         app.digital_ids.push(pdfcraft_ui_egui::DigitalIdEntry {
             path: path.into(),
@@ -812,7 +799,6 @@ fn os_store_identities_are_not_persisted() {
     assert_eq!(ids.as_array().unwrap().len(), 1);
     assert_eq!(ids[0]["path"], "file-id.p12");
     let mut restored = crate::control::new_app();
-    restored.set_option(&egui::Context::default(), "language", "en").unwrap();
     restored.apply_settings(&saved);
     assert_eq!(restored.digital_ids.len(), 1);
     assert_eq!(restored.digital_ids[0].path, "file-id.p12");
@@ -1023,7 +1009,6 @@ fn the_validation_marks_over_signatures_can_be_turned_off() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "contract.pdf", None, bytes).expect("opens");
             app.session.set_trusted_certificates(vec![cert]);
             app

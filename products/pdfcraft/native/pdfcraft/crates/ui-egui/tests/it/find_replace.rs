@@ -66,7 +66,6 @@ fn replace_all_from_the_find_bar_is_one_undo_step() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "cats.pdf", None, fixture()).expect("opens");
             app
         }
@@ -122,7 +121,6 @@ fn replace_changes_the_highlighted_match() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "cats.pdf", None, fixture()).expect("opens");
             app
         }

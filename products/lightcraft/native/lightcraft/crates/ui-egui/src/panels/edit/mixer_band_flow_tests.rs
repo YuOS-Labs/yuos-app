@@ -659,7 +659,7 @@ fn band_choice_persists_across_real_photo_treatment_and_panel_changes() {
 
 #[test]
 fn narrow_localized_palette_has_real_owners_colors_and_complete_hit_rectangles() {
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De, crate::i18n::Locale::Fr] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         for width in [250.0, 270.0] {
             let mut f = Fixture::new(width, locale);
             f.palette_geometry();

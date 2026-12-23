@@ -78,7 +78,7 @@ pub(crate) fn slider(ui: &mut egui::Ui, owner: egui::Id, name: &str, shape: &Sha
             .step(shape.step)
             .sizing(Sizing::FillWidth);
         if !shape.unit.is_empty() {
-            field = field.unit(shape.unit.to_owned());
+            field = field.unit(crate::i18n::tr(shape.unit).to_owned());
         }
         if shape.log {
             field = field.scale(SliderScale::Log);

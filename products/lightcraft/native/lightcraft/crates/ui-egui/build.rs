@@ -4,8 +4,8 @@
 //! Every English message becomes one `tr_format!` arm that picks the active language and formats
 //! that language's translation with `format!` — so Rust checks every catalog's placeholders against
 //! the call site's arguments (a wrong or forgotten placeholder is a compile error, and `{:.1}`,
-//! `{:+}`… keep their meaning). The English source is the fallback arm. Adding a language means
-//! adding its file (and its `language_table!` entry); this script picks the file up by name.
+//! `{:+}`… keep their meaning). The English source is the fallback arm. This script picks
+//! the file up by name.
 //!
 //! A message a language lacks (or translates as an empty string) shows the English source: that
 //! language has no arm for it, and a message no catalog has formats the English source through the
@@ -33,7 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `ja` → `Ja`, `zh-hans` → `ZhHans`: the `Locale` variant the `language_table!` entry declares.
+/// `zh-hans` → `ZhHans`: the `Locale` variant of a language code.
 /// The code must be a lowercase BCP-47-like tag (`^[a-z]+(-[a-z]+)*$`), so the variant is always a
 /// valid Rust identifier.
 fn variant_for(code: &str) -> Result<String, String> {

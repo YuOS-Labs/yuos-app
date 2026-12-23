@@ -606,11 +606,10 @@ fn main() -> eframe::Result {
     if let Ok(mut l) = RESTART_LIBRARY.lock() {
         *l = restart_library.clone();
     }
+    // the system's language, before anything is shown: a failed start is reported in it too
+    let languages: Vec<String> = sys_locale::get_locales().collect();
+    lightcraft_ui_egui::i18n::set_language(lightcraft_ui_egui::i18n::locale_from_tags(&languages));
     let (prefs, prefs_warning, keep_prefs_file) = load_prefs(in_memory);
-    // the saved language from the start, so a failed start is reported in it too
-    if let Some(ui) = &prefs {
-        lightcraft_ui_egui::i18n::set_language(ui.language);
-    }
     // --library, else LIGHTCRAFT_LIBRARY, else the list of recent libraries if Settings say Ask
     // me, else the library last opened from Settings, else the default location
     let launch = lightcraft_ui_egui::panels::library_problem::launch_plan(
@@ -757,7 +756,6 @@ fn main() -> eframe::Result {
                     problem = Some(LibraryProblem::choose_later(&app.ui.settings));
                 }
                 app.alt_asks_for_library = matches!(launch, Launch::Open { alt_asks: true, .. });
-                lightcraft_ui_egui::i18n::set_language(app.ui.language);
                 app.integrated_titlebar = cfg!(target_os = "macos");
                 app.window_captions = window_captions;
                 app.notices.extend(prefs_warning.map(|text| Notice::new(notices::SETTINGS_FILE_PROBLEM, text)));

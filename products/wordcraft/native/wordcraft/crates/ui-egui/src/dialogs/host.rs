@@ -489,6 +489,11 @@ pub(crate) fn run_as_one_step(app: &mut WordApp, commands: Vec<(String, Value)>)
     run_steps(app, commands).map(|_| ())
 }
 
+/// A command's error as a dialog shows it, in the interface language.
+pub(crate) fn error_label(error: &str) -> Label {
+    Label::from(crate::i18n::message(error))
+}
+
 fn outcome(ran: &Result<Vec<Value>, String>) -> Result<&[Value], &str> {
     ran.as_ref().map(Vec::as_slice).map_err(String::as_str)
 }
@@ -538,7 +543,7 @@ fn form_settle<F: WordForm>(app: &mut WordApp, ctx: &Context, id: DialogId) -> S
         let answer = match refusal {
             Some(reason) => Err(reason),
             None => match &ran {
-                Some(Err(error)) => Err(Label::from(error.clone())),
+                Some(Err(error)) => Err(error_label(error)),
                 _ => Ok(()),
             },
         };

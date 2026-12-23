@@ -105,6 +105,9 @@ presentation protocol without App libraries. Final SDK publication and runtime
 admission remain separate; delivery checks do not prove unified integration.
 Binary products may declare `native_examples` for fixture-only executables;
 `native_build.py <product> build` builds them separately with the same lock.
+`native_catalogs` names a folder under `shared/` whose translations and proofing
+data the build embeds (WordCraft and PdfCraft); `native_build.py` passes it as
+`CRAFT_I18N_DIR` and makes a missing folder an error.
 Capture declares its `native_process_test` beside these inputs; CI runs that
 script against the built binary, original installer and an isolated fake portal.
 Media Player uses the same runner with its original standalone renderer graph,

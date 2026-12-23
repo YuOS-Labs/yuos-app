@@ -255,15 +255,19 @@ pub(super) fn actions_tab(ui: &mut egui::Ui, d: &mut FieldDraft) {
         &mut |row, _| {
             let Some((tr, act)) = actions.get(*row) else { return ListRow::new("") };
             let more = chained.iter().find(|(x, _)| x == tr).map_or(0, |(_, n)| *n);
+            let action = crate::i18n::message(&act.describe());
             let summary = if more == 0 {
-                act.describe()
+                action
             } else {
                 let then = crate::i18n::trn(crate::i18n::current(), more as u64, "then {n} more action", "then {n} more actions");
-                format!("{}, {then}", act.describe())
+                crate::i18n::fmt(tl!("{action}, {then}"), &[("action", &action), ("then", &then)])
             };
             let delete = Label::from(crate::i18n::fmt(tl!("Delete {o}"), &[("o", tl!(tr.label()))]));
-            let mut item =
-                ListRow::new(format!("{}: {summary}", tl!(tr.label()))).trailing_part(DELETE, TrailingFace::Strong(tl!("Delete").into()), delete);
+            let mut item = ListRow::new(crate::i18n::labelled(tl!(tr.label()), &summary)).trailing_part(
+                DELETE,
+                TrailingFace::Strong(tl!("Delete").into()),
+                delete,
+            );
             if !editing && matches!(act, pdfcraft_engine::FieldAction::JavaScript(_)) {
                 item = item.trailing_part(EDIT, TrailingFace::Strong(tl!("Edit").into()), tl!("Edit"));
             }

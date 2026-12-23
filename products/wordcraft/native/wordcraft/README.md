@@ -131,17 +131,13 @@ cargo run --release -p wordcraft -- --sample        # the desktop app with the s
 cargo run --release -p wordcraft -- report.docx     # open a document
 ```
 
-The interface translations and the spelling and hyphenation data come from
-[craft-i18n](https://github.com/storytold/craft-i18n), an optional build input. To build with them,
-check it out at the commit in `craft-i18n.rev` and point `CRAFT_I18N_DIR` at it (an absolute
-path); without it WordCraft builds with an English interface, English spelling falls back to an
-installed Hunspell English or craft-proof's built-in word list, and only Bulgarian, Turkish and
-Russian hyphenate (by rule):
+The Simplified Chinese interface translations and the English spelling and hyphenation data are in
+`shared/craft-i18n/` at the top of the yuos-app repository. `tools/native_build.py wordcraft build`
+embeds them; a direct Cargo build needs the folder named by its absolute path, or it is English only
+with fallback spelling:
 
 ```sh
-git clone https://github.com/storytold/craft-i18n ../craft-i18n
-git -C ../craft-i18n checkout "$(cat craft-i18n.rev)"
-CRAFT_I18N_DIR="$PWD/../craft-i18n" cargo run --release -p wordcraft -- --sample
+CRAFT_PROOF_EMBED=en CRAFT_I18N_DIR="$(realpath ../../../../shared/craft-i18n)" cargo run --release -p wordcraft -- --sample
 ```
 
 Command line:

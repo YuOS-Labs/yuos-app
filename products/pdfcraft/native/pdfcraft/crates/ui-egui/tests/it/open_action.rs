@@ -41,7 +41,6 @@ fn harness(catalog: &str) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.open_bytes(&egui::Context::default(), "open.pdf", None, bytes).expect("opens");
             app
@@ -142,7 +141,6 @@ fn always_my_default_view_keeps_the_zoom_and_goes_to_the_page_top() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.always_default_view = true;
             app.open_bytes(&egui::Context::default(), "open.pdf", None, bytes).expect("opens");
@@ -216,11 +214,7 @@ fn manual(test: &str) -> String {
 fn bare_window() -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(4);
     h
@@ -262,11 +256,7 @@ fn open_parameters_handed_to_the_running_app_show_their_destination() {
     let path = manual("running");
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(4);
     // Asked twice before it has opened, it opens at the place asked for last.
@@ -313,7 +303,6 @@ fn open_parameters_wait_with_their_file_behind_a_password_prompt_and_a_full_queu
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&first);
             for path in &rest {
                 app.open_path(path);

@@ -81,7 +81,6 @@ fn harness_with(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> (Harness<'sta
         {
             let (jobs, setup) = parts.lock().unwrap().take().unwrap();
             let mut app = crate::support::test_app(crate::support::host_with(jobs, Arc::new(ScriptedFiles::held())));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }

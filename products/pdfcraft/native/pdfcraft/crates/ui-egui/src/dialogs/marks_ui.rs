@@ -397,7 +397,7 @@ impl MarksDraft {
 
 fn older_header_footer_label(pages: &[usize]) -> String {
     let pages = pages_phrase(pages, tl!("Page {pages}"), tl!("Pages {pages}"));
-    format!("{pages}: {}", tl!("an older header and footer (replaced with all others on those pages)"))
+    crate::i18n::labelled(&pages, tl!("an older header and footer (replaced with all others on those pages)"))
 }
 
 /// What the Update dialog calls a header and footer: its pages and the start of its text.
@@ -409,7 +409,7 @@ fn header_footer_label(mark: &pdfcraft_engine::HeaderFooterMark) -> String {
     if text.chars().nth(SHOWN_CHARS).is_some() {
         shown.push('…');
     }
-    format!("{pages}: {shown}")
+    crate::i18n::labelled(&pages, &shown)
 }
 
 /// The choices of Update's "Which header and footer" row, when there is more than one.

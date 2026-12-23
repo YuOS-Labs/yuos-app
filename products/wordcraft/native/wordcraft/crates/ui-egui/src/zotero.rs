@@ -214,7 +214,7 @@ pub fn poll(app: &mut WordApp, ctx: &egui::Context) {
                 let first_err = o.errors.first().cloned();
                 app.zotero.last = Some(json!({"command": name, "completed": o.completed, "calls": o.calls, "errors": o.errors}));
                 if let Some(err) = first_err {
-                    app.status(format!("{}: {err}", tl!("Zotero")));
+                    app.status(crate::i18n::labelled(tl!("Zotero"), &crate::i18n::message(&err)));
                 } else {
                     app.status(if o.completed { tl!("Zotero: done") } else { tl!("Zotero: cancelled") });
                 }

@@ -27,7 +27,6 @@ fn scripted(
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -41,7 +40,6 @@ fn image_import_dialog_chooses_dpi_and_cancels() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.begin_image_import(&cc.egui_ctx, vec![("scan.png".into(), png())]);
             app
         }
@@ -85,7 +83,6 @@ fn image_import_dialog_chooses_dpi_and_cancels() {
 #[test]
 fn opening_images_and_text_converts_them_to_new_pdfs() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "photo.png", Some("/tmp/photo.png".into()), png()).unwrap();
     app.open_bytes(&egui::Context::default(), "notes.txt", None, b"first line\nsecond line".to_vec()).unwrap();
     app.create_from_images(vec![("a.png".into(), png()), ("b.png".into(), png())]);
@@ -146,7 +143,6 @@ fn reduce_file_size_saves_nothing_when_the_file_is_already_small() {
 fn clipboard_images_and_text_become_new_pdfs() {
     use pdfcraft_ui_egui::Clip;
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.create_from_clip(Clip::Image { width: 40, height: 20, rgba: [10u8, 20, 30, 255].repeat(40 * 20) }).unwrap();
     app.create_from_clip(Clip::Text("Pasted\nlines".into())).unwrap();
     let docs = app.session.docs();
@@ -200,7 +196,6 @@ fn the_pdf_optimizer_dialog_picks_a_preset() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.txt", None, b"lorem ipsum".to_vec()).unwrap();
             app
         }
@@ -345,7 +340,6 @@ fn multiple_files_that_cannot_be_converted_open_nothing() {
 #[test]
 fn multiple_files_past_a_thousand_are_all_used() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     let pdf = app.session.create_from_text("a", "from a pdf").unwrap();
     let files: Vec<(String, Vec<u8>)> = (0..1001).map(|i| (format!("f{i}.pdf"), pdf.to_vec())).collect();
     app.use_files(&egui::Context::default(), pdfcraft_ui_egui::FilePurpose::CreateMultiple, files);

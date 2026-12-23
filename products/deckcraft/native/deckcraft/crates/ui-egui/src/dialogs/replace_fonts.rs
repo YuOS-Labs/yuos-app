@@ -5,6 +5,7 @@ use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDia
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::{tr, trf};
 
 /// Opens Replace Fonts with the engine's sorted list supplied by the form dispatcher.
 pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> HostedParamDialog {
@@ -23,12 +24,12 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
         let ready = ["from", "to"].iter().all(|key| !fields.text(key).unwrap_or_default().trim().is_empty());
         ParamDialog::new(
             "replaceFonts",
-            "Replace Font",
+            tr("Replace Font"),
             vec![
-                Param::new("from", "Replace", ParamKind::choice(options, Some(String::new()))),
-                Param::custom("to", "With", |ui, fields, custom| {
+                Param::new("from", tr("Replace"), ParamKind::choice(options, Some(String::new()))),
+                Param::custom("to", tr("With"), |ui, fields, custom| {
                     let mut family = fields.text("to").unwrap_or_default().to_owned();
-                    let output = FontPicker::new("With", Bind::bound(&mut family), crate::ribbon::fonts::catalog()).show(ui);
+                    let output = FontPicker::new(tr("With"), Bind::bound(&mut family), crate::ribbon::fonts::catalog()).show(ui);
                     custom.gesture(&output.edit.events);
                     custom.unparsed(output.edit.unparsed);
                     if fields.text("to") != Some(family.as_str()) {
@@ -42,7 +43,7 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
         )
         .layout(ParamLayout::Document)
         .caption_column(true)
-        .ok_label("Replace".into())
+        .ok_label(tr("Replace").into())
         .ok_enabled(ready)
         .values(Bind::bound(fields))
     })
@@ -57,9 +58,9 @@ pub(crate) fn finish(app: &mut SlideApp, result: &ParamResult, host: &mut Dialog
     let answer = app.run("font.replace", json!({"from": from, "to": to}))?;
     // PLAN: plan error: the app has no Words table or WordTemplate source for these notes; they stay plain strings until one exists
     let note = if answer["replaced"].as_u64().unwrap_or(0) == 0 {
-        format!("“{from}” isn't used explicitly.")
+        trf!("“{from}” isn't used explicitly.", from)
     } else {
-        format!("Replaced “{from}” with “{to}”.")
+        trf!("Replaced “{from}” with “{to}”.", from, to)
     };
     dialog.set_notes(vec![note.into()]);
     // The Replace list is the fonts used now, the replacement among them, and starts on the first as on open.

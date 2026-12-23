@@ -12,6 +12,7 @@ use deckcraft_geom::Rect;
 use deckcraft_model::{Master, ShapeId, Slide};
 use deckcraft_render::{Region, RenderOpts};
 
+use crate::i18n::tr;
 use crate::{SlideApp, thumb_source};
 
 /// The cached slide picture, its bounds and render statistics.
@@ -146,6 +147,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
                 let opts = RenderOpts {
                     scale,
                     edit: true,
+                    prompt: |kind| tr(kind.prompt()),
                     gif_times: &times,
                     threads: threads(),
                     offset: region.offset(),
@@ -215,7 +217,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
         vec![]
     };
     RasterDisplay::painted(
-        "Slide picture",
+        tr("Slide picture"),
         PixelSize::new(page_size.width.ceil().max(1.0) as u32, page_size.height.ceil().max(1.0) as u32),
         AppPaint::new(|cx, view| {
             cx.with_draw(|draw| draw.texture_quad(picture_quad(view, area, ppp), texture.id, texture.uv()));

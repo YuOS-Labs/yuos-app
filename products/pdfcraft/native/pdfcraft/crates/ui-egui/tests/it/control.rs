@@ -145,7 +145,6 @@ fn harness_on(app: PdfCraftApp, pages: usize, width: f32, scale: f32) -> (Harnes
         craft::ui::runtime::windows::WindowHost::of(&cc.egui_ctx).keep_access_tree();
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.attach_control(craft::automation::ControlChannel::new(rx), None);
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(pages)).unwrap();
             app
@@ -525,30 +524,28 @@ fn theme_commands_and_options_report_preference_and_effective_colours() {
 }
 
 #[test]
-fn lithuanian_comments_tab_panel_title_updates_through_the_control_channel() {
-    if crate::support::skip_without_catalogs("lithuanian_comments_tab_panel_title_updates_through_the_control_channel") {
+fn the_comments_tab_panel_title_is_in_the_interface_language() {
+    let name = "the_comments_tab_panel_title_is_in_the_interface_language";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
+    let zh = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
     let (mut h, c) = harness();
     ok(&mut h, &c, "ui.set", json!({ "key": "panel", "value": "comments" }));
     h.run_steps(2);
     h.get_by_role_and_label(egui::accesskit::Role::TabPanel, "Comments");
-    let documents = ok(&mut h, &c, "ui.state", json!({}))["documents"].clone();
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "lt" }));
+    h.state_mut().lang = zh;
     h.run_steps(2);
-    h.get_by_role_and_label(egui::accesskit::Role::TabPanel, "Komentarai");
+    h.get_by_role_and_label(egui::accesskit::Role::TabPanel, pdfcraft_ui_egui::i18n::tr(zh, "Comments"));
     assert!(h.query_by_role_and_label(egui::accesskit::Role::TabPanel, "Comments").is_none());
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["documents"], documents);
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "en" }));
-    h.run_steps(2);
-    h.get_by_role_and_label(egui::accesskit::Role::TabPanel, "Comments");
 }
 
-/// Switching the interface language changes labels only: documents, their dirty state and the
-/// command ids agents drive stay exactly the same.
+/// The interface language changes labels only: documents, their dirty state and the command ids
+/// agents drive are the same in each.
 #[test]
-fn language_switch_preserves_document_and_command_ids() {
-    if crate::support::skip_without_catalogs("language_switch_preserves_document_and_command_ids") {
+fn the_interface_language_leaves_documents_and_command_ids_alone() {
+    let name = "the_interface_language_leaves_documents_and_command_ids_alone";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     use pdfcraft_ui_egui::i18n;
@@ -558,23 +555,20 @@ fn language_switch_preserves_document_and_command_ids() {
     let documents = ok(&mut h, &c, "ui.state", json!({}))["documents"].clone();
     assert_eq!(documents[0]["dirty"], true);
     let commands = ok(&mut h, &c, "ui.commands", json!({}));
-    for code in ["ja", "zh-hans", "fr", "de", "uk", "lt", "en"] {
-        if crate::support::skip_without_glyphs(&format!("language_switch_preserves_document_and_command_ids ({code})"), code, "") {
-            continue;
-        }
-        ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": code }));
+    for lang in i18n::Lang::all() {
+        let code = lang.code();
+        h.state_mut().lang = lang;
         h.run_steps(2);
         let state = ok(&mut h, &c, "ui.state", json!({}));
         assert_eq!(state["language"], code);
         assert_eq!(state["documents"], documents);
         assert_eq!(ok(&mut h, &c, "ui.commands", json!({})), commands);
 
-        let lang = i18n::Lang::from_code(code).unwrap();
-        // A title without an ASCII letter shows its mnemonic after it ("ファイル(F)").
+        // A title without an ASCII letter shows its mnemonic after it ("文件(F)").
         let file = i18n::tr(lang, "File");
         h.get_by(|n| n.role() == egui::accesskit::Role::MenuItem && n.label().is_some_and(|l| l.starts_with(file))).click();
         h.run_steps(2);
-        // The mnemonic goes before an ellipsis: "開く(O)…".
+        // The mnemonic goes before an ellipsis: "打开(O)…".
         let open = i18n::tr(lang, "Open…").trim_end_matches('…');
         let open_row = |n: &egui_kittest::kittest::AccessKitNode<'_>| {
             n.role() == egui::accesskit::Role::MenuItem && n.label().is_some_and(|l| l.starts_with(open))
@@ -583,10 +577,6 @@ fn language_switch_preserves_document_and_command_ids() {
         ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
         h.run_steps(2);
     }
-    let error = call(&mut h, &c, "ui.set", json!({ "key": "language", "value": "xx" })).unwrap_err();
-    let codes = std::iter::once(i18n::AUTO).chain(i18n::Lang::all().map(i18n::Lang::code)).collect::<Vec<_>>().join(", ");
-    assert_eq!(error, format!("language must be one of {codes}"));
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], "en");
 }
 
 #[cfg(target_os = "linux")]
@@ -938,79 +928,35 @@ fn inverted_middle_drag_moves_the_view_the_way_the_pointer_goes() {
     assert!(!h.state().session.get(h.state().views[0].id).unwrap().dirty);
 }
 
-/// In a Japanese interface, the mode tabs and Preferences show Japanese labels, the command
-/// palette finds commands by their Japanese or English names or their ids, and switching back to
-/// English keeps the tabs working.
+/// In a Chinese interface, the mode tabs and Preferences show Chinese labels, and the command
+/// palette finds commands by their Chinese or English names or their ids.
 #[test]
-fn japanese_controls_and_search_keep_command_ids() {
-    if crate::support::skip_without_catalogs("japanese_controls_and_search_keep_command_ids") {
+fn chinese_controls_and_search_keep_command_ids() {
+    let name = "chinese_controls_and_search_keep_command_ids";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
-    if crate::support::skip_without_glyphs("japanese_controls_and_search_keep_command_ids", "ja", "") {
-        return;
-    }
+    let zh = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
+    let tr = |s: &'static str| pdfcraft_ui_egui::i18n::tr(zh, s);
     let (mut h, c) = harness();
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "ja" }));
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], "ja");
+    h.state_mut().lang = zh;
     h.run_steps(2);
-    click_tab(&mut h, &c, "変換");
+    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], "zh-hans");
+    click_tab(&mut h, &c, tr("Convert"));
     assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["mode"], "Convert");
 
     ok(&mut h, &c, "ui.command", json!({ "id": "app.preferences" }));
     // The command sets the dialog; its content reaches the accessibility tree in the next pass.
     h.run_steps(2);
-    let prefs = ok(&mut h, &c, "ui.inspect", json!({ "query": "表示言語" }));
+    let prefs = ok(&mut h, &c, "ui.inspect", json!({ "query": tr("Interface size") }));
     assert!(prefs["count"].as_u64().unwrap() > 0, "{prefs}");
-    ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
+    ok(&mut h, &c, "ui.click", json!({ "label": tr("OK") }));
 
-    for (query, translated) in [("整理", "ページを整理"), ("Split document", "文書を分割…"), ("page.split", "文書を分割…")] {
+    let split = tr("Split document…");
+    for query in [split.trim_end_matches('…'), "Split document", "page.split"] {
         ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
         ok(&mut h, &c, "ui.type", json!({ "text": query }));
-        let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": translated }));
-        assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
-        ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
-        // Escape cleared the query; on the empty query it closes the palette.
-        ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
-    }
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["documents"][0]["name"], "doc.pdf");
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "en" }));
-    h.run_steps(2);
-    click_tab(&mut h, &c, "All tools");
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["mode"], "AllTools");
-}
-
-/// In a German interface, the mode tabs and Preferences show German labels, the language
-/// selector switches to English and back, and the command palette finds Split document by its
-/// German name, its English name or its command id.
-#[test]
-fn german_preferences_and_search_keep_command_ids() {
-    if crate::support::skip_without_catalogs("german_preferences_and_search_keep_command_ids") {
-        return;
-    }
-    let (mut h, c) = harness();
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "de" }));
-    h.run_steps(2);
-    click_tab(&mut h, &c, "Konvertieren");
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["mode"], "Convert");
-    ok(&mut h, &c, "ui.command", json!({ "id": "app.preferences" }));
-    h.run_steps(2);
-    let prefs = ok(&mut h, &c, "ui.inspect", json!({ "query": "Sprache der Oberfläche" }));
-    assert!(prefs["count"].as_u64().unwrap() > 0, "{prefs}");
-    let selector = ok(&mut h, &c, "ui.inspect", json!({ "query": "Deutsch" }));
-    let combo = selector["widgets"].as_array().unwrap().iter().find(|w| w["role"] == "ComboBox").expect("language selector");
-    click_center(&mut h, &c, combo);
-    ok(&mut h, &c, "ui.click", json!({ "label": "English" }));
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], "en");
-    let selector = ok(&mut h, &c, "ui.inspect", json!({ "query": "English" }));
-    let combo = selector["widgets"].as_array().unwrap().iter().find(|w| w["role"] == "ComboBox").expect("language selector");
-    click_center(&mut h, &c, combo);
-    ok(&mut h, &c, "ui.click", json!({ "label": "Deutsch" }));
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], "de");
-    ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
-    for query in ["Dokument teilen", "Split document", "page.split"] {
-        ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
-        ok(&mut h, &c, "ui.type", json!({ "text": query }));
-        let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": "Dokument teilen…" }));
+        let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": split }));
         assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
         ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
         // Escape cleared the query; on the empty query it closes the palette.
@@ -1019,157 +965,26 @@ fn german_preferences_and_search_keep_command_ids() {
     assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["documents"][0]["name"], "doc.pdf");
 }
 
-/// In a Ukrainian interface, Preferences and dialogs show Ukrainian labels, the command palette
-/// finds Split document by its Ukrainian name, its English name or its command id, and a refused
-/// edit's notice names the command in Ukrainian.
 #[test]
-fn ukrainian_preferences_and_search_keep_command_ids() {
-    if crate::support::skip_without_catalogs("ukrainian_preferences_and_search_keep_command_ids") {
+fn chinese_dialogs_errors_and_custom_action_names() {
+    let name = "chinese_dialogs_errors_and_custom_action_names";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
+    let zh = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
+    let tr = |s: &'static str| pdfcraft_ui_egui::i18n::tr(zh, s);
     let (mut h, c) = harness();
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "uk" }));
-    ok(&mut h, &c, "ui.command", json!({ "id": "app.preferences" }));
-    h.run_steps(2);
-    for label in ["Мова інтерфейсу", "Українська"] {
-        let found = ok(&mut h, &c, "ui.inspect", json!({ "query": label }));
-        assert!(found["count"].as_u64().unwrap() > 0, "{label}: {found}");
-    }
-    ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
-    for query in ["Розділити", "Split document", "page.split"] {
-        ok(&mut h, &c, "ui.command", json!({ "id": "view.palette" }));
-        ok(&mut h, &c, "ui.type", json!({ "text": query }));
-        let hits = ok(&mut h, &c, "ui.inspect", json!({ "query": "Розділити документ…" }));
-        assert!(hits["count"].as_u64().unwrap() > 0, "{query}: {hits}");
-        ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
-        // Escape cleared the query; on the empty query it closes the palette.
-        ok(&mut h, &c, "ui.key", json!({ "key": "Escape" }));
-    }
-    for (dialog, label) in [("properties", "Властивості документа"), ("protect", "Захистити паролем"), ("about", "Учасники")]
-    {
-        ok(&mut h, &c, "ui.set", json!({ "key": "dialog", "value": dialog }));
-        settle(&mut h);
-        let found = ok(&mut h, &c, "ui.inspect", json!({ "query": label }));
-        assert!(found["count"].as_u64().unwrap() > 0, "{dialog}: {found}");
-    }
-    ok(&mut h, &c, "ui.set", json!({ "key": "dialog", "value": "none" }));
-    let ctx_h = h.ctx.clone();
-    assert!(!h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::DeletePages { pages: vec![0, 1, 2, 3, 4] }));
-    // Direct test-side edits queue a notice; let the UI publish it before querying ui.state.
-    settle(&mut h);
-    let state = ok(&mut h, &c, "ui.state", json!({}));
-    assert_eq!(state["language"], "uk");
-    assert_eq!(state["notice"], "Помилка «Видалити сторінки»: a document must keep at least one page");
-    assert_eq!(state["documents"][0]["name"], "doc.pdf");
-}
-
-/// In a Japanese interface, Preferences opened from the menu bar switches the language to English,
-/// Ukrainian and back, and opens again with Cmd+,; the shortcuts list then reads in Japanese and
-/// the document stays open. Preferences is in Edit on Windows and Linux, and in the app menu (as
-/// Settings…) on macOS.
-#[test]
-fn preferences_menu_and_shortcut_allow_switching_interface_languages() {
-    if crate::support::skip_without_catalogs("preferences_menu_and_shortcut_allow_switching_interface_languages") {
-        return;
-    }
-    if crate::support::skip_without_glyphs("preferences_menu_and_shortcut_allow_switching_interface_languages", "ja", "") {
-        return;
-    }
-    let (mut h, c) = harness();
-    ok(&mut h, &c, "ui.set", json!({ "key": "language", "value": "ja" }));
-    // The menu bar's Edit menu holds Preferences on Windows and Linux. On macOS the in-window bar
-    // takes the shell layout (`Target::of_shell`), which moves it to the app menu as Settings….
-    // Titles and rows carry their mnemonic ("編集(E)", "環境設定(P)…"), so match by the start of
-    // the label.
-    let (menu, preferences) = if h.ctx.os() == egui::os::OperatingSystem::Mac {
-        let ja = pdfcraft_ui_egui::i18n::Lang::from_code("ja").unwrap();
-        ("PdfCraft", pdfcraft_ui_egui::i18n::tr(ja, "Settings…").trim_end_matches('…'))
-    } else {
-        ("編集", "環境設定")
-    };
-    let menu_row = |text: &'static str| {
-        move |n: &egui_kittest::kittest::AccessKitNode<'_>| {
-            n.role() == egui::accesskit::Role::MenuItem && n.label().is_some_and(|l| l.starts_with(text))
-        }
-    };
-    h.get_by(menu_row(menu)).click();
-    h.run_steps(2);
-    h.get_by(menu_row(preferences)).click();
-    h.run_steps(2);
-    let chinese: Vec<_> = pdfcraft_fonts::ui_chinese_fonts().iter().map(|face| face.name()).collect();
-    let mut switches = vec![("日本語", "English", "en"), ("English", "Українська", "uk")];
-    if !chinese.is_empty() && pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").is_some() {
-        switches.extend([("Українська", "简体中文", "zh-hans"), ("简体中文", "日本語", "ja")]);
-    } else {
-        switches.push(("Українська", "日本語", "ja"));
-    }
-    for (current, next, code) in switches {
-        let selector = ok(&mut h, &c, "ui.inspect", json!({ "query": current }));
-        let combo = selector["widgets"].as_array().unwrap().iter().find(|w| w["role"] == "ComboBox").expect("language selector");
-        click_center(&mut h, &c, combo);
-        scroll_list_to(&mut h, next);
-        ok(&mut h, &c, "ui.click", json!({ "label": next }));
-        assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["language"], code);
-        if code == "zh-hans" {
-            h.run_steps(2);
-            h.ctx.fonts(|fonts| {
-                let stack = &fonts.definitions().families[&egui::FontFamily::Proportional];
-                let hans = stack.iter().position(|name| chinese.contains(name)).expect("Chinese fallback");
-                let jpan = stack.iter().position(|name| name.starts_with("BIZ UDPGothic")).expect("Japanese fallback");
-                assert!(hans < jpan, "the new interface language leads the font fallback order: {stack:?}");
-            });
-        }
-    }
-    ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
-    ok(&mut h, &c, "ui.key", json!({ "key": ",", "modifiers": {"command": true} }));
-    let prefs = ok(&mut h, &c, "ui.inspect", json!({ "query": "表示言語" }));
-    assert!(prefs["count"].as_u64().unwrap() > 0, "{prefs}");
-    ok(&mut h, &c, "ui.click", json!({ "label": "OK" }));
-
-    ok(&mut h, &c, "ui.command", json!({ "id": "help.shortcuts" }));
-    let expect_shown = |h: &mut Harness<'static, PdfCraftApp>, label: &str| {
-        scroll_table_to(h, &c, label);
-        let found = ok(h, &c, "ui.inspect", json!({ "query": label }));
-        assert!(found["count"].as_u64().unwrap() > 0, "{label}: {found}");
-    };
-    for label in ["キーボードショートカット", "開く", "環境設定"] {
-        expect_shown(&mut h, label);
-    }
-    // The keys the document view handles itself are listed under Show ▸ Fixed Keys.
-    let show = ok(&mut h, &c, "ui.inspect", json!({ "query": "表示:" }));
-    let show = show["widgets"].as_array().unwrap().iter().find(|w| w["role"] == "ComboBox").expect("the Show selector").clone();
-    click_center(&mut h, &c, &show);
-    scroll_list_to(&mut h, "Fixed Keys");
-    ok(&mut h, &c, "ui.click", json!({ "label": "Fixed Keys" }));
-    for label in ["次／前の検索結果", "ダブルクリック", "閉じる"] {
-        expect_shown(&mut h, label);
-    }
-    let english = ok(&mut h, &c, "ui.inspect", json!({ "query": "Next / previous match" }));
-    assert_eq!(english["count"], 0);
-    ok(&mut h, &c, "ui.click", json!({ "label": "閉じる" }));
-    assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["documents"][0]["name"], "doc.pdf");
-}
-
-#[test]
-fn japanese_dialogs_errors_and_custom_action_names() {
-    if crate::support::skip_without_catalogs("japanese_dialogs_errors_and_custom_action_names") {
-        return;
-    }
-    if crate::support::skip_without_glyphs("japanese_dialogs_errors_and_custom_action_names", "ja", "") {
-        return;
-    }
-    let (mut h, c) = harness();
-    ok(&mut h, &c, "ui.set", json!({"key": "language", "value": "ja"}));
+    h.state_mut().lang = zh;
     for (dialog, label) in [
-        ("properties", "文書のプロパティ"),
-        ("protect", "パスワードで保護"),
-        ("export-image", "画像に書き出し"),
-        ("optimize", "PDF の最適化"),
-        ("recognize-text", "テキストを認識"),
-        ("accessibility-options", "アクセシビリティチェックのオプション"),
-        ("js-console", "JavaScript コンソール"),
-        ("compare-files", "ファイルを比較"),
-        ("sign", "署名用のデジタル ID を設定"),
+        ("properties", tr("Document Properties")),
+        ("protect", tr("Protect Using Password")),
+        ("export-image", tr("Export to Image")),
+        ("optimize", tr("PDF Optimizer")),
+        ("recognize-text", tr("Recognize Text")),
+        ("accessibility-options", tr("Accessibility Checker Options")),
+        ("js-console", tr("JavaScript Console")),
+        ("compare-files", tr("Compare Files")),
+        ("sign", tr("Configure a Digital ID for Signing")),
     ] {
         // Close the previous modal before opening another; a hosted dialog must not be
         // inspected through the JavaScript console or another modal's access boundary.
@@ -1183,7 +998,7 @@ fn japanese_dialogs_errors_and_custom_action_names() {
         if dialog == "js-console" {
             // The console is an inline window outside the hosted dialog stack. Close it
             // through its translated button before inspecting the next hosted dialog.
-            ok(&mut h, &c, "ui.click", json!({"label": "閉じる"}));
+            ok(&mut h, &c, "ui.click", json!({"label": tr("Close")}));
             settle(&mut h);
             let closed = ok(&mut h, &c, "ui.inspect", json!({"query": label}));
             assert_eq!(closed["count"], 0, "the console must close before the next dialog: {closed}");
@@ -1195,8 +1010,7 @@ fn japanese_dialogs_errors_and_custom_action_names() {
     // Direct test-side edits queue a notice; let the UI publish it before querying ui.state.
     settle(&mut h);
     let state = ok(&mut h, &c, "ui.state", json!({}));
-    // The frame is translated; the engine's own error text is shown as it is.
-    assert_eq!(state["notice"], "操作「ページを削除」に失敗しました: a document must keep at least one page");
+    assert_eq!(state["notice"], "删除页面失败：文档必须至少保留一页");
     assert_eq!(ok(&mut h, &c, "ui.state", json!({}))["documents"][0]["name"], "doc.pdf");
 
     h.state_mut().custom_actions.push(pdfcraft_engine::actions::Action {
@@ -1208,7 +1022,7 @@ fn japanese_dialogs_errors_and_custom_action_names() {
     ok(&mut h, &c, "ui.set", json!({"key": "dialog", "value": "action-wizard"}));
     settle(&mut h);
     ok(&mut h, &c, "ui.click", json!({"label": "Save"}));
-    for label in ["アクションウィザード", "Save", "Print"] {
+    for label in [tr("Action Wizard"), "Save", "Print"] {
         let found = ok(&mut h, &c, "ui.inspect", json!({"query": label}));
         assert!(found["widgets"].as_array().unwrap().iter().any(|w| w["label"] == label || w["value"] == label), "{found}");
     }
@@ -1224,7 +1038,7 @@ fn simplified_chinese_signature_prompts_and_errors_keep_document_state() {
     }
     let (mut h, c) = harness();
     let documents = ok(&mut h, &c, "ui.state", json!({}))["documents"].clone();
-    ok(&mut h, &c, "ui.set", json!({"key": "language", "value": "zh-hans"}));
+    h.state_mut().lang = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
     settle(&mut h);
     ok(&mut h, &c, "ui.set", json!({"key": "dialog", "value": "signature"}));
     settle(&mut h);
@@ -1251,8 +1065,8 @@ fn simplified_chinese_signature_prompts_and_errors_keep_document_state() {
     // Direct test-side edits queue a notice; let the UI publish it before querying ui.state.
     settle(&mut h);
     let state = ok(&mut h, &c, "ui.state", json!({}));
-    assert_eq!(state["notice"], "删除页面失败：a document must keep at least one page");
-    assert_eq!(state["documents"], documents, "a language change and failed edit must preserve the document");
+    assert_eq!(state["notice"], "删除页面失败：文档必须至少保留一页");
+    assert_eq!(state["documents"], documents, "a failed edit must preserve the document");
 }
 
 #[test]
@@ -1839,7 +1653,6 @@ fn control_open_of_an_already_open_file_replies_ok_and_focuses_its_tab() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.attach_control(craft::automation::ControlChannel::new(rx), None);
             app
         }
@@ -1879,7 +1692,6 @@ fn control_open_replies_pending_while_the_worker_opens_and_focuses_once_it_has()
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.attach_control(craft::automation::ControlChannel::new(rx), None);
             app
         }
@@ -2116,7 +1928,6 @@ fn control_collapses_and_expands_a_pinned_folder() {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.pin_folder(&pin);
             app.attach_control(craft::automation::ControlChannel::new(rx), None);
             app

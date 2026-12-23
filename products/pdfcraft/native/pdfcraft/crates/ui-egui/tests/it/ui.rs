@@ -25,7 +25,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -159,14 +158,13 @@ fn open_lines_up_with_the_document_tab_when_a_file_is_open() {
     assert!((open.center().y - tab.center().y).abs() <= 1.0, "Open {open:?} is off the tab {tab:?}");
 }
 
-/// Open follows the last tab at its reading-order end, including when Arabic mirrors the row.
+/// Open follows the last tab, in every interface language.
 #[test]
-fn open_stays_next_to_the_last_document_tab_in_each_reading_direction() {
+fn open_stays_next_to_the_last_document_tab() {
     use egui::accesskit::Role;
     use pdfcraft_ui_egui::i18n::{self, Lang};
 
-    // English-only builds still exercise the LTR row. Release builds also embed Arabic.
-    for lang in [Some(Lang::EN), Lang::from_code("ar")].into_iter().flatten() {
+    for lang in Lang::all() {
         let mut h = harness(|app| {
             for name in ["first.pdf", "last.pdf"] {
                 app.open_bytes(&egui::Context::default(), name, None, FIXTURE.to_vec()).unwrap();
@@ -174,13 +172,13 @@ fn open_stays_next_to_the_last_document_tab_in_each_reading_direction() {
         });
         // Optional-font builds can still check tab placement with the fallback glyph.
         h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
-        h.set_option("language", lang.code()).unwrap();
+        h.state_mut().lang = lang;
         h.run_steps(5);
         let last = h.get_by_role_and_label(Role::Tab, "last.pdf").rect();
         let label = i18n::tr_id(lang, "file.open", "Open…");
         let label = label.strip_suffix('…').map_or(label, str::trim_end);
         let open = h.get_by_role_and_label(Role::Button, label).rect();
-        let gap = if lang.rtl() { last.left() - open.right() } else { open.left() - last.right() };
+        let gap = open.left() - last.right();
         assert!(gap >= 0.0 && gap < open.width(), "{}: Open {open:?} must follow the last tab {last:?}", lang.code());
     }
 }
@@ -391,7 +389,6 @@ fn home_removes_one_recent_file_or_clears_them_all() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for name in ["first.pdf", "second.pdf", "third.pdf"] {
                 app.recent.push(pdfcraft_ui_egui::RecentFile { name: name.into(), path: format!("/nowhere/{name}"), pages: 1, size: 0 });
             }
@@ -1460,7 +1457,6 @@ fn the_wheel_reveals_overflowing_document_tabs_without_switching_documents() {
 #[test]
 fn garbage_input_is_rejected_without_panicking() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     assert!(app.open_bytes(&egui::Context::default(), "junk.pdf", None, b"this is not a pdf".to_vec()).is_err());
     assert!(app.open_bytes(&egui::Context::default(), "empty.pdf", None, Vec::new()).is_err());
     let mut truncated = FIXTURE.to_vec();
@@ -1549,10 +1545,8 @@ fn drag_selects_text_and_copy_returns_it() {
 #[test]
 fn persistence_round_trips_and_tolerates_garbage() {
     let mut a = crate::control::new_app();
-    a.set_option(&egui::Context::default(), "language", "en").unwrap();
     a.set_option(&egui::Context::default(), "theme", "dark").unwrap();
     let mut b = crate::control::new_app();
-    b.set_option(&egui::Context::default(), "language", "en").unwrap();
     b.apply_settings(&a.settings_snapshot());
     assert_eq!(b.theme_preference, craft::theme::ModeChoice::Dark);
     b.apply_settings(&pdfcraft_ui_egui::settings::import_json("{not json").0);
@@ -1726,11 +1720,7 @@ impl egui::DroppedFile for Dropped {
 fn dropping_a_pdf_on_the_window_opens_it() {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(3);
     assert!(h.state().views.is_empty());
@@ -1754,11 +1744,7 @@ fn dropping_an_open_pdf_again_focuses_its_tab() {
     std::fs::write(&path, FIXTURE).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(3);
     let file: egui::DroppedFileHandle = std::sync::Arc::new(Dropped { path: path.clone(), bytes: FIXTURE.to_vec() });
@@ -1785,7 +1771,6 @@ fn a_file_dropped_on_the_page_grid_is_read_from_disk_and_inserted() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             let grid = app.session.create_from_text("grid", "one page").unwrap();
             app.open_bytes(&egui::Context::default(), "grid.pdf", None, grid.to_vec()).unwrap();
             app.views[0].organize = true;
@@ -1817,11 +1802,7 @@ fn a_file_dropped_on_the_page_grid_is_read_from_disk_and_inserted() {
 fn pdfs_dropped_on_the_combine_tab_join_its_list() {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(3);
     h.set_option("combine-view", "list").unwrap();
@@ -1850,11 +1831,7 @@ fn a_folder_dropped_on_the_combine_tab_adds_its_pdfs() {
     std::fs::write(dir.join("inner").join("two.pdf"), FIXTURE).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(3);
     h.execute("page.combine");
@@ -1871,11 +1848,7 @@ fn a_folder_dropped_on_the_combine_tab_adds_its_pdfs() {
 fn combine_tab_with_one_file() -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(3);
     h.set_option("combine-view", "list").unwrap();
@@ -1980,11 +1953,7 @@ fn intake_harness() -> (Harness<'static, PdfCraftApp>, craft::platform::open::In
     let (intake, sender) = FileIntake::new(Wake::none());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = host_app(std::sync::Arc::new(craft::host::ThreadJobs), intake);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        host_app(std::sync::Arc::new(craft::host::ThreadJobs), intake)
     });
     h.run_steps(4);
     (h, sender)
@@ -2093,11 +2062,9 @@ fn default_workspace_mode_persists_and_tolerates_invalid_settings() {
     use pdfcraft_ui_egui::Mode;
     for mode in [Mode::AllTools, Mode::Read, Mode::Edit, Mode::Convert, Mode::Sign] {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.default_mode = mode;
         app.set_option(&egui::Context::default(), "mode", "sign").unwrap();
         let mut restored = crate::control::new_app();
-        restored.set_option(&egui::Context::default(), "language", "en").unwrap();
         restored.apply_settings(&app.settings_snapshot());
         assert_eq!(restored.default_mode, mode);
         restored.open_bytes(&egui::Context::default(), "fixture.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -2105,7 +2072,6 @@ fn default_workspace_mode_persists_and_tolerates_invalid_settings() {
     }
     for json in ["{}", "{not json", r#"{"default_mode": null}"#, r#"{"default_mode": 5}"#, r#"{"default_mode": "unknown"}"#] {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.apply_settings(&pdfcraft_ui_egui::settings::import_json(json).0);
         assert_eq!(app.default_mode, Mode::AllTools);
         app.open_bytes(&egui::Context::default(), "fixture.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -2127,7 +2093,6 @@ fn default_workspace_mode_persists_and_tolerates_invalid_settings() {
 fn newly_opened_pdfs_use_the_default_workspace() {
     use pdfcraft_ui_egui::{LeftPanel, Mode};
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.apply_settings(&pdfcraft_ui_egui::settings::import_json(r#"{"default_mode": "edit"}"#).0);
     app.open_bytes(&egui::Context::default(), "first.pdf", None, FIXTURE.to_vec()).unwrap();
     assert_eq!(app.mode, Mode::Edit);
@@ -2151,7 +2116,6 @@ fn explicit_mode_overrides_default_before_and_after_open() {
     for before in [false, true] {
         for (value, mode) in [("all", Mode::AllTools), ("read", Mode::Read), ("edit", Mode::Edit), ("convert", Mode::Convert), ("sign", Mode::Sign)] {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.default_mode = Mode::Read;
             if before {
                 app.set_option(&egui::Context::default(), "mode", value).unwrap();
@@ -2211,7 +2175,6 @@ fn preferences_choose_animation_effects_and_the_choice_is_saved() {
 fn explicit_mode_preserves_independent_tool_and_panel_options() {
     use pdfcraft_ui_egui::LeftPanel;
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.set_option(&egui::Context::default(), "tool", "export").unwrap();
     app.set_option(&egui::Context::default(), "left", "closed").unwrap();
     app.set_option(&egui::Context::default(), "mode", "edit").unwrap();
@@ -2227,7 +2190,6 @@ fn opening_a_pdf_keeps_a_closed_left_panel_and_the_chosen_tool() {
     use pdfcraft_ui_egui::{LeftPanel, Mode};
     // `--left closed` without `--mode`, default workspace Edit: the panel stays closed.
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.default_mode = Mode::Edit;
     app.set_option(&egui::Context::default(), "left", "closed").unwrap();
     app.open_bytes(&egui::Context::default(), "fixture.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -2235,7 +2197,6 @@ fn opening_a_pdf_keeps_a_closed_left_panel_and_the_chosen_tool() {
     assert!(!app.left_open());
     // Default All Tools: opening another PDF leaves the tool panel the user picked.
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.set_option(&egui::Context::default(), "tool", "export").unwrap();
     app.open_bytes(&egui::Context::default(), "first.pdf", None, FIXTURE.to_vec()).unwrap();
     app.open_bytes(&egui::Context::default(), "second.pdf", None, FIXTURE.to_vec()).unwrap();
@@ -2334,37 +2295,6 @@ fn cancelling_then_discarding_an_earlier_dirty_tab_preserves_the_selected_docume
         assert_eq!(doc.bytes.as_slice(), FIXTURE);
         assert!(!doc.dirty);
     }
-}
-
-#[test]
-fn long_german_tool_labels_stay_within_the_sidebar() {
-    if crate::support::skip_without_catalogs("long_german_tool_labels_stay_within_the_sidebar") {
-        return;
-    }
-    let mut h = harness(|app| app.open_bytes(&egui::Context::default(), "fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    h.set_option("language", "de").unwrap();
-    h.set_option("mode", "all").unwrap();
-    h.set_option("left", "open").unwrap();
-    // The tool heading has to leave room for Back and Close even when translated.
-    h.set_option("tool", "fill_sign").unwrap();
-    h.run_steps(4);
-    let heading =
-        painted_text(&h).into_iter().find(|(s, ..)| s.starts_with("Ausfüllen und")).expect("translated heading is painted, whole or elided");
-    assert!(heading.2.right() <= 330.0, "translated heading runs past the sidebar: {:?}", heading.2);
-    // A long sub-tool name must stop before its status chip, not paint over the PDF.
-    h.set_option("tool", "protect").unwrap();
-    h.run_steps(4);
-    let label = "Ausgeblendete Informationen entfernen";
-    let row = h.get_by_role_and_label(egui::accesskit::Role::ListItem, label).rect();
-    // The framework now submits a shortened galley to egui, while accessibility keeps the full label.
-    let item = painted_text(&h)
-        .into_iter()
-        .find(|(text, _, bounds)| {
-            let prefix = text.trim_end_matches('…');
-            !prefix.is_empty() && label.starts_with(prefix) && row.contains(bounds.center())
-        })
-        .expect("the translated sub-tool has a painted label in its accessible row");
-    assert!(item.2.right() <= 330.0, "translated tool item runs past the sidebar: {:?}", item.2);
 }
 
 #[test]
@@ -2755,7 +2685,6 @@ fn page_size_hint_takes_no_pointer_input_or_focus() {
 #[test]
 fn page_size_hint_hides_under_a_covering_layer() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "page-size.pdf", None, FIXTURE.to_vec()).unwrap();
     let cover = std::rc::Rc::new(std::cell::Cell::new(None::<egui::Pos2>));
     let id = egui::Id::unique("cover-page-size-corner");
@@ -2797,7 +2726,6 @@ fn short_window_rail_buttons_scroll_clear_of_page_navigation() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "short.pdf", None, FIXTURE.to_vec()).unwrap();
                 app
             }
@@ -3010,7 +2938,6 @@ fn home_recent_context_menu_reveals_the_target_without_opening_or_removing_it() 
         {
             let (intake, _sender) = craft::platform::open::FileIntake::new(craft::host::Wake::none());
             let mut app = host_app(jobs, intake);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for (name, path) in [("first.pdf", ".".to_owned()), ("target.pdf", target)] {
                 app.recent.push(pdfcraft_ui_egui::RecentFile { name: name.into(), path, pages: 1, size: 0 });
             }
@@ -3038,9 +2965,8 @@ fn home_recent_context_menu_reveals_the_target_without_opening_or_removing_it() 
     assert!(!posted_notices(&h).is_empty(), "the selected path is checked and the reveal error is shown");
 }
 
-fn tool_detail_for_hover(tool: &str, language: &str) -> Harness<'static, PdfCraftApp> {
+fn tool_detail_for_hover(tool: &str) -> Harness<'static, PdfCraftApp> {
     let mut h = harness(|app| app.open_bytes(&egui::Context::default(), "fixture.pdf", None, FIXTURE.to_vec()).expect("fixture opens"));
-    h.set_option("language", language).unwrap();
     h.set_option("mode", "all").unwrap();
     h.set_option("left", "open").unwrap();
     h.set_option("tool", tool).unwrap();
@@ -3058,32 +2984,13 @@ fn hover_tool_detail_row(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
 #[test]
 fn tool_detail_hover_fitting_labels_have_no_tooltip() {
     for (tool, label, command) in [("create", "Single file", "create.file"), ("export", "Image (PNG)", "export.image")] {
-        let mut h = tool_detail_for_hover(tool, "en");
+        let mut h = tool_detail_for_hover(tool);
         assert!(painted_text(&h).iter().any(|(text, elided, _)| text == label && !elided), "the visible row label fits");
         hover_tool_detail_row(&mut h, label);
         let text = painted_text(&h);
         assert!(!text.iter().any(|(text, _, _)| text.contains(command)), "{tool} hover shows the row's internal command ID");
         assert_eq!(text.iter().filter(|(text, _, _)| text == label).count(), 1, "hovering adds no redundant label");
     }
-}
-
-#[test]
-fn tool_detail_hover_cut_label_shows_no_command_id_and_keeps_the_full_accessible_name() {
-    if support::skip_without_catalogs("cut tool detail label hover") {
-        return;
-    }
-    let mut h = tool_detail_for_hover("protect", "de");
-    let label = "Ausgeblendete Informationen entfernen";
-    let row = h.get_by_role_and_label(egui::accesskit::Role::ListItem, label).rect();
-    assert!(
-        painted_text(&h).iter().any(|(text, _, bounds)| {
-            text.strip_suffix('…').is_some_and(|prefix| !prefix.is_empty() && label.starts_with(prefix)) && row.contains(bounds.center())
-        }),
-        "the long German label is cut in its row"
-    );
-    hover_tool_detail_row(&mut h, label);
-    let text = painted_text(&h);
-    assert!(!text.iter().any(|(text, _, _)| text.contains("protect.remove_hidden")), "the cut label's hover shows an internal command ID");
 }
 
 #[test]
@@ -3106,9 +3013,7 @@ fn unused_document_tab_space_moves_and_zooms_the_window(os: craft::window::polic
         let spec = craft::ui::InstallSpec::new(Default::default(), std::sync::Arc::new(craft::window::system::NoWindows)).frame(frame);
         craft::ui::shell::embed::install(&cc.egui_ctx, spec, &pdfcraft_ui_egui::fonts::ui_fonts(pdfcraft_ui_egui::i18n::Lang::EN)).unwrap();
         set_os(&cc.egui_ctx, os);
-        let mut app = crate::control::new_app();
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
-        app
+        crate::control::new_app()
     });
     h.run_steps(6);
     if os == policy::Os::Windows {

@@ -179,7 +179,7 @@ impl PaneContent<Pane> for Content<'_, '_> {
     }
 
     fn state(&self, pane: &Pane) -> Option<PaneState> {
-        Some(state::pane_state(&self.app.borrow(), *pane, self.rtl))
+        Some(state::pane_state(&self.app.borrow(), *pane))
     }
 
     fn body(&mut self, pane: &Pane, ui: &mut Ui, _cx: &mut craft::ui::contract::BodyCx<'_>) {

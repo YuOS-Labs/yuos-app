@@ -8,11 +8,12 @@ use craft::ui::shell::{Title, TitleBar, UnsavedMark};
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::{shown_title, tr};
 use crate::icons::Icon;
 
 /// Shows the document title and command bars using the host's window frame.
 pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
-    let text = app.session.active().map(|doc| doc.title().to_string()).unwrap_or_else(|| "DeckCraft".into());
+    let text = app.session.active().map(shown_title).unwrap_or_else(|| "DeckCraft".into());
     let dirty = app.session.active().is_some_and(|doc| doc.is_dirty());
     let title = if dirty { Title::unsaved(text).mark(UnsavedMark::Edited) } else { Title::new(text) };
     let dark = app.ui.brightness == crate::state::Brightness::Dark;
@@ -25,14 +26,14 @@ pub fn title_bar(app: &mut SlideApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
         |ui, _| {
             // The icon names the appearance, so the button rests flat in both, as the old title bar's did: no on plate.
             switch_appearance =
-                IconButton::new(if dark { Icon::Sparkle } else { Icon::Palette }.id()).label("Light/Dark appearance").show(ui).clicked();
+                IconButton::new(if dark { Icon::Sparkle } else { Icon::Palette }.id()).label(tr("Light/Dark appearance")).show(ui).clicked();
             ToggleButton::command(CommandRef::with_params("view.pane", json!({"pane": "comments", "toggle": true})))
-                .label("Comments")
+                .label(tr("Comments"))
                 .icon(Icon::CommentsBubble.id())
                 .icon_only()
                 .show(ui);
-            Button::command(CommandRef::new("show.fromCurrent")).label("Present").variant(Variant::PRIMARY).show(ui);
-            IconButton::command(Icon::Search.id(), "app.palette").label("Search commands").show(ui);
+            Button::command(CommandRef::new("show.fromCurrent")).label(tr("Present")).variant(Variant::PRIMARY).show(ui);
+            IconButton::command(Icon::Search.id(), "app.palette").label(tr("Search commands")).show(ui);
         },
     );
     if switch_appearance {

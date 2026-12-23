@@ -10,7 +10,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -116,7 +115,6 @@ fn about_copy_button_puts_the_version_info_on_the_clipboard() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::support::app_with_clipboard(clipboard);
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.set_option(&egui::Context::default(), "dialog", "about").unwrap();
         app.build_commit = Some("c8cf30aa1b2c3d4e5f60".to_owned());
         app.build_date = Some("2026-12-02".to_owned());

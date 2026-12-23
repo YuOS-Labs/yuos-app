@@ -30,7 +30,7 @@ use crate::widgets::register;
 /// The framework dialog ids of the two blocking windows, which name their layers for the
 /// control-channel barrier.
 const ERROR_WINDOW_ID: &str = "library-problem";
-/// What the error window says about the library's safety and the way on (drawn as it is, not translated).
+/// What the error window says about the library's safety and the way on.
 const EXPLANATION: &str = "Your photos and edits in it are untouched. You can try again (e.g. after closing another program that has it open \
                             or reconnecting its drive), open a different library or create a new one, or continue without a library — \
                             then nothing you do is saved.";
@@ -1157,11 +1157,12 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
     let t = Tokens::get(ctx);
     note_first_draw(app, WindowMode::Error);
     let mut choice = None;
+    let (error, explanation) = (crate::i18n::tr_message(&problem.error), crate::i18n::tr(EXPLANATION));
     // what the window says, in one piece, for a screen reader: the labels below are separate nodes
     let description = if problem.path.is_empty() {
-        format!("{} {} {EXPLANATION}", crate::i18n::tr("LightCraft couldn't find where to keep your library."), problem.error)
+        format!("{} {error} {explanation}", crate::i18n::tr("LightCraft couldn't find where to keep your library."))
     } else {
-        format!("{} {}. {} {EXPLANATION}", crate::i18n::tr("LightCraft couldn't open the library at"), problem.path, problem.error)
+        format!("{} {}. {error} {explanation}", crate::i18n::tr("LightCraft couldn't open the library at"), problem.path)
     };
     let can_pick = app.services.pick_folder.is_some();
     let shown = blocking_window(
@@ -1176,8 +1177,8 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
                 ui.label(RichText::new(crate::i18n::tr("LightCraft couldn't open the library at")).color(t.text_label));
                 ui.add(egui::Label::new(RichText::new(&problem.path).font(t.semibold(12.5)).color(t.text)).selectable(true));
             }
-            ui.add(egui::Label::new(RichText::new(&problem.error).color(t.caution)).wrap().selectable(true));
-            ui.label(RichText::new(EXPLANATION).color(t.text_dim));
+            ui.add(egui::Label::new(RichText::new(&error).color(t.caution)).wrap().selectable(true));
+            ui.label(RichText::new(explanation).color(t.text_dim));
         },
         |ui| {
             for (id, label, enabled, c) in [
@@ -1288,7 +1289,8 @@ fn show_chooser(app: &mut LightcraftApp, ctx: &egui::Context, problem: &LibraryP
                 }
             });
             if !problem.error.is_empty() {
-                ui.add(egui::Label::new(RichText::new(&problem.error).color(t.caution)).wrap().selectable(true));
+                let error = crate::i18n::tr_message(&problem.error);
+                ui.add(egui::Label::new(RichText::new(error).color(t.caution)).wrap().selectable(true));
             }
             ui.horizontal(|ui| {
                 remove |= action_button(ui, CHOOSER_WINDOW_ID, "libraryForget", "Remove from List", selected.is_some());
@@ -1358,7 +1360,7 @@ fn recent_row(ui: &mut egui::Ui, t: &Tokens, i: usize, library: &RecentLibrary, 
         });
         ui.add(egui::Label::new(RichText::new(parent).size(11.0).color(dim)).truncate().selectable(false));
         if let Some(why) = &library.unavailable {
-            ui.add(egui::Label::new(RichText::new(why).size(11.0).color(t.caution)).wrap().selectable(false));
+            ui.add(egui::Label::new(RichText::new(crate::i18n::tr_message(why)).size(11.0).color(t.caution)).wrap().selectable(false));
         } else if library.checking {
             let text =
                 if library.slow { crate::i18n::tr("Not answering yet: the drive may be asleep or offline") } else { crate::i18n::tr("Checking…") };

@@ -194,7 +194,7 @@ pub fn field(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rect, m: &mut M
 fn not_found(app: &mut LightcraftApp, ui: &mut egui::Ui, error: &str) {
     // (a live region: a search that finds nothing is read out without the focus leaving the field)
     if !needs_names(error) {
-        let says = ui.label(egui::RichText::new(error).small());
+        let says = ui.label(egui::RichText::new(crate::i18n::tr_message(error)).small());
         crate::widgets::announce_live(&says);
         return;
     }

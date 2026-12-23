@@ -10,6 +10,7 @@ use deckcraft_engine::ToolKind;
 
 use super::handles::paint_handle;
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// Paints the active tool's held preview without consuming input or producing edits.
 pub(crate) fn paint(draw: &Draw<'_>, cx: &ToolContext<'_>, app: &SlideApp) {
@@ -33,7 +34,7 @@ pub(crate) fn paint(draw: &Draw<'_>, cx: &ToolContext<'_>, app: &SlideApp) {
     // Smart guides take the accent, as a dragged guide does.
     cx.paint_smart_guides(&SmartGuides::new(&lines, &[]).color(DataColor::new(accent.egui())));
     if let Some(rect) = tool.marquee {
-        cx.paint_marquee(&Marquee::rect("Selection band", rect).look(MarqueeLook::Band));
+        cx.paint_marquee(&Marquee::rect(tr("Selection band"), rect).look(MarqueeLook::Band));
     }
     if let Some(preview) = tool.preview {
         paint_shape(draw, view, &tool.kind, preview);

@@ -1,4 +1,5 @@
 use super::{Icon, SlideApp, Target, json};
+use crate::i18n::{tr, trf};
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button};
 use craft::ui::choice::Checkbox;
@@ -25,21 +26,21 @@ fn master_checks(app: &SlideApp) -> (bool, bool, bool) {
 /// Opens the slide master's layout, placeholder and theme groups.
 pub(crate) fn slide_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     let (preserve, title, footers) = master_checks(app);
-    row.group(RibbonGroup::new("master.layouts", "Edit Master", Icon::NewSlide.id().into()), |ui| {
-        Button::command("master.insertLayout").icon(Icon::NewSlide.id()).label("Insert Layout").arrangement(Arrangement::Stacked).show(ui);
-        Button::command("master.deleteLayout").icon(Icon::DeleteSlide.id()).label("Delete").arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("master.layouts", tr("Edit Master"), Icon::NewSlide.id().into()), |ui| {
+        Button::command("master.insertLayout").icon(Icon::NewSlide.id()).label(tr("Insert Layout")).arrangement(Arrangement::Stacked).show(ui);
+        Button::command("master.deleteLayout").icon(Icon::DeleteSlide.id()).label(tr("Delete")).arrangement(Arrangement::Stacked).show(ui);
         Button::command(CommandRef::with_params("app.dialog", json!({"id": "renameLayout"})))
             .icon(Icon::Layout.id())
-            .label("Rename")
+            .label(tr("Rename"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("master.options", "Master Layout", Icon::Layout.id().into()), |ui| {
+    row.group(RibbonGroup::new("master.options", tr("Master Layout"), Icon::Layout.id().into()), |ui| {
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             for (label, command, key, on) in [
-                ("Preserve", "master.preserve", "preserve", preserve),
-                ("Title", "master.placeholders", "title", title),
-                ("Footers", "master.placeholders", "footers", footers),
+                (tr("Preserve"), "master.preserve", "preserve", preserve),
+                (tr("Title"), "master.placeholders", "title", title),
+                (tr("Footers"), "master.placeholders", "footers", footers),
             ] {
                 if let Some(value) = Checkbox::new(Bind::given(on)).label(label).show(ui).value() {
                     let _ = app.run(command, json!({key: *value}));
@@ -47,57 +48,73 @@ pub(crate) fn slide_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
     });
-    row.group(RibbonGroup::new("master.placeholders", "Insert Placeholder", Icon::Table.id().into()), |ui| {
-        let opener = Button::new("Insert Placeholder")
+    row.group(RibbonGroup::new("master.placeholders", tr("Insert Placeholder"), Icon::Table.id().into()), |ui| {
+        let opener = Button::new(tr("Insert Placeholder"))
             .icon(Icon::Table.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .show(ui);
-        Menu::new("Insert Placeholder").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (label, kind) in
-                [("Content", "content"), ("Text", "text"), ("Picture", "picture"), ("Chart", "chart"), ("Table", "table"), ("Media", "media")]
-            {
+        Menu::new(tr("Insert Placeholder")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            for (label, kind) in [
+                (tr("Content"), "content"),
+                (tr("Text"), "text"),
+                (tr("Picture"), "picture"),
+                (tr("Chart"), "chart"),
+                (tr("Table"), "table"),
+                (tr("Media"), "media"),
+            ] {
                 if MenuItem::command(CommandRef::with_params("master.insertPlaceholder", json!({"kind": kind}))).label(label).show(ui).ran {
                     cx.request_close();
                 }
             }
         });
     });
-    row.group(RibbonGroup::new("master.themes", "Themes", Icon::Themes.id().into()), |ui| {
-        let opener =
-            Button::new("Themes").icon(Icon::Themes.id()).arrangement(Arrangement::Stacked).trailing_icon(DisclosureGlyph::menu_button()).show(ui);
-        Menu::new("Themes").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+    row.group(RibbonGroup::new("master.themes", tr("Themes"), Icon::Themes.id().into()), |ui| {
+        let opener = Button::new(tr("Themes"))
+            .icon(Icon::Themes.id())
+            .arrangement(Arrangement::Stacked)
+            .trailing_icon(DisclosureGlyph::menu_button())
+            .show(ui);
+        Menu::new(tr("Themes")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for theme in deckcraft_model::theme::builtin_themes() {
-                if MenuItem::command(CommandRef::with_params("design.theme", json!({"name": theme.name}))).label(theme.name).show(ui).ran {
+                if MenuItem::command(CommandRef::with_params("design.theme", json!({"name": theme.name})))
+                    .label(tr(&theme.name).to_owned())
+                    .show(ui)
+                    .ran
+                {
                     cx.request_close();
                 }
             }
             Divider::horizontal().show(ui);
-            if MenuItem::command("app.browseThemeDialog").label("Browse for Themes…").show(ui).ran {
+            if MenuItem::command("app.browseThemeDialog").label(tr("Browse for Themes…")).show(ui).ran {
                 cx.request_close();
             }
         });
         Button::command(CommandRef::with_params("view.pane", json!({"pane": "background"})))
             .icon(Icon::FormatBackground.id())
-            .label("Background Styles")
+            .label(tr("Background Styles"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("master.close", "Close", Icon::Close.id().into()), |ui| {
-        Button::command("view.closeMaster").icon(Icon::Close.id()).label("Close Master View").arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("master.close", tr("Close"), Icon::Close.id().into()), |ui| {
+        Button::command("view.closeMaster").icon(Icon::Close.id()).label(tr("Close Master View")).arrangement(Arrangement::Stacked).show(ui);
     });
 }
 
 /// Opens the notes master's placeholder and background groups.
 pub(crate) fn notes_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("notes.placeholders", "Placeholders", Icon::Table.id().into()), |ui| {
+    row.group(RibbonGroup::new("notes.placeholders", tr("Placeholders"), Icon::Table.id().into()), |ui| {
         use deckcraft_model::PhType;
         let shown = |app: &SlideApp, k: PhType| {
             app.session.active().and_then(|d| d.doc.notes_master.as_ref()).is_some_and(|m| m.shapes.iter().any(|s| s.ph_type() == Some(k)))
         };
         let columns = [
-            [("Header", "header", PhType::Header), ("Slide Image", "slideImage", PhType::SlideImage), ("Footer", "footer", PhType::Footer)],
-            [("Date", "date", PhType::Date), ("Body", "body", PhType::Body), ("Page Number", "pageNumber", PhType::SlideNum)],
+            [
+                (tr("Header"), "header", PhType::Header),
+                (tr("Slide Image"), "slideImage", PhType::SlideImage),
+                (tr("Footer"), "footer", PhType::Footer),
+            ],
+            [(tr("Date"), "date", PhType::Date), (tr("Body"), "body", PhType::Body), (tr("Page Number"), "pageNumber", PhType::SlideNum)],
         ]
         .map(|column| column.map(|(label, key, kind)| (label, key, shown(app, kind))));
         for column in columns {
@@ -110,30 +127,30 @@ pub(crate) fn notes_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         }
     });
-    row.group(RibbonGroup::new("notes.background", "Background", Icon::FormatBackground.id().into()), |ui| {
+    row.group(RibbonGroup::new("notes.background", tr("Background"), Icon::FormatBackground.id().into()), |ui| {
         Button::command(CommandRef::with_params("view.pane", json!({"pane": "background"})))
             .icon(Icon::FormatBackground.id())
-            .label("Background Styles")
+            .label(tr("Background Styles"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("notes.close", "Close", Icon::Close.id().into()), |ui| {
-        Button::command("view.closeMaster").icon(Icon::Close.id()).label("Close Master View").arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("notes.close", tr("Close"), Icon::Close.id().into()), |ui| {
+        Button::command("view.closeMaster").icon(Icon::Close.id()).label(tr("Close Master View")).arrangement(Arrangement::Stacked).show(ui);
     });
 }
 
 /// Opens the handout master's page layout, placeholder and background groups.
 pub(crate) fn handout_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("handout.layout", "Page Layout", Icon::Layout.id().into()), |ui| {
-        let opener = Button::new(format!("Slides Per Page: {}", app.ui.handout_per_page))
+    row.group(RibbonGroup::new("handout.layout", tr("Page Layout"), Icon::Layout.id().into()), |ui| {
+        let opener = Button::new(trf!("Slides Per Page: {n}", n = app.ui.handout_per_page))
             .icon(Icon::Layout.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .show(ui);
-        Menu::new("Slides Per Page").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        Menu::new(tr("Slides Per Page")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for n in [1u8, 2, 3, 4, 6, 9] {
                 if MenuItem::command(CommandRef::with_params("view.handoutPerPage", json!({"n": n})))
-                    .label(format!("{n} Slide{}", if n == 1 { "" } else { "s" }))
+                    .label(if n == 1 { tr("1 Slide").to_owned() } else { trf!("{n} Slides", n) })
                     .show(ui)
                     .ran
                 {
@@ -142,15 +159,15 @@ pub(crate) fn handout_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
     });
-    row.group(RibbonGroup::new("handout.placeholders", "Placeholders", Icon::Table.id().into()), |ui| {
+    row.group(RibbonGroup::new("handout.placeholders", tr("Placeholders"), Icon::Table.id().into()), |ui| {
         let shown = |app: &SlideApp, k: deckcraft_model::PhType| {
             app.session.active().and_then(|d| d.doc.handout_master.as_ref()).is_some_and(|m| m.shapes.iter().any(|s| s.ph_type() == Some(k)))
         };
         use deckcraft_model::PhType;
         // Columns of three, as the notes master's, so the four boxes keep the ribbon's three-row body.
         let columns = [
-            &[("Header", "header", PhType::Header), ("Date", "date", PhType::Date), ("Footer", "footer", PhType::Footer)][..],
-            &[("Page Number", "pageNumber", PhType::SlideNum)][..],
+            &[(tr("Header"), "header", PhType::Header), (tr("Date"), "date", PhType::Date), (tr("Footer"), "footer", PhType::Footer)][..],
+            &[(tr("Page Number"), "pageNumber", PhType::SlideNum)][..],
         ]
         .map(|column| column.iter().map(|&(label, key, kind)| (label, key, shown(app, kind))).collect::<Vec<_>>());
         for column in columns {
@@ -163,14 +180,14 @@ pub(crate) fn handout_master(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             });
         }
     });
-    row.group(RibbonGroup::new("handout.background", "Background", Icon::FormatBackground.id().into()), |ui| {
+    row.group(RibbonGroup::new("handout.background", tr("Background"), Icon::FormatBackground.id().into()), |ui| {
         Button::command(CommandRef::with_params("view.pane", json!({"pane": "background"})))
             .icon(Icon::FormatBackground.id())
-            .label("Background Styles")
+            .label(tr("Background Styles"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
-    row.group(RibbonGroup::new("handout.close", "Close", Icon::Close.id().into()), |ui| {
-        Button::command("view.closeMaster").icon(Icon::Close.id()).label("Close Master View").arrangement(Arrangement::Stacked).show(ui);
+    row.group(RibbonGroup::new("handout.close", tr("Close"), Icon::Close.id().into()), |ui| {
+        Button::command("view.closeMaster").icon(Icon::Close.id()).label(tr("Close Master View")).arrangement(Arrangement::Stacked).show(ui);
     });
 }

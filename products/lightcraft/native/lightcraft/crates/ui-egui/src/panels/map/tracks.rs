@@ -342,11 +342,11 @@ fn duration(secs: f64) -> String {
     let s = if secs.is_finite() { secs.max(0.0).round() as u64 } else { 0 };
     let (h, m, sec) = (s / 3600, s % 3600 / 60, s % 60);
     if h > 0 {
-        format!("{h} h {m:02} min")
+        crate::i18n::tr_format!("{h} h {min} min", h = h, min = format!("{m:02}"))
     } else if m > 0 {
-        format!("{m} min {sec:02} s")
+        crate::i18n::tr_format!("{min} min {s} s", min = m, s = format!("{sec:02}"))
     } else {
-        format!("{sec} s")
+        crate::i18n::tr_format!("{s} s", s = sec)
     }
 }
 
@@ -429,7 +429,7 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, r: &Value) {
         let i = tr["index"].as_u64().unwrap_or(0);
         let name =
             tr["name"].as_str().filter(|n| !n.is_empty()).map(str::to_string).unwrap_or_else(|| crate::i18n::tr_format!("Track {n}", n = i + 1));
-        let text = format!("{name} · {} {}", tr["points"], crate::i18n::tr("points"));
+        let text = crate::i18n::tr_format!("{name} · {n} points", name = name, n = tr["points"]);
         let on = active == Some(i) || (tracks.len() == 1 && active.is_none());
         let b = ui.add(egui::Button::selectable(on, text));
         register(ui, format!("map:tracklog:track:{i}"), b.rect);

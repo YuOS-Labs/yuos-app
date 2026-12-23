@@ -198,13 +198,13 @@ pub fn start_print(app: &mut LightcraftApp, params: &Value) -> Result<Value, Str
 /// The toast's account of [`AfterExport::run`]'s Apple Photos outcome.
 pub fn apple_photos_note(outcome: &Value) -> String {
     if let Some(e) = outcome.get("error").and_then(Value::as_str) {
-        return crate::i18n::tr_format!("not added to Apple Photos: {e}", e = e);
+        return crate::i18n::tr_format!("not added to Apple Photos: {e}", e = crate::i18n::tr_message(e));
     }
     if let Some(why) = outcome.get("skipped").and_then(Value::as_str) {
         if outcome.get("cancelled").and_then(Value::as_bool) == Some(true) {
             return crate::i18n::tr("not added to Apple Photos (cancelled)").to_string();
         }
-        return crate::i18n::tr_format!("not added to Apple Photos: {e}", e = why);
+        return crate::i18n::tr_format!("not added to Apple Photos: {e}", e = crate::i18n::tr_message(why));
     }
     let n = outcome.get("imported").and_then(Value::as_u64).unwrap_or(0);
     let mut m = match outcome.get("album").and_then(Value::as_str) {
@@ -212,7 +212,7 @@ pub fn apple_photos_note(outcome: &Value) -> String {
         None => crate::i18n::tr_format!("{n} added to Apple Photos", n = n),
     };
     if let Some(w) = outcome.get("warning").and_then(Value::as_str) {
-        m += &format!(" ({w})");
+        m += &crate::i18n::tr_format!(" ({w})", w = crate::i18n::tr_message(w));
     }
     m
 }
@@ -250,19 +250,19 @@ fn export_summary(files: &[Value], photos: Option<&Value>, total: usize, cancell
     let skipped = files.iter().filter(|f| f.get("skipped").is_some()).count();
     let mut m = crate::i18n::tr_format!("Exported {ok} of {total} photo{}", if total == 1 { "" } else { "s" }, ok = ok, total = total);
     if let Some(sheet) = sheet {
-        m = format!("Exported contact sheet: {} photos, {} pages", sheet["photos"], sheet["pages"]);
+        m = crate::i18n::tr_format!("Exported contact sheet: {} photos, {} pages", sheet["photos"], sheet["pages"]);
     }
     if let Some(pdf) = files.first().filter(|f| f["print"] == true) {
-        m = format!("Printed to PDF: {} photos, {} pages", pdf["photos"], pdf["pages"]);
+        m = crate::i18n::tr_format!("Printed to PDF: {} photos, {} pages", pdf["photos"], pdf["pages"]);
     }
     if skipped > 0 {
         m += &crate::i18n::tr_format!(" · {skipped} skipped (file exists)", skipped = skipped);
     }
     if let Some(first) = failed.first() {
-        m += &crate::i18n::tr_format!(" · {} failed: {}", failed.len(), first["error"].as_str().unwrap_or("error"));
+        m += &crate::i18n::tr_format!(" · {} failed: {}", failed.len(), crate::i18n::tr_message(first["error"].as_str().unwrap_or("error")));
     }
     if cancelled {
-        m += " · cancelled";
+        m += crate::i18n::tr(" · cancelled");
     }
     if let Some(photos) = photos {
         m += " · ";

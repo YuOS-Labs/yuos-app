@@ -306,17 +306,18 @@ pub(super) fn show_in_panel(app: &mut LightcraftApp, ui: &mut egui::Ui, id: Phot
             }
             let (_, r) = ui.allocate_space(vec2(ui.available_width(), 30.0));
             let plate = if sel { Fill::new(t.tool_active, t.tool_active, 4.0) } else { Fill::new(t.chrome, t.hover.gamma_multiply(0.7), 4.0) };
-            let resp = Hit::new(&format!("mask:{}", m.id), m.name.clone()).fill(plate).selected(sel).show_at(ui, r);
+            let shown_name = crate::i18n::numbered_name(&m.name);
+            let resp = Hit::new(&format!("mask:{}", m.id), shown_name.clone()).fill(plate).selected(sel).show_at(ui, r);
             let icon = m.components.first().map(|c| kind_label(&c.shape).1).unwrap_or(Icon::Mask);
             paint(ui.painter(), Rect::from_min_size(r.min + vec2(8.0, 7.0), vec2(16.0, 16.0)), icon, t.text_label);
             // a long name is cut short (with …) before the eye, the full name on hover
             let color = if m.visible { t.text } else { t.text_disabled };
-            let g = one_line(ui.painter(), &m.name, t.font(13.0), color, r.width() - 32.0 - 32.0);
+            let g = one_line(ui.painter(), &shown_name, t.font(13.0), color, r.width() - 32.0 - 32.0);
             let elided = g.elided;
             let at = pos2(r.left() + 32.0, r.center().y - g.size().y / 2.0);
             register(ui, format!("maskName:{}", m.id), Rect::from_min_size(at, g.size()));
             ui.painter().galley(at, g, color);
-            let resp = if elided { resp.on_hover_text(&m.name) } else { resp };
+            let resp = if elided { resp.on_hover_text(&shown_name) } else { resp };
             // the mask's own row (name, eye, menu) is where its effect is judged, the eye switching it
             // on and off: the pointer on it shows no overlay (a component row under it does)
             // show / hide on hover (and always while hidden)
@@ -342,7 +343,7 @@ pub(super) fn show_in_panel(app: &mut LightcraftApp, ui: &mut egui::Ui, id: Phot
             }
             // (the framework's secondary click and Shift+F10; carrying photos opens nothing)
             if !measuring(ui) && !crate::widgets::carrying(ui.ctx()) {
-                Menu::context(m.name.clone(), &resp.response)
+                Menu::context(shown_name.clone(), &resp.response)
                     .id_salt(("mask-context-menu", m.id))
                     .show(ui, |ui, _| mask_menu(app, ui, m.id, &m.name, m.visible, index, count));
             }

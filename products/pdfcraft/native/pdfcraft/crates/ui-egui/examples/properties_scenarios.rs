@@ -93,7 +93,6 @@ impl Adapter {
     fn new(artifacts: Option<PathBuf>) -> Result<Self, String> {
         let ctx = egui::Context::default();
         let mut app = PdfCraftApp::new(&ctx);
-        app.set_option(&ctx, "language", "en")?;
         let mut originals = Vec::new();
         for (name, title) in [("A.pdf", "Original"), ("B.pdf", "Second document")] {
             let bytes = fixture(title)?;

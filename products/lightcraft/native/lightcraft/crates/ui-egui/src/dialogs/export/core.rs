@@ -482,13 +482,7 @@ fn export_watermark(
                 wm.image_width = (width / 100.0) as f32;
             }
         } else {
-            choices(
-                ui,
-                app.ui.language.tr("Text direction"),
-                "exportWmOrientation",
-                &[(false, app.ui.language.tr("Horizontal text")), (true, app.ui.language.tr("Vertical text"))],
-                &mut wm.vertical,
-            );
+            choices(ui, "Text direction", "exportWmOrientation", &[(false, "Horizontal text"), (true, "Vertical text")], &mut wm.vertical);
             watermark_text(ui, wm);
         }
         choices(ui, "Position", "exportWmAnchor", &WM_POSITIONS, &mut wm.anchor);

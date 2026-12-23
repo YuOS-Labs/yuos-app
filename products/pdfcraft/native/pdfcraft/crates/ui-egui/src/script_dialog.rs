@@ -546,7 +546,6 @@ mod review13_ui_tests {
         let services = crate::AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
         let mut app = PdfCraftApp::with_host(Arc::new(host), services);
         app.session = std::mem::take(&mut app.session).with_clock(|| CREATED_AT);
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         let bytes = app.session.create_blank(200.0, 300.0, 2).unwrap();
         app.open_bytes(ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();
         let id = app.active_ids().unwrap().1;

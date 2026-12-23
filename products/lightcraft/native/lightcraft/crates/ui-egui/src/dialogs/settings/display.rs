@@ -57,7 +57,7 @@ fn monitor_profile_sdk(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         }
     });
     if let Some(e) = &app.display_error {
-        ui.label(RichText::new(e).size(11.0).color(t.reject));
+        ui.label(RichText::new(crate::i18n::tr_message(e)).size(11.0).color(t.reject));
     }
     if let Some(d) = &current {
         let info = d.describe();

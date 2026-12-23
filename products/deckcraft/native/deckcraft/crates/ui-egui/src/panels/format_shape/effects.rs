@@ -14,6 +14,7 @@ use egui::Ui;
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::tr;
 use crate::panels::color_row::color_row;
 use crate::panels::{cref_param, effect_presets, run};
 
@@ -25,7 +26,7 @@ pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) 
             run(app, "shape.effects", json!({"shadow": value}));
         }
         if let Some(shadow) = fx.inner_shadow.as_ref().or(fx.outer_shadow.as_ref()) {
-            color_row(app, ui, &format!("shape:{}:shadow", sh.id.0), "Color", None, |app, color| {
+            color_row(app, ui, &format!("shape:{}:shadow", sh.id.0), tr("Color"), None, |app, color| {
                 run(app, "shape.effects", json!({"shadowProps": {"color": color.as_ref().map(cref_param)}}));
             });
             for (label, value, range, unit, key, scale) in [
@@ -80,7 +81,7 @@ pub(super) fn tab(app: &mut SlideApp, ui: &mut Ui, sh: &deckcraft_model::Shape) 
             run(app, "shape.effects", json!({"glowProps": {"radius": value}}));
         }
         if let Some(glow) = &fx.glow {
-            color_row(app, ui, &format!("shape:{}:glow", sh.id.0), "Color", None, |app, color| {
+            color_row(app, ui, &format!("shape:{}:glow", sh.id.0), tr("Color"), None, |app, color| {
                 run(app, "shape.effects", json!({"glowProps": {"color": color.as_ref().map(cref_param)}}));
             });
             if let Some(value) = slider(ui, "Transparency", (1.0 - glow.color.alpha()) * 100.0, 0.0..=100.0, UnitKind::Percent) {
@@ -115,7 +116,7 @@ fn slider(ui: &mut Ui, label: &'static str, value: f64, range: std::ops::RangeIn
 }
 
 /// Camel-case preset ids are file-format names; the field presents readable words.
-fn preset_label(name: &str) -> String {
+pub(crate) fn preset_label(name: &str) -> String {
     let mut out = String::new();
     for (i, c) in name.chars().enumerate() {
         if i == 0 {
@@ -131,7 +132,7 @@ fn preset_label(name: &str) -> String {
 }
 
 fn three_d_combo(app: &mut SlideApp, ui: &mut Ui, label: &'static str, key: &str, current: &str, options: &[&str]) {
-    let entries: Vec<_> = options.iter().map(|&option| Entry::new(option.to_owned(), preset_label(option))).collect();
+    let entries: Vec<_> = options.iter().map(|&option| Entry::new(option.to_owned(), tr(&preset_label(option)).to_owned())).collect();
     let mut output =
         Field::new(Word::plain(label)).show(ui, |ui, _| Select::new(Word::plain(label), Bind::given(current.to_owned()), &entries).show(ui));
     if let Some(value) = output.settle(|_, out| out.events.committed().cloned()).flatten() {

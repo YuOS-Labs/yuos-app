@@ -10,6 +10,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// Opens both action tabs over the first selected shape's settings, on Mouse Over when `params.tab` is `hover`.
 pub(crate) fn open(app: &SlideApp, ctx: &Context, params: &Value) -> HostedParamDialog {
@@ -28,12 +29,12 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, params: &Value) -> HostedParam
     }
     fields.set("opening", FieldValue::Json(json!({"click": tab_values(&fields, "click"), "hover": tab_values(&fields, "hover")})));
     let tabs = vec![
-        ParamTab::new("Mouse Click", rows("click", "Action on click", &slides, &shows)),
-        ParamTab::new("Mouse Over", rows("hover", "Action on mouse over", &slides, &shows)),
+        ParamTab::new(tr("Mouse Click"), rows("click", tr("Action on click"), &slides, &shows)),
+        ParamTab::new(tr("Mouse Over"), rows("hover", tr("Action on mouse over"), &slides, &shows)),
     ];
     let opening = Param::custom("opening", "", |ui, _, _| ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover())).shown(false);
     HostedParamDialog::new(ctx, "action", fields, move |fields| {
-        ParamDialog::new("action", "Action Settings", vec![opening.clone()])
+        ParamDialog::new("action", tr("Action Settings"), vec![opening.clone()])
             .tabs(tabs.clone())
             .values(Bind::bound(fields))
             .layout(ParamLayout::Document)
@@ -94,7 +95,12 @@ fn rows(on: &str, caption: &str, slides: &[(deckcraft_model::SlideId, String)], 
             key("kind"),
             caption.to_owned(),
             ParamKind::radio(
-                options([("none", "None"), ("link", "Hyperlink to:"), ("program", "Run program:"), ("playMedia", "Play the shape's media")]),
+                options([
+                    ("none", tr("None")),
+                    ("link", tr("Hyperlink to:")),
+                    ("program", tr("Run program:")),
+                    ("playMedia", tr("Play the shape's media")),
+                ]),
                 None,
             ),
         ),
@@ -103,30 +109,30 @@ fn rows(on: &str, caption: &str, slides: &[(deckcraft_model::SlideId, String)], 
             "",
             ParamKind::choice(
                 options([
-                    ("next", "Next Slide"),
-                    ("previous", "Previous Slide"),
-                    ("first", "First Slide"),
-                    ("last", "Last Slide"),
-                    ("lastViewed", "Last Slide Viewed"),
-                    ("endShow", "End Show"),
-                    ("customShow", "Custom Show…"),
-                    ("slide", "Slide…"),
-                    ("url", "URL…"),
+                    ("next", tr("Next Slide")),
+                    ("previous", tr("Previous Slide")),
+                    ("first", tr("First Slide")),
+                    ("last", tr("Last Slide")),
+                    ("lastViewed", tr("Last Slide Viewed")),
+                    ("endShow", tr("End Show")),
+                    ("customShow", tr("Custom Show…")),
+                    ("slide", tr("Slide…")),
+                    ("url", tr("URL…")),
                 ]),
                 Some("next".into()),
             ),
         )
         .under_option("link")
         .enabled_when(key("kind"), "link"),
-        linked(pick_list(key("slide"), "Slide", slides.iter().map(|(_, label)| label.clone()).collect(), true), "slide"),
-        linked(Param::new(key("url"), "Address:", ParamKind::text("https://")), "url"),
-        linked(pick_list(key("show"), "Custom show", shows.to_vec(), false), "customShow"),
+        linked(pick_list(key("slide"), tr("Slide"), slides.iter().map(|(_, label)| label.clone()).collect(), true), "slide"),
+        linked(Param::new(key("url"), tr("Address:"), ParamKind::text("https://")), "url"),
+        linked(pick_list(key("show"), tr("Custom show"), shows.to_vec(), false), "customShow"),
         linked(
-            Param::read_only_text(key("noShows"), "", "This presentation has no custom shows.").full_width().shown(shows.is_empty()),
+            Param::read_only_text(key("noShows"), "", tr("This presentation has no custom shows.")).full_width().shown(shows.is_empty()),
             "customShow",
         ),
-        Param::new(key("path"), "Program:", ParamKind::text("")).visible_when(key("kind"), "program"),
-        Param::new(key("highlight"), "Highlight click", ParamKind::bool(true)),
+        Param::new(key("path"), tr("Program:"), ParamKind::text("")).visible_when(key("kind"), "program"),
+        Param::new(key("highlight"), tr("Highlight click"), ParamKind::bool(true)),
     ]
 }
 

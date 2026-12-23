@@ -3,6 +3,7 @@
 //! the queue runs on the UI thread within a bounded budget per pass. Marks appear only when all
 //! paragraphs of the current text are checked. The word the caret is in isn't marked.
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
@@ -140,7 +141,7 @@ pub const LANGS: &[(&str, &str)] = &[
 
 /// The display name of a language tag (the tag itself when it isn't in [`LANGS`]).
 pub fn lang_name(tag: &str) -> String {
-    LANGS.iter().find(|(_, t)| t.eq_ignore_ascii_case(tag)).map_or_else(|| tag.to_string(), |(n, _)| n.to_string())
+    LANGS.iter().find(|(_, t)| t.eq_ignore_ascii_case(tag)).map_or_else(|| tag.to_string(), |(n, _)| tr(n).to_string())
 }
 
 /// A language name the current interface fonts can actually draw: the native name when every

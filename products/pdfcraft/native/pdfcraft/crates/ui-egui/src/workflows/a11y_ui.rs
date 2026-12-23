@@ -328,9 +328,9 @@ fn summary(report: &Report) -> String {
     } else if failed > 1 {
         crate::i18n::fmt(tl!("{n} issues"), &[("n", &failed.to_string())])
     } else if manual > 0 {
-        format!("{}: {manual}", tl!("Needs manual check"))
+        crate::i18n::labelled(tl!("Needs manual check"), &manual.to_string())
     } else {
-        format!("{}: {skipped}", tl!("Skipped"))
+        crate::i18n::labelled(tl!("Skipped"), &skipped.to_string())
     }
 }
 
@@ -360,12 +360,12 @@ pub(crate) fn panel(ui: &mut Ui, state: &mut A11yState, doc: DocId) -> Option<Pa
         action = Some(PanelAction::ShowReport);
     }
     if failed > 0 && manual > 0 {
-        Text::new(format!("{}: {manual}", tl!("Needs manual check"))).shade(Shade::Muted).show(ui);
+        Text::new(crate::i18n::labelled(tl!("Needs manual check"), &manual.to_string())).shade(Shade::Muted).show(ui);
     }
     if let Some((_, previous)) = previous.as_ref().filter(|(d, _)| *d == doc) {
         Section::new(tl!("Compare")).show(ui, |ui, _| {
             for status in [Status::Passed, Status::Failed, Status::Manual, Status::Skipped] {
-                Text::new(format!("{}: {} → {}", tl!(status.label()), previous.count(status), report.count(status))).show(ui);
+                Text::new(crate::i18n::labelled(tl!(status.label()), &format!("{} → {}", previous.count(status), report.count(status)))).show(ui);
             }
             for current in &report.results {
                 let Some(prior) = previous.result(current.rule) else { continue };
@@ -560,9 +560,9 @@ impl PdfCraftApp {
                 &[("n", &failed.to_string())],
             )
         } else if manual > 0 {
-            format!("{}: {manual}", tl!("Needs manual check"))
+            crate::i18n::labelled(tl!("Needs manual check"), &manual.to_string())
         } else {
-            format!("{}: {skipped}", tl!("Skipped"))
+            crate::i18n::labelled(tl!("Skipped"), &skipped.to_string())
         });
         if self.a11y_options.create_report {
             self.show_accessibility_report();

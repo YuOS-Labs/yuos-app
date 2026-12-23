@@ -19,16 +19,12 @@ pub(super) fn layout(tr: &dyn Fn(&'static str) -> String) -> Layout {
     layout
 }
 
-fn lang(app: &WordApp) -> i18n::Lang {
-    i18n::Lang::from_pref(&app.ui.language)
+fn translated_layout() -> Layout {
+    layout(&|s| i18n::tr(i18n::system_lang(), s).to_owned())
 }
 
-fn layout_in(lang: i18n::Lang) -> Layout {
-    layout(&|s| i18n::tr(lang, s).to_owned())
-}
-
-pub(super) fn install(ctx: &egui::Context, app: &WordApp) -> Option<NativeMenu> {
-    let menu = craft::menu::mac::install(ctx, &layout_in(lang(app)).bar);
+pub(super) fn install(ctx: &egui::Context) -> Option<NativeMenu> {
+    let menu = craft::menu::mac::install(ctx, &translated_layout().bar);
     if menu.is_none() {
         log::warn!("the WordCraft application menu could not be installed");
     }
@@ -43,8 +39,7 @@ pub(super) fn update(menu: &mut NativeMenu, app: &mut WordApp, ctx: &egui::Conte
         }
     }
     menu.set_gate(Gate::default().modal(app.dialog_host_mut().shows_modal()));
-    let lang = lang(app);
-    for clash in menu.sync_with(lang.code(), || layout_in(lang)) {
+    for clash in menu.sync_with(i18n::system_lang().code(), translated_layout) {
         log::warn!("application menu: {clash:?}");
     }
 }

@@ -140,7 +140,7 @@ fn subheading(ui: &mut Ui, text: &str) {
 
 /// An error message on a page.
 fn error_line(ui: &mut Ui, text: &str) {
-    let _ = Notice::new(Tone::Bad, text.to_owned()).show(ui);
+    let _ = Notice::new(Tone::Bad, crate::i18n::message(text)).show(ui);
 }
 
 /// The keys a collection's events activated, in order.

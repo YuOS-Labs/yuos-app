@@ -272,11 +272,14 @@ fn terminal(app: &mut LightcraftApp, ctx: &egui::Context, task: &LightroomTask, 
         }
     }
     let message = if let Some(e) = value.get("error").and_then(Value::as_str) {
-        let warning = value.get("indexWarning").and_then(Value::as_str).map_or(String::new(), |w| format!("; index warning: {w}"));
+        let warning = value
+            .get("indexWarning")
+            .and_then(Value::as_str)
+            .map_or(String::new(), |w| crate::i18n::tr_format!("; index warning: {w}", w = crate::i18n::tr_message(w)));
         if matches!(kind, Kind::Inspect) {
-            crate::i18n::tr_format!("Lightroom inspection failed: {e}{warning}", e = e, warning = warning)
+            crate::i18n::tr_format!("Lightroom inspection failed: {e}{warning}", e = crate::i18n::tr_message(e), warning = warning)
         } else {
-            crate::i18n::tr_format!("Lightroom import failed: {e}{warning}", e = e, warning = warning)
+            crate::i18n::tr_format!("Lightroom import failed: {e}{warning}", e = crate::i18n::tr_message(e), warning = warning)
         }
     } else if value.get("cancelled").and_then(Value::as_bool).unwrap_or(false) {
         crate::i18n::tr(if matches!(kind, Kind::Inspect) { "Lightroom inspection cancelled" } else { "Lightroom import cancelled" }).into()
@@ -299,7 +302,7 @@ fn terminal(app: &mut LightcraftApp, ctx: &egui::Context, task: &LightroomTask, 
             crate::i18n::tr_format!(
                 "Lightroom import complete: {imported} photos added; index warning: {warning}",
                 imported = imported,
-                warning = warning
+                warning = crate::i18n::tr_message(warning)
             )
         } else if failed == 0 {
             crate::i18n::tr_format!("Lightroom import complete: {imported} photos added", imported = imported)
@@ -327,7 +330,7 @@ fn terminal(app: &mut LightcraftApp, ctx: &egui::Context, task: &LightroomTask, 
         } else if let Some((next, rest)) = batch.rest.split_first() {
             let req = crate::lightroom_destination::Request { into: Some(crate::lightroom_destination::Destination::Open), ..Default::default() };
             if let Err(e) = import_batch(app, next, rest, &req) {
-                app.toast_for(ctx, crate::i18n::tr_format!("{next} was not imported: {e}", next = next, e = e), 6.0);
+                app.toast_for(ctx, crate::i18n::tr_format!("{next} was not imported: {e}", next = next, e = crate::i18n::tr_message(&e)), 6.0);
             }
         }
     }
@@ -384,8 +387,12 @@ fn result_dialog(value: &Value, summary: &str, catalog: &lightcraft_catalog::Cat
         ));
     }
     if let Some(failures) = report["failed"].as_array() {
-        details
-            .extend(failures.iter().take(4).map(|failure| format!("{}: {}", failure[0].as_str().unwrap_or(""), failure[1].as_str().unwrap_or(""))));
+        details.extend(
+            failures
+                .iter()
+                .take(4)
+                .map(|failure| crate::i18n::titled(failure[0].as_str().unwrap_or(""), &crate::i18n::tr_message(failure[1].as_str().unwrap_or("")))),
+        );
     }
     let missing = report["missing"].as_array().map_or(0, Vec::len);
     if missing > 0 {
@@ -411,11 +418,11 @@ fn result_dialog(value: &Value, summary: &str, catalog: &lightcraft_catalog::Cat
         ));
     }
     if let Some(warning) = value.get("indexWarning").and_then(Value::as_str) {
-        details.push(warning.to_string());
+        details.push(crate::i18n::tr_message(warning));
     }
     if let Some(warnings) = report["warnings"].as_array() {
         // Results can contain one warning per image; keep the dialog bounded.
-        details.extend(warnings.iter().take(8).filter_map(Value::as_str).map(str::to_string));
+        details.extend(warnings.iter().take(8).filter_map(Value::as_str).map(crate::i18n::tr_message));
         if warnings.len() > 8 {
             details.push(crate::i18n::tr_format!("{count} more warnings.", count = warnings.len() - 8));
         }

@@ -19,7 +19,6 @@ fn harness_over(host: Arc<Host>) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             // The whole 300×400 pt page in either pane.

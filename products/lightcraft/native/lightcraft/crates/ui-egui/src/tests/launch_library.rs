@@ -716,8 +716,8 @@ fn the_recent_menu_takes_its_answers_from_a_worker() {
 fn the_reasons_are_in_the_interface_language() {
     let dir = temp("lang");
     let gone = dir.join("Gone").to_string_lossy().into_owned();
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let mut app = LightcraftApp::new(lightcraft_engine::Session::new().with_fs(), Services::default());
-    app.ui.language = crate::i18n::Locale::Fr;
     app.ui.settings.recent_libraries = vec![gone.clone()];
     app.library_problem = Some(LibraryProblem::choose_later(&app.ui.settings));
     let mut h = Headless::new(app, [1300.0, 900.0], 1.0);
@@ -727,9 +727,8 @@ fn the_reasons_are_in_the_interface_language() {
     let c = h.app.library_problem.as_ref().and_then(|p| p.chooser.clone()).unwrap();
     let why = c.libraries[0].unavailable.clone().unwrap_or_default();
     let english = "Not found: moved, renamed or on a disconnected drive";
-    crate::i18n::set_language(crate::i18n::Locale::Fr);
     assert_eq!(why, crate::i18n::tr(english), "translated on the UI thread");
-    assert_ne!(why, english, "the French catalog has this reason");
+    assert_ne!(why, english, "the Chinese catalog has this reason");
     crate::i18n::set_language(crate::i18n::Locale::En);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -1072,21 +1071,21 @@ fn try_again_says_why_the_remembered_library_is_missing_in_the_interface_languag
     let mount = dir.join("Share");
     std::fs::create_dir_all(&mount).unwrap();
     let path = mount.to_string_lossy().into_owned();
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let mut app = LightcraftApp::new(lightcraft_engine::Session::new().with_fs(), Services::default());
-    app.ui.language = crate::i18n::Locale::De;
     app.library_problem = Some(LibraryProblem { existing_only: true, ..LibraryProblem::new(path, "missing") });
     let mut h = Headless::new(app, [1300.0, 900.0], 1.0);
     settle(&mut h);
     assert_eq!(h.request("ui.clickWidget", json!({"id": "button:libraryRetry"}), T)["ok"], true);
     settle(&mut h);
     let error = h.app.library_problem.as_ref().map(|p| p.error.clone()).unwrap_or_default();
-    assert_eq!(error, "In diesem Ordner ist keine LightCraft-Bibliothek mehr.");
+    assert_eq!(error, "此文件夹中已经没有 LightCraft 图库。");
     std::fs::remove_dir(&mount).unwrap();
     assert_eq!(h.request("ui.clickWidget", json!({"id": "button:libraryRetry"}), T)["ok"], true);
     settle(&mut h);
     let error = h.app.library_problem.as_ref().map(|p| p.error.clone()).unwrap_or_default();
     crate::i18n::set_language(crate::i18n::Locale::En);
-    assert!(error.starts_with("Die Bibliothek ist nicht da:"), "{error}");
+    assert!(error.starts_with("图库不在这里："), "{error}");
     assert!(!mount.exists(), "nothing is made where it was");
     drop(h);
     let _ = std::fs::remove_dir_all(&dir);

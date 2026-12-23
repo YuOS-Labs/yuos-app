@@ -58,7 +58,6 @@ fn harness(names: &'static [&'static str]) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::inline_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for name in names {
                 app.open_bytes(&egui::Context::default(), name, None, fixture(3)).unwrap();
             }

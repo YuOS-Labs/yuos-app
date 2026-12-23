@@ -547,7 +547,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
     // white balance can't reach (issue #2158).
     section(app, ui, &d, "channelMixer", "Channel Mixer", |app, ui, d| {
         // the infrared workflow in two clicks: pick foliage to neutralize, then swap red and blue;
-        // the row wraps, so a longer translation (Finnish) or a narrow panel drops the button to
+        // the row wraps, so a longer translation or a narrow panel drops the button to
         // its own line instead of past the panel's edge
         egui::Frame::NONE.inner_margin(panel_row(ui)).show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {

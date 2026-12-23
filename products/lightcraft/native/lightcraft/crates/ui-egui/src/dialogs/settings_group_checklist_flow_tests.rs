@@ -411,7 +411,7 @@ fn settings_groups_preset_actual_parent_measurement_and_old_release_are_pure_the
 }
 
 fn sdk_owners(command: &str, tag: &str) {
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         let mut f = Checklist::new();
         crate::i18n::set_language(locale);
         f.open(command);

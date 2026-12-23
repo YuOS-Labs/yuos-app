@@ -550,7 +550,7 @@ impl PdfCraftApp {
     /// AppKit refused it: the in-window bar stays.
     #[cfg(target_os = "macos")]
     pub fn install_native_menu(&mut self, ctx: &egui::Context) -> bool {
-        crate::i18n::set_current(crate::i18n::Lang::from_pref(&self.language));
+        crate::i18n::set_current(self.lang);
         let bar = self.native_bar(ctx).bar;
         // The Window menu lists the open documents itself, so AppKit's window list stays off.
         self.native_menu = craft::menu::mac::install_with(ctx, &bar, craft::menu::mac::MacOptions::default().window_list(false));
@@ -617,7 +617,6 @@ mod tests {
 
     fn app(docs: &[&str]) -> (PdfCraftApp, egui::Context) {
         let mut app = PdfCraftApp::for_unit_tests();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         for name in docs {
             app.open_bytes(&egui::Context::default(), name, None, PDF.to_vec()).unwrap();
         }

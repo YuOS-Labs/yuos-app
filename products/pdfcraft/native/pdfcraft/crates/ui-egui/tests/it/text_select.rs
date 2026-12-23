@@ -51,7 +51,6 @@ fn harness_clip(
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(clipboard);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "lines.pdf", None, pdf).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
@@ -291,7 +290,6 @@ fn selected_text_copy_floating_button_honours_permissions() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = app_on(app_clipboard);
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "no-copy.pdf", None, bytes).unwrap();
                 app.submit_password(&egui::Context::default(), Some(password.into()));
                 app.set_option(&egui::Context::default(), "left", "closed").unwrap();
@@ -424,7 +422,6 @@ fn selected_text_copy_preserves_unicode_and_page_clipboard() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(app_clipboard);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "unicode.pdf", None, text_pdf(r"BT /F1 14 Tf 20 150 Td (caf\351) Tj ET")).unwrap();
             app
         }

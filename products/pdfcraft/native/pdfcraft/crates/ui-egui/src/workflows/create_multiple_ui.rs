@@ -15,6 +15,11 @@ fn stem(name: &str) -> &str {
     name.rsplit_once('.').map_or(name, |(s, _)| s)
 }
 
+/// A file left out, and why, in the current language.
+fn left_out(name: &str, why: &dyn std::fmt::Display) -> String {
+    crate::i18n::fmt(tl!("{name} ({why})"), &[("name", name), ("why", &why.to_string())])
+}
+
 /// Why Create Multiple stopped early: a picked file couldn't be read, or the PDF couldn't be made.
 enum Stop {
     Read { name: String, error: String },
@@ -41,19 +46,19 @@ impl PdfCraftApp {
             let (name, bytes) = match file {
                 Ok(file) => file,
                 Err((name, error)) => {
-                    refused.push(format!("{name} ({error})"));
+                    refused.push(left_out(&name, &error));
                     continue;
                 }
             };
             let (kind, pdf) = match self.session.convert_to_pdf_inline(&name, &Arc::new(bytes)) {
                 Ok(converted) => converted,
                 Err(error) => {
-                    refused.push(format!("{name} ({error})"));
+                    refused.push(left_out(&name, &error));
                     continue;
                 }
             };
             if kind == SourceKind::Pdf {
-                refused.push(format!("{name} ({})", tl!("already a PDF")));
+                refused.push(left_out(&name, &tl!("already a PDF")));
                 continue;
             }
             let base = safe_file_stem(stem(&name), "pdf");
@@ -66,7 +71,7 @@ impl PdfCraftApp {
             let path = dir.as_ref().map_or_else(|| PathBuf::from(&filename), |d| d.join(&filename));
             match self.host.files().write(&path, &pdf, WriteIntent::SaveAs) {
                 Ok(_) => made += 1,
-                Err(error) => refused.push(format!("{filename} ({error})")),
+                Err(error) => refused.push(left_out(&filename, &error)),
             }
         }
         if made > 0 {

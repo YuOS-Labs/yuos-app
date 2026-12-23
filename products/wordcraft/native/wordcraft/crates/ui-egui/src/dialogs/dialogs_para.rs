@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use wordcraft_doc::props::{Border, BorderStyle, Borders, Rgb, TabAlign, TabLeader, TabStop};
 
-use super::host::{Asks, ChildAnswer, DialogHooks, Keyed, Settle, WordForm, captioned, open_form, open_with};
+use super::host::{Asks, ChildAnswer, DialogHooks, Keyed, Settle, WordForm, captioned, error_label, open_form, open_with};
 use crate::WordApp;
 use crate::colors::{AutoFace, ColorFieldEmpty, Palette, color_field};
 use crate::options::unit_kind;
@@ -225,7 +225,7 @@ fn settle_tabs(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle 
         None => Ok(()),
     };
     if let Some(host) = app.dialog_host.get_mut_by_id::<TabStopsHost>(id) {
-        host.inner_mut().answer_ok(ran.map_err(Label::from));
+        host.inner_mut().answer_ok(ran.map_err(|e| error_label(&e)));
     }
     Settle::Keep
 }

@@ -18,6 +18,7 @@ use deckcraft_render::RenderOpts;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::{shown_title, tr, trf};
 
 /// The extra window. `uid` is the presentation it was opened on.
 pub struct DocWindow {
@@ -79,7 +80,7 @@ fn shift(slide: usize, delta: i64, n: usize) -> usize {
 pub fn show(app: &mut SlideApp, ui: &mut egui::Ui) {
     let Some(uid) = app.doc_window.as_ref().map(|w| w.uid) else { return };
     let found =
-        app.session.documents().iter().find(|d| d.uid == uid).map(|d| (d.doc.slides.len(), window_title(&d.title()), d.revision, d.doc.clone()));
+        app.session.documents().iter().find(|d| d.uid == uid).map(|d| (d.doc.slides.len(), window_title(&shown_title(d)), d.revision, d.doc.clone()));
     let Some((n, title, revision, doc)) = found else {
         app.doc_window = None;
         return;
@@ -106,25 +107,25 @@ pub fn show(app: &mut SlideApp, ui: &mut egui::Ui) {
                 .fill()
                 .surface(SurfaceKind::Canvas)
                 .header(|ui, _| {
-                    Bar::new("Document navigation", BarKind::Tool)
+                    Bar::new(tr("Document navigation"), BarKind::Tool)
                         .trailing(|ui, _| {
-                            if Button::new("Previous").variant(Variant::GHOST).enabled(slide > 0).show(ui).clicked() {
+                            if Button::new(tr("Previous")).variant(Variant::GHOST).enabled(slide > 0).show(ui).clicked() {
                                 delta = Some(-1);
                             }
-                            if Button::new("Next").variant(Variant::GHOST).enabled(slide + 1 < n).show(ui).clicked() {
+                            if Button::new(tr("Next")).variant(Variant::GHOST).enabled(slide + 1 < n).show(ui).clicked() {
                                 delta = Some(1);
                             }
                         })
                         .show(ui, |ui, _| {
                             Text::new(title.clone()).role(TypeRole::BodyStrong).show(ui);
-                            Text::new(format!("Slide {} of {n}", slide + 1)).shade(Shade::Muted).show(ui);
+                            Text::new(trf!("Slide {n} of {count}", n = slide + 1, count = n)).shade(Shade::Muted).show(ui);
                         });
                 })
                 .show(ui, |ui, _| {
                     Stack::new().fill().pad(Pad::Roomy).show(ui, |ui, _| {
                         let (w, h) = pixel_size(&doc, ui.available_width() * ui.ctx().pixels_per_point());
                         let key = (uid, revision, slide, w, h, grayscale);
-                        Picture::new("Slide preview", uid, &|| slide_image(&doc, key))
+                        Picture::new(tr("Slide preview"), uid, &|| slide_image(&doc, key))
                             .revision(Revision::of(&key))
                             .aspect(ThumbAspect::from_ratio((doc.slide_size.width / doc.slide_size.height) as f32))
                             .extent(PictureSize::FitCentred)
@@ -155,7 +156,14 @@ fn slide_image(doc: &deckcraft_model::Presentation, key: TexKey) -> egui::ColorI
     let img = deckcraft_render::render_slide(
         doc,
         slide,
-        &RenderOpts { scale: w as f64 / doc.slide_size.width.max(1.0), size: Some((w, h)), edit: true, threads: 0, ..Default::default() },
+        &RenderOpts {
+            scale: w as f64 / doc.slide_size.width.max(1.0),
+            size: Some((w, h)),
+            edit: true,
+            prompt: |kind| tr(kind.prompt()),
+            threads: 0,
+            ..Default::default()
+        },
     );
     crate::textures::to_color_image(&img, grayscale)
 }

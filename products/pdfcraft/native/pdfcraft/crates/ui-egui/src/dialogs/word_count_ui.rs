@@ -158,7 +158,7 @@ impl StackDialog for WordCountDialog {
                     }
                 }
                 Some(Err(error)) => {
-                    Notice::new(Tone::Bad, error.clone()).layout(NoticeLayout::Inline).show(ui);
+                    Notice::new(Tone::Bad, crate::i18n::message(error)).layout(NoticeLayout::Inline).show(ui);
                 }
                 None => {
                     Row::new().show(ui, |ui, _| {
@@ -239,7 +239,6 @@ mod tests {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = app_on(build_jobs);
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "words.pdf", None, bytes.as_ref().clone()).unwrap();
                 app.run_command(&cc.egui_ctx, "file.word_count");
                 app

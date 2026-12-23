@@ -174,7 +174,7 @@ impl RibbonDialog {
             Text::new(Label::from(self.detail.clone())).show(ui);
         }
         if !self.message.is_empty() {
-            Notice::new(Tone::Bad, Label::from(self.message.clone())).show(ui);
+            Notice::new(Tone::Bad, super::host::error_label(&self.message)).show(ui);
         }
         let at = usize::from(self.page == Page::QuickAccess);
         let what = if self.page == Page::Ribbon { "ribbon" } else { "qat" };

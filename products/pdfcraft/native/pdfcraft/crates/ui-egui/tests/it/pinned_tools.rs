@@ -10,7 +10,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::held_app(std::sync::Arc::new(craft::host::ManualJobs::new()));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use std::ops::Range;
 
 use craft::behavior::{MotionMode, kurbo::Point};
@@ -407,7 +408,7 @@ pub(crate) fn show_editor(app: &mut crate::SlideApp, ui: &mut Ui, space: &Canvas
     let mut host = EngineTextHost::new(&mut app.session, target);
     let bounds = host.bounds(space)?;
     let mut selection = host.offsets.selection(&host.target);
-    let mut editor = TextEditor::new("Text", &mut host, Bind::bound(&mut selection)).id(id).click_runs(ClickRuns::Paragraphs);
+    let mut editor = TextEditor::new(tr("Text"), &mut host, Bind::bound(&mut selection)).id(id).click_runs(ClickRuns::Paragraphs);
     if hosted != Some(id) {
         editor = editor.request_focus(FocusRequest::Take);
     }

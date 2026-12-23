@@ -329,8 +329,7 @@ fn import_thumbnail_labels_are_localized_in_every_shipped_language() {
                         assert_ne!(locale.tr(source), source, "{locale:?}: {source}");
                     }
                 }
-                let result = h.request("ui.set", json!({"language": locale.code()}), T);
-                assert_eq!(result["ok"], true, "{result}");
+                crate::i18n::set_language(*locale);
                 assert!(h.settle(T));
                 assert!(h.painted_text().iter().any(|text| text == locale.tr("Thumbnail size")), "{locale:?}: translated slider label");
                 let track = h.app.widgets.iter().find(|(id, _)| id == "slider:importThumbSize").expect("the import slider is visible").1;

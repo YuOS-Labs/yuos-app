@@ -544,7 +544,7 @@ pub(super) struct HeaderClicks {
 }
 
 /// The Edit header's buttons: Auto, B&W and HDR on the left, Reset on the right. A button that doesn't fit on the
-/// row starts the next one (long translations in a narrow panel, such as German *Zurücksetzen* beside HDR), so none
+/// row starts the next one (a narrow panel), so none
 /// covers another; Reset stays right-aligned on whichever row it lands.
 pub(super) fn header_buttons(ui: &mut egui::Ui, bw: bool, hdr: bool, reset_tip: &str) -> HeaderClicks {
     let gap = craft::ui::runtime::env::Env::of(ui).tokens.space.gap;
@@ -622,8 +622,7 @@ mod tests {
     use super::*;
 
     /// The Edit header's buttons never cover each other or run past the panel, in any language: a button that doesn't
-    /// fit starts the next row, and Reset stays right-aligned. Before, Reset covered HDR in 11 of the 18 languages at
-    /// the default 222 pt (German *Zurücksetzen* among them) and in all but the two Chinese ones at some width. 200 pt
+    /// fit starts the next row, and Reset stays right-aligned. 200 pt
     /// is about the narrowest panel (`RIGHT_WIDTH.min` less the margins).
     #[test]
     fn edit_header_buttons_do_not_overlap_in_any_language() {
@@ -662,7 +661,6 @@ mod tests {
             }
         }
         crate::i18n::set_language(Locale::En);
-        assert!(wrapped.contains(&(Locale::De, 222.0)), "German wraps in the default panel: {wrapped:?}");
         // English keeps its single row from the default width up
         assert!(!wrapped.iter().any(|&(l, w)| l == Locale::En && w >= 222.0), "{wrapped:?}");
     }

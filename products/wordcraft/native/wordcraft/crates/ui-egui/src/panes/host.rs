@@ -14,8 +14,6 @@ use super::{Pane, WordApp};
 /// inside one pass, so both reach the app through one cell that lives for that pass.
 pub(super) struct Content<'a, 'b> {
     pub(super) app: &'a RefCell<&'b mut WordApp>,
-    /// Whether the interface reads right to left: the area's edges are logical, the saved places physical.
-    pub(super) rtl: bool,
     /// The theme's sizes, from which each pane's least width and first float size come.
     pub(super) size: SizeTokens,
 }
@@ -23,31 +21,27 @@ pub(super) struct Content<'a, 'b> {
 /// Draw the open panes around the document and run `centre` in what they leave. Call in place of the document's
 /// central panel.
 pub fn show(app: &mut WordApp, ui: &mut Ui, mut centre: impl FnMut(&mut Ui, &mut BodyCx<'_>, &mut WordApp)) {
-    let (rtl, size) = {
-        let env = Env::of(ui);
-        (env.direction.is_rtl(), env.tokens.size)
-    };
+    let size = Env::of(ui).tokens.size;
     let open = open(app);
     let requests = {
         let cell = RefCell::new(&mut *app);
-        let mut content = Content { app: &cell, rtl, size };
+        let mut content = Content { app: &cell, size };
         PaneArea::new(tl!("Task Panes").to_owned(), &open, &mut content)
             .policy(SidePolicy::Columns)
             .show(ui, |ui, cx| centre(ui, cx, &mut cell.borrow_mut()))
             .requests
     };
     for request in requests {
-        apply(app, request, rtl);
+        apply(app, request);
     }
 }
 
 /// Run a request from the pane area through the pane's commands and the UI preferences.
-pub(crate) fn apply(app: &mut WordApp, request: PaneRequest<Pane>, rtl: bool) {
+pub(crate) fn apply(app: &mut WordApp, request: PaneRequest<Pane>) {
     match request {
         PaneRequest::Close(pane) => close(app, pane),
         PaneRequest::Place(Pane::Styles, place) => {
-            // `left` and `right` are the window's physical sides (same as `ui.paneDock` / `view.stylesPaneDock`).
-            let Some(dock) = saved_dock(place, rtl) else { return };
+            let Some(dock) = saved_dock(place) else { return };
             let _ = app.run("view.stylesPaneDock", json!({"dock": dock.word()}));
         }
         PaneRequest::Resize(Pane::Styles, width) => app.ui.styles_pane_width = Some(width),
@@ -55,7 +49,7 @@ pub(crate) fn apply(app: &mut WordApp, request: PaneRequest<Pane>, rtl: bool) {
         // Styles keeps no minimized flag: its place lives in the view state.
         PaneRequest::Minimize(Pane::Styles, _) => {}
         PaneRequest::Place(pane, place) => {
-            let Some(dock) = saved_dock(place, rtl) else { return };
+            let Some(dock) = saved_dock(place) else { return };
             let _ = app.run("ui.paneDock", json!({"pane": pane.key(), "dock": dock.word()}));
         }
         PaneRequest::Resize(pane, width) => app.ui.pane_places.entry(pane.key().into()).or_default().width = Some(width),
@@ -105,9 +99,7 @@ pub(crate) fn dock_command(app: &mut WordApp, p: &Value) -> Result<Value, String
     if let Some(dock) = dock {
         app.ui.pane_places.entry(key.into()).or_default().dock = Some(dock);
     }
-    // Report the physical side the pane occupies (matches what was stored / requested).
-    let rtl = crate::i18n::current().rtl();
-    let name = saved_dock(pane_state(app, pane, rtl).place, rtl).map_or("right", SavedDock::word);
+    let name = saved_dock(pane_state(app, pane).place).map_or("right", SavedDock::word);
     Ok(json!({"pane": key, "dock": name}))
 }
 

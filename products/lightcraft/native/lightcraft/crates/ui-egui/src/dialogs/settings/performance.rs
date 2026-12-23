@@ -20,19 +20,19 @@ pub(super) fn performance_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &To
         // can't leave "starting" for good)
         gpu::warm_up();
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
-        "GPU: starting…".to_string()
+        crate::i18n::tr("GPU: starting…").to_string()
     } else if !gpu::available() {
         match gpu::unavailable_reason() {
-            Some(why) => crate::i18n::tr_format!("Rendering on the CPU: {why}", why = why),
-            None => "No usable GPU found: rendering on the CPU".to_string(),
+            Some(why) => crate::i18n::tr_format!("Rendering on the CPU: {why}", why = crate::i18n::tr_message(&why)),
+            None => crate::i18n::tr("No usable GPU found: rendering on the CPU").to_string(),
         }
     } else {
-        format!("GPU: {}", gpu::adapter_name().unwrap_or_else(|| "starting…".into()))
+        gpu::adapter_name().map_or_else(|| crate::i18n::tr("GPU: starting…").to_string(), |name| format!("GPU: {name}"))
     };
     // One line, the whole text on hover: the reason can be a long driver message (no adapter
     // among the backends …), and the GPU state is process-wide, so it may change between frames;
     // a hint that wrapped would move every control below it under the pointer.
-    ui.add(egui::Label::new(RichText::new(crate::i18n::tr(&status)).size(11.0).color(t.text_dim)).truncate()).on_hover_text(&status);
+    ui.add(egui::Label::new(RichText::new(&status).size(11.0).color(t.text_dim)).truncate()).on_hover_text(&status);
     row(ui, t, crate::i18n::tr("Preview size"), |ui| {
         let opts: Vec<(u32, String)> =
             PREVIEW_LIMITS.iter().map(|e| (*e, if *e == 0 { crate::i18n::tr("Automatic").to_string() } else { format!("{e} px") })).collect();
@@ -109,10 +109,12 @@ fn ai_masks(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     let device = if g.remote_endpoint().is_some() {
         crate::i18n::tr("Remote worker").to_string()
     } else {
-        b["device"].as_str().map_or_else(|| crate::i18n::tr("Not loaded yet").to_string(), str::to_string)
+        b["device"].as_str().map_or_else(|| crate::i18n::tr("Not loaded yet").to_string(), crate::i18n::tr_message)
     };
     let text = match b["fallback"].as_str() {
-        Some(why) if g.remote_endpoint().is_none() => format!("{device} ({why})"),
+        Some(why) if g.remote_endpoint().is_none() => {
+            crate::i18n::tr_format!("{device} ({why})", device = device, why = crate::i18n::tr_message(why))
+        }
         _ => device,
     };
     row(ui, t, "Device", |ui| {
@@ -248,6 +250,7 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     let path = loc["path"].as_str().unwrap_or_default().to_string();
     let available = loc["available"].as_bool().unwrap_or(true);
     let custom = loc["custom"].as_bool().unwrap_or(false);
+    let library_default = crate::i18n::tr("(library default)");
     row(ui, t, crate::i18n::tr("Folder"), |ui| {
         path_label(
             ui,
@@ -255,10 +258,10 @@ fn smart_previews(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
             &path,
             egui::TextStyle::Body.resolve(ui.style()),
             if available { t.text } else { t.reject },
-            if custom { 0.0 } else { label_width(ui, "(library default)", egui::TextStyle::Body) },
+            if custom { 0.0 } else { label_width(ui, library_default, egui::TextStyle::Body) },
         );
         if !custom {
-            let r = ui.label(RichText::new("(library default)").color(t.text));
+            let r = ui.label(RichText::new(library_default).color(t.text));
             register(ui, "text:settingsSmartDefault", r.rect);
         }
     });

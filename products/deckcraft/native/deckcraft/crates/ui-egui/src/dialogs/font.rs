@@ -13,6 +13,7 @@ use craft::ui::text::{NumberField, NumberPick};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// The colour box's text for the engine's colour value: a scheme, preset or system name, or an RGB string.
 fn color_label(value: &Value) -> String {
@@ -47,10 +48,10 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
     HostedParamDialog::new(ctx, "font", fields, move |fields| {
         let theme_rows = Arc::clone(&theme_rows);
         let mut rows = vec![
-            Param::custom("family", "Font", move |ui, fields, custom| {
+            Param::custom("family", tr("Font"), move |ui, fields, custom| {
                 let mut family = fields.text("family").unwrap_or_default().to_owned();
                 let groups = [HostFontGroup::new(None, theme_rows.as_slice())];
-                let output = FontPicker::new("Font", Bind::bound(&mut family), crate::ribbon::fonts::catalog()).host(&groups).show(ui);
+                let output = FontPicker::new(tr("Font"), Bind::bound(&mut family), crate::ribbon::fonts::catalog()).host(&groups).show(ui);
                 if let Some(picked) = output.host_picked {
                     family = picked;
                 }
@@ -61,27 +62,27 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
                 }
                 output.edit.response
             }),
-            Param::number("size", "Size", 18.0, 1.0, 2).unit(UnitKind::Points),
-            Param::new("bold", "Bold", ParamKind::bool(false)),
-            Param::new("italic", "Italic", ParamKind::bool(false)),
+            Param::number("size", tr("Size"), 18.0, 1.0, 2).unit(UnitKind::Points),
+            Param::new("bold", tr("Bold"), ParamKind::bool(false)),
+            Param::new("italic", tr("Italic"), ParamKind::bool(false)),
         ];
         for (key, label, options) in [
             (
                 "underline",
-                "Underline",
+                tr("Underline"),
                 &[
-                    ("none", "None"),
-                    ("sng", "Single"),
-                    ("dbl", "Double"),
-                    ("heavy", "Heavy"),
-                    ("dotted", "Dotted"),
-                    ("dash", "Dash"),
-                    ("wavy", "Wavy"),
+                    ("none", tr("None")),
+                    ("sng", tr("Single")),
+                    ("dbl", tr("Double")),
+                    ("heavy", tr("Heavy")),
+                    ("dotted", tr("Dotted")),
+                    ("dash", tr("Dash")),
+                    ("wavy", tr("Wavy")),
                 ][..],
             ),
-            ("strike", "Strikethrough", &[("none", "None"), ("sng", "Single"), ("dbl", "Double")][..]),
-            ("baseline", "Baseline", &[("none", "None"), ("super", "Superscript"), ("sub", "Subscript")][..]),
-            ("caps", "Caps", &[("none", "None"), ("small", "Small caps"), ("all", "All caps")][..]),
+            ("strike", tr("Strikethrough"), &[("none", tr("None")), ("sng", tr("Single")), ("dbl", tr("Double"))][..]),
+            ("baseline", tr("Baseline"), &[("none", tr("None")), ("super", tr("Superscript")), ("sub", tr("Subscript"))][..]),
+            ("caps", tr("Caps"), &[("none", tr("None")), ("small", tr("Small caps")), ("all", tr("All caps"))][..]),
         ] {
             rows.push(Param::new(
                 key,
@@ -89,17 +90,17 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
                 ParamKind::choice(options.iter().map(|(id, name)| ((*id).into(), (*name).into())).collect(), Some("none".into())),
             ));
         }
-        rows.push(Param::new("color", "Color", ParamKind::text("")));
-        rows.push(Param::custom("spacing", "Spacing", |ui, fields, custom| {
+        rows.push(Param::new("color", tr("Color"), ParamKind::text("")));
+        rows.push(Param::custom("spacing", tr("Spacing"), |ui, fields, custom| {
             let presets = [
-                Entry::new(NumberPick::Number(-3.0), "Very tight"),
-                Entry::new(NumberPick::Number(-1.5), "Tight"),
-                Entry::new(NumberPick::Number(0.0), "Normal"),
-                Entry::new(NumberPick::Number(3.0), "Loose"),
-                Entry::new(NumberPick::Number(6.0), "Very loose"),
+                Entry::new(NumberPick::Number(-3.0), tr("Very tight")),
+                Entry::new(NumberPick::Number(-1.5), tr("Tight")),
+                Entry::new(NumberPick::Number(0.0), tr("Normal")),
+                Entry::new(NumberPick::Number(3.0), tr("Loose")),
+                Entry::new(NumberPick::Number(6.0), tr("Very loose")),
             ];
             let mut spacing = fields.number("spacing");
-            let output = NumberField::new("Spacing", Bind::bound(&mut spacing)).unit_kind(UnitKind::Points).presets(&presets).show(ui);
+            let output = NumberField::new(tr("Spacing"), Bind::bound(&mut spacing)).unit_kind(UnitKind::Points).presets(&presets).show(ui);
             custom.gesture(&output.edit.events);
             custom.unparsed(output.edit.unparsed || spacing.is_none());
             if spacing != fields.number("spacing") {
@@ -114,11 +115,11 @@ pub(crate) fn open(app: &SlideApp, ctx: &egui::Context, params: &Value) -> Hoste
         // PLAN: plan error: no hidden Json row kind in Param; the hidden custom row needs a response without a raw egui allocation
         rows.push(Param::custom("colorWas", "", |ui, _, _| ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover())).shown(false));
         let ready = !fields.text("family").unwrap_or_default().trim().is_empty();
-        ParamDialog::new("font", "Font", rows)
+        ParamDialog::new("font", tr("Font"), rows)
             .layout(ParamLayout::Document)
             .caption_column(true)
             .ok_enabled(ready)
-            .ok_reason("Choose a font".into())
+            .ok_reason(tr("Choose a font").into())
             .below(|ui, fields| {
                 let size = fields.number("size").unwrap_or(18.0).clamp(*SAMPLE_PT.start() as f64, *SAMPLE_PT.end() as f64) as f32;
                 // PLAN: plan error: DocRun takes a data colour and the framework offers no text ink for a document-size run

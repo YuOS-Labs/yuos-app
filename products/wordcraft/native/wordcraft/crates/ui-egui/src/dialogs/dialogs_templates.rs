@@ -337,7 +337,7 @@ impl OrganizerDialog {
             });
         });
         if !self.message.is_empty() {
-            Notice::new(craft::theme::variant::Tone::Bad, label(&self.message)).show(ui);
+            Notice::new(craft::theme::variant::Tone::Bad, super::host::error_label(&self.message)).show(ui);
         }
     }
 }

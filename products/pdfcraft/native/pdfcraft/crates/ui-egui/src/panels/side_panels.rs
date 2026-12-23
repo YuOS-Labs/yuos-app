@@ -800,7 +800,7 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
         .tab_close_buttons(true)
         .floating_grip(true)
         .floating_rounded_body(true);
-    let area = DockArea::new("Dock", Bind::given(workspace), &specs, &mut panels, config).hide(HidePanels::Except(&shown)).top_inset(inset);
+    let area = DockArea::new(tl!("Dock"), Bind::given(workspace), &specs, &mut panels, config).hide(HidePanels::Except(&shown)).top_inset(inset);
     let output = match anchor {
         Some(panel) => area.rail_footer(panel).show(ui),
         None => area.show(ui),
@@ -1426,7 +1426,6 @@ mod tests {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = PdfCraftApp::for_unit_tests();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 setup(&mut app);
                 app
             }

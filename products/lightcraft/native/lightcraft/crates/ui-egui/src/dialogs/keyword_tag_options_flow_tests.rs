@@ -935,7 +935,7 @@ fn keyword_sdk_names_metadata_workflow(edit: bool) {
     let document = f.state();
     let draft = f.draft();
     let initial = keyword_sdk_signature(&f);
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         crate::i18n::set_language(locale);
         f.idle();
         assert_eq!(keyword_sdk_signature(&f), initial, "translation is not identity");

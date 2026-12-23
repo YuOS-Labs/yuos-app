@@ -25,7 +25,6 @@ fn export_dialogs_write_images_and_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, FIXTURE.to_vec()).unwrap();
             app
         }

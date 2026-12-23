@@ -23,7 +23,7 @@ pub const MAX_CHARS: usize = 4000;
 pub fn faces(craft: &'static [crate::fonts::CraftFont]) -> Vec<FontRef<'static>> {
     let mut cjk: Vec<_> = crate::fonts::cjk(craft).collect();
     cjk.sort_by_key(|f| !f.is_mincho());
-    let thai = crate::fonts::ui_fallback(craft, "Latn", "Regular")
+    let thai = crate::fonts::ui_fallback(craft, "Regular")
         .into_iter()
         .filter(|f| f.covers("Thai") && !f.scripts.iter().any(|s| crate::fonts::is_cjk_script(s)));
     std::iter::once(TEXT_FONT).chain(cjk.into_iter().chain(thai).map(|f| f.bytes)).filter_map(|bytes| FontRef::try_from_slice(bytes).ok()).collect()
@@ -273,7 +273,7 @@ mod tests {
             return;
         }
         // UI names still use their existing Arabic face. Export needs joining and bidi first.
-        assert!(crate::fonts::ui_fallback(CRAFT_FONTS, "Latn", "Regular").iter().any(|font| font.covers("Arab")));
+        assert!(crate::fonts::ui_fallback(CRAFT_FONTS, "Regular").iter().any(|font| font.covers("Arab")));
         for vertical in [false, true] {
             let layout = TextLayout::new("مرحبا", 40.0, vertical, CRAFT_FONTS).unwrap();
             assert!(layout.glyphs.iter().all(|(face, glyph, _)| *face == 0 && glyph.id.0 == 0));

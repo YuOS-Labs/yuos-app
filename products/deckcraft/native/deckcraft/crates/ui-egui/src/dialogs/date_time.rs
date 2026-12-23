@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use craft::behavior::{Selection, keyed};
 use craft::ui::contract::{Bind, SelectMode, ShowCollection as _};
 use craft::ui::dialog::DialogHost;
@@ -52,11 +53,12 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPar
                 let current = fields.text("format").map(str::to_owned);
                 let mut selection = current.clone().map_or_else(Selection::default, Selection::single);
                 let source = keyed(&rows, |row| row.0.to_owned()).with_text(|row| std::borrow::Cow::Borrowed(row.1.as_str()));
-                let out = List::new("Available formats").select(SelectMode::Single).max_rows(10).selection(Bind::bound(&mut selection)).show_items(
-                    ui,
-                    &source,
-                    &mut |kind, _| ListRow::new(rows.iter().find(|row| row.0 == kind.as_str()).map_or_else(|| kind.clone(), |row| row.1.clone())),
-                );
+                let out =
+                    List::new(tr("Available formats")).select(SelectMode::Single).max_rows(10).selection(Bind::bound(&mut selection)).show_items(
+                        ui,
+                        &source,
+                        &mut |kind, _| ListRow::new(rows.iter().find(|row| row.0 == kind.as_str()).map_or_else(|| kind.clone(), |row| row.1.clone())),
+                    );
                 if selection.items.first() != current.as_ref() {
                     if let Some(kind) = selection.items.first() {
                         fields.set("format", kind.clone());
@@ -69,19 +71,19 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPar
             .opens_with("datetime1"),
             Param::new(
                 "language",
-                "Language",
-                ParamKind::choice(DATE_LANGS.iter().map(|(tag, name)| ((*tag).into(), (*name).into())).collect(), Some("en-US".into())),
+                tr("Language"),
+                ParamKind::choice(DATE_LANGS.iter().map(|(tag, name)| ((*tag).into(), tr(name).into())).collect(), Some("en-US".into())),
             ),
             // PLAN: plan error: no secondary-text note row in ParamKind
             Param::read_only_text(
                 "language_note",
                 "",
-                "Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time.",
+                tr("Month names and AM/PM are listed for English. Other languages list the numeric date and 24-hour time."),
             )
             .full_width(),
-            Param::new("update", "Update automatically", ParamKind::bool(true)),
+            Param::new("update", tr("Update automatically"), ParamKind::bool(true)),
         ];
-        ParamDialog::new("dateTime", "Date and Time", params).layout(ParamLayout::Document).values(Bind::bound(fields))
+        ParamDialog::new("dateTime", tr("Date and Time"), params).layout(ParamLayout::Document).values(Bind::bound(fields))
     })
 }
 

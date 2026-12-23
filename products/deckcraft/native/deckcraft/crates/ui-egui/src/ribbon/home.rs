@@ -22,6 +22,7 @@ use super::galleries::{
 };
 use super::{fmt_state, fonts};
 use crate::SlideApp;
+use crate::i18n::tr;
 use crate::icons::Icon;
 use crate::panels::color_row::{color_menu, take_color_answer};
 
@@ -76,7 +77,7 @@ fn clipboard(app: &mut SlideApp, ui: &mut Ui) {
         Button::command("edit.copy").label(Word::plain("Copy")).icon(Icon::Copy.id()).show(ui);
         let armed = app.session.painter.is_some();
         let tooltip = Env::of(ui).view().resolve(&Word::plain("Format Painter (double-click to keep it on)").into());
-        painter_toggle(app, ui, (Icon::FormatPainter, Arrangement::Inline), "Format", "format.painter", armed, tooltip.as_str());
+        painter_toggle(app, ui, (Icon::FormatPainter, Arrangement::Inline), tr("Format"), "format.painter", armed, tooltip.as_str());
     });
 }
 
@@ -231,7 +232,7 @@ impl TextColor {
 
 fn text_color(app: &mut SlideApp, ui: &mut Ui, target: TextColor) {
     let (key, label, command, icon, color, none) = match target {
-        TextColor::Highlight => (HIGHLIGHT_KEY, "Text Highlight Color", "format.highlight", Icon::Highlight, Color32::YELLOW, Some("No Color")),
+        TextColor::Highlight => (HIGHLIGHT_KEY, "Text Highlight Color", "format.highlight", Icon::Highlight, Color32::YELLOW, Some(tr("No Color"))),
         TextColor::Font => (FONT_COLOR_KEY, "Font Color", "format.color", Icon::FontColor, Color32::from_rgb(0xC0, 0, 0), None),
     };
     let hex = format!("#{:02X}{:02X}{:02X}", color.r(), color.g(), color.b());
@@ -405,13 +406,13 @@ fn drawing(app: &mut SlideApp, ui: &mut Ui) {
         SplitButton::<()>::command(
             CommandRef::with_params("shape.fill", json!({"color": last})),
             SplitMenu::Body(Box::new(|ui, cx| {
-                if let Some(pick) = color_menu(app, ui, cx, SHAPE_FILL_KEY, Some("No Fill")) {
+                if let Some(pick) = color_menu(app, ui, cx, SHAPE_FILL_KEY, Some(tr("No Fill"))) {
                     apply_fill(app, pick);
                 }
             })),
         )
         .label(Word::plain("Shape Fill"))
-        .arrow_label("Shape Fill options")
+        .arrow_label(Word::plain("Shape Fill options"))
         .icon(Icon::ShapeFill.id())
         .show(ui);
         let last = app.last_outline.clone();
@@ -420,7 +421,7 @@ fn drawing(app: &mut SlideApp, ui: &mut Ui) {
             SplitMenu::Body(Box::new(|ui, cx| outline_menu(app, ui, cx, SHAPE_OUTLINE_KEY))),
         )
         .label(Word::plain("Shape Outline"))
-        .arrow_label("Shape Outline options")
+        .arrow_label(Word::plain("Shape Outline options"))
         .icon(Icon::ShapeOutline.id())
         .show(ui);
         let effects = Button::new(Word::plain("Shape Effects"))

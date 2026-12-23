@@ -1,6 +1,7 @@
 //! The app's list policy for the framework command palette.
 
 use crate::app::catalog::UI_COMMANDS;
+use crate::i18n::tr;
 use craft::keymap::CommandRef;
 use craft::ui::menu::HelpEntry;
 use deckcraft_engine::cmd::needs_arguments;
@@ -12,8 +13,8 @@ pub(crate) fn palette_entries(session: &crate::Session) -> Vec<HelpEntry> {
         .commands()
         .into_iter()
         .filter(|row| row.enabled && !needs_arguments(row.params) && !UI_COMMANDS.iter().any(|ui| ui.label == row.label))
-        .map(|row| HelpEntry::new(CommandRef::new(row.id), row.label).with_path(row.menu))
-        .chain(UI_COMMANDS.iter().filter(|row| !needs_arguments(row.params)).map(|row| HelpEntry::new(CommandRef::new(row.id), row.label)))
+        .map(|row| HelpEntry::new(CommandRef::new(row.id), tr(row.label)).with_path(row.menu.into_iter().map(tr)))
+        .chain(UI_COMMANDS.iter().filter(|row| !needs_arguments(row.params)).map(|row| HelpEntry::new(CommandRef::new(row.id), tr(row.label))))
         .collect()
 }
 

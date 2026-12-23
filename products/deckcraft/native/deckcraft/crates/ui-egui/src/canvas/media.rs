@@ -13,6 +13,7 @@ use egui::{Rect, Ui, UiBuilder, pos2, vec2};
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::{tr, trf};
 
 fn screen_rect(space: &CanvasSpace, x: &Xfrm) -> Rect {
     Rect::from_min_max(space.view.to_screen(Point::new(x.x, x.y)), space.view.to_screen(Point::new(x.x + x.w, x.y + x.h)))
@@ -59,7 +60,7 @@ pub(crate) fn show_controls(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace
     let position = status.as_ref().map_or(clip.trim_start_ms as f64 / 1000.0, |s| s.position);
     let duration = status.as_ref().map(|s| s.duration).filter(|d| *d > 0.0).unwrap_or(clip.duration_ms as f64 / 1000.0);
     let playing = status.as_ref().is_some_and(|s| matches!(s.state, PlayState::Playing | PlayState::Loading));
-    let error = status.as_ref().and_then(|s| s.error.as_ref()).map(|err| format!("No sound: {err}"));
+    let error = status.as_ref().and_then(|s| s.error.as_ref()).map(|err| trf!("No sound: {err}", err = crate::i18n::message(err)));
     let (toggle, nudge, seek): (bool, Option<f64>, Option<f64>) = ui
         .scope_builder(UiBuilder::new().id_salt(("media_controls", id.0)).max_rect(room), |ui| {
             ui.set_clip_rect(ui.clip_rect().intersect(space.view.rect));
@@ -104,7 +105,7 @@ pub(crate) fn gif_buttons(app: &mut SlideApp, ui: &mut Ui, space: &CanvasSpace, 
         let mut button = IconButton::new(IconId::new(if g.paused { "play" } else { "pause" }))
             .id_salt(("gif_button", g.id.0))
             .variant(IconButton::OVER_PICTURE)
-            .label(if g.paused { "Play animated GIF" } else { "Pause animated GIF" });
+            .label(if g.paused { tr("Play animated GIF") } else { tr("Pause animated GIF") });
         if rect.width() < button.measure_in(ui, Proposal::Ideal).x {
             button = button.size(ControlSize::Sm);
         }

@@ -60,7 +60,6 @@ fn buttons_reset_navigate_and_print() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "buttons.pdf", Some(path_str), fixture()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -132,7 +131,6 @@ fn hide_actions_hide_and_show_fields() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "show-hide.pdf", None, show_hide_fixture()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app

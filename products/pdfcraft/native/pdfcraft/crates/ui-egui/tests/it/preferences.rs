@@ -24,7 +24,6 @@ fn harness() -> H {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, PDF.to_vec()).unwrap();
             app.recent.extend((0..5).map(|n| pdfcraft_ui_egui::RecentFile {
                 name: format!("{n}.pdf"),

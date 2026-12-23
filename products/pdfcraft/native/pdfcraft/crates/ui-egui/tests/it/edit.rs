@@ -17,7 +17,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).with_step_dt(0.25).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
         app.open_bytes(&cc.egui_ctx, "form.pdf", None, bytes.clone()).unwrap();
         app
     });

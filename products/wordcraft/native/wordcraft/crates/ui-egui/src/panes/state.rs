@@ -106,23 +106,22 @@ impl SavedDock {
     }
 }
 
-/// The physical place a pane area place stands for: its `Start` edge is the window's left only in a left-to-right
-/// interface. `None` for a place no task pane takes (top, bottom).
-pub(super) fn saved_dock(place: PanePlace, rtl: bool) -> Option<SavedDock> {
+/// The saved place a pane area place stands for. `None` for a place no task pane takes (top, bottom).
+pub(super) fn saved_dock(place: PanePlace) -> Option<SavedDock> {
     match place {
         PanePlace::Floating => Some(SavedDock::Float),
-        PanePlace::Docked(PaneEdge::Start) => Some(if rtl { SavedDock::Right } else { SavedDock::Left }),
-        PanePlace::Docked(PaneEdge::End) => Some(if rtl { SavedDock::Left } else { SavedDock::Right }),
+        PanePlace::Docked(PaneEdge::Start) => Some(SavedDock::Left),
+        PanePlace::Docked(PaneEdge::End) => Some(SavedDock::Right),
         _ => None,
     }
 }
 
-/// The pane area place of a saved physical place.
-fn dock_place(dock: SavedDock, rtl: bool) -> PanePlace {
-    match (dock, rtl) {
-        (SavedDock::Left, false) | (SavedDock::Right, true) => PanePlace::Docked(PaneEdge::Start),
-        (SavedDock::Right, false) | (SavedDock::Left, true) => PanePlace::Docked(PaneEdge::End),
-        (SavedDock::Float, _) => PanePlace::Floating,
+/// The pane area place of a saved place.
+fn dock_place(dock: SavedDock) -> PanePlace {
+    match dock {
+        SavedDock::Left => PanePlace::Docked(PaneEdge::Start),
+        SavedDock::Right => PanePlace::Docked(PaneEdge::End),
+        SavedDock::Float => PanePlace::Floating,
     }
 }
 
@@ -172,18 +171,14 @@ pub(super) fn rect_to(rect: Rect) -> [f32; 4] {
 
 /// A pane's place and size: Styles' from `view.stylesPaneDock` and its own preferences, the
 /// others' from `panePlaces`.
-///
-/// `left` / `right` in the docking API and in saved prefs are **physical** window sides (and the
-/// Dock Left / Dock Right menus mean the same); the pane area's edges are logical, so `rtl` maps one to the
-/// other. A pane that was never docked keeps its logical default, which mirrors by itself.
-pub(super) fn pane_state(app: &WordApp, pane: Pane, rtl: bool) -> PaneState {
+pub(super) fn pane_state(app: &WordApp, pane: Pane) -> PaneState {
     if pane == Pane::Styles {
-        return styles_state(app, rtl);
+        return styles_state(app);
     }
     let mut state = pane.default_state();
     let Some(saved) = app.ui.pane_places.get(pane.key()) else { return state };
     if let Some(dock) = saved.dock {
-        state.place = dock_place(dock, rtl);
+        state.place = dock_place(dock);
     }
     state.size = saved.width.or(state.size);
     state.float_rect = saved.float.map(rect_of);
@@ -192,14 +187,14 @@ pub(super) fn pane_state(app: &WordApp, pane: Pane, rtl: bool) -> PaneState {
 }
 
 /// The Styles pane's place and size, from `view.stylesPaneDock` and the UI preferences (#1756).
-fn styles_state(app: &WordApp, rtl: bool) -> PaneState {
+fn styles_state(app: &WordApp) -> PaneState {
     let dock = match app.session.view.styles_pane_dock {
         StylesPaneDock::Right => SavedDock::Right,
         StylesPaneDock::Left => SavedDock::Left,
         StylesPaneDock::Floating => SavedDock::Float,
     };
     let mut state = Pane::Styles.default_state();
-    state.place = dock_place(dock, rtl);
+    state.place = dock_place(dock);
     state.size = app.ui.styles_pane_width.or(state.size);
     state.float_rect = app.ui.styles_pane_float.map(rect_of);
     state

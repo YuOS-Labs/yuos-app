@@ -377,7 +377,7 @@ fn crop_overlay_actual_parent_all_seven_pointer_choices_change_only_the_view_pre
 fn crop_overlay_actual_parent_normal_and_minimum_panel_localized_labels_have_complete_real_hits() {
     use crate::i18n::Locale;
     for width in [crate::state::RIGHT_WIDTH.default, crate::state::RIGHT_WIDTH.min] {
-        for locale in [Locale::En, Locale::De, Locale::Fr, Locale::Ru, Locale::Fi] {
+        for locale in [Locale::En, Locale::ZhHans] {
             let mut f = Fixture::new(width, locale);
             for (index, (choice, _, _)) in OPTIONS.iter().enumerate() {
                 assert_eq!(f.app.ui.right_width, width, "no widening the user's panel preference");

@@ -19,8 +19,7 @@ impl WordApp {
     /// whatever handed it over (the command line, a macOS open event, a drop). Returns the message.
     pub fn report_open_failure(&mut self, path: &str, error: &str) -> String {
         log::warn!("{path}: {error}");
-        let dir = crate::chrome::interface_direction();
-        let msg = i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", &craft::i18n::path(path, dir)), ("error", error)]);
+        let msg = i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", path), ("error", &i18n::message(error))]);
         self.post_status(msg.clone(), STATUS_MS, Tone::Bad);
         msg
     }
@@ -35,8 +34,9 @@ impl WordApp {
         self.post_status(s.into(), STATUS_LONG_MS, Tone::Neutral);
     }
 
+    /// Commands say their errors in English; the status bar says them in the interface language.
     fn post_status(&mut self, text: String, ms: f64, tone: Tone) {
-        self.status = Some(Status { text, until: monotonic_ms() + ms, tone });
+        self.status = Some(Status { text: i18n::message(&text), until: monotonic_ms() + ms, tone });
     }
 
     /// The message the status bar shows now, until its time is up.

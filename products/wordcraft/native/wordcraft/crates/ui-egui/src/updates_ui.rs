@@ -118,7 +118,7 @@ fn launcher_check() -> craft::update::updater::CheckSource {
 /// A check whose only answer is that Yu OS App Store owns this build's updates.
 #[cfg(not(target_arch = "wasm32"))]
 fn system_store_check() -> craft::update::updater::CheckSource {
-    let why = "Updates for WordCraft are managed by Yu OS App Store.".to_string();
+    let why = tl!("Updates for WordCraft are managed by Yu OS App Store.").to_string();
     std::sync::Arc::new(move || Err(why.clone().into()))
 }
 

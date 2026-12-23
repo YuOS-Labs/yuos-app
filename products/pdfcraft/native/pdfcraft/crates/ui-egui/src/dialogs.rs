@@ -70,7 +70,6 @@ mod password_draft_tests {
     #[test]
     fn inactive_password_drafts_are_cleared_before_early_returns() {
         let mut app = PdfCraftApp::for_unit_tests();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         seed_password_drafts(&mut app);
         app.set_option(&egui::Context::default(), "dialog", "about").unwrap();
         assert!(app.sign_draft.is_none(), "opening About ends the Sign draft");

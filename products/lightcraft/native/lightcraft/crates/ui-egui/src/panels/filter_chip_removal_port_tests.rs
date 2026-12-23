@@ -253,7 +253,7 @@ fn translated_accessible_remove_name_keeps_the_specific_filter_label() {
         }
     }
     let _restore = Restore(crate::i18n::language());
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let f = Frames::new(1000.0);
     for chip in lightcraft_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog) {
         let label = display_label(&chip, &f.app.session.filter, &f.app.session.catalog);

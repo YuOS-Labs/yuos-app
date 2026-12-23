@@ -497,20 +497,16 @@ mod tests {
         assert!(f.params().is_err());
     }
 
-    /// Default names are saved into the document, so an RTL interface must not add isolate marks.
+    /// Default names are saved into the document in the interface's language.
     #[test]
-    fn default_names_in_an_rtl_interface_have_no_isolates() {
+    fn default_names_are_in_the_interface_language() {
         let ctx = egui::Context::default();
-        let arabic = crate::i18n::fixture_host(&ctx, "ar", "\tCategory {n}\tالفئة {n}\n\tSeries {n}\tالسلسلة {n}\n");
-        crate::i18n::apply_language(arabic);
+        crate::i18n::fixture_host(&ctx, "x-fixture", "\tCategory {n}\tCategory-FX {n}\n\tSeries {n}\tSeries-FX {n}\n");
         let mut f = ChartDataForm::of(&ChartSpec::sample(ChartType::Column));
         f.add_row();
         f.add_series();
         crate::i18n::apply_language(crate::i18n::Lang::EN);
         let (category, series) = (f.categories.last().unwrap(), f.names.last().unwrap());
-        assert!(category.starts_with("الفئة") && series.starts_with("السلسلة"), "{category:?} {series:?}");
-        for name in [category, series] {
-            assert!(!name.chars().any(|c| ('\u{2066}'..='\u{2069}').contains(&c)), "{name:?}");
-        }
+        assert!(category.starts_with("Category-FX ") && series.starts_with("Series-FX "), "{category:?} {series:?}");
     }
 }

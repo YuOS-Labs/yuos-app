@@ -49,7 +49,7 @@ Hours are calibrated on this repo's PR history; see
 | UI/UX fidelity | ~70% | ~85% | 32–54 h | [ui-parity](docs/ui-parity.md) |
 | File formats (non-raw) | ~70% | ~85% | 30–55 h | [file-format-parity](docs/file-format-parity.md) |
 | Hardware | ~40% | ~50% | 40–80 h | [hardware-parity](docs/hardware-parity.md) |
-| Localization | ~64% of the 12 key languages | 8 of 12 present | 130–210 h (+135–239 h new scripts) | [localization-parity](docs/localization-parity.md) |
+| Localization | English, Simplified Chinese | 2 of 2 | release notes, technical details | [localization](docs/localization.md) |
 | Performance | ~70% | ~80% | 30–50 h | [target-app-parity](docs/target-app-parity.md#by-dimension) |
 | Stability | ~60% | — | 30–60 h | [target-app-parity](docs/target-app-parity.md#by-dimension) |
 | Platforms | ~60% | macOS, Windows, Linux, FreeBSD, web | 25–45 h | [target-app-parity](docs/target-app-parity.md#by-dimension) |
@@ -78,25 +78,7 @@ Weights and evidence: [target-app-parity.md](docs/target-app-parity.md#features)
 
 ## Languages
 
-Measured from `crates/ui-egui/locales` (share of 2,304 catalog messages translated; German counts 3,644 of 3,754, because its What's New lines add keys); none is `full`
-while lower-layer errors stay English. Detail: [localization-parity.md](docs/localization-parity.md).
-
-| Language | Code | Translated | Status |
-|---|---|---:|---|
-| English | en | 100% | full (source) |
-| Simplified Chinese | zh-hans | 87% | partial |
-| Spanish | es | 86% | partial |
-| Hindi | hi | 0% | none (no Devanagari shaping) |
-| Arabic | ar | 0% | none (no RTL / shaping) |
-| French | fr | 88% | partial |
-| Portuguese (Brazil) | pt-br | 85% | partial |
-| Indonesian | id | 100% (What's New in English) | partial |
-| Japanese | ja | 87% | partial |
-| German | de | 97% (3,644/3,754) | partial |
-| Korean | ko | 0% | none (no Hangul face) |
-| Vietnamese | vi | 0% | none |
-
-Also shipped: Traditional Chinese (87%), Russian (74%), Ukrainian (99%), Italian (92%), Georgian (100%), Finnish (79%).
+English and Simplified Chinese, following the system language. See [localization](docs/localization.md).
 
 ## Upcoming
 

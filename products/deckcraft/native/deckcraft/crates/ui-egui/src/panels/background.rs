@@ -15,6 +15,7 @@ use deckcraft_model::style::{PictureFill, PictureMode};
 
 use super::color_row::color_row_named;
 use super::{SlideApp, Ui, Value, cref_param, json, run};
+use crate::i18n::tr;
 
 /// Edits the current slide's background and its master-graphics visibility.
 pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
@@ -62,7 +63,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
         match &fill {
             Some(Fill::Solid { color }) => {
                 let mut picked = None;
-                color_row_named(app, ui, "background", "Color", false, None, |_, color| {
+                color_row_named(app, ui, "background", tr("Color"), false, None, |_, color| {
                     picked = color;
                 });
                 if let Some(color) = picked {
@@ -71,7 +72,7 @@ pub(super) fn background(app: &mut SlideApp, ui: &mut Ui) {
                 commands.extend(transparency(ui, color.alpha()));
             }
             Some(Fill::Gradient(g)) => {
-                if let Some(edited) = crate::fillui::gradient_editor(app, ui, "Gradient", g) {
+                if let Some(edited) = crate::fillui::gradient_editor(app, ui, tr("Gradient"), g) {
                     commands.push(json!({"gradient": crate::fillui::gradient_json(&edited)}));
                 }
             }

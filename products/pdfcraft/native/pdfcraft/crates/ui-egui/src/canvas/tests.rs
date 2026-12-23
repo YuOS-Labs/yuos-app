@@ -396,7 +396,6 @@ fn a_cut_page_is_named_beside_an_xfa_form_notice() {
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = pdfcraft_xfa::fixtures::static_shell("<form1><page1><name>Ada</name></page1></form1>");
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes).unwrap();
             app
@@ -421,7 +420,6 @@ fn a_page_with_a_render_warning_is_named_until_dismissed() {
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
             app
@@ -453,7 +451,6 @@ fn a_warning_after_an_edit_on_a_dismissed_page_is_named() {
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
             app
@@ -484,7 +481,6 @@ fn a_page_found_cut_after_a_dismissal_is_still_named() {
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let bytes = app.session.create_blank(300.0, 400.0, 2).unwrap();
             app.open_bytes(&egui::Context::default(), "blank.pdf", None, bytes.as_ref().clone()).unwrap();
             app
@@ -986,7 +982,6 @@ fn replace_all_is_one_undo_step_and_counts_pages_whose_matches_had_no_paragraph(
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "fox.pdf", None, fox_pages_pdf()).unwrap();
             app
         }

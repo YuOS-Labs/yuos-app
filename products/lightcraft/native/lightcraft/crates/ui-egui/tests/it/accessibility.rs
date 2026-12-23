@@ -293,7 +293,6 @@ fn keyboard_can_replace_the_unavailable_denoiser_for_one_photo() {
 
     let mut app = LightcraftApp::new(session, Services::default());
     app.headless_host = true;
-    app.ui.language = lightcraft_ui_egui::i18n::Locale::En;
     app.ui.view = ViewMode::Detail;
     app.ui.right = RightPanel::Edit;
     app.ui.right_width = lightcraft_ui_egui::state::RIGHT_WIDTH.min;

@@ -447,7 +447,7 @@ fn translated_actions_match_the_width_helper_but_user_label_set_names_stay_liter
         }
     }
     let _restore = RestoreLocale(crate::i18n::language());
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let mut frames = Frames::new();
     let translated = crate::i18n::tr("Reset").to_owned();
     assert_ne!(translated, "Reset", "the fixture must exercise a real translation");

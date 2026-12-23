@@ -522,7 +522,6 @@ fn the_print_button_shows_only_with_a_print_hook() {
 /// A Print page with printers found (so it draws the job message), in English.
 fn print_page_harness(message: Option<Feedback>, rec: &Recorder) -> egui_kittest::Harness<'static, WordApp> {
     let mut a = app();
-    a.ui.language = "en".into();
     a.services.print = Some(rec.spool());
     let mut h = harness(a);
     // The page's first drawing starts discovery, which replaces the message: draw it once, leave,

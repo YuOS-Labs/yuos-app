@@ -23,7 +23,7 @@ use egui::Ui;
 use crate::PdfCraftApp;
 use crate::canvas::{Fit, PageDisplay, ViewDefaults};
 use crate::colour_picker::PickerHost;
-use crate::i18n::{self, Lang};
+use crate::i18n;
 use crate::scroll_speed::ScrollSpeed;
 use crate::state::Mode;
 use crate::ui_scale;
@@ -226,7 +226,6 @@ impl PreferencesSession {
 /// Every setting the window edits, copied from the app when the window opens and applied as it changes.
 #[derive(Clone, PartialEq)]
 struct PrefsDraft {
-    language: String,
     ui_scale: Option<f32>,
     tools_right: bool,
     rail_right: bool,
@@ -270,7 +269,6 @@ struct PrefsDraft {
 impl PrefsDraft {
     fn from_app(app: &PdfCraftApp) -> Self {
         Self {
-            language: app.language.clone(),
             ui_scale: app.ui_scale,
             tools_right: crate::side_panels::tools_on_right(app),
             rail_right: app.rail_side != DockSide::Start,
@@ -317,7 +315,6 @@ impl PrefsDraft {
         let engine = pdfcraft_engine::Session::new();
         let prefs = crate::comments::CommentPrefs::default();
         Self {
-            language: i18n::AUTO.to_string(),
             ui_scale: None,
             tools_right: false,
             rail_right: true,
@@ -466,7 +463,6 @@ impl Texts {
         let system_text_scale = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let auto_percent = ui_scale::percent(ui_scale::drawn(None, system_text_scale, native_pixels));
         let sample = |f: &str| format!("{}   {f}", app.date_text(Some(f)).unwrap_or_default());
-        let interface = i18n::current().picker_name(|text| picker_text_is_drawable(ctx, text));
         let bad = app.date_text(None).map(|today| pdfcraft_engine::dates::unwritable(&today)).unwrap_or_default();
         let unwritable = if bad.is_empty() {
             String::new()
@@ -482,7 +478,7 @@ impl Texts {
             auto_scale: i18n::fmt(tl!("Auto ({percent}%)"), &[("percent", &auto_percent.to_string())]),
             scale_ids: ui_scale::PRESETS.iter().map(|p| (p.to_string(), format!("{p}%"))).collect(),
             date_samples: DATE_FORMATS.iter().map(|f| sample(f)).collect(),
-            date_follow: i18n::fmt(tl!("Same as interface ({language})"), &[("language", interface)]),
+            date_follow: i18n::fmt(tl!("Same as interface ({language})"), &[("language", i18n::current().name())]),
             today: app.date_text(Some(&draft.date_format)),
             unwritable,
             date_help: i18n::fmt(
@@ -636,9 +632,53 @@ fn picker_text_is_drawable(ctx: &egui::Context, text: &str) -> bool {
     }
 }
 
-/// The name a date-language option shows: the language's own name when the fonts can draw it, else English.
+/// The name a date-language option shows: the language's own name when the fonts can draw it, else its name in the
+/// interface language.
 fn date_language_picker_name(ctx: &egui::Context, l: &pdfcraft_engine::dates::DateLanguage) -> &'static str {
-    if picker_text_is_drawable(ctx, l.name) { l.name } else { i18n::english_name_for_code(l.code) }
+    if picker_text_is_drawable(ctx, l.name) { l.name } else { tl!(date_language_name(l.code)) }
+}
+
+/// The English name of a date language.
+fn date_language_name(code: &'static str) -> &'static str {
+    match code {
+        "en" => "English",
+        "ja" => "Japanese",
+        "zh-hans" => "Simplified Chinese",
+        "zh-hant" => "Traditional Chinese",
+        "cs" => "Czech",
+        "pt-br" => "Portuguese (Brazil)",
+        "de" => "German",
+        "es" => "Spanish",
+        "fr" => "French",
+        "ru" => "Russian",
+        "kk" => "Kazakh",
+        "bg" => "Bulgarian",
+        "te" => "Telugu",
+        "hu" => "Hungarian",
+        "uk" => "Ukrainian",
+        "it" => "Italian",
+        "ar" => "Arabic",
+        "ckb" => "Central Kurdish",
+        "fa" => "Persian",
+        "pl" => "Polish",
+        "sl" => "Slovenian",
+        "bs" => "Bosnian",
+        "el" => "Greek",
+        "tr" => "Turkish",
+        "lt" => "Lithuanian",
+        "id" => "Indonesian",
+        "vi" => "Vietnamese",
+        "fi" => "Finnish",
+        "nb" => "Norwegian Bokmål",
+        "sq" => "Albanian",
+        "th" => "Thai",
+        "ca" => "Catalan",
+        "ro" => "Romanian",
+        "lo" => "Lao",
+        "hi" => "Hindi",
+        "ko" => "Korean",
+        other => other,
+    }
 }
 
 impl PreferencesModel for Prefs<'_> {
@@ -663,11 +703,6 @@ impl PreferencesModel for Prefs<'_> {
     fn set(&mut self, key: &str, value: PrefValue) {
         let d = &mut *self.draft;
         match (key, value) {
-            ("general.language", PrefValue::Choice(id)) => {
-                d.language = id;
-                // Previews the language; `cancel` installs the saved one again.
-                i18n::set_current(Lang::from_pref(&d.language));
-            }
             ("general.scale", PrefValue::Choice(id)) => d.ui_scale = id.parse::<u16>().ok().map(|p| f32::from(p) / 100.0),
             ("general.tools_side", PrefValue::Choice(id)) => d.tools_right = lookup(&side_table(), &id).unwrap_or(d.tools_right),
             ("general.rail_side", PrefValue::Choice(id)) => d.rail_right = lookup(&side_table(), &id).unwrap_or(d.rail_right),
@@ -762,7 +797,7 @@ impl PreferencesModel for Prefs<'_> {
                 Notice::new(Tone::Info, Label::from(line)).layout(NoticeLayout::Inline).show(ui);
             }
             Err(e) => {
-                Notice::new(Tone::Bad, Label::from(e.clone())).layout(NoticeLayout::Inline).show(ui);
+                Notice::new(Tone::Bad, Label::from(i18n::message(e))).layout(NoticeLayout::Inline).show(ui);
             }
         }
         if !self.texts.unwritable.is_empty() {
@@ -807,8 +842,6 @@ impl PreferencesModel for Prefs<'_> {
         let d = &mut *self.draft;
         match page {
             "general" => {
-                d.language = fresh.language;
-                i18n::set_current(Lang::from_pref(&d.language));
                 d.ui_scale = fresh.ui_scale;
                 d.tools_right = fresh.tools_right;
                 d.rail_right = fresh.rail_right;
@@ -911,8 +944,6 @@ impl PreferencesDraft for Prefs<'_> {
         self.app.session.set_date_format(&d.date_format).map_err(|_| tl!("The date pattern can't be used.").to_string())?;
         self.app.session.set_date_language(d.date_language.as_deref()).map_err(|_| tl!("The date language can't be used.").to_string())?;
 
-        self.app.language = d.language;
-        i18n::set_current(Lang::from_pref(&self.app.language));
         self.app.ui_scale = d.ui_scale;
         crate::side_panels::set_tools_on_right(self.app, d.tools_right)?;
         crate::side_panels::set_rail_side(self.app, if d.rail_right { DockSide::End } else { DockSide::Start })?;
@@ -980,7 +1011,6 @@ impl PreferencesDraft for Prefs<'_> {
         if let Some(agents) = self.agents.as_deref_mut() {
             agents.reset();
         }
-        i18n::set_current(Lang::from_pref(&self.app.language));
         *self.selection = SelectionChange::default();
     }
 }
@@ -989,17 +1019,12 @@ impl Prefs<'_> {
     fn general_page(&self) -> PageSpec<'_> {
         let d = &*self.draft;
         let t = &self.texts;
-        let mut languages = vec![Entry::new(i18n::AUTO, tl!("Auto"))];
-        let drawable = |text: &str| picker_text_is_drawable(self.ctx, text);
-        languages.extend(Lang::for_picker_by(|l| l.picker_name(drawable)).into_iter().map(|l| Entry::new(l.code(), l.picker_name(drawable))));
-        let language = if Lang::from_code(&d.language).is_some() { d.language.as_str() } else { i18n::AUTO };
         let mut scales = vec![Entry::new(AUTO_ID, t.auto_scale.clone())];
         scales.extend(t.scale_ids.iter().map(|(id, label)| Entry::new(id.as_str(), label.clone())));
         let scale = d.ui_scale.map_or(AUTO_ID, |f| {
             t.scale_ids.iter().find(|(id, _)| id.parse::<u32>().is_ok_and(|p| p == ui_scale::percent(f))).map_or(AUTO_ID, |(id, _)| id.as_str())
         });
         let mut rows = vec![
-            RowSpec::new("general.language", tl!("Interface language"), RowKind::choice(language, languages)),
             RowSpec::new("general.scale", tl!("Interface size"), RowKind::choice(scale, scales))
                 .help(tl!("Auto follows the system's text size. Pages always render at the display's full resolution.")),
             choice_row("general.tools_side", tl!("Tools panel side"), d.tools_right, &side_table()),

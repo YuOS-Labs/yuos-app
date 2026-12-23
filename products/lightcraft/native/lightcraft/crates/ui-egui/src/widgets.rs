@@ -387,7 +387,7 @@ pub fn preview_only_explanation(reason: &str) -> String {
     }
     crate::i18n::tr_format!(
         "LightCraft can't decode this raw variant yet ({}). You're editing the camera's embedded JPEG preview, which already includes the camera's picture style (e.g. Monochrome) and white balance.",
-        preview_only_variant(reason)
+        crate::i18n::tr_message(preview_only_variant(reason))
     )
 }
 
@@ -416,7 +416,7 @@ pub fn preview_only_notice(ui: &mut Ui, key: &str, reason: &str) -> bool {
             reload = text_button_outlined(ui, &format!("reloadPreviewOnly:{key}"), "Reload from Disk", false).clicked();
         })
         .response;
-    let r = r.on_hover_text(crate::i18n::tr_format!("Decoder: {reason}", reason = reason));
+    let r = r.on_hover_text(crate::i18n::tr_format!("Decoder: {reason}", reason = crate::i18n::tr_message(reason)));
     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, crate::i18n::tr("Preview only: editing the camera's embedded JPEG")));
     register(ui, format!("notice:previewOnly:{key}"), r.rect);
     reload
@@ -671,8 +671,8 @@ pub fn segmented(ui: &mut Ui, id: &str, items: &[(&str, &str)], active: Option<u
 }
 
 /// Splits a tooltip that ends in its key hint ("Edit (E)", "Import Photos… (⌘⇧I)") into the label
-/// and the hint: `("Edit", Some("E"))`. A tooltip without one is all label. The Japanese and
-/// Traditional Chinese catalogs write the hint in full-width brackets without a space ("編集（E）").
+/// and the hint: `("Edit", Some("E"))`. A tooltip without one is all label. The Chinese
+/// catalog writes the hint in full-width brackets without a space ("编辑（E）").
 fn split_key_hint(tip: &str) -> (&str, Option<&str>) {
     let split =
         tip.strip_suffix(')').and_then(|body| body.rsplit_once(" (")).or_else(|| tip.strip_suffix('）').and_then(|body| body.rsplit_once('（')));
@@ -865,10 +865,10 @@ mod tests {
     }
 
     /// Every language's tooltip for an icon-only button splits into the bare label and its hint,
-    /// whatever brackets the catalog writes it in (Japanese and Traditional Chinese use full-width ones).
+    /// whatever brackets the catalog writes it in (Chinese uses full-width ones).
     #[test]
     fn every_language_names_an_icon_button_by_its_label() {
-        assert_eq!(split_key_hint("編集（E）"), ("編集", Some("E")));
+        assert_eq!(split_key_hint("编辑（E）"), ("编辑", Some("E")));
         for locale in crate::i18n::Locale::ALL {
             for tip in ["Edit (E)", "Presets (Shift+P)", "Photo Grid (G)", "Filmstrip (/)"] {
                 let translated = locale.tr(tip);

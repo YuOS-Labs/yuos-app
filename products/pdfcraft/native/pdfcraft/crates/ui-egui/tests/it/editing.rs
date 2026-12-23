@@ -98,7 +98,6 @@ fn harness(pages: usize, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harn
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = scripted_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(pages)).expect("fixture opens");
             setup(&mut app);
             app
@@ -151,7 +150,6 @@ pub(crate) fn clipboard_harness(name: &'static str, bytes: Vec<u8>) -> (Harness<
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = clipboard_app(&cc.egui_ctx, &sink);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes.clone()).expect("opens");
             app
         }
@@ -809,7 +807,6 @@ fn session_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'s
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.reopen_last_session = true;
             setup(&mut app);
             app
@@ -827,7 +824,6 @@ fn inline_session_harness() -> Harness<'static, PdfCraftApp> {
         {
             let host = craft::host::Host::builder(crate::control::info()).jobs(std::sync::Arc::new(craft::host::InlineJobs)).build();
             let mut app = crate::control::app_on(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.reopen_last_session = true;
             app
         }
@@ -1072,7 +1068,6 @@ fn save_prompt_stays_inside_the_screen_for_a_long_filename() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(&cc.egui_ctx, name, None, fixture(1)).expect("fixture opens");
             app.apply_edit(&cc.egui_ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
             app.request_close_tab(&cc.egui_ctx, 0);
@@ -1114,7 +1109,6 @@ fn save_prompt_fits_the_smallest_window_whatever_the_name() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.open_bytes(&cc.egui_ctx, &name, None, fixture(1)).expect("fixture opens");
                 app.apply_edit(&cc.egui_ctx, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 });
                 app.request_close_tab(&cc.egui_ctx, 0);
@@ -1295,7 +1289,6 @@ fn a_custom_property_whose_name_the_tools_refuse_is_listed_and_left_alone() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf.into_bytes()).expect("fixture opens");
             app.set_option(&egui::Context::default(), "dialog", "custom").unwrap();
             app
@@ -1345,7 +1338,6 @@ fn a_custom_property_is_deleted_from_an_info_dictionary_in_the_trailer() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf.into_bytes()).expect("fixture opens");
             app.set_option(&egui::Context::default(), "dialog", "custom").unwrap();
             app
@@ -1373,7 +1365,6 @@ fn add_stops_at_the_256_custom_properties_the_tab_lists() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf.into_bytes()).expect("fixture opens");
                 app.set_option(&egui::Context::default(), "dialog", "custom").unwrap();
                 app
@@ -1498,7 +1489,6 @@ fn combine_list_does_not_warn_that_a_split_file_collides_with_itself() {
 #[test]
 fn pasting_pages_into_their_own_document_keeps_field_names() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "form.pdf", None, form_pdf("Text1")).unwrap();
     app.views[0].select_pages(&[0]);
     assert!(app.execute(&egui::Context::default(), "page.copy"));
@@ -1832,7 +1822,6 @@ fn columns_resize_and_the_layout_is_kept_in_the_settings() {
     assert!(size_width > 120.0, "{widths:?}");
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     assert_eq!(fresh.combine_columns, h.state().combine_columns);
     // Malformed settings give the default layout.
@@ -2441,7 +2430,6 @@ fn save_pages_writes_what_the_grid_shows() {
     h.run_steps(4);
     assert!(!dirty(&h));
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "saved.pdf", None, saved_file(&path)).unwrap();
     assert_eq!(texts_of(&app, 0), ["Page 1", "Page 3"]);
 }
@@ -2624,7 +2612,6 @@ fn asynchronous_launch_display(explicit: bool) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "default-layout", "continuous").unwrap();
             app.open_bytes(&egui::Context::default(), "other.pdf", None, fixture(2)).unwrap();
             app
@@ -2677,7 +2664,6 @@ fn canceling_launch_display_override_does_not_affect_later_documents() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "default-layout", "continuous").unwrap();
             app
         }
@@ -2720,7 +2706,6 @@ fn a_startup_file_after_a_protected_one_keeps_its_password_prompt() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_path(&first);
                 app.open_path(&second);
                 app
@@ -2768,7 +2753,6 @@ fn a_protected_file_named_twice_at_startup_asks_for_its_password_once() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&first);
             app.open_path(&first);
             app.open_path(&second);
@@ -2805,7 +2789,6 @@ fn a_password_retry_finishes_before_the_next_protected_files_prompt() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&first);
             app.open_path(&second);
             app
@@ -2843,7 +2826,6 @@ fn a_long_startup_list_behind_a_password_prompt_opens_every_file() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&first);
             for path in &rest {
                 app.open_path(path);
@@ -2873,7 +2855,6 @@ fn password_prompt_opens_and_security_tab_reports_the_details() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "secret.pdf", None, protected("pw", "owner", -1)).unwrap();
             app
         }
@@ -2917,7 +2898,6 @@ fn the_security_notice_wraps_beside_its_buttons_and_lines_up_with_them() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
                 app.set_option(&egui::Context::default(), "panel", "bookmarks").unwrap();
                 app
@@ -2958,7 +2938,6 @@ fn the_security_notice_unlocks_with_the_permissions_password() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
             app
         }
@@ -2990,11 +2969,7 @@ fn entering_the_open_password_says_which_password_is_needed() {
     std::fs::write(&path, protected("reader", "owner", 0b0100)).unwrap();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(2);
     h.state_mut().open_path(path.to_str().unwrap());
@@ -3025,7 +3000,6 @@ fn the_security_notice_can_be_turned_off_for_good() {
                 if let Some(s) = &settings {
                     app.apply_settings(s);
                 }
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
                 app
             }
@@ -3079,7 +3053,6 @@ fn remove_security_asks_for_the_permissions_password_first() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
             app
         }
@@ -3111,7 +3084,6 @@ fn a_secured_form_shows_its_form_notice_and_its_security() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes).unwrap();
             app
         }
@@ -3129,7 +3101,6 @@ fn restricted_documents_show_a_notice_and_block_page_changes() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap(); // opens without a password
             app.set_option(&egui::Context::default(), "organize", "on").unwrap();
             app
@@ -3165,7 +3136,6 @@ fn copying_out_of_a_document_honours_its_security() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = clipboard_app(&cc.egui_ctx, &sink);
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "no-copy.pdf", None, protected("pw", "owner", -1 ^ 0b1_0000)).unwrap();
                 app.submit_password(&cc.egui_ctx, Some(password.into()));
                 app
@@ -3236,7 +3206,6 @@ fn copying_out_of_a_document_honours_its_security() {
 #[test]
 fn replace_pages_dialog_swaps_page_content() {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(3)).unwrap();
     app.views[0].select_pages(&[1]);
     app.start_replace(&egui::Context::default(), "other.pdf".into(), fixture(5));
@@ -3296,7 +3265,6 @@ fn replace_split_selection_keeps_the_unchecked_page() {
     }
     let open = |selected: &[usize]| {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "original.pdf", None, sized(3, 200, 300, "Original")).unwrap();
         app.views[0].select_pages(selected);
         app.start_replace(&egui::Context::default(), "other.pdf".into(), sized(5, 400, 500, "Replacement"));
@@ -3486,7 +3454,6 @@ fn moved_organize_page_updates_the_painted_thumbnail_in_the_same_session() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).renderer(uploads.clone()).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = support::test_app(support::host_with(on.clone(), Arc::new(craft::host::ScriptedFiles::new())));
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(4)).unwrap();
         app.set_option(&egui::Context::default(), "organize", "on").unwrap();
         app
@@ -3689,7 +3656,6 @@ fn open_source_font_fixture() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "fonts.pdf", None, source_font_fixture()).expect("font fixture opens");
             app
         }
@@ -3781,7 +3747,6 @@ fn switching_from_a_narrow_editor_keeps_one_frame_and_a_wide_heading_on_one_line
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "editor.pdf", None, bytes).unwrap();
             app
         }
@@ -3863,7 +3828,6 @@ fn opening_a_paragraph_leaves_the_page_as_it_is() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "banner.pdf", None, bytes).expect("opens");
             app
         }
@@ -3922,7 +3886,6 @@ fn a_quick_click_into_another_paragraph_keeps_both_in_place() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "boxes.pdf", None, bytes).expect("opens");
             app
         }
@@ -3985,7 +3948,6 @@ fn switching_straight_to_another_box_applies_the_open_paragraph() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "boxes.pdf", None, bytes).expect("opens");
             app
         }
@@ -4033,7 +3995,6 @@ fn text_typed_into_an_open_paragraph_counts_as_unsaved_work() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "box.pdf", None, bytes).expect("opens");
             app
         }
@@ -4088,7 +4049,6 @@ fn an_applied_paragraph_keeps_its_edited_look_until_the_page_is_redrawn() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "boxes.pdf", None, bytes).expect("opens");
             app
         }
@@ -4147,7 +4107,6 @@ fn a_paragraph_whose_edit_fails_stays_open_with_its_typing() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "boxes.pdf", None, bytes).expect("opens");
             app
         }
@@ -4190,7 +4149,6 @@ fn two_boxes_animated() -> (Harness<'static, PdfCraftApp>, [egui::Rect; 2]) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "theme", "light").unwrap();
             app.open_bytes(&egui::Context::default(), "boxes.pdf", None, bytes).expect("opens");
             app
@@ -4285,7 +4243,6 @@ fn open_letter(name: &'static str, bytes: Vec<u8>) -> Harness<'static, PdfCraftA
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes).unwrap();
             app
         }
@@ -4655,7 +4612,6 @@ fn text_tool_mixed_style_row_grows_in_the_editor_and_saved_pdf() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "mixed-row.pdf", None, bytes).unwrap();
             app
         }
@@ -4734,7 +4690,6 @@ fn editing_a_double_drawn_line_replaces_every_copy() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "bold.pdf", None, double_drawn()).expect("opens");
             app
         }
@@ -4779,7 +4734,6 @@ fn add_text_places_a_box_on_a_picture_and_beside_a_paragraph() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -4872,7 +4826,6 @@ fn dragging_the_rotate_knob_turns_a_page_image() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -4932,7 +4885,6 @@ fn dragging_rotate_knob_on_already_rotated_image_applies_delta_only() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -5028,7 +4980,6 @@ fn check_existing_artwork(name: &'static str, bytes: Vec<u8>) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes.clone()).expect("opens");
             app
         }
@@ -5080,7 +5031,6 @@ fn edit_text_does_not_offer_text_drawn_as_a_clipping_path() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
         app.open_bytes(&cc.egui_ctx, "clip.pdf", None, bytes).expect("fixture opens");
         app
     });
@@ -5113,7 +5063,6 @@ fn image_right_click_context_menu_items_and_actions() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -5225,7 +5174,6 @@ fn page_context_menu_items_disabled_on_protected_pdf() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "protected.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -5278,7 +5226,6 @@ fn image_edge_handle_stretch_and_crop_mode() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "square.png", None, png.clone()).expect("opens");
             app
         }
@@ -5340,7 +5287,6 @@ fn tiny_image_crop_handle_drag_does_not_panic() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "tiny.png", None, png.clone()).expect("opens");
             app
         }
@@ -5771,7 +5717,6 @@ fn selected_figure() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "figure.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -6045,7 +5990,6 @@ fn paragraph_drag_harness(bytes: Vec<u8>, view_rotation: u16) -> Harness<'static
         {
             let mut app = scripted_app();
             app.session = pdfcraft_engine::Session::new().with_clock(|| 1_700_000_000);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "paragraphs.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "75").unwrap();
             app.views[0].view.rotation = view_rotation;
@@ -6587,7 +6531,6 @@ fn pages_panel(pages: usize) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(pages)).expect("fixture opens");
             app.set_option(&egui::Context::default(), "panel", "pages").unwrap();
             app
@@ -7013,7 +6956,6 @@ fn one_editor_contains_mixed_styles_and_visual_rows() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "mixed.pdf", None, bytes).unwrap();
             app
         }
@@ -7100,7 +7042,6 @@ fn the_caret_on_a_small_row_is_as_tall_as_that_row() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "mixed.pdf", None, bytes).unwrap();
             app
         }
@@ -7207,7 +7148,6 @@ fn dragging_over_a_word_selects_that_word_when_the_editor_uses_a_stand_in_face()
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "ocr-like.pdf", None, bytes).unwrap();
             app
         }
@@ -7269,7 +7209,6 @@ fn private_document_regions_open_as_one_editor() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "private.pdf", None, bytes).unwrap();
             app
         }
@@ -7404,7 +7343,6 @@ fn inline_editor_preserves_source_font_and_previews_live_bounds() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "stable.pdf", None, bytes).unwrap();
             app
         }
@@ -7541,7 +7479,6 @@ fn cropped_images_do_not_intercept_text_and_stay_inside_each_page() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "clipped.pdf", None, clipped_artwork_with_labels()).unwrap();
             app
         }
@@ -7595,7 +7532,6 @@ fn cropped_image_corner_resize_keeps_opposite_corner_and_scales_crop() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "clipped.pdf", None, clipped_artwork_with_labels_drawn(true)).unwrap();
             app
         }
@@ -7667,7 +7603,6 @@ fn image_pixels_follow_the_frame_while_a_corner_is_dragged() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "clipped.pdf", None, clipped_artwork_with_labels_drawn(true)).unwrap();
             app
         }
@@ -7797,7 +7732,6 @@ fn a_resized_image_keeps_its_new_size_until_the_page_is_redrawn() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.pdf", None, bytes).unwrap();
             app
         }
@@ -7876,7 +7810,6 @@ fn private_cropped_image_grips_resize_without_moving_the_opposite_corner() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "private.pdf", None, bytes).unwrap();
             app
         }
@@ -7971,7 +7904,6 @@ fn private_document_cropped_artwork_does_not_block_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "private.pdf", None, bytes).unwrap();
             app
         }
@@ -8039,7 +7971,6 @@ fn private_new_chinese_keyboard_input_preserves_font_layout_and_saved_pixels() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "private.pdf", None, bytes).unwrap();
             app
         }
@@ -8204,7 +8135,6 @@ fn cropping_a_picture_with_its_handles() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -8272,7 +8202,6 @@ fn picture_pages_of(pdf: Vec<u8>, crop: bool) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "clipped.pdf", None, pdf).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
@@ -8425,7 +8354,6 @@ fn a_drag_from_the_selected_picture_under_another_moves_the_selected_one() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "two.pdf", None, two_image_fixture()).unwrap();
             app
         }
@@ -8891,7 +8819,6 @@ fn preserve_current_page_when_deletion_fails() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = scripted_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, protected("", "owner", 0b0100)).expect("fixture opens");
             app
         }
@@ -8921,7 +8848,6 @@ fn in_crop_mode_a_right_click_on_another_picture_selects_it() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "two.pdf", None, two_image_fixture()).unwrap();
             app
         }
@@ -8977,7 +8903,6 @@ fn a_right_click_on_a_crop_grip_past_the_page_edge_keeps_crop_mode() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9009,7 +8934,6 @@ fn a_crop_grip_past_the_page_edge_drags() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9178,7 +9102,6 @@ fn dragging_the_rotate_knob_past_the_page_edge_turns_the_picture() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9382,7 +9305,6 @@ fn image_copy_cut_paste_keyboard_and_context_menu() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = clipboard_app(&cc.egui_ctx, &sink);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9673,7 +9595,6 @@ fn rotated_image_selection_and_crop() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9735,7 +9656,6 @@ fn test_image_context_menu_precedence() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9778,7 +9698,6 @@ fn test_image_context_menu_in_crop_mode_and_when_moved() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -9889,7 +9808,6 @@ fn test_image_context_menu_crop_overlapping_image_and_handle() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "overlap.pdf", None, two_image_fixture()).unwrap();
                 app.views[0].view.rotation = rotation;
                 app
@@ -9931,7 +9849,6 @@ fn a_right_click_on_the_part_a_crop_cuts_away_keeps_crop_mode() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "cut.pdf", None, two_image_fixture()).unwrap();
             app
         }
@@ -9962,7 +9879,6 @@ fn test_rotated_image_crop_secondary_click_in_outer_bounding_box_clears_selectio
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -10028,7 +9944,6 @@ fn a_click_beside_a_turned_picture_in_its_bounds_applies_its_crop() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -10097,7 +10012,6 @@ fn a_click_away_from_the_picture_applies_its_crop() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "room.pdf", None, picture_with_room_around()).unwrap();
             app
         }
@@ -10160,7 +10074,6 @@ fn crop_action_pills_interactive_and_apply_cancel_reset() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "square.png", None, png.clone()).expect("opens");
             app
         }
@@ -10233,7 +10146,6 @@ fn test_cropped_image_selection_and_bounding_box() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "square.png", None, png.clone()).expect("opens");
             app
         }
@@ -10337,7 +10249,6 @@ fn convert_colours_from_the_dialog() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "colours.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10375,7 +10286,6 @@ fn fix_hairlines_from_the_dialog() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "lines.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10413,7 +10323,6 @@ fn fix_hairlines_notice_uses_singular_and_plural() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "lines.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10482,7 +10391,6 @@ fn arrange_duplicate_image_clears_selection_when_ambiguous() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "dup.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10546,7 +10454,6 @@ fn arrange_unique_image_preserves_selection() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "unique.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10608,7 +10515,6 @@ fn undo_arrange_re_resolves_image_selection_or_clears() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "undo_arrange.pdf", None, bytes.clone()).expect("opens");
             app
         }
@@ -10734,7 +10640,6 @@ fn a_paragraph_running_off_its_page_edits_without_covering_the_next_page() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "off-page.pdf", None, bytes).unwrap();
             app
         }
@@ -10943,7 +10848,6 @@ fn clicking_after_image_context_menu_action_resets_menu_state_and_updates_select
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "picture.png", None, png.clone()).expect("opens");
             app
         }
@@ -11083,7 +10987,6 @@ fn format_panel_shows_selection_size_and_updates_after_font_applied() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "test.pdf", None, pdf).expect("fixture opens");
             app
         }
@@ -11802,7 +11705,6 @@ fn duplicate_xobject_at_different_rects_arrange_and_delete_keeps_other_instance_
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "dup.pdf", None, two_image_fixture()).expect("opens fixture");
             app
         }
@@ -11927,7 +11829,6 @@ fn ungroup_in_the_artwork_menu_makes_a_forms_text_editable() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "table.pdf", None, pdf.clone()).expect("opens");
             app
         }
@@ -12006,7 +11907,6 @@ fn one_click_on_grouped_text_opens_it_for_editing() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "grouped.pdf", None, pdf.clone()).expect("opens");
             app
         }
@@ -12058,7 +11958,6 @@ fn outward_image_grip_drags_grow_on_rotated_pages() {
                     crate::support::install_runtime(&cc.egui_ctx);
                     {
                         let mut app = crate::control::new_app();
-                        app.set_option(&egui::Context::default(), "language", "en").unwrap();
                         app.open_bytes(&egui::Context::default(), "grips.png", None, png.clone()).unwrap();
                         app
                     }
@@ -12129,7 +12028,6 @@ fn author_image_clip_is_not_offered_as_a_removable_editor_crop() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "author-clip.pdf", None, clipped_artwork_with_labels()).unwrap();
             app
         }
@@ -12207,7 +12105,6 @@ fn affine_review_harness(bytes: Vec<u8>) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "affine-review.pdf", None, bytes.clone()).unwrap();
             app
         }
@@ -12344,7 +12241,6 @@ fn artwork_in_a_form_whose_bbox_gives_its_top_first_is_picked_in_edit_text() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
         app.open_bytes(&cc.egui_ctx, "logo.pdf", None, pdf.clone()).expect("opens");
         app.set_option(&cc.egui_ctx, "zoom", "100").unwrap();
         app
@@ -12410,7 +12306,6 @@ fn a_click_through_a_pictures_transparent_margin_selects_the_picture_below() {
         let mut h = Harness::builder().with_size(egui::vec2(900.0, 800.0)).build_eframe(move |cc| {
             crate::support::install_runtime(&cc.egui_ctx);
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "overlap.pdf", None, bytes).unwrap();
             app
         });
@@ -12579,7 +12474,6 @@ fn a_modified_click_away_from_a_cropped_picture_applies_its_crop() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "room.pdf", None, picture_with_room_around()).unwrap();
                 app
             }

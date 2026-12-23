@@ -109,7 +109,6 @@ impl Rig {
                 let clipboard = Clipboard::new(SystemClipboard::new());
                 let services = AppServices::new(Wake::none(), clipboard, None, None, intake, FileWatch::new(Wake::none()).inline());
                 let mut app = PdfCraftApp::with_host(Arc::new(host), services);
-                app.set_option(&cc.egui_ctx, "language", "en").expect("language preference");
                 app.attach_control(ControlChannel::new(rx), None);
                 app.open_bytes(&egui::Context::default(), "existing.pdf", None, fixture(3)).expect("existing document");
                 app
@@ -231,15 +230,6 @@ fn open_prepare_keeps_control_and_existing_tabs_live_until_atomic_commit() {
     assert_eq!(rig.h.state().opening_notice.as_ref().map(|notice| notice.label.as_str()), Some(opening_label.as_str()));
     rig.h.run_steps(1);
     assert!(rig.notice_says(&opening_label));
-    if crate::i18n::needs_catalogs() {
-        let language = std::mem::replace(&mut rig.h.state_mut().language, "ja".into());
-        rig.h.run_steps(1);
-        let japanese_label = format!("{} を開いています…", file.name());
-        assert_eq!(rig.h.state().opening_notice.as_ref().map(|notice| notice.label.as_str()), Some(japanese_label.as_str()));
-        rig.h.state_mut().language = language;
-        rig.h.run_steps(1);
-    }
-    assert_eq!(rig.h.state().opening_notice.as_ref().map(|notice| notice.label.as_str()), Some(opening_label.as_str()));
 
     let state = rig.request("ui.state", json!({}));
     assert_eq!(state["documents"].as_array().map(Vec::len), Some(1));

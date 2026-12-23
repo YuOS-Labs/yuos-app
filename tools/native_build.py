@@ -178,6 +178,11 @@ def main(product=None):
     environment = dict(os.environ)
     environment["CARGO_TARGET_DIR"] = str(target_dir)
     environment["YUOS_NATIVE_DESKTOP_METADATA"] = str(ROOT / "tools/native_desktop_metadata.py")
+    if "native_catalogs" in package:
+        # The Apps embed their translations and proofing data from this folder; without it the build fails.
+        environment["CRAFT_I18N_DIR"] = str(ROOT / "shared" / package["native_catalogs"])
+        environment["CRAFT_I18N_REQUIRED"] = "1"
+        environment["CRAFT_PROOF_EMBED"] = "en"
     if output:
         # Build-time resource paths must describe the installed system, not staging.
         environment["INSTALL_DIR"] = "/usr/share"

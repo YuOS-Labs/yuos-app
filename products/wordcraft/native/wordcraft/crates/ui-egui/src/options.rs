@@ -118,7 +118,6 @@ fn page_of<'a>(id: &'a str, title: &'a str, groups: Vec<GroupSpec<'a>>) -> PageS
 struct Strings {
     sizes: Vec<(String, String)>,
     size_id: String,
-    languages: Vec<(String, String)>,
     units: Vec<(String, String)>,
     unit_id: String,
     regions: Vec<(String, String)>,
@@ -135,22 +134,15 @@ struct Strings {
 
 impl Strings {
     fn build(app: &mut WordApp, native: f32) -> Strings {
-        use crate::i18n::{AUTO, Lang};
         use crate::theme::InterfaceSize;
         use wordcraft_engine::cmd::view::PaperColor;
         use wordcraft_layout::NumeralMode;
 
         let drawn = InterfaceSize::AUTO.drawn_percent_within(native, app.auto_scale_limit);
-        // The template keeps the percent sign outside its placeholder, so `fmt` isolates the number
-        // without it and a right-to-left line draws "(%200)": the sign goes inside the isolate.
-        let auto = crate::i18n::fmt(tl!("Auto ({percent}%)"), &[("percent", &drawn.to_string())]).replace("\u{2069}%", "%\u{2069}");
+        let auto = crate::i18n::fmt(tl!("Auto ({percent}%)"), &[("percent", &drawn.to_string())]);
         let mut sizes = vec![("auto".to_string(), auto)];
         sizes.extend(InterfaceSize::PRESETS.iter().map(|p| (p.to_string(), format!("{p}%"))));
         let size_id = app.ui.interface_size.percent().map_or_else(|| "auto".to_string(), |p| p.to_string());
-
-        let system = crate::i18n::system_lang();
-        let mut languages = vec![(AUTO.to_string(), crate::i18n::fmt(tl!("Automatic ({language})"), &[("language", system.name())]))];
-        languages.extend(Lang::for_picker().into_iter().map(|l| (l.code().to_string(), l.name().to_string())));
 
         let units_now = app.session.units();
         let auto_units = app.session.prefs.units.is_none();
@@ -190,7 +182,6 @@ impl Strings {
         Strings {
             sizes,
             size_id,
-            languages,
             units,
             unit_id,
             regions,
@@ -274,7 +265,7 @@ impl<'a> OptionsModel<'a> {
                 ("proofing.customDictionaryFile", Text(String::new())),
             ],
             "save" => vec![("save.removePersonalInfo", Bool(false)), ("save.removeDateTime", Bool(false))],
-            "language" => vec![("language.interface", Choice(crate::i18n::AUTO.to_string())), ("language.dictionariesFolder", Text(String::new()))],
+            "language" => vec![("language.dictionariesFolder", Text(String::new()))],
             "accessibility" => vec![
                 ("accessibility.animations", Choice(ui.animations.code().to_string())),
                 ("accessibility.readAloudSpeed", Float(f64::from(default_of(&self.app.session.read_aloud).rate()))),
@@ -480,13 +471,6 @@ impl PreferencesModel for OptionsModel<'_> {
             tl!("Language"),
             vec![
                 GroupSpec::new(
-                    Some(tl!("Interface language")),
-                    vec![
-                        RowSpec::new("language.interface", tl!("Interface language:"), RowKind::choice(&app.ui.language, owned(&s.languages)))
-                            .help(tl!("Automatic follows your system's language. Menus and commands change; your documents don't.")),
-                    ],
-                ),
-                GroupSpec::new(
                     Some(tl!("Proofing language")),
                     vec![custom("language.proofingLanguage", tl!("Proofing language")).keywords(&s.proofing_language)],
                 ),
@@ -670,7 +654,6 @@ impl PreferencesModel for OptionsModel<'_> {
             }
             ("save.removePersonalInfo", Bool(v)) => self.run("file.privacyOptions", json!({"removePersonalInfo": v})),
             ("save.removeDateTime", Bool(v)) => self.run("file.privacyOptions", json!({"removeDateTime": v})),
-            ("language.interface", Choice(c)) => self.run("ui.language", json!({"value": c})),
             ("proofing.customDictionaryFile", Text(t)) => {
                 let t = t.trim();
                 self.options(json!({"customDictionary": if t.is_empty() { "auto" } else { t }}));
@@ -884,14 +867,14 @@ impl OptionsModel<'_> {
 /// The dictionary each language found (#1063): its file, "no dictionary found", or why the file
 /// couldn't be read. The engine keeps the report until the dictionaries change.
 fn dictionary_files(ui: &mut Ui) {
-    let direction = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
     for found in wordcraft_engine::packs::dictionaries_found().iter() {
         let language = language_name(found.lang);
-        let file = found.file.as_ref().map(|f| craft::i18n::path(&f.to_string_lossy(), direction));
+        let file = found.file.as_ref().map(|f| f.to_string_lossy());
         let line = match (file, found.error.as_deref()) {
-            (Some(f), Some(e)) => {
-                crate::i18n::fmt(tl!("{language}: {file} (unreadable: {reason})"), &[("language", language), ("file", &f), ("reason", e)])
-            }
+            (Some(f), Some(e)) => crate::i18n::fmt(
+                tl!("{language}: {file} (unreadable: {reason})"),
+                &[("language", language), ("file", &f), ("reason", &crate::i18n::message(e))],
+            ),
             (Some(f), None) => crate::i18n::fmt(tl!("{language}: {file}"), &[("language", language), ("file", &f)]),
             (None, _) => crate::i18n::fmt(tl!("{language}: no dictionary found"), &[("language", language)]),
         };

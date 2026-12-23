@@ -173,11 +173,11 @@ mod tests {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        let french = crate::i18n::Lang::from_code("fr").expect("French is registered");
+        let chinese = crate::i18n::Lang::from_code("zh-hans").expect("Chinese is registered");
         let before = crate::i18n::current();
-        crate::i18n::set_current(french);
+        crate::i18n::set_current(chinese);
         let organize = group("organize");
-        let translated = crate::i18n::tr(french, organize.label);
+        let translated = crate::i18n::tr(chinese, organize.label);
         let by_english = find(organize.label, organize);
         let by_translation = find(translated, organize);
         let unrelated = find("zzzz", organize);

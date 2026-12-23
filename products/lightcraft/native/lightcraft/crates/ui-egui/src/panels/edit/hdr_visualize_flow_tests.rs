@@ -696,7 +696,7 @@ fn hdr_visualize_disabled_and_both_measurement_modes_are_pure_then_fresh_input_w
 
 #[test]
 fn hdr_visualize_narrow_geometry_checked_owner_and_original_help_match_native() {
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De, crate::i18n::Locale::Fr] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         for width in [250.0, 270.0, crate::state::RIGHT_WIDTH.default] {
             let mut f = Fixture::new(width, locale);
             f.geometry();

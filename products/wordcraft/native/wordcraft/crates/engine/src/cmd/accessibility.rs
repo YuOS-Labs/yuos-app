@@ -96,7 +96,7 @@ impl Checker<'_> {
             }
         }
         if doc.core.title.trim().is_empty() {
-            self.push(json!({"kind": "tip", "rule": "docTitle", "issue": "Document has no title", "fix": "file.properties {title}"}));
+            self.push(json!({"kind": "tip", "rule": "docTitle", "issue": "Document has no title", "fix": "Give it a title in File › Info (file.properties)"}));
         }
     }
 

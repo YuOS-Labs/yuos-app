@@ -24,9 +24,9 @@ fn finding(id: usize, issue: &Value) -> Finding {
         Some("warning") => Severity::Warning,
         _ => Severity::Info,
     };
-    let finding = Finding::new(id as u64, severity, issue["issue"].as_str().unwrap_or(""));
+    let finding = Finding::new(id as u64, severity, crate::i18n::message(issue["issue"].as_str().unwrap_or("")));
     match issue["fix"].as_str() {
-        Some(fix) => finding.detail(fix),
+        Some(fix) => finding.detail(crate::i18n::message(fix)),
         None => finding,
     }
 }

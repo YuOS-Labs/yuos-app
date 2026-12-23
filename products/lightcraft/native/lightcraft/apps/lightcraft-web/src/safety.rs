@@ -43,7 +43,7 @@ fn document() -> Option<web_sys::Document> {
 
 /// Ask the user (the browser's own confirm box). `false` when it can't be shown.
 pub fn confirm(text: &str) -> bool {
-    web_sys::window().and_then(|w| w.confirm_with_message(text).ok()).unwrap_or(false)
+    web_sys::window().and_then(|w| w.confirm_with_message(&lightcraft_ui_egui::i18n::tr_message(text)).ok()).unwrap_or(false)
 }
 
 /// Cover the page with a message (the app can't continue, or must not start).
@@ -71,7 +71,7 @@ pub fn show_blocking(text: &str) {
             el
         }
     };
-    el.set_text_content(Some(text));
+    el.set_text_content(Some(&lightcraft_ui_egui::i18n::tr_message(text)));
     if let Some(loading) = doc.get_element_by_id("lightcraft_loading") {
         loading.remove();
     }

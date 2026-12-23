@@ -61,7 +61,6 @@ fn pick_from(h: &mut Headless, dropdown: &str, text: &str) {
 #[test]
 fn missing_metadata_picker_combines_with_the_rating_and_clears_just_itself() {
     let mut h = fixture(1400.0);
-    h.app.ui.language = crate::i18n::Locale::En;
     h.view.ctx.enable_accesskit();
     ask(&mut h, "engine.execute", json!({"command":"library.select","params":{"ids":[101]}}));
     ask(&mut h, "engine.execute", json!({"command":"photo.setMeta","params":{"ids":[101],"caption":"A hill"}}));

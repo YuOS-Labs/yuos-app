@@ -128,7 +128,7 @@ fn a_menu_buttons_keytip_does_not_depend_on_the_language() {
             advance_px: request.font_size_px.max(1.0),
         })
     }));
-    h.state_mut().ui.language = "pseudo".into();
+    h.state_mut().lang = crate::i18n::Lang::PSEUDO;
     crate::test_harness::frames(&mut h, 2);
 
     let paste_rect = h.get_by_role_and_label(Role::Button, "⟦Paste⟧").rect();

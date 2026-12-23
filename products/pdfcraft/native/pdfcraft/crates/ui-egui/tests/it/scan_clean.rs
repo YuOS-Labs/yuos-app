@@ -39,7 +39,6 @@ fn harness() -> (Harness<'static, PdfCraftApp>, Arc<ManualJobs>) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "scan.pdf", None, scan()).unwrap();
             app
         }

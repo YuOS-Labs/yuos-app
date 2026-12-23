@@ -20,7 +20,6 @@ fn held() -> (Arc<ManualJobs>, Harness<'static, PdfCraftApp>) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = support::test_app(support::host_with(queue, files));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "notes.txt", None, b"hello".to_vec()).unwrap();
             app
         }

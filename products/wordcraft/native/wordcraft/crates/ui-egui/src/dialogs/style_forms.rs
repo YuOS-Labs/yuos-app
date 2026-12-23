@@ -15,7 +15,7 @@ use craft::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
 
-use super::host::{DialogHooks, Settle, open_with};
+use super::host::{DialogHooks, Settle, error_label, open_with};
 use super::styles::{ManageStylesDialog, label};
 use crate::WordApp;
 
@@ -246,7 +246,7 @@ fn modify_settle(app: &mut WordApp, _: &Context, id: DialogId) -> Settle {
     app.set_font_picker_settings(settings);
     if let Some(form) = filed {
         let font = app.previews.font_stored(&form.font);
-        let answer = app.run("styles.modify", form.params(&font)).map(|_| ()).map_err(label);
+        let answer = app.run("styles.modify", form.params(&font)).map(|_| ()).map_err(|e| error_label(&e));
         if answer.is_ok()
             && let Some(parent) = app.dialog_host.stack().parent(id)
             && let Some(manage) = app.dialog_host.get_mut_by_id::<ManageStylesDialog>(parent)
@@ -268,8 +268,9 @@ pub(crate) fn open_new_child(app: &mut WordApp, based_on: &str, parent: DialogId
 /// `None` before the first frame: the dialog reads its remembered values through the egui context.
 fn open_new_with(app: &mut WordApp, based_on: &str, parent: Option<DialogId>) -> Option<DialogId> {
     let ctx = app.ctx.clone()?;
-    let fields = DialogFields::from_pairs([("name", "Style1"), ("basedOn", based_on)]);
-    let (name_default, based_default) = ("Style1".to_string(), based_on.to_string());
+    let name = tl!("Style1");
+    let fields = DialogFields::from_pairs([("name", name), ("basedOn", based_on)]);
+    let (name_default, based_default) = (name.to_string(), based_on.to_string());
     let dialog = HostedParamDialog::command(&ctx, NEW_KEY, fields, move |_| {
         let params = vec![
             Param::new("name", label(tl!("Name:")), ParamKind::text(name_default.clone())),
@@ -301,7 +302,7 @@ fn new_settle(app: &mut WordApp, _: &Context, id: DialogId) -> Settle {
             }
             Ok(())
         }
-        Err(e) => Err(label(e)),
+        Err(e) => Err(error_label(&e)),
     };
     if let Some(d) = app.dialog_host.get_mut_by_id::<HostedParamDialog>(id) {
         d.answer_ok(answer);

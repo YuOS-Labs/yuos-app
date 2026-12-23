@@ -164,7 +164,7 @@ impl crate::PdfCraftApp {
             "theme_preference": format!("{:?}", self.theme_preference),
             "show_page_edge_shadows": self.show_page_edge_shadows,
             "rulers": self.show_rulers,
-            "language": self.language,
+            "language": self.lang.code(),
             "notice": notice,
             "progress": progress,
             "password_prompt": self.password_prompt.is_some(),

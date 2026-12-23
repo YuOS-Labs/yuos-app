@@ -7,12 +7,16 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>LightCraft</name>
   <summary>Organise photos and develop raw files, non-destructively</summary>
+  <summary xml:lang="zh_CN">整理照片并以无损方式修改 RAW 文件</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>
   <description>
     <p>
       LightCraft is a photo library and raw developer. Organise photos and develop raw files, non-destructively
+    </p>
+    <p xml:lang="zh_CN">
+      LightCraft 是一款照片图库与 RAW 显影 App。整理照片，并以无损方式修改 RAW 文件
     </p>
   </description>
   <launchable type="desktop-id">ai.storyteller.lightcraft.desktop</launchable>

@@ -477,7 +477,7 @@ fn profile_cell_controls(
         .show_at(ui, cell);
     let star_out = cell_action::ProfileCellAction::new(ui)
         .id_salt(("profile-star", star_key.as_str()))
-        .label(format!("{}: {}", crate::i18n::tr("Favorite"), label))
+        .label(crate::i18n::titled(crate::i18n::tr("Favorite"), &label))
         .description(crate::i18n::tr(if fav { "On" } else { "Off" }).to_string())
         .selected(fav)
         .show_at(ui, star);

@@ -145,7 +145,6 @@ impl LightcraftApp {
             synthetic_mods_release: false,
             host_mods: egui::Modifiers::NONE,
             styled: false,
-            font_language: i18n::Locale::En,
             chinese_font: None,
             #[cfg(not(target_arch = "wasm32"))]
             os_font_candidates: std::sync::Arc::new(craft::ui::fonts::SystemCandidates),
@@ -387,7 +386,9 @@ impl LightcraftApp {
             // one frame: the reason, as a conversion of one photo says it
             let why = if let [one] = list.as_slice() { one.get("reason").and_then(Value::as_str) } else { None };
             let message = match why {
-                Some(why) => i18n::tr_format!("The scan could not be measured, so the film preset's levels are used: {why}", why = why),
+                Some(why) => {
+                    i18n::tr_format!("The scan could not be measured, so the film preset's levels are used: {why}", why = i18n::tr_message(why))
+                }
                 None => i18n::tr_format!(
                     "{count} frame{} could not be measured, so the film preset's levels are used.",
                     i18n::plural_s(list.len()),
@@ -486,7 +487,7 @@ impl LightcraftApp {
             let completed = match id {
                 "library.compact" => Some(format!("✓ {}", i18n::tr("Optimize Library"))),
                 "library.clearPreviews" => Some(format!("✓ {}", i18n::tr("Discard Preview Cache"))),
-                "develop.autoSync" => Some(format!("{}: {}", i18n::tr("Auto Sync"), i18n::tr(if self.session.auto_sync { "On" } else { "Off" }))),
+                "develop.autoSync" => Some(i18n::titled(i18n::tr("Auto Sync"), i18n::tr(if self.session.auto_sync { "On" } else { "Off" }))),
                 _ => None,
             };
             if let Some(message) = completed {
@@ -506,7 +507,8 @@ impl LightcraftApp {
         if matches!(id, "develop.negative" | "develop.negativePick")
             && let Some(why) = r.as_ref().ok().and_then(|v| v.get("notMeasured")).and_then(Value::as_str)
         {
-            let message = i18n::tr_format!("The scan could not be measured, so the film preset's levels are used: {why}", why = why);
+            let message =
+                i18n::tr_format!("The scan could not be measured, so the film preset's levels are used: {why}", why = i18n::tr_message(why));
             let until = self.tick_now() + 6.0;
             self.ui.toast = Some((message, until, None));
         }
@@ -687,7 +689,7 @@ impl LightcraftApp {
         let (done, failed) = (b.done.load(Ordering::Relaxed), b.failed.load(Ordering::Relaxed));
         let plural = if done == 1 { "" } else { "s" };
         let mut msg = match (b.error(), b.what) {
-            (Some(e), what) => format!("{}: {e}", if what.is_empty() { "previews" } else { what }),
+            (Some(e), what) => i18n::titled(crate::i18n::tr(if what.is_empty() { "previews" } else { what }), &i18n::tr_message(&e)),
             (None, "") => crate::i18n::tr_format!("Previews ready for {done} photo{plural}", done = done, plural = plural),
             (None, what) => {
                 crate::i18n::tr_format!("Done ({what}): {done} photo{plural}", done = done, plural = plural, what = crate::i18n::tr(what))
@@ -712,7 +714,7 @@ impl LightcraftApp {
                         "{n} change{} saved in memory but not written to disk: {e} — LightCraft will retry",
                         if n == 1 { "" } else { "s" },
                         n = n,
-                        e = e
+                        e = i18n::tr_message(&e)
                     ),
                     t + 6.0,
                     None,
@@ -915,11 +917,10 @@ impl LightcraftApp {
     pub fn logic(&mut self, ctx: &egui::Context) {
         self.drain_ui_completions(ctx);
         self.sync_prep_settings();
-        i18n::set_language(self.ui.language);
         // The fork's AccessKit root language and bidi runs follow the locale; presentation only.
         // Compare against the cached string: `Context::language()` allocates on every call, and
         // this runs on every UI pass and every hidden logic tick.
-        let language = self.ui.language.code();
+        let language = i18n::language().code();
         if self.accesskit_language.as_deref() != Some(language) {
             ctx.set_language(Some(language.to_owned()));
             self.accesskit_language = Some(language.to_owned());
@@ -993,7 +994,6 @@ impl LightcraftApp {
     /// Lay out the whole window: input/setup for the known UI phase, then presentation, then the
     /// frame bookkeeping. A hidden `run_logic` never reaches this.
     pub fn ui(&mut self, ui: &mut egui::Ui) {
-        i18n::set_language(self.ui.language);
         let ctx = ui.ctx().clone();
         self.drain_ui_completions(&ctx);
         if !self.fonts_ready {
@@ -1048,7 +1048,7 @@ fn metadata_read_failures(v: &Value) -> Option<String> {
     let failed = v["failed"].as_array()?;
     let reason = failed.first()?["error"].as_str().unwrap_or_default();
     let n = failed.len();
-    Some(i18n::tr_format!("Couldn't read metadata for {n} photo{}: {reason}", i18n::plural_s(n), n = n, reason = reason))
+    Some(i18n::tr_format!("Couldn't read metadata for {n} photo{}: {reason}", i18n::plural_s(n), n = n, reason = i18n::tr_message(reason)))
 }
 
 /// What to say when a SAM 3 download ended while its dialog was closed: the text, and whether it is
@@ -1058,7 +1058,7 @@ pub(crate) fn sam_download_ended(download: &lightcraft_engine::segment::Download
         Some(_) if download.cancelled => {
             Some((crate::i18n::tr("SAM 3 download stopped: it resumes where it left off next time.").to_string(), false))
         }
-        Some(e) => Some((crate::i18n::tr_format!("The SAM 3 download failed: {e}", e = e), true)),
+        Some(e) => Some((crate::i18n::tr_format!("The SAM 3 download failed: {e}", e = i18n::tr_message(e)), true)),
         None if download.finished => Some((crate::i18n::tr("The SAM 3 model is installed: Object and Describe masks are ready.").to_string(), true)),
         None => None,
     }

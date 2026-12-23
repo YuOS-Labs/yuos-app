@@ -11,7 +11,7 @@ use lightcraft_engine::activity::{TaskInfo, Unit};
 use serde_json::json;
 
 use crate::LightcraftApp;
-use crate::i18n::{tr, tr_format};
+use crate::i18n::{tr, tr_format, tr_message};
 use crate::theme::Tokens;
 use crate::widgets::register;
 
@@ -176,7 +176,7 @@ fn row_with_hover(ui: &mut egui::Ui, t: &Tokens, task: &TaskInfo, width: f32) ->
             ui.allocate_ui_with_layout(vec2(label_w, 18.0), Layout::left_to_right(Align::Center), |ui| {
                 // the whole width, so the cross lands at the right edge however short the name
                 ui.set_width(label_w);
-                ui.add(egui::Label::new(RichText::new(tr(&task.label)).font(t.font(12.5)).color(t.text)).truncate());
+                ui.add(egui::Label::new(RichText::new(tr_message(&task.label)).font(t.font(12.5)).color(t.text)).truncate());
             });
             if cross {
                 (clicked, cross_hovered) = cancel_control(ui, task.id);
@@ -244,7 +244,7 @@ fn more_control(ui: &mut egui::Ui, t: &Tokens, text: &str) -> bool {
 pub(crate) fn bar(ui: &mut egui::Ui, task: &TaskInfo, width: f32) -> egui::Response {
     let fraction = (task.total > 0).then(|| (task.done as f64 / task.total as f64) as f32);
     let response = crate::progress::Progress::new(fraction).width(width).dimmed(task.cancelling).show(ui);
-    crate::widgets::screen_reader_name(ui.ctx(), response.id, tr(&task.label));
+    crate::widgets::screen_reader_name(ui.ctx(), response.id, &tr_message(&task.label));
     response
 }
 

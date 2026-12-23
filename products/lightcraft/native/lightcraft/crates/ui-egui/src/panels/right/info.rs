@@ -25,7 +25,10 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
                 .and_then(|m| app.session.catalog.photo(m))
                 .map(|m| m.file_name.clone())
                 .unwrap_or_else(|| crate::i18n::tr("a removed photo").into());
-            ui.label(egui::RichText::new(crate::i18n::tr_format!("Virtual copy “{name}” of {of}", name = name, of = of)).color(t.text_label));
+            ui.label(
+                egui::RichText::new(crate::i18n::tr_format!("Virtual copy “{name}” of {of}", name = crate::i18n::numbered_name(name), of = of))
+                    .color(t.text_label),
+            );
         }
         rating_and_label(app, ui, &p, &t);
     });
@@ -215,7 +218,7 @@ pub(super) fn info(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
                 line.push_str(&crate::i18n::tr_format!(" · {:.0}% clipped", a.clipped * 100.0));
             }
             if a.group.is_some() {
-                line.push_str(if a.best { " · best of its burst" } else { " · in a burst" });
+                line.push_str(crate::i18n::tr(if a.best { " · best of its burst" } else { " · in a burst" }));
             }
             ui.add_space(4.0);
             ui.label(egui::RichText::new(line).color(t.text_dim));

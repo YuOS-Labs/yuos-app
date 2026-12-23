@@ -44,7 +44,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, form()).unwrap();
             app
         }
@@ -114,7 +113,6 @@ fn text_widget_mouse_up_runs_its_menu_and_keeps_the_result() {
 crate::support::install_runtime(&cc.egui_ctx);
 {
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.set_option(&egui::Context::default(), "left", "closed").unwrap();
         let bytes = form_with_text_action(
             r"/AA << /U << /S /JavaScript /JS (var choice = app.popUpMenuEx\({cName:'Choose test value',cReturn:'selected'}\); if \(choice\) getField\('greeting'\).value = choice;) >> >>",
@@ -272,7 +270,6 @@ fn failing_harness() -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "failing.pdf", None, failing_form()).unwrap();
         app
     });
@@ -460,7 +457,6 @@ fn document_scripts_and_preferences() {
     assert!(!h.state().session.javascript());
     let saved = h.state().settings_snapshot();
     let mut fresh = crate::control::new_app();
-    fresh.set_option(&egui::Context::default(), "language", "en").unwrap();
     fresh.apply_settings(&saved);
     assert!(!fresh.session.javascript(), "the preference is remembered");
 }
@@ -475,11 +471,7 @@ fn merge_data_files_into_a_spreadsheet() {
     let host = crate::support::host_with_files(files.clone());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::support::test_app(host);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::support::test_app(host)
     });
     h.run_steps(2);
     h.state_mut().merge_data_files(vec![("form.pdf".into(), form())]);
@@ -499,7 +491,6 @@ fn prepare_a_form_detects_fields_on_a_paper_form() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "paper.pdf", None, paper.clone()).unwrap();
             app
         }
@@ -583,30 +574,26 @@ fn native_script_prompts_show_an_app_owned_caption() {
 }
 
 #[test]
-fn native_script_prompt_uses_the_german_catalog_when_available() {
+fn the_script_prompt_is_in_the_interface_language() {
     use pdfcraft_ui_egui::i18n::{Lang, tr};
 
-    let Some(german) = Lang::from_code("de") else { return };
-    let source = "This document's script is asking";
-    let heading = "Das Skript dieses Dokuments fragt";
-    // Older catalog pins can still build the application with the English fallback.
-    if tr(german, source) == source && std::env::var_os("PDFCRAFT_REQUIRE_SCRIPT_PROMPT_TRANSLATIONS").is_none() {
+    let name = "the_script_prompt_is_in_the_interface_language";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
-    assert_eq!(tr(german, source), heading);
+    let chinese = Lang::from_code("zh-hans").unwrap();
+    let heading = tr(chinese, "This document's script is asking");
     let mut h = harness();
-    h.set_option("language", "de").unwrap();
+    h.state_mut().lang = chinese;
     // The translated tools change the fitted page width. A script started before that layout
     // settles would correctly be discarded when its recorded page zoom becomes stale.
     h.run_steps(5);
     let id = h.state().active_ids().unwrap().1;
     h.run_button_script(id, "hello", "app.response({cQuestion:'Test',bPassword:true});");
     wait_for_prompt(&mut h, heading, |h| h.query_by_role_and_label(egui::accesskit::Role::Dialog, heading).is_some());
-    assert!(h.query_by_label("Dokument: form.pdf").is_some());
-    // The warning in the catalog's words, which translators may reword, and never the English.
+    assert!(h.query_by_label("文档：form.pdf").is_some());
     let warning = "This request comes from the document, not PdfCraft. Only enter a password if you trust this document.";
-    assert_ne!(tr(german, warning), warning, "the German catalog translates the password warning");
-    assert!(h.query_by_label(tr(german, warning)).is_some());
+    assert!(h.query_by_label(tr(chinese, warning)).is_some());
 }
 
 #[test]
@@ -756,7 +743,6 @@ fn clicking_duplicate_named_buttons_targets_the_clicked_object() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "duplicate-buttons.pdf", None, bytes).unwrap();
             app
         }
@@ -875,7 +861,6 @@ fn clicking_duplicate_image_buttons_imports_only_into_the_clicked_field() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "images.pdf", None, bytes).unwrap();
             app
         }

@@ -227,7 +227,6 @@ struct PendingDestination {
 #[cfg(not(target_arch = "wasm32"))]
 struct OpeningNotice {
     token: u64,
-    lang: i18n::Lang,
     label: String,
 }
 
@@ -387,8 +386,8 @@ pub struct PdfCraftApp {
     /// Preferences ▸ Full screen fills the screen with one page at a time (on by default). Off,
     /// full screen keeps the normal page display and the reading position.
     pub full_screen_fill: bool,
-    /// Interface language preference: `auto` (follow the system) or a code from [`i18n::LANGUAGES`].
-    pub language: String,
+    /// The language the interface is drawn in: the system's. Tests set another.
+    pub lang: i18n::Lang,
     /// Preferences ▸ Interface size as a factor, or `None` for the usual size.
     pub ui_scale: Option<f32>,
     /// The current graphics driver requires native decorations to keep pointer and paint coordinates aligned.

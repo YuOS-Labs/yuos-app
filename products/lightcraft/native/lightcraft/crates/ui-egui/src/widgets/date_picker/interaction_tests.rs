@@ -337,7 +337,7 @@ fn locale_headers_monday_first_grid_and_today_underline_survive_the_port() {
         }
     }
     let _restore = Restore(crate::i18n::language());
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::Fr, crate::i18n::Locale::Ja] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         crate::i18n::set_language(locale);
         let mut frames = Frames::new();
         let mut picker = Picker::new("2026-08-14");

@@ -334,8 +334,8 @@ pub(super) fn symbol_tip(glyph: &str, font: &str) -> String {
             let name = DEFAULT_SYMBOLS.iter().find(|(n, _)| *n == c).map(|(_, name)| *name);
             let block = crate::dialogs_insert::subset_of(c);
             match (name, block) {
-                (Some(name), _) => format!("{name} (U+{:04X})", c as u32),
-                (None, Some(block)) => format!("U+{:04X} ({block})", c as u32),
+                (Some(name), _) => format!("{} (U+{:04X})", crate::tl!(name), c as u32),
+                (None, Some(block)) => format!("U+{:04X} ({})", c as u32, crate::tl!(block)),
                 (None, None) => format!("U+{:04X}", c as u32),
             }
         }

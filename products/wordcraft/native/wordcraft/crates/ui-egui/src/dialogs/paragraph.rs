@@ -8,12 +8,11 @@ use craft::text::ui::character::{
     SpecialIndent,
 };
 use craft::ui::dialog::DialogId;
-use craft::ui::runtime::env::Label;
 use serde_json::{Map, Value, json};
 use wordcraft_doc::props::{Align, LineSpacing as DocSpacing, ParaProps};
 use wordcraft_doc::resolve::ResolvedPara;
 
-use super::host::{DialogHooks, Keyed, Settle, open_with};
+use super::host::{DialogHooks, Keyed, Settle, error_label, open_with};
 use crate::WordApp;
 use crate::options::unit_kind;
 
@@ -50,7 +49,7 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
     let result = apply_paragraph(app, &answer.format, &start);
     let applied = result.is_ok();
     if let Some(host) = app.dialog_host.get_mut_by_id::<ParagraphHost>(id) {
-        host.inner_mut().answer_ok(result.map_err(Label::from));
+        host.inner_mut().answer_ok(result.map_err(|e| error_label(&e)));
     }
     if applied && answer.open_tabs {
         crate::dialogs::open(app, "tabs", &json!({}));

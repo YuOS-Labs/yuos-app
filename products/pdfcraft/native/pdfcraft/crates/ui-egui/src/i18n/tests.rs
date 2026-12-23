@@ -1,6 +1,6 @@
 use super::*;
 
-const JA: fn() -> Lang = || Lang::from_code("ja").expect("ja registered");
+const ZH: fn() -> Lang = || Lang::from_code("zh-hans").expect("zh-hans registered");
 
 /// Skips a test that needs the embedded catalogs when none were embedded (`CRAFT_I18N_DIR`
 /// unset): the interface is then English only.
@@ -40,15 +40,7 @@ fn the_macos_bundle_declares_every_interface_language() {
     let block = plist.split("<key>CFBundleLocalizations</key>").nth(1).expect("the template declares CFBundleLocalizations");
     let block = block.split("</array>").next().expect("the declaration is an array");
     let declared: Vec<String> = block.split("<string>").skip(1).filter_map(|s| s.split("</string>").next()).map(str::to_lowercase).collect();
-    let mut registered = Vec::new();
-    for language in &LANGUAGES {
-        // AppKit also needs the base language for Portuguese locales such as pt-PT.
-        if language.code.eq_ignore_ascii_case("pt-br") {
-            registered.push("pt".to_owned());
-        }
-        registered.push(language.code.to_lowercase());
-    }
-    assert_eq!(declared, registered, "packaging/macos/Info.plist.in and LANGUAGES list different languages");
+    assert_eq!(declared, LANGUAGES, "packaging/macos/Info.plist.in and LANGUAGES list different languages");
 }
 
 #[test]
@@ -79,167 +71,22 @@ fn shortcuts_are_written_with_the_key_names_of_the_current_language() {
     set_current(previous);
 }
 
-/// Regression test: a language picker uses its native name only when a face can draw it, otherwise its
-/// English name.
+/// Every Chinese locale gets Simplified Chinese, and the first supported tag of the user's list wins.
 #[test]
-fn picker_names_fall_back_to_english_when_their_script_has_no_face() {
-    assert_eq!(Lang::EN.picker_name(|_| false), "English");
-    needs_catalogs!();
-    let hi = Lang::from_code("hi").expect("hi registered");
-    assert_eq!(hi.picker_name(|_| true), "हिन्दी", "the native name is kept when it can be drawn");
-    assert_eq!(hi.picker_name(|_| false), "Hindi", "no Devanagari face: an English name, not an unrenderable label");
-    for language in Lang::all() {
-        assert!(!language.english_name().is_empty(), "{}", language.code());
-        assert_ne!(language.english_name(), language.code(), "{} needs an English picker fallback", language.code());
-    }
-}
-
-#[test]
-fn tags_map_to_languages() {
+fn system_locales_map_to_languages() {
     assert_eq!(lang_from_tag("en_US.UTF-8"), Some(Lang::EN));
     assert_eq!(lang_from_tag("C"), Some(Lang::EN));
-    assert_eq!(lang_from_tag("POSIX"), Some(Lang::EN));
+    assert_eq!(lang_from_tag("fr-FR"), None);
     assert_eq!(lang_from_tag(""), None);
-    assert_eq!(lang_from_tag("_"), None);
+    let first = |tags: &[&str]| first_supported(tags.iter().map(|t| t.to_string()));
+    assert_eq!(first(&["fr-FR"]), Lang::EN);
+    assert_eq!(first(&[]), Lang::EN);
     needs_catalogs!();
-    assert_eq!(lang_from_tag("ja_JP.UTF-8"), Some(JA()));
-    assert_eq!(lang_from_tag("ja-JP"), Some(JA()));
-    assert_eq!(lang_from_tag("fr_FR"), Lang::from_code("fr"));
-    assert_eq!(lang_from_tag("fr_CA.UTF-8"), Lang::from_code("fr"));
-    assert_eq!(lang_from_tag("fr-BE"), Lang::from_code("fr"));
-    assert_eq!(lang_from_tag("zh-TW"), Lang::from_code("zh-hant"));
-    assert_eq!(lang_from_tag("zh_CN.UTF-8"), Lang::from_code("zh-hans"));
-    assert_eq!(lang_from_tag("zh"), Lang::from_code("zh-hans"));
-    assert_eq!(lang_from_tag("zh_HK.UTF-8"), Lang::from_code("zh-hant"));
-    assert_eq!(lang_from_tag("zh-Hant-MO"), Lang::from_code("zh-hant"));
-    assert_eq!(lang_from_tag("lo_LA.UTF-8"), Lang::from_code("lo"));
-    assert_eq!(lang_from_tag("lo-LA"), Lang::from_code("lo"));
-    assert_eq!(lang_from_tag("lo"), Lang::from_code("lo"));
-}
-
-#[test]
-fn candidates_walk_from_specific_to_general() {
-    assert_eq!(candidates("pt_BR.UTF-8"), ["pt-br", "pt"]);
-    assert_eq!(candidates("pt_PT.UTF-8"), ["pt-pt", "pt-br", "pt"]);
-    assert_eq!(candidates("pt"), ["pt-br", "pt"]);
-    assert_eq!(candidates("zh_TW"), ["zh-tw", "zh-hant", "zh"]);
-    assert_eq!(candidates("zh-CN"), ["zh-cn", "zh-hans", "zh"]);
-    assert_eq!(candidates("zh-Hant-HK"), ["zh-hant-hk", "zh-hant", "zh"]);
-    assert_eq!(candidates("lo_LA.UTF-8"), ["lo-la", "lo"]);
-    assert_eq!(candidates("nb_NO.UTF-8"), ["nb-no", "nb"]);
-    assert_eq!(candidates("no_NO.UTF-8"), ["no-no", "no", "nb"]);
-    assert_eq!(candidates("nn-NO"), ["nn-no", "nn", "nb"]);
-}
-
-/// The locale variables, the first detection step: `LC_ALL` over `LC_MESSAGES` over `LANG`, an
-/// unsupported value passed over, and PdfCraft's own mappings (`no`/`nn` → Bokmål, Portuguese →
-/// Brazilian, Chinese by region), which the crate's matching doesn't all make.
-#[cfg(not(target_arch = "wasm32"))]
-#[test]
-fn locale_variables_pick_the_language_with_pdfcraft_mappings() {
-    let env = |vars: &'static [(&'static str, &'static str)]| move |name: &str| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| v.to_string());
-    assert_eq!(env_lang(env(&[])), None);
-    assert_eq!(env_lang(env(&[("LANG", "en_US.UTF-8")])), Some(Lang::EN));
-    needs_catalogs!();
-    let nb = Lang::from_code("nb");
-    assert_eq!(env_lang(env(&[("LC_MESSAGES", "nn_NO.UTF-8"), ("LANG", "en_US.UTF-8")])), nb);
-    assert_eq!(env_lang(env(&[("LANG", "no_NO.UTF-8")])), nb);
-    assert_eq!(env_lang(env(&[("LC_ALL", "pt_PT.UTF-8"), ("LANG", "ja_JP.UTF-8")])), Lang::from_code("pt-br"));
-    assert_eq!(env_lang(env(&[("LC_ALL", "xx_YY.UTF-8"), ("LC_MESSAGES", "zh_HK.UTF-8")])), Lang::from_code("zh-hant"));
-    if cfg!(not(target_os = "windows")) {
-        // Outside Windows a neutral locale means English and ends the search.
-        assert_eq!(env_lang(env(&[("LC_ALL", "C"), ("LANG", "ja_JP.UTF-8")])), Some(Lang::EN));
+    for tag in ["zh", "zh-CN", "zh_CN.UTF-8", "zh-Hant-TW"] {
+        assert_eq!(lang_from_tag(tag), Some(ZH()), "{tag}");
     }
-}
-
-/// The macOS preferred-languages list (`defaults read -g AppleLanguages`), the second step, with
-/// the mappings it relies on: Chinese by region, other Portuguese to Brazilian, Norwegian.
-#[test]
-fn macos_language_list_is_parsed() {
-    assert_eq!(first_supported("("), None);
-    needs_catalogs!();
-    assert_eq!(first_supported("(\n    \"ja-JP\",\n    \"en-US\"\n)\n"), Some(JA()));
-    assert_eq!(first_supported("(\n    \"fr-FR\",\n    \"en-US\"\n)\n"), Lang::from_code("fr"));
-    assert_eq!(first_supported("(\n    \"xx-YY\",\n    \"zh-HK\"\n)\n"), Lang::from_code("zh-hant"));
-    assert_eq!(first_supported("(\n    \"pt-PT\",\n    \"en-US\"\n)\n"), Lang::from_code("pt-br"));
-    assert_eq!(first_supported("(\n    \"nn-NO\",\n    \"en-US\"\n)\n"), Lang::from_code("nb"));
-}
-
-/// #2954: the web build's Auto language follows the browser's preferred languages in order,
-/// skipping ones without a catalog, and is English only when none is supported.
-#[test]
-fn browser_language_list_is_followed_in_order() {
-    assert_eq!(first_supported_tag(["", "xx"]), None);
-    assert_eq!(first_supported_tag(Vec::<String>::new()), None);
-    needs_catalogs!();
-    assert_eq!(first_supported_tag(["it-IT", "en-US"]), Lang::from_code("it"));
-    assert_eq!(first_supported_tag(["xx-YY", "ja", "fr-FR"]), Some(JA()));
-    assert_eq!(first_supported_tag(["zh-TW"]), Lang::from_code("zh-hant"));
-    assert_eq!(first_supported_tag(["en-GB", "fr-FR"]), Some(Lang::EN));
-    assert_eq!(first_supported_tag([" pt-PT "]), Lang::from_code("pt-br"));
-    let long = std::iter::repeat_n("xx", 10_000).chain(["fr"]);
-    assert_eq!(first_supported_tag(long), None, "only the first tags are read");
-}
-
-/// The Windows display languages (`sys_locale`), the last step: one tag per line, with the same
-/// mappings.
-#[test]
-fn windows_display_language_resolves_chinese_scripts() {
-    assert_eq!(first_supported("\r\n"), None);
-    needs_catalogs!();
-    for tag in ["zh-CN", "zh-SG", "zh-Hans", "zh-Hans-CN"] {
-        assert_eq!(first_supported(&format!("{tag}\r\n")), Lang::from_code("zh-hans"));
-    }
-    for tag in ["zh-TW", "zh-HK", "zh-MO", "zh-Hant", "zh-Hant-HK"] {
-        assert_eq!(first_supported(&format!("{tag}\r\n")), Lang::from_code("zh-hant"));
-    }
-    assert_eq!(first_supported("en-US\r\n"), Some(Lang::EN));
-    assert_eq!(first_supported("fr-FR\r\n"), Lang::from_code("fr"));
-    assert_eq!(first_supported("lo-LA\r\n"), Lang::from_code("lo"));
-    assert_eq!(first_supported("pt-PT\r\nen-US\r\n"), Lang::from_code("pt-br"));
-    assert_eq!(first_supported("no-NO\r\nen-US\r\n"), Lang::from_code("nb"));
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn neutral_locale_does_not_override_display_language() {
-    needs_catalogs!();
-    let fr = Lang::from_code("fr").unwrap();
-    for tag in ["C", "C.UTF-8", "POSIX", "posix.UTF-8", "", "  C.UTF-8  ", "unsupported"] {
-        assert_eq!(language_override(tag), None, "{tag}");
-        assert_eq!(language_override(tag).or_else(|| first_supported("unsupported-XY\nfr-FR\nen-US")), Some(fr));
-    }
-    assert_eq!(["C.UTF-8", "POSIX", "fr_FR.UTF-8"].into_iter().find_map(language_override), Some(fr));
-    assert_eq!(language_override("fr_FR.UTF-8"), Some(fr));
-    assert_eq!(language_override("en_US.UTF-8"), Some(Lang::EN));
-    assert_eq!(language_override("ja_JP.UTF-8"), Some(JA()));
-}
-
-#[cfg(target_os = "windows")]
-#[test]
-fn windows_display_language_query_returns_a_locale_tag() {
-    // One tag per line, as `first_supported` reads them: a machine with several display
-    // languages reports them all, so each line is checked rather than the list as a whole.
-    let list = windows_ui_language().expect("Windows should report a display language");
-    let tags: Vec<&str> = list.lines().map(str::trim).filter(|t| !t.is_empty()).collect();
-    assert!(!tags.is_empty(), "no display language in {list:?}");
-    for tag in tags {
-        assert!(tag.split('-').all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_alphanumeric())), "not a locale tag: {tag:?}");
-    }
-}
-
-#[test]
-fn preferences_resolve_with_fallback() {
-    assert_eq!(Lang::from_pref("en"), Lang::EN);
-    // `auto` and unknown codes follow the system (English under test).
-    assert_eq!(Lang::from_pref(AUTO), Lang::EN);
-    assert_eq!(Lang::from_pref("xx-unknown"), Lang::EN);
-    assert_eq!(normalize_pref("Auto"), Some(AUTO));
-    assert_eq!(normalize_pref("xx"), None);
-    needs_catalogs!();
-    assert_eq!(Lang::from_pref("ja"), JA());
-    assert_eq!(Lang::from_pref("JA"), JA());
-    assert_eq!(normalize_pref("JA"), Some("ja"));
+    assert_eq!(first(&["fr-FR", "zh-CN", "en-US"]), ZH());
+    assert_eq!(first(&["en-US", "zh-CN"]), Lang::EN);
 }
 
 /// PdfCraft offers exactly the languages in `LANGUAGES` when craft-i18n is embedded, and English
@@ -249,40 +96,12 @@ fn the_languages_offered_are_the_embedded_ones_of_the_list() {
     let all: Vec<&str> = Lang::all().map(Lang::code).collect();
     if !catalogs_embedded() {
         assert_eq!(all, ["en"]);
-        assert_eq!(Lang::from_code("fr"), None);
-        assert_eq!(Lang::from_pref("fr"), Lang::EN, "a saved language without a catalog shows English");
-        assert_eq!(normalize_pref("fr"), None);
+        assert_eq!(Lang::from_code("zh-hans"), None);
         assert_eq!(tr(Lang::EN, "File"), "File");
         return;
     }
-    let listed: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    assert_eq!(all, listed, "every language PdfCraft lists has its catalog in craft-i18n");
-    assert!(Lang::from_code("pseudo").is_none(), "the pseudo locale is never a setting");
-    // craft-i18n has catalogs PdfCraft doesn't offer (yet); they are never offered here.
-    for code in CRAFT_I18N.iter().map(|(c, ..)| *c).filter(|c| !listed.contains(c)) {
-        assert_eq!(Lang::from_code(code), None, "{code} is not one of PdfCraft's languages");
-    }
-}
-
-/// Every language in `LANGUAGES` is registered, its bundled catalog loads, and its code survives
-/// a save and a restore into a fresh app. A language added to the list without its catalog or
-/// without a saved code fails here.
-#[test]
-fn every_language_is_registered_loads_its_catalog_and_persists() {
-    needs_catalogs!();
-    for info in &LANGUAGES {
-        let lang = Lang::from_code(info.code).unwrap_or_else(|| panic!("{} is not registered", info.code));
-        assert_eq!(lang.code(), info.code);
-        if lang != Lang::EN {
-            assert!(lang.catalog_texts().any(|text| !rows(text).is_empty()), "{}: its catalog holds no rows", info.code);
-        }
-        let mut app = crate::PdfCraftApp::for_unit_tests();
-        app.set_option(&egui::Context::default(), "language", info.code).unwrap();
-        assert_eq!(app.language, info.code);
-        let mut restored = crate::PdfCraftApp::for_unit_tests();
-        restored.apply_settings(&app.settings_snapshot());
-        assert_eq!(restored.language, info.code, "{}: the saved code is restored", info.code);
-    }
+    assert_eq!(all, LANGUAGES, "every language PdfCraft lists has its catalog in craft-i18n");
+    assert!(Lang::from_code("pseudo").is_none(), "the pseudo locale is never offered");
 }
 
 /// Every literal passed to `tl!(…)` or `crate::i18n::t(…)` in the UI source (test modules
@@ -343,7 +162,7 @@ fn signature_appearance_labels_keep_their_separator() {
     for lang in Lang::all().filter(|l| *l != Lang::EN) {
         for (field, label) in english.fields() {
             let said = tr(lang, label);
-            if field != "signed_by" && !lang.rtl() {
+            if field != "signed_by" {
                 assert!(said.ends_with(' ') || said.ends_with('：'), "{}: the {field} label runs into its value: {said:?}", lang.code());
             }
         }
@@ -355,11 +174,11 @@ fn history_labels_keep_captured_names() {
     set_current(Lang::EN);
     assert_eq!(command_label("Undo Fill in Save {e}"), "Undo Fill in Save {e}");
     needs_catalogs!();
-    set_current(JA());
-    assert_eq!(action_label("Insert pages from Save {e}.pdf"), "Save {e}.pdf からページを挿入");
-    assert_eq!(command_label("Undo Insert pages from Save {e}.pdf"), "取り消し Save {e}.pdf からページを挿入");
+    set_current(ZH());
+    assert_eq!(action_label("Insert pages from Save {e}.pdf"), "从 Save {e}.pdf 插入页面");
+    assert_eq!(command_label("Undo Insert pages from Save {e}.pdf"), "撤销从 Save {e}.pdf 插入页面");
     assert_eq!(action_label("Untranslated custom action"), "Untranslated custom action");
-    assert_eq!(menu_label("file.open", "Open…"), "開く…");
+    assert_eq!(menu_label("file.open", "Open…"), "打开…");
     set_current(Lang::EN);
 }
 
@@ -387,7 +206,7 @@ fn an_id_row_that_changes_the_label_s_shape_is_not_used() {
 }
 
 /// Command ids go by PdfCraft's own `@id` rows only: the shared catalog's are keyed by the other
-/// apps' command ids (in Bulgarian its `file.close` row is the id itself). The Undo/Redo phrases
+/// apps' command ids. The Undo/Redo phrases
 /// are used only as a pair: a shared "Undo {action}" comes without its "Redo {action}".
 #[test]
 fn command_ids_and_undo_phrases_come_from_pdfcraft_s_own_rows() {
@@ -404,57 +223,20 @@ fn command_ids_and_undo_phrases_come_from_pdfcraft_s_own_rows() {
     assert_eq!(command_label("Undo Something"), "FX-undo: Something");
     assert_eq!(command_label("Redo Something"), "FX-redo: Something");
     set_current(Lang::EN);
-    needs_catalogs!();
-    for code in ["bg", "id"] {
-        let lang = Lang::from_code(code).expect("registered");
-        if lang.has_own("@id", "file.close") {
-            continue;
-        }
-        assert_eq!(tr_id(lang, "file.close", "Close file"), tr(lang, "Close file"), "{code}: file.close is not a shared row's");
-        set_current(lang);
-        assert_eq!(menu_label("file.close", "Close file"), command_label("Close file"), "{code}");
-    }
-    for code in ["ja", "zh-hans", "zh-hant", "ru"] {
-        let lang = Lang::from_code(code).expect("registered");
-        if has(lang, "Redo {action}") {
-            continue;
-        }
-        set_current(lang);
-        assert_eq!(command_label("Undo Something"), format!("{} Something", t("Undo")), "{code}");
-        assert_eq!(command_label("Redo Something"), format!("{} Something", t("Redo")), "{code}");
-    }
-    set_current(Lang::EN);
 }
 
+/// The interface language used to be a setting: settings saved with it still load.
 #[test]
-fn language_persists_and_invalid_input_keeps_current_language() {
-    let ctx = egui::Context::default();
+fn settings_saved_with_a_language_still_load() {
     let mut app = crate::PdfCraftApp::for_unit_tests();
-    assert_eq!(app.language, AUTO);
-    assert!(app.set_option(&ctx, "language", "xx").is_err());
-    // Settings written before the system-locale default (no key) follow the system.
-    let mut legacy = crate::PdfCraftApp::for_unit_tests();
-    legacy.apply_settings(&crate::settings::import_json("{}").0);
-    assert_eq!(legacy.language, AUTO);
-    needs_catalogs!();
-    app.set_option(&ctx, "language", "JA").unwrap();
-    assert_eq!(app.language, "ja");
-    assert!(app.set_option(&ctx, "language", "xx").is_err());
-    assert_eq!(app.language, "ja");
-    let mut restored = crate::PdfCraftApp::for_unit_tests();
-    restored.apply_settings(&app.settings_snapshot());
-    assert_eq!(restored.language, "ja");
-    restored.apply_settings(&crate::settings::import_json(r#"{"language":"xx"}"#).0);
-    assert_eq!(restored.language, "ja");
-    app.set_option(&ctx, "language", AUTO).unwrap();
-    assert_eq!(app.language, AUTO);
+    app.apply_settings(&crate::settings::import_json(r#"{"language":"ja","default_zoom":"fit-page"}"#).0);
+    assert_eq!(app.view_defaults.zoom_name(), "fit-page");
 }
 
 /// `{}` would read as a sentence about nothing in particular.
 #[test]
-fn spanish_keeps_the_holes_in_what_the_engine_says() {
+fn chinese_keeps_the_holes_in_what_the_engine_says() {
     needs_catalogs!();
-    let es = Lang::from_code("es").expect("es registered");
     let lists: [&[&str]; 5] = [
         pdfcraft_engine::a11y::WORDINGS,
         pdfcraft_engine::pdfa::WORDINGS,
@@ -463,132 +245,13 @@ fn spanish_keeps_the_holes_in_what_the_engine_says() {
         pdfcraft_engine::field_table::WORDINGS,
     ];
     for wording in lists.into_iter().flatten() {
-        let said = tr(es, wording);
+        let said = tr(ZH(), wording);
         // `{}` is one hole; `{name}` holes are named, and each name must survive by itself.
-        assert_eq!(wording.matches("{}").count(), said.matches("{}").count(), "the Spanish of {wording:?} loses a hole: {said:?}");
+        assert_eq!(wording.matches("{}").count(), said.matches("{}").count(), "the Chinese of {wording:?} loses a hole: {said:?}");
         for hole in wording.split('{').skip(1).filter_map(|rest| rest.split_once('}')).map(|(name, _)| name).filter(|n| !n.is_empty()) {
-            assert!(said.contains(&format!("{{{hole}}}")), "the Spanish of {wording:?} loses {{{hole}}}: {said:?}");
+            assert!(said.contains(&format!("{{{hole}}}")), "the Chinese of {wording:?} loses {{{hole}}}: {said:?}");
         }
     }
-}
-
-/// Telugu puts the verb last, so it translates "Undo {action}" as a whole phrase; a catalog
-/// without that entry (Spanish) keeps the verb in front of the action.
-#[test]
-fn undo_and_redo_labels_use_the_catalog_phrase_when_there_is_one() {
-    needs_catalogs!();
-    let te = Lang::from_code("te").expect("te registered");
-    set_current(te);
-    assert_eq!(command_label("Undo"), "రద్దు చేయి");
-    assert_eq!(command_label("Undo Untranslated custom action"), "రద్దు చేయి: Untranslated custom action");
-    assert_eq!(command_label("Redo Untranslated custom action"), "మళ్లీ చేయి: Untranslated custom action");
-    let es = Lang::from_code("es").expect("es registered");
-    set_current(es);
-    assert_eq!(command_label("Undo Untranslated custom action"), format!("{} Untranslated custom action", tr(es, "Undo")));
-    set_current(Lang::EN);
-    assert_eq!(command_label("Undo Untranslated custom action"), "Undo Untranslated custom action");
-}
-
-#[test]
-fn tool_names_inside_sentences_are_lowercased_except_in_german() {
-    set_current(Lang::EN);
-    assert_eq!(in_sentence("Text Box"), "text box");
-    needs_catalogs!();
-    set_current(Lang::from_code("de").expect("de registered"));
-    assert_eq!(in_sentence("Textfeld"), "Textfeld");
-    set_current(Lang::EN);
-}
-
-#[test]
-fn turkish_keeps_its_dotted_and_dotless_i_when_changing_case() {
-    needs_catalogs!();
-    set_current(Lang::from_code("tr").expect("tr registered"));
-    assert_eq!(upper_label("Advanced"), "GELİŞMİŞ");
-    assert_eq!(upper_label("Signatures"), "İMZALAR");
-    // A label with no Turkish row is still English and keeps the English rule.
-    assert_eq!(upper_label("Untranslated title"), "UNTRANSLATED TITLE");
-    assert_eq!(in_sentence("İmza Alanı"), "imza alanı");
-    assert_eq!(in_sentence("Işık"), "ışık");
-    set_current(Lang::EN);
-    assert_eq!(upper_label("Advanced"), "ADVANCED");
-    assert_eq!(in_sentence("Image"), "image");
-}
-
-#[test]
-fn hebrew_is_registered_and_persists() {
-    needs_catalogs!();
-    let he = Lang::from_code("he").expect("he registered");
-    assert_eq!(he.name(), "עברית");
-    assert_eq!(he.english_name(), "Hebrew");
-    assert_eq!(tr(he, "Save as…"), "שמירה בשם…");
-    assert!(he.rtl());
-    for tag in ["he", "he-IL", "he_IL.UTF-8"] {
-        assert_eq!(lang_from_tag(tag), Some(he), "{tag}");
-    }
-    assert_eq!(normalize_pref("HE"), Some("he"));
-    assert_eq!(first_supported("he-IL\r\nen-US"), Some(he));
-    let rtl: Vec<&str> = Lang::all().filter(|l| l.rtl()).map(|l| l.code()).collect();
-    assert_eq!(rtl, ["he", "ar", "ckb", "fa"]);
-    let ctx = egui::Context::default();
-    let mut app = crate::PdfCraftApp::for_unit_tests();
-    app.set_option(&ctx, "language", "HE").unwrap();
-    assert_eq!(app.language, "he");
-    let mut restored = crate::PdfCraftApp::for_unit_tests();
-    restored.apply_settings(&app.settings_snapshot());
-    assert_eq!(restored.language, "he");
-    assert_eq!(trn(he, 1, "Delete {n} field", "Delete {n} fields"), "מחיקת שדה 1");
-    assert_eq!(trn(he, 2, "Delete {n} field", "Delete {n} fields"), "מחיקת 2 שדות");
-    assert_eq!(trn(he, 3, "Delete {n} field", "Delete {n} fields"), "מחיקת 3 שדות");
-}
-
-/// Every Hebrew catalog label and the language name have glyphs in the installed UI font stack.
-#[test]
-fn hebrew_labels_have_glyphs() {
-    needs_catalogs!();
-    if pdfcraft_fonts::ui_hebrew_fonts().is_empty() {
-        eprintln!("skipping Hebrew glyph checks: build with CRAFT_FONTS_DIR and a Hebrew face to run them");
-        return;
-    }
-    let he = Lang::from_code("he").expect("he registered");
-    let labels: String = he.catalog_texts().flat_map(|text| text.chars()).chain(he.name().chars()).filter(|c| !c.is_control()).collect();
-    let stack = crate::fonts::ui_fonts(he).stack();
-    use craft::ui::fonts::{FontRef, Sample, missing_glyphs};
-    let sample = Sample::new("he", "Hebrew interface catalog", &labels);
-    for (name, family) in [
-        ("proportional", FontRef::proportional()),
-        ("monospace", FontRef::monospace()),
-        ("medium", FontRef::named("medium")),
-        ("semibold", FontRef::named(craft::ui::fonts::SEMIBOLD)),
-    ] {
-        let missing = missing_glyphs(&stack, &family, std::iter::once(sample), false);
-        assert!(missing.is_empty(), "{name}: missing Hebrew interface glyphs: {missing:?}");
-    }
-}
-
-fn arabic() -> Lang {
-    Lang::from_code("ar").expect("ar registered")
-}
-
-/// Catalog lookups stay in logical order; the egui 0.37 fork owns bidi shaping and display
-/// reordering (E5/E12), so preordering here would reverse Arabic twice. Accessibility names,
-/// copied labels and search therefore see the source string.
-#[test]
-fn arabic_catalog_stays_logical() {
-    needs_catalogs!();
-    let ar = arabic();
-    assert_eq!(tr(ar, "Save as…"), "حفظ باسم…");
-    assert_eq!(tr(ar, "About PdfCraft"), "حول PdfCraft");
-    assert_eq!(tr(ar, "Name:"), "الاسم:");
-    assert_eq!(tr(ar, "Issued by: "), "صادرة عن: ");
-    // Placeholders survive in their logical positions.
-    assert_eq!(tr(ar, "Couldn't open {name}: {e}"), "تعذّر فتح {name}: {e}");
-    assert_eq!(fmt(tr(ar, "Couldn't open {name}: {e}"), &[("name", "a {e}.pdf"), ("e", "x")]), "تعذّر فتح a {e}.pdf: x");
-    assert_eq!(fmt(tr(ar, "Page {p} of {n}"), &[("p", "3"), ("n", "12")]), "الصفحة 3 من 12");
-    set_current(ar);
-    let command = command_label("Undo Insert pages from a.pdf");
-    assert!(command.contains("a.pdf") && command.contains("إدراج صفحات"), "logical command label: {command:?}");
-    assert_eq!(menu_label("file.saveAs", "Save as…"), "حفظ باسم…");
-    set_current(Lang::EN);
 }
 
 /// The language list is well-formed. Problems in the embedded catalogs are not failed: craft-i18n
@@ -597,11 +260,11 @@ fn arabic_catalog_stays_logical() {
 #[test]
 fn bundled_catalogs_are_consistent() {
     let mut codes = std::collections::HashSet::new();
-    for l in &LANGUAGES {
-        assert!(codes.insert(l.code), "duplicate code {}", l.code);
-        assert!(l.code == l.code.to_ascii_lowercase() && !l.code.is_empty(), "{}", l.code);
+    for code in LANGUAGES {
+        assert!(codes.insert(code), "duplicate code {code}");
+        assert!(code == code.to_ascii_lowercase() && !code.is_empty(), "{code}");
     }
-    assert_eq!(LANGUAGES.first().map(|l| l.code), Some("en"), "English first: the source and the fallback");
+    assert_eq!(LANGUAGES.first(), Some(&"en"), "English first: the source and the fallback");
     if !needs_catalogs() {
         return;
     }
@@ -683,7 +346,7 @@ fn english_keys() -> std::collections::BTreeSet<(String, String)> {
 /// The translation gaps report (`cargo xtask i18n-report`, a step of `cargo xtask ci`): for
 /// each language, how many English strings it has no translation for, and the first few, and how
 /// many are kept in English (a row whose translation is the English itself). It never fails: a
-/// missing string shows in English, and translators fill it in craft-i18n. Without embedded
+/// missing string shows in English, and its row goes into `shared/craft-i18n`. Without embedded
 /// catalogs it says so.
 ///
 /// The English strings are the UI source's literals, the commands, All tools, the engine's
@@ -693,7 +356,7 @@ fn english_keys() -> std::collections::BTreeSet<(String, String)> {
 fn translation_gaps_report() {
     const SHOWN: usize = 3;
     if !catalogs_embedded() {
-        println!("{REPORT_START}\nTranslation gaps: skipped, built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout)\n{REPORT_END}");
+        println!("{REPORT_START}\nTranslation gaps: skipped, built without craft-i18n (set CRAFT_I18N_DIR to shared/craft-i18n)\n{REPORT_END}");
         return;
     }
     let keys = english_keys();
@@ -733,18 +396,6 @@ fn translation_gaps_report() {
 /// The lines `cargo xtask i18n-report` prints from the test output lie between these.
 const REPORT_START: &str = "=== translation gaps ===";
 const REPORT_END: &str = "=== end of translation gaps ===";
-
-/// The existing date-language list remains independent of the interface-language list.
-#[test]
-fn date_languages_are_the_interface_languages() {
-    let interface: Vec<&str> = LANGUAGES.iter().filter(|l| l.code != "he").map(|l| l.code).collect();
-    let dates: Vec<&str> = pdfcraft_engine::dates::DATE_LANGUAGES.iter().map(|l| l.code).collect();
-    assert_eq!(dates, interface);
-    needs_catalogs!();
-    let interface: Vec<(&str, &str)> = Lang::all().filter(|l| l.code() != "he").map(|l| (l.code(), l.name())).collect();
-    let dates: Vec<(&str, &str)> = pdfcraft_engine::dates::DATE_LANGUAGES.iter().map(|l| (l.code, l.name)).collect();
-    assert_eq!(dates, interface);
-}
 
 /// The stale-draft notice remains discoverable after the UI modules are reorganized.
 #[test]

@@ -609,7 +609,6 @@ impl NativeMenu {
     /// everything and exits the process itself (closing the viewport while AppKit terminates the
     /// app can crash in winit's teardown, PR #444).
     pub fn update(&mut self, app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
-        lightcraft_ui_egui::i18n::set_language(app.ui.language);
         let mut quit = false;
         while let Ok(key) = self.rx.try_recv() {
             // Resolve the native id to its command, then let the shared policy decide. Native menu

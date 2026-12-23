@@ -26,7 +26,6 @@ fn scripted_harness(
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::with_host(host, crate::control::services());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", zoom).unwrap();
@@ -80,7 +79,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             // The whole 300×400 pt page on screen.
@@ -97,7 +95,6 @@ fn harness_with_bytes(name: &'static str, bytes: Vec<u8>) -> Harness<'static, Pd
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), name, None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -615,7 +612,6 @@ fn check_box_harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "agree.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -968,13 +964,16 @@ fn the_calendar_picks_today_in_the_fields_format_from_any_month() {
 }
 
 #[test]
-fn lithuanian_calendar_localizes_months_and_days_without_changing_field_values() {
-    if crate::support::skip_without_catalogs("lithuanian_calendar_localizes_months_and_days_without_changing_field_values") {
+fn the_calendar_localizes_months_and_days_without_changing_field_values() {
+    let name = "the_calendar_localizes_months_and_days_without_changing_field_values";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     use egui_kittest::kittest::Queryable;
     let mut h = harness();
-    h.set_option("language", "lt").unwrap();
+    let zh = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
+    let next = pdfcraft_ui_egui::i18n::tr(zh, "Next");
+    h.state_mut().lang = zh;
     let ctx_h = h.ctx.clone();
     h.state_mut().apply_edit(
         &ctx_h,
@@ -983,8 +982,8 @@ fn lithuanian_calendar_localizes_months_and_days_without_changing_field_values()
     h.run_steps(4);
     click_field(&mut h, "due", 0);
     let (y, m, _) = h.state().session.today();
-    let months = ["sausis", "vasaris", "kovas", "balandis", "gegužė", "birželis", "liepa", "rugpjūtis", "rugsėjis", "spalis", "lapkritis", "gruodis"];
-    h.get_by_label(&format!("{y} m. {}", months[(m - 1) as usize]));
+    let dates = craft_i18n::DateFormat::new(&craft_i18n::Region::from_tag("zh-hans"));
+    h.get_by_label(&dates.year_month(y, u8::try_from(m).unwrap()));
     // Weekday headers are drawn, not access nodes, so they are read from the painted text.
     let painted: Vec<String> = h
         .output()
@@ -995,11 +994,10 @@ fn lithuanian_calendar_localizes_months_and_days_without_changing_field_values()
             _ => None,
         })
         .collect();
-    for day in ["Sk", "Pr", "An", "Tr", "Kt", "Pn", "Št"] {
-        assert!(painted.iter().any(|text| text == day), "the Lithuanian weekday header {day} is painted: {painted:?}");
+    for day in craft_i18n::Weekday::ALL.map(|day| dates.weekday_name(day, craft_i18n::NameLength::Short)) {
+        assert!(painted.contains(&day), "the Chinese weekday header {day} is painted: {painted:?}");
     }
     // A real day cell exposes its full date.
-    let dates = craft_i18n::DateFormat::new(&craft_i18n::Region::from_tag("lt"));
     let day_label = |year, month| {
         dates.format(
             craft_i18n::DateTime { date: craft_i18n::CalendarDate::new(year, month, 15).unwrap(), hour: 0, minute: 0, second: 0 },
@@ -1007,30 +1005,29 @@ fn lithuanian_calendar_localizes_months_and_days_without_changing_field_values()
         )
     };
     h.get_by_label(&day_label(y, u8::try_from(m).unwrap()));
-    h.get_by_label("Pirmyn").click();
+    h.get_by_label(next).click();
     h.run_steps(2);
     let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-    h.get_by_label(&format!("{ny} m. {}", months[(nm - 1) as usize]));
+    h.get_by_label(&dates.year_month(ny, u8::try_from(nm).unwrap()));
     h.get_by_label(&day_label(ny, u8::try_from(nm).unwrap())).click();
     h.run_steps(4);
     let saved = vec![format!("{nm:02}/15/{ny}")];
     assert_eq!(value(&h, "due"), saved, "the PDF field keeps its own date format");
 
     // An explicit date language overrides the names in the calendar without changing either
-    // the Lithuanian interface controls or the value in the already-filled PDF field.
+    // the Chinese interface controls or the value in the already-filled PDF field.
     h.set_option("date-language", "en").unwrap();
     h.run_steps(2);
     click_field(&mut h, "due", 0);
     let english = craft_i18n::DateFormat::new(&craft_i18n::Region::from_tag("en"));
     h.get_by_label(&english.year_month(ny, u8::try_from(nm).unwrap()));
-    h.get_by_label("Pirmyn");
+    h.get_by_label(next);
     assert_eq!(value(&h, "due"), saved, "changing the calendar language must not edit the field");
 }
 
 /// The value of `name` in the PDF saved at `path` in `files`, read back by opening it in a fresh app.
 fn saved_value(files: &ScriptedFiles, path: &std::path::Path, name: &str) -> Vec<String> {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     let bytes = files.file(path).unwrap_or_else(|| panic!("nothing was saved at {}", path.display()));
     app.open_bytes(&egui::Context::default(), "saved.pdf", None, bytes).unwrap();
     app.session.get(app.views[0].id).unwrap().form.iter().find(|f| f.name == name).unwrap().value.clone()
@@ -1256,7 +1253,6 @@ fn pressing_another_text_field_validates_the_refused_value_once() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "order.pdf", None, validated_form_with_note()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -1322,7 +1318,6 @@ fn a_value_the_validate_action_rejects_reverts_and_tab_moves_on() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "rows.pdf", None, range_and_script_validated_form()).unwrap();
         app.set_option(&egui::Context::default(), "left", "closed").unwrap();
         app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -1418,7 +1413,6 @@ fn buttons_over_text_show_the_pointing_hand_not_the_i_beam() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "sheet.pdf", None, fields_over_text()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -1737,7 +1731,6 @@ fn the_fields_panel_lists_a_field_on_a_missing_page_as_unplaced() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "orphan.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "panel", "fields").unwrap();
             app
@@ -1762,7 +1755,6 @@ fn list_box_clicks_select_directly_and_ctrl_click_toggles_multi() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "lists.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
@@ -1888,7 +1880,6 @@ fn a_click_in_a_twin_list_box_with_options_in_another_order_picks_the_row_clicke
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "twins.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
@@ -1936,7 +1927,6 @@ fn a_single_select_list_box_given_two_values_shows_and_takes_one() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pair.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();
@@ -1976,7 +1966,6 @@ fn auto_size_harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "auto.pdf", None, auto_size_form()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2052,7 +2041,6 @@ fn the_field_editor_sizes_auto_size_text_as_the_page_does() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "tall.pdf", None, tall_auto_size_form()).unwrap();
             app
         }
@@ -2155,7 +2143,6 @@ fn a_form_button_opens_only_a_real_pdf_and_returns_to_the_tab_it_opened() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(host_files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, guide_fixture()).unwrap();
             // Another document named like the attachment, its bytes the attachment's and an update.
             app.open_bytes(&egui::Context::default(), "inner.pdf", None, format!("{GUIDE_INNER}\n% updated later\n").into_bytes()).unwrap();
@@ -2194,7 +2181,6 @@ fn a_form_button_opens_its_attached_instructions_in_a_new_tab() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, guide_fixture()).unwrap();
             app
         }
@@ -2255,7 +2241,6 @@ fn combo_harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "combo.pdf", None, combo_form()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2321,7 +2306,6 @@ fn a_turned_editable_combo_box_places_the_caret_along_its_turned_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "turned-combo.pdf", None, pdf.clone()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2431,7 +2415,6 @@ fn shared_state_radios() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "radios.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2496,7 +2479,6 @@ fn a_read_only_radio_button_is_focused_but_not_selected() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "radios.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2548,7 +2530,6 @@ fn check_box_kids() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "kids.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
@@ -2606,7 +2587,6 @@ fn list_box(objects: &[&str], name: &str) -> (Harness<'static, PdfCraftApp>, egu
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "list.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();

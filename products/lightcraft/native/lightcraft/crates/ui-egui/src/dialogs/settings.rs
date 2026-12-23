@@ -301,7 +301,7 @@ impl Filter {
     fn found(&mut self, app: &mut LightcraftApp, words: &str, now: f64) -> Vec<Section> {
         let of = format!(
             "{}|{}|{:?}",
-            app.ui.language.code(),
+            crate::i18n::language().code(),
             app.session.library.as_ref().map(|l| l.dir.display().to_string()).unwrap_or_default(),
             // (the Display page says which profile is in use)
             app.renderer.display_id()

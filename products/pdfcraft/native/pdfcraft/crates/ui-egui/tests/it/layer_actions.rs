@@ -50,7 +50,6 @@ fn harness_with(pdf: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) ->
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(crate::support::host());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "layers.pdf", None, pdf).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             setup(&mut app);

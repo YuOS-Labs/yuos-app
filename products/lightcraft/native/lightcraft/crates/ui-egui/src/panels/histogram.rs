@@ -104,7 +104,7 @@ impl Active {
         let spec = self.zone.spec()?;
         let shown = shown_value(spec, self.value);
         let value = if spec.id == "light.exposure" { format!("{shown} EV") } else { shown };
-        Some(format!("{}: {value}", crate::i18n::tr(spec.label)))
+        Some(crate::i18n::titled(crate::i18n::tr(spec.label), &value))
     }
 }
 

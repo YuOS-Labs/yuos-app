@@ -632,12 +632,12 @@ mod tests {
         for n in [json!(30.0), json!("30"), json!(30)] {
             assert_eq!(text("captureDate", "inLast", json!({"n": n, "unit": "days"})), "Capture Date is in the last 30 days");
         }
-        crate::i18n::set_language(crate::i18n::Locale::De);
-        let de = text("captureDate", "inLast", json!({"n": 7.0, "unit": "Weeks"}));
-        let de_str = text("captureDate", "inLast", json!({"n": "7", "unit": "weeks"}));
+        crate::i18n::set_language(crate::i18n::Locale::ZhHans);
+        let zh = text("captureDate", "inLast", json!({"n": 7.0, "unit": "Weeks"}));
+        let zh_str = text("captureDate", "inLast", json!({"n": "7", "unit": "weeks"}));
         crate::i18n::set_language(crate::i18n::Locale::En);
-        assert_eq!(de, de_str);
-        assert!(de.ends_with(" 7 Wochen") && !de.contains("7.0") && !de.contains('"'), "{de}");
+        assert_eq!(zh, zh_str);
+        assert!(zh.ends_with(" 7 周") && !zh.contains("7.0") && !zh.contains('"'), "{zh}");
     }
 
     #[test]

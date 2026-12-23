@@ -823,7 +823,10 @@ pub(crate) fn open(app: &mut WordApp, name: &str, params: &Value, parent: Option
     let (id, style_name, based_on, regions) = if name == "newTableStyle" {
         let based_on = current.unwrap_or_else(|| "TableGrid".into());
         let styles = &app.session.doc.styles;
-        let style_name = (1..1000).map(|i| format!("Table Style {i}")).find(|n| styles.find(n).is_none()).unwrap_or_default();
+        let style_name = (1..1000)
+            .map(|i| crate::i18n::fmt(tl!("Table Style {n}"), &[("n", &i.to_string())]))
+            .find(|n| styles.find(n).is_none())
+            .unwrap_or_default();
         let regions = table_regions(app, &based_on);
         (None, style_name, based_on, regions)
     } else {

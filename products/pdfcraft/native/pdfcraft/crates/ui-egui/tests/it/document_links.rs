@@ -89,7 +89,6 @@ fn remote_harness(source_path: Option<String>, file: &str, destination: &str) ->
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "source.pdf", source_path, remote_fixture(file, destination)).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -123,7 +122,6 @@ fn harness_with(pdf: Vec<u8>) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "links.pdf", None, pdf).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -237,7 +235,6 @@ fn bookmark_harness_with(source_path: Option<String>, pdf: Vec<u8>) -> Harness<'
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "source.pdf", source_path, pdf).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "bookmarks").unwrap();
@@ -938,7 +935,6 @@ fn overlapping_annotation_harness(bytes: Vec<u8>) -> Harness<'static, PdfCraftAp
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "highlighted-link.pdf", None, bytes).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1143,7 +1139,6 @@ fn addresses_written_in_the_page_text_open_like_links() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text-links.pdf", None, text_links_fixture()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1186,7 +1181,6 @@ fn a_drag_from_an_address_in_the_page_text_selects_it() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "text-links.pdf", None, text_links_fixture()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();
@@ -1254,7 +1248,6 @@ fn relative_links_use_the_base_and_quad_points_limit_where_a_link_is_active() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "base.pdf", None, base_and_quads_fixture()).unwrap();
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "panel", "none").unwrap();

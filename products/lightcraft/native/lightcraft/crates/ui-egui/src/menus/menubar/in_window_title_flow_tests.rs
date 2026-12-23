@@ -305,7 +305,7 @@ fn in_window_titles_live_localized_titles_and_selection_labels_keep_semantic_ide
         .unwrap();
     assert!(f.painted.iter().any(|text| text.trim() == label.trim()), "open menu refreshes its real live label");
     f.key(Key::Escape);
-    crate::i18n::set_language(crate::i18n::Locale::parse_tag("fr").unwrap());
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     f.frame(vec![], 0);
     for title in MENUS {
         f.rect(&format!("menu:{title}"));

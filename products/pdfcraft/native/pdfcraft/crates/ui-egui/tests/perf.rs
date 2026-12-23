@@ -67,7 +67,6 @@ fn harness(bytes: Vec<u8>, options: &[(&str, &str)]) -> Harness<'static, PdfCraf
         install_runtime(&cc.egui_ctx);
         {
             let mut app = new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "work.pdf", None, bytes).expect("opens");
             for (key, value) in options {
                 app.set_option(&egui::Context::default(), &key, &value).unwrap();

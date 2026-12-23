@@ -98,7 +98,6 @@ fn harness_with_files(pdf: Vec<u8>, files: Arc<craft::host::ScriptedFiles>) -> R
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = support::test_app(support::host_with(on.clone(), files.clone()));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf.clone()).unwrap();
             app
         }

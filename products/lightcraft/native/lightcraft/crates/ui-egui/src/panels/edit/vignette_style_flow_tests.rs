@@ -410,7 +410,7 @@ fn vignette_style_actual_parent_all_choices_and_selected_reactivation_match_the_
 fn vignette_style_actual_parent_normal_minimum_and_localized_labels_have_complete_real_hits() {
     use crate::i18n::Locale;
     for width in [crate::state::RIGHT_WIDTH.default, crate::state::RIGHT_WIDTH.min] {
-        for locale in [Locale::En, Locale::De, Locale::Fr, Locale::Ru, Locale::Fi] {
+        for locale in [Locale::En, Locale::ZhHans] {
             let mut f = Fixture::new(width, locale);
             let mut oracle = Fixture::new(width, locale);
             for (index, (choice, _, _)) in OPTIONS.iter().enumerate() {

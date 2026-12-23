@@ -106,7 +106,6 @@ fn harness_on(files: Arc<ScriptedFiles>, written: &Written) -> Harness<'static, 
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(files, &written);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "a.pdf", None, fixture(5)).unwrap();
             app.open_bytes(&egui::Context::default(), "b.pdf", None, fixture(2)).unwrap();
             app
@@ -1081,7 +1080,6 @@ trailer << /Root 1 0 R >>
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "damaged.pdf", None, damaged.clone()).unwrap();
             app
         }
@@ -1125,7 +1123,6 @@ trailer << /Root 1 0 R >>
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "perms.pdf", None, edited.clone()).unwrap();
             app
         }
@@ -1162,7 +1159,6 @@ fn initial_view_is_edited_and_honoured_on_open() {
     // Opening the saved file follows it.
     let bytes = s.session.save_bytes(id).unwrap();
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     app.open_bytes(&egui::Context::default(), "again.pdf", None, bytes.to_vec()).unwrap();
     let view = &app.views[0];
     assert_eq!((view.current(), view.view.cover), (1, true));
@@ -1350,7 +1346,6 @@ trailer << /Root 1 0 R >>
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()), &Written::default());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "large.pdf", None, pdf.into_bytes()).unwrap();
             app
         }
@@ -1479,7 +1474,6 @@ fn a_document_opened_while_hidden_names_the_titles() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_with_intake(files, &Written::default()).0;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "a.pdf", None, fixture(5)).unwrap();
             app.open_bytes(&egui::Context::default(), "b.pdf", None, fixture(2)).unwrap();
             app
@@ -1831,7 +1825,6 @@ fn a_new_document_opens_at_the_top_after_a_relaunch() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "c.pdf", None, fixture(5)).unwrap();
             app.views[0].view.fit = Fit::Width;
             app
@@ -2005,7 +1998,6 @@ fn left_and_right_follow_the_current_pages_width_in_continuous_view() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "mixed.pdf", None, sized_fixture(&[(200, 1200), (3000, 1200), (200, 1200)])).unwrap();
             app
         }
@@ -2046,7 +2038,6 @@ fn right_scrolls_to_a_spreads_second_page_off_screen_before_turning() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "spread.pdf", None, sized_fixture(&[(600, 800); 4])).unwrap();
                 app.set_option(&egui::Context::default(), "layout", "two-page").unwrap();
                 // Before the first layout: zoomed about the content's top left, scrolled to it.
@@ -2183,7 +2174,6 @@ fn page_down_steps_every_spread_when_several_fit_on_screen() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "book.pdf", None, bytes).unwrap();
                 app
             }
@@ -2212,7 +2202,6 @@ fn pages_panel_harness(sizes: &[(u32, u32)]) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "cheques.pdf", None, bytes).unwrap();
             app.choose_right_panel(Some(pdfcraft_ui_egui::RightPanel::Pages));
             app
@@ -2511,7 +2500,6 @@ fn picture_harness_sized(size: egui::Vec2) -> (image::RgbaImage, Harness<'static
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()), &Written::default());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pic.pdf", None, pdf.to_vec()).unwrap();
             app
         }
@@ -2647,7 +2635,6 @@ fn a_picture_inside_form_artwork_under_text_is_selected_and_copied() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()), &Written::default());
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "scan.pdf", None, pdf).unwrap();
             app
         }
@@ -3025,7 +3012,6 @@ fn go_to_page_brings_the_page_into_view_horizontally() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "wide.pdf", None, sized_fixture(&[(595, 842), (595, 842), (595, 842), (6000, 2000)])).unwrap();
             app.views[0].view.fit = Fit::None;
             app.views[0].view.zoom = 1.0;
@@ -3076,7 +3062,6 @@ fn rulers_toggle_reserves_space_and_reports_state() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.attach_control(craft::automation::ControlChannel::new(rx), None);
         app.open_bytes(&egui::Context::default(), "a.pdf", None, fixture(2)).unwrap();
         app
@@ -3306,7 +3291,6 @@ fn find_shortcut_searches_a_selection_over_three_lines() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = app_on(Arc::new(ScriptedFiles::new()), &Written::default());
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "lines.pdf", None, three_lines()).unwrap();
         app
     });

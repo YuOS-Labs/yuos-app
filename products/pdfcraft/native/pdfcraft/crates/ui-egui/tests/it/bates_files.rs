@@ -15,9 +15,7 @@ fn harness(files: Arc<ScriptedFiles>) -> Harness<'static, PdfCraftApp> {
     let host = crate::support::host_with_files(files);
     Harness::builder().with_size(egui::vec2(1200.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        let mut app = crate::support::test_app(host);
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
-        app
+        crate::support::test_app(host)
     })
 }
 

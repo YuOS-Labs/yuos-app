@@ -85,7 +85,6 @@ fn grid_after(files: Vec<(&str, Vec<u8>)>, size: egui::Vec2, steps: usize) -> Ha
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.use_files(&egui::Context::default(), FilePurpose::Combine, files);
             app
         }
@@ -904,7 +903,6 @@ fn open_documents_already_in_the_list_are_not_added_again() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             for (name, pages) in [("a.pdf", 1), ("b.pdf", 2), ("report.pdf", 3)] {
                 app.open_bytes(&egui::Context::default(), name, None, fixture(pages)).unwrap();
             }

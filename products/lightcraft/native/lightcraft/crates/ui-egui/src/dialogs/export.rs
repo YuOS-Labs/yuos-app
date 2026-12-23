@@ -184,7 +184,7 @@ pub(super) fn watermark_preview(
                         })
                         .inner;
                     if let Some(e) = e {
-                        r.on_hover_text(e);
+                        r.on_hover_text(crate::i18n::tr_message(&e));
                     }
                     return;
                 }

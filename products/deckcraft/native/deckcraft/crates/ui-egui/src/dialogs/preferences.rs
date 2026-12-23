@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 use crate::state::Brightness;
 
 /// The settings restored together when Preferences is cancelled.
@@ -211,13 +212,13 @@ impl PreferencesModel for PreferencesDialog {
     fn pages(&self) -> Vec<PageSpec<'_>> {
         let d = &self.draft;
         let general = GroupSpec::new(
-            Some("General"),
+            Some(tr("General")),
             vec![
-                RowSpec::new("dark", "Dark appearance", RowKind::Bool(d.dark)),
-                RowSpec::new("uiScale", "Interface size", RowKind::Custom),
+                RowSpec::new("dark", tr("Dark appearance"), RowKind::Bool(d.dark)),
+                RowSpec::new("uiScale", tr("Interface size"), RowKind::Custom),
                 RowSpec::new(
                     "units",
-                    "Measurement units",
+                    tr("Measurement units"),
                     RowKind::choice(
                         match d.units {
                             Unit::Inches => "inches",
@@ -225,23 +226,23 @@ impl PreferencesModel for PreferencesDialog {
                             Unit::Points => "points",
                             Unit::Pixels => "pixels",
                         },
-                        vec![Entry::new("inches", "Inches"), Entry::new("centimeters", "Centimeters")],
+                        vec![Entry::new("inches", tr("Inches")), Entry::new("centimeters", tr("Centimeters"))],
                     ),
                 )
                 .pills(true),
             ],
         );
         let editing = GroupSpec::new(
-            Some("Editing"),
+            Some(tr("Editing")),
             vec![
-                RowSpec::new("smartGuides", "Show smart guides", RowKind::Bool(d.smart_guides)),
-                RowSpec::new("snapToGrid", "Snap objects to grid", RowKind::Bool(d.snap_to_grid)),
-                RowSpec::new("smartQuotes", "Replace straight quotes with smart quotes", RowKind::Bool(d.smart_quotes)),
-                RowSpec::new("autocorrect", "AutoCorrect as you type", RowKind::CustomRows).keywords("AutoCorrect Options"),
-                RowSpec::new("author", "Your name (comments)", RowKind::Text(&d.author)),
+                RowSpec::new("smartGuides", tr("Show smart guides"), RowKind::Bool(d.smart_guides)),
+                RowSpec::new("snapToGrid", tr("Snap objects to grid"), RowKind::Bool(d.snap_to_grid)),
+                RowSpec::new("smartQuotes", tr("Replace straight quotes with smart quotes"), RowKind::Bool(d.smart_quotes)),
+                RowSpec::new("autocorrect", tr("AutoCorrect as you type"), RowKind::CustomRows).keywords(tr("AutoCorrect Options")),
+                RowSpec::new("author", tr("Your name (comments)"), RowKind::Text(&d.author)),
             ],
         );
-        let mut page = PageSpec::new("preferences", "Preferences", Vec::new()).resettable(false);
+        let mut page = PageSpec::new("preferences", tr("Preferences"), Vec::new()).resettable(false);
         page.groups = vec![general, editing];
         vec![page]
     }

@@ -165,7 +165,6 @@ mod tests {
     fn copied_page_creates_new_pdf_from_clipboard() -> Result<(), Box<dyn std::error::Error>> {
         let ctx = egui::Context::default();
         let mut app = PdfCraftApp::for_unit_tests();
-        app.set_option(&ctx, "language", "en")?;
         app.clipboard = Clipboard::new(MemoryClipboard::default());
         let bytes = app.session.create_blank(300.0, 500.0, 2)?;
         app.open_bytes(&ctx, "source.pdf", None, (*bytes).clone())?;

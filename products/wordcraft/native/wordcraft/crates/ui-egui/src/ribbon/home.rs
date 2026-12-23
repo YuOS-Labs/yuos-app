@@ -353,7 +353,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                             Divider::horizontal().show(ui);
                             for lv in 0..9u64 {
                                 MenuItem::command(CommandRef::with_params("para.listLevel", json!({"level": lv})))
-                                    .label(format!("Change to Level {}", lv + 1))
+                                    .label(crate::i18n::fmt(tl!("Change to Level {n}"), &[("n", &(lv + 1).to_string())]))
                                     .show(ui);
                             }
                         })),
@@ -529,7 +529,6 @@ mod tests {
     #[test]
     fn keyboard_focus_shows_the_hint_after_a_delay_but_not_over_a_menu() {
         let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Sample")), crate::Services::default());
-        app.ui.language = "en".into();
         app.run("ui.tab", json!({"tab": "Home"})).unwrap();
         let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_ui_state(
             |ui, app: &mut WordApp| {

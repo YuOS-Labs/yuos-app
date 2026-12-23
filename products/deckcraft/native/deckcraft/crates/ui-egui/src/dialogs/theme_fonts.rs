@@ -9,6 +9,7 @@ use craft::ui::style::TypeRole;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 fn font_row(key: &'static str, label: &'static str, rows: Arc<Vec<HostFontRow>>) -> Param {
     Param::custom(key, label, move |ui, fields, custom| {
@@ -46,20 +47,20 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
     HostedParamDialog::new(ctx, "themeFonts", fields, move |fields| {
         ParamDialog::new(
             "themeFonts",
-            "Create New Theme Fonts",
+            tr("Create New Theme Fonts"),
             vec![
-                font_row("major", "Heading font", Arc::clone(&rows)),
-                font_row("minor", "Body font", Arc::clone(&rows)),
-                Param::new("schemeName", "Name", ParamKind::text("Custom")),
+                font_row("major", tr("Heading font"), Arc::clone(&rows)),
+                font_row("minor", tr("Body font"), Arc::clone(&rows)),
+                Param::new("schemeName", tr("Name"), ParamKind::text("Custom")),
             ],
         )
         .layout(ParamLayout::Document)
         .caption_column(true)
-        .ok_label("Save".into())
-        .footer_note("Heading and body fonts for this presentation.")
+        .ok_label(tr("Save").into())
+        .footer_note(tr("Heading and body fonts for this presentation."))
         .below(|ui, fields| {
-            Text::new(format!("Heading sample  {}", fields.text("major").unwrap_or_default())).role(TypeRole::Heading).show(ui);
-            Text::new(format!("Body sample  {}", fields.text("minor").unwrap_or_default())).role(TypeRole::Body).show(ui);
+            Text::new(format!("{}  {}", tr("Heading sample"), fields.text("major").unwrap_or_default())).role(TypeRole::Heading).show(ui);
+            Text::new(format!("{}  {}", tr("Body sample"), fields.text("minor").unwrap_or_default())).role(TypeRole::Body).show(ui);
         })
         .values(Bind::bound(fields))
     })

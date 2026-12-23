@@ -24,7 +24,6 @@ fn the_identity_name_signs_new_comments_and_is_remembered() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, PDF.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "author", "Tester").unwrap();
             app.set_option(&egui::Context::default(), "dialog", "preferences").unwrap();
@@ -59,7 +58,6 @@ fn the_identity_name_signs_new_comments_and_is_remembered() {
     assert_eq!(author(&h).as_deref(), Some("Grace Hopper"));
     // It survives a restart.
     let mut restored = crate::control::new_app();
-    restored.set_option(&egui::Context::default(), "language", "en").unwrap();
     // PLAN: assumed `PdfCraftApp::settings_snapshot(&self) -> PdfCraftSettings` and `apply_settings(&mut self, &PdfCraftSettings)` (pdf-shell-w9); neither exists in this tree until that set lands.
     restored.apply_settings(&h.state().settings_snapshot());
     assert_eq!(restored.comment_prefs.author, "Grace Hopper");

@@ -76,16 +76,14 @@ fn crop_overlay_and_upright_are_dropdowns() {
     assert!(h.app.ui.tool.is_empty());
 }
 
-/// The overlay names are translated in the open menu and in the closed dropdown. Thirds is checked
-/// because every shipped catalog already has it; a name with no translation yet shows in English.
+/// The overlay names are translated in the open menu and in the closed dropdown.
 #[test]
 fn crop_overlay_dropdown_is_translated() {
     let mut h = detail("panel.crop");
-    let r = h.request("ui.set", json!({"language": Locale::De.code()}), T);
-    assert_eq!(r["ok"], true, "{r}");
+    crate::i18n::set_language(Locale::ZhHans);
     choose(&mut h, "cropOverlay", "grid");
-    let thirds = Locale::De.tr("Thirds");
-    assert_ne!(thirds, "Thirds", "German has its own name for the overlay");
+    let thirds = Locale::ZhHans.tr("Thirds");
+    assert_ne!(thirds, "Thirds", "Chinese has its own name for the overlay");
     click(&mut h, "dropdown:cropOverlay");
     h.step();
     assert!(shows(&h, "cropOverlay:thirds", thirds), "menu item {thirds}");

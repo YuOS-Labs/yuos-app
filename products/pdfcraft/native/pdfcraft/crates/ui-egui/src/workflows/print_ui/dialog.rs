@@ -317,7 +317,7 @@ impl PdfCraftApp {
                 Ok(PrintStart::Sent) => self.answer_print(Ok(())),
                 // The Save as PDF continuation answers the held OK.
                 Ok(PrintStart::Picking) => {}
-                Err(reason) => self.answer_print(Err(Label::from(reason))),
+                Err(reason) => self.answer_print(Err(Label::from(crate::i18n::message(&reason)))),
             }
         }
     }

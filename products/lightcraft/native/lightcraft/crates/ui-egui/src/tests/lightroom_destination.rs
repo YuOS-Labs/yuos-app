@@ -209,13 +209,13 @@ fn an_empty_library_opens_the_window_on_merge() {
     assert_eq!(r["into"], "open", "{r}");
     h.step();
     assert!(matches!(&h.app.ui.dialog, Some(Dialog::LightroomDestination { new_library: false, photos: 0, .. })), "{:?}", h.app.ui.dialog);
-    // (the window in French, which translates it: the language is this test thread's own)
+    // (the window in Chinese, which translates it: the language is this test thread's own)
     if std::env::var_os("LIGHTCRAFT_TEST_SHOTS").is_some() {
-        h.app.run("app.language.french", json!({})).unwrap();
+        crate::i18n::set_language(crate::i18n::Locale::ZhHans);
         h.step();
         h.step();
-        shot(&mut h, "lightroom-destination-empty-fr-2672.png");
-        h.app.run("app.language.english", json!({})).unwrap();
+        shot(&mut h, "lightroom-destination-empty-zh-2672.png");
+        crate::i18n::set_language(crate::i18n::Locale::En);
     }
 }
 

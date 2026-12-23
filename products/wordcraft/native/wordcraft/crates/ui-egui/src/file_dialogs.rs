@@ -48,12 +48,6 @@ fn with_open_filters(mut request: PickRequest, purpose: &str) -> PickRequest {
     request
 }
 
-/// A path as the status line shows it: isolated in a right-to-left interface, unchanged otherwise.
-fn interface_path(path: &str) -> String {
-    let dir = if crate::i18n::current().rtl() { craft::i18n::Direction::Rtl } else { craft::i18n::Direction::Ltr };
-    craft::i18n::path(path, dir)
-}
-
 /// What to do with the path picked in a dialog.
 pub(crate) enum AfterPick {
     /// Open the picked document from the window showing `document` ([`WordApp::open_file`]).
@@ -330,7 +324,7 @@ impl WordApp {
                 match &r {
                     Ok(_) => {
                         self.clear_export_error();
-                        self.status(crate::i18n::fmt(tl!("Exported {path}"), &[("path", &interface_path(&path))]));
+                        self.status(crate::i18n::fmt(tl!("Exported {path}"), &[("path", &path)]));
                     }
                     Err(e) => {
                         self.fail_export(e.clone());
@@ -344,7 +338,7 @@ impl WordApp {
                 params["path"] = json!(path);
                 let r = self.run("file.printPdf", params);
                 if r.is_ok() {
-                    self.status(crate::i18n::fmt(tl!("Exported {path}"), &[("path", &interface_path(&path))]));
+                    self.status(crate::i18n::fmt(tl!("Exported {path}"), &[("path", &path)]));
                 }
                 r
             }

@@ -4,14 +4,6 @@ use super::{LightcraftApp, RichText, StartupView, Tokens, json};
 // ------------------------------------------------------------------------------------- General
 
 pub(super) fn general_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
-    row(ui, t, "Language", |ui| {
-        // each language by its own name (the catalogs keep the names as they are), keyed by its code
-        let languages: Vec<_> = crate::i18n::Locale::for_picker().into_iter().map(|language| (language, language.name(), language.code())).collect();
-        if let Some(language) = crate::widgets::boxed_menu_dropdown(ui, "settingsLanguage", "Language", &languages, app.ui.language, 150.0) {
-            app.ui.language = language;
-            crate::i18n::set_language(language);
-        }
-    });
     library_launch_section(app, ui, t);
     // File ▸ Import Lightroom Catalog… (#2672): the window that asks where a catalog goes, or not
     let policy_label = "When importing a Lightroom catalog";

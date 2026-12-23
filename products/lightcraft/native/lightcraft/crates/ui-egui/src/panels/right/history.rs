@@ -67,10 +67,16 @@ pub(super) fn versions(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
                     ui.painter().image(tex.id(), tr, crate::panels::presets::cover_uv(tr, tex.size), egui::Color32::WHITE);
                 }
                 let x = tr.right() + 10.0;
+                // an automatic version is named by its time, which reads in the UI language; a name someone gave stays
+                let name = if v.name == lightcraft_catalog::dates::display_time(&v.created) {
+                    crate::i18n::display_time(&v.created)
+                } else {
+                    v.name.clone()
+                };
                 ui.painter().with_clip_rect(r.with_max_x(r.right() - 24.0)).text(
                     pos2(x, r.top() + 18.0),
                     Align2::LEFT_CENTER,
-                    &v.name,
+                    &name,
                     t.semibold(13.0),
                     t.text,
                 );
@@ -82,7 +88,7 @@ pub(super) fn versions(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
                 // resting on a version shows it in the loupe (nothing is changed)
                 if interactive && resp.hovered() && !current {
                     app.hover_preview =
-                        Some(crate::HoverPreview { label: crate::i18n::tr_format!("Version: {}", v.name), settings: (*v.settings).clone() });
+                        Some(crate::HoverPreview { label: crate::i18n::tr_format!("Version: {}", name), settings: (*v.settings).clone() });
                 }
                 if resp.double_clicked() {
                     crate::panels::dialogs::prompt(app, "Rename Version", "Version name", &v.name, "version.rename", json!({"index": i}), "name");
@@ -213,7 +219,8 @@ pub(super) fn activity(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
         for (i, h) in p.history.iter().enumerate().rev() {
             ui.push_id(("history-row", id.0, i), |ui| {
                 let (_, r) = ui.allocate_space(vec2(ui.available_width(), 24.0));
-                let resp = host::target(ui, ("history-row", id.0, i), r, host::Target::new(crate::i18n::tr(&h.label)));
+                let label = crate::i18n::history_label(&h.label, &app.session.presets);
+                let resp = host::target(ui, ("history-row", id.0, i), r, host::Target::new(&label));
                 if !measuring {
                     crate::widgets::register_response(format!("history:{i}"), r, &resp);
                 }
@@ -225,13 +232,7 @@ pub(super) fn activity(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
                 }
                 let (icon, text) = if row == HistoryRow::Undone { (t.text_disabled, t.text_disabled) } else { (t.icon, t.text_label) };
                 paint(ui.painter(), Rect::from_min_size(r.min + vec2(0.0, 4.0), vec2(16.0, 16.0)), Icon::Clock, icon);
-                ui.painter().text(
-                    pos2(r.left() + 24.0, r.center().y),
-                    Align2::LEFT_CENTER,
-                    crate::i18n::history_label(&h.label, &app.session.presets),
-                    t.font(12.5),
-                    text,
-                );
+                ui.painter().text(pos2(r.left() + 24.0, r.center().y), Align2::LEFT_CENTER, label, t.font(12.5), text);
                 if resp.clicked() {
                     let _ = app.run("history.restore", json!({"index": i}));
                 }

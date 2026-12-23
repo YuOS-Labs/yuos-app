@@ -358,14 +358,14 @@ pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
                     }
                     Err(e) => {
                         app.ui.status = e.to_string();
-                        app.toast(ctx, crate::i18n::tr_format!("{what} merge failed: {e}", e = e, what = what));
+                        app.toast(ctx, crate::i18n::tr_format!("{what} merge failed: {e}", e = crate::i18n::tr_message(&e.to_string()), what = what));
                     }
                 }
                 // a failed set doesn't stop the others
                 while !app.merge.batch.is_empty() {
                     match next_in_batch(app) {
                         Ok(()) => break,
-                        Err(e) => app.toast(ctx, crate::i18n::tr_format!("{what} merge failed: {e}", e = e, what = what)),
+                        Err(e) => app.toast(ctx, crate::i18n::tr_format!("{what} merge failed: {e}", e = crate::i18n::tr_message(&e), what = what)),
                     }
                 }
             }
@@ -374,7 +374,7 @@ pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
                 if let Some(guard) = &t.guard {
                     let f = if f.is_finite() { f.clamp(0.0, 1.0) } else { 0.0 };
                     guard.progress((f * 1000.0) as u64, 1000);
-                    guard.detail(crate::i18n::tr(&stage));
+                    guard.detail(&crate::i18n::tr_message(&stage));
                 }
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
             }
@@ -552,7 +552,7 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut MergeDialog) 
                 ui.painter().text(
                     rect.center_bottom() - egui::vec2(0.0, 14.0),
                     egui::Align2::CENTER_CENTER,
-                    crate::i18n::tr_format!("{stage}… {:.0}%", f * 100.0, stage = stage),
+                    crate::i18n::tr_format!("{stage}… {:.0}%", f * 100.0, stage = crate::i18n::tr_message(&stage)),
                     t.font(12.0),
                     t.text,
                 );
@@ -566,7 +566,7 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut MergeDialog) 
                 }
             }
             if let Some(e) = &app.merge.error {
-                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, e, t.font(13.0), t.text);
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, crate::i18n::tr_message(e), t.font(13.0), t.text);
             }
             // A previous preview may stay visible while the options change. Only describe
             // inclusions once this preview is current and its replacement has finished.
@@ -576,7 +576,7 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut MergeDialog) 
                     crate::i18n::tr_format!(
                         "{} photos · {} · {:.0}° × {:.0}°",
                         info["used"].as_array().map_or(0, Vec::len),
-                        info["projection"].as_str().unwrap_or(""),
+                        crate::i18n::tr(info["projection"].as_str().unwrap_or("")),
                         info["fov"][0].as_f64().unwrap_or(0.0),
                         info["fov"][1].as_f64().unwrap_or(0.0)
                     )

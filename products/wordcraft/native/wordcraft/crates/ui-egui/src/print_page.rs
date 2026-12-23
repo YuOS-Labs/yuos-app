@@ -375,7 +375,7 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
             Text::new(msg).shade(Shade::Muted).show(ui);
         }
         Err(e) => {
-            Text::new(e.to_string()).tone(Tone::Bad).show(ui);
+            Text::new(crate::i18n::message(&e.to_string())).tone(Tone::Bad).show(ui);
         }
     }
     // A rule sets the export formats apart from the print settings, as production's.
@@ -445,7 +445,7 @@ pub(crate) fn export_name(name: &str, format: &str) -> String {
 pub fn export_formats(app: &mut WordApp, ui: &mut Ui) {
     // A refused or failed export, said here because Backstage hides the status bar (Export and Print pages both draw this).
     if !app.export_error.is_empty() {
-        Text::new(app.export_error.clone()).show(ui);
+        Text::new(crate::i18n::message(&app.export_error)).show(ui);
     }
     // Each format is a button across the column, its name at the reading start, as production's 320 pt rows.
     for &(label, ext) in EXPORT_FORMATS {

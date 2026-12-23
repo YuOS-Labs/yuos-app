@@ -96,7 +96,10 @@ pub(crate) fn paste(app: &mut WordApp) -> Option<Result<Value, String>> {
             Err(e) => {
                 let e = match e {
                     ClipboardError::TooLarge { .. } => "the clipboard picture is too large to paste".to_string(),
-                    e => crate::i18n::fmt(tl!("The picture on the clipboard couldn't be read: {error}"), &[("error", &e.to_string())]),
+                    e => crate::i18n::fmt(
+                        tl!("The picture on the clipboard couldn't be read: {error}"),
+                        &[("error", &crate::i18n::message(&e.to_string()))],
+                    ),
                 };
                 log::warn!("clipboard picture: {e}");
                 app.status(e.clone());

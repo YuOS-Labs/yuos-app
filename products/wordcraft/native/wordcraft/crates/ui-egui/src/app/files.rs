@@ -376,7 +376,10 @@ impl WordApp {
     /// the message, the prompt answer's error.
     pub(crate) fn save_failed(&mut self, error: &str) -> String {
         let name = self.prompt_name();
-        let message = i18n::fmt(tl!("Couldn't save {name}, so it is still open and nothing was lost: {error}"), &[("name", &name), ("error", error)]);
+        let message = i18n::fmt(
+            tl!("Couldn't save {name}, so it is still open and nothing was lost: {error}"),
+            &[("name", &name), ("error", &i18n::message(error))],
+        );
         log::error!("save from the Save Changes prompt failed: {error}");
         self.prompt_again(message)
     }
@@ -442,7 +445,7 @@ impl WordApp {
                 let _ = self.session.with_document(save.document, |s| s.dirty = true);
             }
             if let Picked::Failed(error) = &picked {
-                let msg = i18n::fmt(tl!("Couldn't download {name}: {error}"), &[("name", &save.name), ("error", error)]);
+                let msg = i18n::fmt(tl!("Couldn't download {name}: {error}"), &[("name", &save.name), ("error", &i18n::message(error))]);
                 log::error!("the save picker couldn't save {}: {error}", save.name);
                 self.status(msg);
             }
@@ -723,7 +726,10 @@ impl WordApp {
             if let Err(e) = self.session.run("file.save", &json!({})) {
                 log::warn!("AutoSave failed: {e}");
                 self.autosave_path = None;
-                self.status(i18n::fmt(tl!("AutoSave failed: {error}. Save the document to turn AutoSave back on."), &[("error", &e.to_string())]));
+                self.status(i18n::fmt(
+                    tl!("AutoSave failed: {error}. Save the document to turn AutoSave back on."),
+                    &[("error", &i18n::message(&e.to_string()))],
+                ));
             }
         }
     }

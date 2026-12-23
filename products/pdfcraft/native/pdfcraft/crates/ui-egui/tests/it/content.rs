@@ -27,7 +27,6 @@ fn harness_bytes_with_step_dt(bytes: Vec<u8>, step_dt: f32) -> Harness<'static, 
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes.clone()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -49,7 +48,6 @@ fn held_harness_bytes(bytes: Vec<u8>) -> (Harness<'static, PdfCraftApp>, std::sy
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app;
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, bytes.clone()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app

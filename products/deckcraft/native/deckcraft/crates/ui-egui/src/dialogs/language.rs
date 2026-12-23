@@ -1,4 +1,5 @@
 use super::SlideApp;
+use crate::i18n::tr;
 
 /// The selection's proofing language and whether it's marked Do Not Check Spelling: the run at
 /// the caret, else the first run of the first selected shape; US English when none says.
@@ -54,34 +55,37 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPara
     HostedParamDialog::new(ctx, "language", fields, move |fields| {
         let mut scope = Param::new(
             "scope",
-            "Apply to",
+            tr("Apply to"),
             ParamKind::radio(
-                vec![("sel".into(), "Selected text".into()), ("all".into(), "Whole presentation".into())],
+                vec![("sel".into(), tr("Selected text").into()), ("all".into(), tr("Whole presentation").into())],
                 Some(if has_selection { "sel" } else { "all" }.into()),
             ),
         )
         .options_in_row();
         if !has_selection {
-            scope = scope.disabled_option("sel", "Select text or a shape to apply a language to selected text.");
+            scope = scope.disabled_option("sel", tr("Select text or a shape to apply a language to selected text."));
         }
         let rows = rows.clone();
         let params = vec![
             scope,
-            Param::custom("lang", "Language", move |ui, fields, _| {
-                let heading =
-                    Text::new(if fields.text("scope") == Some("all") { "Mark all text in the presentation as:" } else { "Mark selected text as:" })
-                        .show(ui);
+            Param::custom("lang", tr("Language"), move |ui, fields, _| {
+                let heading = Text::new(if fields.text("scope") == Some("all") {
+                    tr("Mark all text in the presentation as:")
+                } else {
+                    tr("Mark selected text as:")
+                })
+                .show(ui);
                 let current = fields.text("lang").and_then(|tag| rows.iter().find(|row| row.1.eq_ignore_ascii_case(tag))).map(|row| row.1.clone());
                 let mut selection = current.clone().map_or_else(Selection::default, Selection::single);
                 let source = keyed(&rows, |row| row.1.clone()).with_text(|row| std::borrow::Cow::Borrowed(row.0.as_str()));
-                let out = List::new("Language").select(SelectMode::Single).max_rows(10).selection(Bind::bound(&mut selection)).show_items(
+                let out = List::new(tr("Language")).select(SelectMode::Single).max_rows(10).selection(Bind::bound(&mut selection)).show_items(
                     ui,
                     &source,
                     &mut |tag, _| {
                         let row = rows.iter().find(|row| &row.1 == tag);
                         let mut item = ListRow::new(row.map_or_else(|| tag.clone(), |row| row.0.clone()));
                         if row.is_some_and(|row| row.2) {
-                            item = item.detail("(dictionary)");
+                            item = item.detail(tr("(dictionary)"));
                         }
                         item
                     },
@@ -97,10 +101,10 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPara
             })
             .full_width(),
             // PLAN: plan error: no secondary-text note row in ParamKind
-            Param::read_only_text("dictionary_note", "", "Spelling is checked for languages marked (dictionary).").full_width(),
-            Param::new("noProof", "Do not check spelling or grammar", ParamKind::bool(no_proof)),
+            Param::read_only_text("dictionary_note", "", tr("Spelling is checked for languages marked (dictionary).")).full_width(),
+            Param::new("noProof", tr("Do not check spelling or grammar"), ParamKind::bool(no_proof)),
         ];
-        ParamDialog::new("language", "Language", params).layout(ParamLayout::Document).caption_column(true).values(Bind::bound(fields))
+        ParamDialog::new("language", tr("Language"), params).layout(ParamLayout::Document).caption_column(true).values(Bind::bound(fields))
     })
 }
 

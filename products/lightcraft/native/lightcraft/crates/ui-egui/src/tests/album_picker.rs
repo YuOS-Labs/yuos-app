@@ -362,8 +362,7 @@ mod import_review {
             opts.album = Some(album);
             for theme in ["charcoal", "midnight", "paper", "silver"] {
                 exec(&mut h, "view.theme", json!({"theme": theme}));
-                let r = h.request("ui.set", json!({"language": "de"}), T);
-                assert_eq!(r["ok"], true, "{r}");
+                crate::i18n::set_language(crate::i18n::Locale::ZhHans);
                 assert!(h.settle(SETTLE));
                 let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, h.size);
                 let rect = |h: &Headless, name: &str| h.app.widgets.iter().find(|(id, _)| id == name).unwrap().1;
@@ -382,6 +381,7 @@ mod import_review {
                 key(&mut h, "Enter");
                 assert_eq!(destination(&h).album, Some(album));
             }
+            crate::i18n::set_language(crate::i18n::Locale::En);
         }
     }
 
@@ -391,8 +391,7 @@ mod import_review {
         use crate::i18n::Locale;
         let Review { mut h, .. } = review();
         for locale in Locale::ALL {
-            let r = h.request("ui.set", json!({"language": locale.code()}), T);
-            assert_eq!(r["ok"], true, "{r}");
+            crate::i18n::set_language(*locale);
             assert!(h.settle(SETTLE));
             assert!(button_text(&h, "albumPicker:import-album", locale.tr("None")), "{locale:?}: localized empty destination");
             click(&mut h, "albumPicker:import-album");

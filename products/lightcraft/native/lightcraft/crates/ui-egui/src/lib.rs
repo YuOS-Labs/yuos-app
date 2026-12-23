@@ -1,7 +1,7 @@
 //! LightCraft's egui frontend: a Lightroom-style UI over `lightcraft-engine`.
 //!
 //! The UI is thin: every action goes through [`LightcraftApp::run`], which handles UI commands
-//! (views, panels, zoom — see [`menus::ui_commands`]) and forwards everything else to the engine.
+//! (views, panels, zoom — see [`menus::UI_COMMANDS`]) and forwards everything else to the engine.
 //! The same entry point serves menus, shortcuts, buttons and the control channel ([`control`]).
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -287,9 +287,6 @@ pub struct LightcraftApp {
     /// synthetic gesture releases instead of unconditionally announcing `NONE`.
     host_mods: egui::Modifiers,
     styled: bool,
-    /// The language the installed fonts were built for: the CJK fallback order follows the UI
-    /// language's script, so switching language reinstalls them.
-    font_language: i18n::Locale,
     /// Browser font loaded separately from WASM so the module stays below its host's size limit.
     chinese_font: Option<std::sync::Arc<egui::FontData>>,
     /// Where the desktop host's on-demand fallback looks for faces the embedded ones lack: the

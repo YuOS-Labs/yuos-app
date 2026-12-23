@@ -19,5 +19,6 @@
   },
   "native_packages": [
     "pdfcraft"
-  ]
+  ],
+  "native_catalogs": "craft-i18n"
 }

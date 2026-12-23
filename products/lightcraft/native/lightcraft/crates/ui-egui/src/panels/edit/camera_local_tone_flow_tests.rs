@@ -698,7 +698,7 @@ fn camera_tone_original_source_info_guard_hides_plain_raw_jpeg_and_empty_selecti
 
 #[test]
 fn camera_tone_localized_narrow_checkbox_has_one_real_owner_checked_cue_and_tooltip() {
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De, crate::i18n::Locale::Fr] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         for width in [250.0, 270.0] {
             let mut f = Fixture::new(width, locale, false);
             f.geometry();

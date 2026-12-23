@@ -22,11 +22,10 @@ pub(crate) fn install_runtime(ctx: &egui::Context) {
 #[test]
 fn the_desktop_monitor_service_installs_once_on_the_root_context() {
     use craft::window::policy::{Backend, decide_for};
-    use pdfcraft_ui_egui::i18n::Lang;
     let cc = eframe::CreationContext::_new_kittest(egui::Context::default());
     let frame = decide_for(craft::window::Prefix::new("PDFCRAFT"), Backend::from_env(), Default::default());
-    super::install_runtime(&cc, frame.clone(), Lang::EN).expect("the desktop runtime installs before the first frame");
-    assert!(super::install_runtime(&cc, frame, Lang::EN).is_err(), "the same root cannot be initialized twice");
+    super::install_runtime(&cc, frame.clone()).expect("the desktop runtime installs before the first frame");
+    assert!(super::install_runtime(&cc, frame).is_err(), "the same root cannot be initialized twice");
 }
 
 #[test]
@@ -598,29 +597,6 @@ fn the_desktop_entry_names_the_window_class() {
     let entry = include_str!("../../../packaging/linux/ai.storyteller.pdfcraft.desktop");
     let class = entry.lines().find_map(|line| line.strip_prefix("StartupWMClass="));
     assert_eq!(class, Some(super::APP_ID));
-}
-
-/// Both flatpak manifests build with the craft-i18n commit `craft-i18n.rev` pins: CI and
-/// releases read the file, and the manifests have to name the commit themselves. The pin may
-/// have a trailing newline or CRLF (a Windows checkout), so it is trimmed, as every reader does.
-#[test]
-fn the_flatpak_manifests_pin_the_craft_i18n_rev() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let rev = std::fs::read_to_string(root.join("craft-i18n.rev")).unwrap();
-    let rev = rev.trim();
-    assert!(rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit()), "craft-i18n.rev holds one full SHA: {rev:?}");
-    for manifest in ["ai.storyteller.pdfcraft.yml", "ai.storyteller.pdfcraft.bundle.yml"] {
-        let text = std::fs::read_to_string(root.join("packaging/linux/flatpak").join(manifest)).unwrap();
-        let source =
-            text.split("url: https://github.com/storytold/craft-i18n").nth(1).unwrap_or_else(|| panic!("{manifest}: a craft-i18n git source"));
-        let source = source.split("- type:").next().unwrap_or(source);
-        let commit = source
-            .lines()
-            .find_map(|l| l.trim().strip_prefix("commit:"))
-            .unwrap_or_else(|| panic!("{manifest}: the craft-i18n source pins a commit"));
-        assert_eq!(commit.trim().trim_matches(['\'', '"']), rev, "{manifest}");
-        assert!(text.contains("CRAFT_I18N_DIR: /run/build/pdfcraft/craft-i18n"), "{manifest}: the build names the catalogs");
-    }
 }
 
 // Regression test for #246: `eprintln!` panics when standard error is a broken pipe (a GUI

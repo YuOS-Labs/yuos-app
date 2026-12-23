@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 use crate::icons::Icon;
 
 /// One toolbar button: a command, its parameters, and how it looks.
@@ -135,7 +136,7 @@ pub(crate) fn bar(app: &mut SlideApp, ui: &mut egui::Ui) {
         .iter()
         .map(|q| {
             BarItem::new(CommandRef::with_params(q.id.clone(), q.params.clone()))
-                .label(q.label.clone())
+                .label(tr(&q.label).to_owned())
                 .icon(Icon::from_name(&q.icon).unwrap_or(Icon::More).id())
         })
         .collect();
@@ -143,20 +144,20 @@ pub(crate) fn bar(app: &mut SlideApp, ui: &mut egui::Ui) {
     if let Some(request) = &output.menu
         && let Some(q) = saved.iter().find(|q| q.same(&request.key.id, &request.key.params))
     {
-        Menu::context("Quick Access Toolbar", &output.response).show(ui, |ui, _| {
-            if MenuItem::new("Remove from Quick Access Toolbar").show(ui).ran {
+        Menu::context(tr("Quick Access Toolbar"), &output.response).show(ui, |ui, _| {
+            if MenuItem::new(tr("Remove from Quick Access Toolbar")).show(ui).ran {
                 let _ = command(app, &json!({"remove": q.id, "params": q.params}));
             }
         });
     }
 
-    let button = IconButton::new(Icon::ChevronDown.id()).label("Customize Quick Access Toolbar").popup(PopupKind::Menu).show(ui);
-    Menu::new("Customize Quick Access Toolbar").opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
-        MenuItem::heading("Customize Quick Access Toolbar").show(ui);
+    let button = IconButton::new(Icon::ChevronDown.id()).label(tr("Customize Quick Access Toolbar")).popup(PopupKind::Menu).show(ui);
+    Menu::new(tr("Customize Quick Access Toolbar")).opened_by(&button.response, Trigger::Click).show(ui, |ui, _| {
+        MenuItem::heading(tr("Customize Quick Access Toolbar")).show(ui);
         let common = common();
         for c in &common {
             let on = app.ui.qat.iter().any(|q| q.same(&c.id, &Value::Null));
-            if MenuItem::new(c.label.clone()).check(on).keep_open(true).show(ui).ran {
+            if MenuItem::new(tr(&c.label).to_owned()).check(on).keep_open(true).show(ui).ran {
                 let action = if on { "remove" } else { "add" };
                 let _ = command(app, &json!({action: c.id}));
             }
@@ -165,14 +166,14 @@ pub(crate) fn bar(app: &mut SlideApp, ui: &mut egui::Ui) {
         if !extras.is_empty() {
             Divider::horizontal().show(ui);
             for q in extras {
-                if MenuItem::new(q.label.clone()).check(true).keep_open(true).show(ui).ran {
+                if MenuItem::new(tr(&q.label).to_owned()).check(true).keep_open(true).show(ui).ran {
                     let _ = command(app, &json!({"remove": q.id, "params": q.params}));
                 }
             }
         }
         Divider::horizontal().show(ui);
-        MenuItem::heading("Right-click any ribbon button to add it.").show(ui);
-        if MenuItem::new("Reset to Defaults").show(ui).ran {
+        MenuItem::heading(tr("Right-click any ribbon button to add it.")).show(ui);
+        if MenuItem::new(tr("Reset to Defaults")).show(ui).ran {
             let _ = command(app, &json!({"reset": true}));
         }
     });

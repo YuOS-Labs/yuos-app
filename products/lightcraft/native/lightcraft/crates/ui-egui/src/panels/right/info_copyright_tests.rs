@@ -328,7 +328,7 @@ fn mixed_word_keeps_the_app_translation_without_faking_a_selected_status() {
         }
     }
     let _restore = Language(crate::i18n::language());
-    crate::i18n::set_language(crate::i18n::Locale::parse("fr").unwrap());
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     let f = Fixture::new([Status::Unknown, Status::Copyrighted, Status::PublicDomain], &[0, 1]);
     let translated = crate::i18n::tr("Mixed");
     assert!(f.text.iter().any(|text| text == translated), "{translated}: {:?}", f.text);

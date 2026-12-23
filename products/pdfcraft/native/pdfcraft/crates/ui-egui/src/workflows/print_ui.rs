@@ -729,7 +729,7 @@ impl PdfCraftApp {
                 },
             };
             if let Some(print) = app.dialogs.get_mut::<HostedPrint>() {
-                print.answer_ok(answer.map_err(Into::into));
+                print.answer_ok(answer.map_err(|e| crate::i18n::message(&e).into()));
             }
         });
         Ok(PrintStart::Picking)
@@ -974,7 +974,6 @@ mod tests {
     fn the_progress_card_counts_the_sheets_of_a_print_job() {
         let jobs = Arc::new(craft::host::ManualJobs::new());
         let mut app = PdfCraftApp::for_unit_tests();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.print_tasks = PrintTasks::new(jobs.clone(), Wake::none());
         // The notices the app queued are posted into one context, as a pass would post them.
         let ctx = egui::Context::default();

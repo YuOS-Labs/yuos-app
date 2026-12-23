@@ -559,7 +559,7 @@ fn monitor_profile_sdk_reset_identity_survives_screen_capability_and_real_locale
     f.screen(true);
     f.idle();
     assert_eq!(f.sdk_owner(RESET, "Use Screen Profile", false), b);
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     f.idle();
     assert_eq!(f.sdk_owner(CHOOSE, crate::i18n::tr("Choose Profile…"), false), a);
     assert_eq!(f.sdk_owner(RESET, crate::i18n::tr("Use Screen Profile"), false), b);

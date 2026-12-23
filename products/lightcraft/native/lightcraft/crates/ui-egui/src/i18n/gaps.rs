@@ -11,7 +11,7 @@
 //!
 //! A key that reaches `tr` through a variable (`tr(label)` over a table of labels,
 //! `tr(&format!(…))`) cannot be read from the source; the report takes those labels from its own
-//! tables. `tr_ctx` keys (`"<context>|<source>"`) are optional by design.
+//! tables.
 
 use std::{
     collections::BTreeSet,
@@ -376,7 +376,7 @@ fn f(ui: &mut Ui, on: bool, label: &str) {
     ui.label(tr("Plain"));
     ui.label(crate::i18n::tr("Qualified"));
     ui.label(format!("{}: x", i18n::tr("In a macro")));
-    ui.label(Locale::De.tr("Method"));
+    ui.label(Locale::ZhHans.tr("Method"));
     ui.label(tr("Two \"quoted\" \u{2605} words"));
     ui.label(tr("Wrapped \
                  line"));

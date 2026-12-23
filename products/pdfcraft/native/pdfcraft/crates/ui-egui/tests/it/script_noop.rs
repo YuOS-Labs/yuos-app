@@ -42,7 +42,6 @@ fn unsupported_script_buttons_leave_hidden_text_bytes_history_and_saved_pixels_u
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "hidden.pdf", None, hidden_text()).unwrap();
                 app
             }

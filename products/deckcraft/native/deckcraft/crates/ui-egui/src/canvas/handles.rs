@@ -10,6 +10,7 @@ use craft::ui::primitives::{Draw, HandleShape, PaintShape, StrokeWidth};
 use craft::ui::style::{Flags, State, StateSet, StyleCx};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// Shows selection controls and table-cell highlights in the canvas's current view.
 pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
@@ -61,7 +62,7 @@ pub(crate) fn show(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpace) {
             let geometry = deckcraft_render::shape_geometry(sh, x.w, x.h);
             let mut points: Vec<Point> = geometry.handles.iter().map(|h| a * h.pos).collect();
             points.extend(deckcraft_engine::tools::wordart_handles(&st.doc, &st.selection, sh, x.w, x.h).into_iter().map(|h| a * h.pos));
-            AdjustHandles::new("Adjustment points", &points).id(ui.scope_id().with(("adjustment_points", *id))).show_at(ui, space.view.rect);
+            AdjustHandles::new(tr("Adjustment points"), &points).id(ui.scope_id().with(("adjustment_points", *id))).show_at(ui, space.view.rect);
         }
     }
     space.paint_overlay(ui, |draw, _| {
@@ -105,7 +106,7 @@ pub(super) fn selection_box(st: &deckcraft_engine::DocState, sh: &deckcraft_mode
     let state = BoxState::new(BoxState::from_rect(start).quad.map(|q| a * q), a * start.center());
     let rules = BoxRules::default().with_allow(BoxAllow::new(!sh.locked && !editing, false, false));
     // Shown boxes declare no gesture parts: the engine is the sole owner of transforms.
-    let control = TransformBox::new("Selection", Bind::given(state), start, 0.0)
+    let control = TransformBox::new(tr("Selection"), Bind::given(state), start, 0.0)
         .reach(TransformReach::Shown)
         .rotate_zone(if editing { RotateZone::Band } else { RotateZone::Handle })
         .look(if editing { BoxLook::DocumentEditing } else { BoxLook::Document })

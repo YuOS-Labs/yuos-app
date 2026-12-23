@@ -39,8 +39,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
         } else {
             tl!("Not saved")
         };
-        Title::new(format!("{} — {state}", craft::i18n::file_name(&app.title_stem(), super::interface_direction())))
-            .action(tl!("Rename Document").to_string())
+        Title::new(format!("{} — {state}", app.title_stem())).action(tl!("Rename Document").to_string())
     } else {
         // No document open (#1129): the app's name alone.
         Title::new("WordCraft")
@@ -70,7 +69,7 @@ pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
     if let (Some(l), Some(t), Ok(mut a)) = (lead.get(), trail.get(), app.try_borrow_mut()) {
         // The end region sits at the bar's end edge whatever its width, so its outer edge less the leading controls'
         // is the room it has, less a gap on either side of the title's place between them.
-        let span = if super::interface_direction().is_rtl() { l.min.x - t.min.x } else { t.max.x - l.max.x };
+        let span = t.max.x - l.max.x;
         let room = span - TITLE_FIT_GAP;
         if a.chrome.title_fit.note(step, t.width(), room) {
             ui.ctx().request_repaint();

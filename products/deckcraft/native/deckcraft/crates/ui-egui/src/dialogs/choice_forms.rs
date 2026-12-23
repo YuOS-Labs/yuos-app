@@ -1,4 +1,5 @@
 use crate::SlideApp;
+use crate::i18n::tr;
 use craft::ui::contract::Bind;
 use craft::ui::dialog::DialogHost;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
@@ -9,43 +10,43 @@ use serde_json::{Value, json};
 pub(crate) mod setup_show {
     use super::{
         Bind, Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout, SlideApp,
-        Value, json,
+        Value, json, tr,
     };
 
     /// Opens show options seeded from the deck and the cursor preference.
     pub(crate) fn open(app: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialog {
         let show = app.session.active().map(|s| s.doc.show.clone()).unwrap_or_default();
-        let mut shows = vec![(String::new(), "All slides".into())];
+        let mut shows = vec![(String::new(), tr("All slides").into())];
         if let Some(active) = app.session.active() {
             shows.extend(active.doc.custom_shows.iter().map(|show| (show.name.clone(), show.name.clone().into())));
         }
         let rows = vec![
             Param::new(
                 "type",
-                "Show type",
+                tr("Show type"),
                 ParamKind::radio(
                     vec![
-                        ("speaker".into(), "Presented by a speaker (full screen)".into()),
-                        ("browsed".into(), "Browsed by an individual (window)".into()),
-                        ("kiosk".into(), "Browsed at a kiosk (full screen)".into()),
+                        ("speaker".into(), tr("Presented by a speaker (full screen)").into()),
+                        ("browsed".into(), tr("Browsed by an individual (window)").into()),
+                        ("kiosk".into(), tr("Browsed at a kiosk (full screen)").into()),
                     ],
                     Some(show.show_type),
                 ),
             ),
-            Param::new("loop", "Loop continuously until 'Esc'", ParamKind::bool(show.loop_until_esc)),
-            Param::new("nn", "Show without narration", ParamKind::bool(show.without_narration)),
-            Param::new("na", "Show without animation", ParamKind::bool(show.without_animation)),
-            Param::new("ut", "Use timings, if present", ParamKind::bool(show.use_timings)),
-            Param::new("kc", "Keep mouse cursor visible", ParamKind::bool(app.ui.show_keep_cursor)),
-            Param::new("custom", "Slides", ParamKind::choice(shows, Some(show.custom_show.unwrap_or_default()))),
+            Param::new("loop", tr("Loop continuously until 'Esc'"), ParamKind::bool(show.loop_until_esc)),
+            Param::new("nn", tr("Show without narration"), ParamKind::bool(show.without_narration)),
+            Param::new("na", tr("Show without animation"), ParamKind::bool(show.without_animation)),
+            Param::new("ut", tr("Use timings, if present"), ParamKind::bool(show.use_timings)),
+            Param::new("kc", tr("Keep mouse cursor visible"), ParamKind::bool(app.ui.show_keep_cursor)),
+            Param::new("custom", tr("Slides"), ParamKind::choice(shows, Some(show.custom_show.unwrap_or_default()))),
         ];
         HostedParamDialog::new(ctx, "setupShow", DialogFields::new(), move |fields| {
-            ParamDialog::new("setupShow", "Set Up Slide Show", rows.clone())
+            ParamDialog::new("setupShow", tr("Set Up Slide Show"), rows.clone())
                 .values(Bind::bound(fields))
                 .layout(ParamLayout::Document)
                 .caption_column(true)
                 .radios(RadioLayout::Column)
-                .ok_label("OK".into())
+                .ok_label(tr("OK").into())
         })
     }
 
@@ -68,7 +69,7 @@ pub(crate) mod setup_show {
 pub(crate) mod paste_special {
     use super::{
         Bind, Context, DialogFields, DialogHost, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout, SlideApp,
-        Value, json,
+        Value, json, tr,
     };
     use craft::ui::runtime::env::Word;
 
@@ -80,26 +81,26 @@ pub(crate) mod paste_special {
             Word::plain("As:"),
             ParamKind::radio(
                 vec![
-                    ("destinationTheme".into(), "Use Destination Theme".into()),
-                    ("keepSource".into(), "Keep Source Formatting".into()),
-                    ("picture".into(), "Picture (PNG)".into()),
-                    ("text".into(), "Keep Text Only".into()),
+                    ("destinationTheme".into(), tr("Use Destination Theme").into()),
+                    ("keepSource".into(), tr("Keep Source Formatting").into()),
+                    ("picture".into(), tr("Picture (PNG)").into()),
+                    ("text".into(), tr("Keep Text Only").into()),
                 ],
                 Some("destinationTheme".into()),
             ),
         );
         if app.session.clipboard.shapes.is_empty() {
             paste = paste
-                .disabled_option("keepSource", "Copy shapes to keep their source formatting.")
-                .disabled_option("picture", "Copy shapes to paste them as a picture.");
+                .disabled_option("keepSource", tr("Copy shapes to keep their source formatting."))
+                .disabled_option("picture", tr("Copy shapes to paste them as a picture."));
         }
         HostedParamDialog::new(ctx, "pasteSpecial", DialogFields::new(), move |fields| {
-            ParamDialog::new("pasteSpecial", "Paste Special", vec![paste.clone()])
+            ParamDialog::new("pasteSpecial", tr("Paste Special"), vec![paste.clone()])
                 .values(Bind::bound(fields))
                 .layout(ParamLayout::Document)
                 .caption_column(true)
                 .radios(RadioLayout::Column)
-                .ok_label("OK".into())
+                .ok_label(tr("OK").into())
         })
     }
 

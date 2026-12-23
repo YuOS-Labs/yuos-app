@@ -25,6 +25,7 @@ use egui::{Color32, CornerRadius, Rect, Ui, vec2};
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::tr_in;
 use crate::thumb_source::{self, DeckThumbs, ThumbKey};
 
 craft::ui::words! {
@@ -88,6 +89,11 @@ fn groups(doc: &Presentation) -> Vec<(Option<usize>, Vec<usize>)> {
         out.push((None, rest));
     }
     out
+}
+
+/// A transition's name in the interface language.
+fn transition_name(kind: &str) -> &str {
+    deckcraft_model::anim::TRANSITIONS.iter().find(|row| row.0 == kind).map_or(kind, |row| tr_in("transition", row.1))
 }
 
 /// Grid of slides with collapsible, editable and movable sections.
@@ -169,7 +175,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                     thumb_source::picture(words.slide.fill(&[("number", &(index + 1).to_string())]), ThumbKey::Slide(id), &thumbs, &pictures),
                 );
                 if let Some(transition) = slide.transition.as_ref().filter(|transition| transition.kind != "none") {
-                    tile = tile.detail(words.transition.fill(&[("kind", &transition.kind)]));
+                    tile = tile.detail(words.transition.fill(&[("kind", transition_name(&transition.kind))]));
                 }
                 if slide.hidden {
                     tile = tile.hidden();

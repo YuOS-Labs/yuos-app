@@ -187,7 +187,7 @@ fn describe(prop: &str, v: &Value) -> String {
         (_, Value::String(s)) => tl!(&camel_words(s)).to_string(),
         _ => return label.to_string(),
     };
-    format!("{label}: {value}")
+    crate::i18n::labelled(label, &value)
 }
 
 /// `1.50` → `1.5`, `12.0` → `12`.

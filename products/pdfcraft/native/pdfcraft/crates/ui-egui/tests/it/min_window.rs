@@ -9,11 +9,7 @@ use pdfcraft_ui_egui::{MIN_WINDOW_SIZE, PdfCraftApp};
 fn harness(size: egui::Vec2) -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(size).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     h.run_steps(8);
     h
@@ -151,7 +147,6 @@ fn the_stacked_notice_keeps_its_buttons_in_view() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "locked.pdf", None, protected("", "owner", 0b0100)).unwrap();
             app
         }

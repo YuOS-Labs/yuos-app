@@ -26,7 +26,6 @@ fn pending_pages_use_document_reading_background() {
         (custom, Color32::from_rgb(0x18, 0x24, 0x30)),
     ] {
         let (mut app, _jobs) = crate::control::app_with_manual_jobs();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "pending.pdf", None, crate::support::fixtures::pdf_pages(3)).unwrap();
         let id = app.views[0].id;
         // Deliberately differ from the app preference: the document is the source of truth.
@@ -92,7 +91,6 @@ fn reading_colours_preference_round_trips() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf()).expect("opens");
             app.set_option(&egui::Context::default(), "dialog", "preferences").unwrap();
             app
@@ -144,7 +142,6 @@ fn reading_presets_follow_appearance_and_do_not_change_the_interface_theme() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "dialog", "preferences").unwrap();
             app
         }
@@ -180,7 +177,6 @@ fn reading_colours_seed_on_open() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.reading_colors = ReadingColors::WHITE_ON_BLACK;
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf()).expect("opens");
             app

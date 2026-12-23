@@ -122,7 +122,7 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         ModeChoice::Dark => ("moon", tl!("Dark gray")),
     };
     // The button names the choice it shows; a click steps to the next one.
-    let theme_label = format!("{}: {theme_label}", tl!("Display theme"));
+    let theme_label = crate::i18n::labelled(tl!("Display theme"), theme_label);
     let embedded = app.embedded;
     let out = TitleBar::new()
         .trailing(|ui, _| {

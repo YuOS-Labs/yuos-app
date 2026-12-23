@@ -488,7 +488,7 @@ impl Drop for Fixture {
 
 #[test]
 fn solo_menu_real_popup_pointer_checked_state_equals_exact_command_without_photo_history() {
-    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::De] {
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::ZhHans] {
         for width in [250.0, 270.0] {
             let mut f = Fixture::new(width, locale);
             let mut oracle = Fixture::new(width, locale);

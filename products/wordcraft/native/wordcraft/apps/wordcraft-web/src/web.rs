@@ -78,12 +78,12 @@ pub fn start() {
                     // decimal separator (#838).
                     let region = wordcraft_ui_egui::i18n::system_region();
 
-                    // The stored interface language picks the fonts' script coverage, so the settings open first.
                     let (settings, report) = crate::prefs::open();
                     if report.has_problems() {
                         log::warn!("preferences: {report:?}");
                     }
-                    let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+                    let lang = wordcraft_ui_egui::i18n::system_lang();
+                    wordcraft_ui_egui::i18n::apply_language(lang);
                     let spec = InstallSpec::new(craft::host::target::ShellInfo::current(), Arc::new(NoWindows))
                         .app_id("wordcraft")
                         .system(SystemReader::start(waker(&ctx)))

@@ -628,7 +628,7 @@ fn actual_parent_localized_accessible_buttons_keep_original_glyphs_inside_narrow
     use crate::i18n::Locale;
     for width in [crate::state::RIGHT_WIDTH.default, crate::state::RIGHT_WIDTH.min] {
         assert!(width == 270.0 || width == 250.0);
-        for locale in [Locale::En, Locale::De, Locale::Fr, Locale::Ru, Locale::Fi] {
+        for locale in [Locale::En, Locale::ZhHans] {
             let mut f = Fixture::new(width, locale);
             let mut oracle = Fixture::new(width, locale);
             f.button_geometry();

@@ -21,7 +21,6 @@ fn harness_sized(size: egui::Vec2, setup: impl FnOnce(&mut PdfCraftApp) + 'stati
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, FIXTURE.to_vec()).unwrap();
             setup(&mut app);
             app
@@ -124,20 +123,17 @@ fn f4_toggles_the_side_panel_and_shift_f4_the_tools_panel() {
 /// ellipsis (#9220).
 #[test]
 fn the_open_button_on_the_tab_strip_is_in_the_interface_language() {
-    if crate::support::skip_without_catalogs("the_open_button_on_the_tab_strip_is_in_the_interface_language") {
+    let name = "the_open_button_on_the_tab_strip_is_in_the_interface_language";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
-    let de = pdfcraft_ui_egui::i18n::Lang::from_code("de").unwrap();
+    let zh = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
     // The button follows the file.open command's translation, not the generic "Open" string: its own `@id` row when
-    // German has one, else the translation of its English label "Open…", as the menu item does.
-    let label = pdfcraft_ui_egui::i18n::tr_id(de, "file.open", "Open…");
+    // Chinese has one, else the translation of its English label "Open…", as the menu item does.
+    let label = pdfcraft_ui_egui::i18n::tr_id(zh, "file.open", "Open…");
     let expected = label.strip_suffix('…').map_or(label, str::trim_end).to_owned();
-    if expected == "Open" {
-        eprintln!("skipping: German has no translation for the file.open command");
-        return;
-    }
     let mut h = harness(|_| {});
-    h.set_option("language", "de").unwrap();
+    h.state_mut().lang = zh;
     h.run_steps(2);
     assert!(h.query_by_label(&expected).is_some(), "the Open button is in the interface language: {expected:?}");
     assert!(h.query_by_label("Open").is_none(), "the Open button is not in English when the translation exists");

@@ -7,6 +7,7 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>WordCraft</name>
   <summary>Write and design documents; open and save Word files</summary>
+  <summary xml:lang="zh_CN">撰写和设计文档；打开和保存 Word 文件</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>

@@ -54,10 +54,10 @@ fn shown_text(text: &str) -> String {
 /// URL or the server's answer, which aren't ours to trust either.
 const MAX_ERROR: usize = 500;
 
-/// A failure from the engine or the font store as shown: [`shown`], at most [`MAX_ERROR`]
-/// characters.
+/// A failure from the engine or the font store as shown: in the interface language, [`shown`], at
+/// most [`MAX_ERROR`] characters.
 fn shown_error(e: &str) -> String {
-    shown(e, MAX_ERROR)
+    shown(&crate::i18n::message(e), MAX_ERROR)
 }
 
 fn shown_keeping(text: &str, max: usize, lines: bool) -> String {

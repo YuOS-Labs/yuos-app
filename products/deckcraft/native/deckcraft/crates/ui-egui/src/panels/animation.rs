@@ -14,6 +14,7 @@ use egui::Ui;
 use serde_json::json;
 
 use super::{animtimeline, run};
+use crate::i18n::{tr, trf};
 use crate::{SlideApp, icons::Icon};
 
 const CLICK: ColumnKey = ColumnKey::new("click");
@@ -75,7 +76,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 .find(|s| s.id == a.shape)
                 .map(|s| s.name.clone())
                 .filter(|name| !name.is_empty())
-                .unwrap_or_else(|| format!("Shape {}", a.shape))
+                .unwrap_or_else(|| trf!("Shape {id}", id = a.shape))
         })
         .collect();
     // Click numbers count only OnClick; timing labels count every effect.
@@ -94,9 +95,9 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     let source = Rows { names, clicks };
     let playing = app.anim_preview_active();
     let label = match (playing, from) {
-        (true, _) => "■ Stop",
-        (false, Some(_)) => "▶ Play From",
-        (false, None) => "▶ Play All",
+        (true, _) => tr("■ Stop"),
+        (false, Some(_)) => tr("▶ Play From"),
+        (false, None) => tr("▶ Play All"),
     };
     if Button::new(label).show(ui).clicked() {
         let params = match (playing, from) {
@@ -107,7 +108,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     }
     Divider::horizontal().show(ui);
     if anims.is_empty() {
-        Text::new("Select an object on the slide and add an animation from the Animations tab.").shade(Shade::Muted).show(ui);
+        Text::new(tr("Select an object on the slide and add an animation from the Animations tab.")).shade(Shade::Muted).show(ui);
         return;
     }
     let seconds = animtimeline::ruler_seconds(&bars);
@@ -121,7 +122,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
         craft::ui::contract::ColumnSpec::new(REPEAT, Label::Empty, ColumnWidth::Controls(1.0)),
     ];
     let commits = RefCell::new(Vec::new());
-    let out = List::<usize>::new("Animations")
+    let out = List::<usize>::new(tr("Animations"))
         .id_salt(("animations", uid, slide_index))
         .select(SelectMode::Single)
         .selection(Bind::given(Selection::new(selected.clone(), None, None)))
@@ -140,7 +141,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 let axis = RangeSlider::new(Bind::given((Mixed::Same(0.0), Mixed::Same(f64::from(seconds)))), range.clone())
                     .form(RangeSliderForm::Axis)
                     .marks_labelled((0..=seconds).step_by(every as usize).map(|s| (f64::from(s), format!("{s}s"))))
-                    .label("Seconds");
+                    .label(tr("Seconds"));
                 return row.node(false).cell_field(TIMING, axis, |_| {});
             }
             let a = &anims[i];
@@ -158,8 +159,8 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                     .step(f64::from(animtimeline::SNAP_MS) / 1000.0)
                     .min_span(f64::from(animtimeline::MIN_DURATION_MS) / 1000.0)
                     .series(series)
-                    .readout(format!("Start: {:.2}s, End: {:.2}s", b.start, b.start + b.span))
-                    .label(format!("Timing bar {}", i + 1));
+                    .readout(trf!("Start: {start}s, End: {end}s", start = format!("{:.2}", b.start), end = format!("{:.2}", b.start + b.span)))
+                    .label(trf!("Timing bar {n}", n = i + 1));
                 let commits = &commits;
                 row = row.cell_field(TIMING, slider, move |out| {
                     if let Some((Mixed::Same(start), Mixed::Same(end))) = out.events.committed() {
@@ -168,7 +169,7 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
                 });
             }
             if a.repeat == u32::MAX {
-                row = row.cell_field(REPEAT, DisplayIcon::new(IconSpec::svg(Icon::Loop.id())).label("Repeat"), |_| {});
+                row = row.cell_field(REPEAT, DisplayIcon::new(IconSpec::svg(Icon::Loop.id())).label(tr("Repeat")), |_| {});
             }
             row
         });
@@ -203,8 +204,9 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
     }
     if let Some(request) = out.menu.filter(|request| request.key < anims.len()) {
         let i = request.key;
-        Menu::context("Animation", &out.response).show(ui, |ui, _| {
-            for (label, start) in [("Start On Click", "onClick"), ("Start With Previous", "withPrevious"), ("Start After Previous", "afterPrevious")]
+        Menu::context(tr("Animation"), &out.response).show(ui, |ui, _| {
+            for (label, start) in
+                [(tr("Start On Click"), "onClick"), (tr("Start With Previous"), "withPrevious"), (tr("Start After Previous"), "afterPrevious")]
             {
                 if MenuItem::new(label).show(ui).ran {
                     run(app, "animation.timing", json!({"index": i, "start": start}));
@@ -212,9 +214,9 @@ pub(super) fn animation(app: &mut SlideApp, ui: &mut Ui) {
             }
             Divider::horizontal().show(ui);
             for (label, command, params) in [
-                ("Move Up", "animation.move", json!({"index": i, "to": i.saturating_sub(1)})),
-                ("Move Down", "animation.move", json!({"index": i, "to": i + 1})),
-                ("Remove", "animation.remove", json!({"index": i})),
+                (tr("Move Up"), "animation.move", json!({"index": i, "to": i.saturating_sub(1)})),
+                (tr("Move Down"), "animation.move", json!({"index": i, "to": i + 1})),
+                (tr("Remove"), "animation.remove", json!({"index": i})),
             ] {
                 if MenuItem::new(label).show(ui).ran {
                     app.anim_pane.picked = None;

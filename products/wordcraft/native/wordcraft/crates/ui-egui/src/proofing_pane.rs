@@ -259,7 +259,7 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
         }
     }
     if !form.message.is_empty() {
-        Notice::new(Tone::Bad, form.message.clone()).show(ui);
+        Notice::new(Tone::Bad, crate::i18n::message(&form.message)).show(ui);
         if Button::new(tl!("Check Again")).show(ui).clicked() {
             ask = Some(Ask::CheckAgain);
         }

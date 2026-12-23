@@ -536,7 +536,7 @@ impl PdfCraftApp {
         draft_from(&mut self.ocr_draft, &confirmed.fields, count);
         let answer = self.start_ocr(ctx);
         if let Some(dialog) = self.dialogs.get_mut_by_id::<HostedParamDialog>(dialog_id) {
-            dialog.answer_ok(answer.map_err(Into::into));
+            dialog.answer_ok(answer.map_err(|e| crate::i18n::message(&e).into()));
         }
     }
 
@@ -1153,9 +1153,9 @@ pub(crate) fn run_batch_files(
                         notes.push(note);
                     }
                 }
-                Err(e) => failed.push(format!("{name}: {e}")),
+                Err(e) => failed.push(file_failed(&name, &e.to_string())),
             },
-            Err(e) => failed.push(format!("{name}: {e}")),
+            Err(e) => failed.push(file_failed(&name, &e.to_string())),
         }
     }
     batch_summary(ok, words, skipped, &failed, &notes, not_run)
@@ -1191,6 +1191,11 @@ fn batch_summary(ok: usize, words: usize, skipped: usize, failed: &[String], not
         msg.push_str(note);
     }
     msg
+}
+
+/// A file that failed in a batch, for its summary, in the current language.
+pub(crate) fn file_failed(name: &str, e: &str) -> String {
+    crate::i18n::fmt(tl!("{name}: {e}"), &[("name", name), ("e", e)])
 }
 
 /// "Recognize text failed: {e}", in the current language.

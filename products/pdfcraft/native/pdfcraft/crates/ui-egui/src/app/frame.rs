@@ -47,7 +47,7 @@ impl PdfCraftApp {
 
     fn sync_host_locale(&mut self) {
         let Some(catalogs) = self.host.i18n() else { return };
-        let language = crate::i18n::Lang::from_pref(&self.language);
+        let language = self.lang;
         let date_language = self.session.date_language().unwrap_or(language.code());
         if self.host_date_language.as_deref() != Some(date_language) {
             catalogs.set_dates(craft_i18n::DateFormat::new(&craft_i18n::Region::from_tag(date_language)));

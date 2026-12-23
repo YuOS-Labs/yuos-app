@@ -1,73 +1,10 @@
 use super::*;
 
-/// Each language through its menu command and the control channel's locale tags, saved by its
-/// code: built-in labels follow it, user values and ids don't, the window paints its text and
-/// the bundled fonts have its letters.
 #[test]
-fn languages_switch_persist_and_keep_user_values() {
-    use crate::control::{ControlRequest, Outcome};
-    let languages: [(Locale, &str, &[&str], &str); 8] = [
-        (Locale::Cs, "czech", &["cs", "cs-CZ", "cs_CZ.UTF-8", "cs-Latn-CZ"], "áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ„“"),
-        (Locale::Id, "indonesian", &["id", "id-ID", "id_ID.UTF-8", "id-Latn-ID"], ""),
-        (Locale::Sv, "swedish", &["sv", "sv-SE", "sv_SE.UTF-8", "sv-FI"], "åäöÅÄÖé”’"),
-        (Locale::Uk, "ukrainian", &["uk", "uk-UA", "uk_UA.UTF-8", "uk-Cyrl-UA"], ""),
-        (Locale::Ka, "georgian", &["ka", "ka-GE", "ka_GE.UTF-8"], ""),
-        (Locale::It, "italian", &["it", "it-IT", "it_IT.UTF-8", "it-Latn-IT", "it-CH"], ""),
-        (Locale::Fi, "finnish", &["fi", "fi-FI", "fi_FI.UTF-8", "fi-Latn-FI"], ""),
-        (Locale::Vi, "vietnamese", &["vi", "vi-VN", "vi_VN", "vi_VN.UTF-8"], ""),
-    ];
-    for (locale, command, tags, letters) in languages {
-        let command = format!("app.language.{command}");
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-        app.run(&command, serde_json::json!({})).unwrap();
-        assert_eq!(app.ui.language, locale);
-        assert_eq!(language(), locale);
-        assert_eq!(builtin_label("Warm Glow", false), "Warm Glow");
-        assert_eq!(builtin_label("Warm Glow", true), locale.tr("Warm Glow"));
-        assert_eq!(tr("photo-{title}.jpg"), "photo-{title}.jpg");
-        assert_eq!(tr("develop.set"), "develop.set");
-        let saved = serde_json::to_string(&app.ui).unwrap();
-        assert!(saved.contains(&format!(r#""language":"{}""#, locale.code())), "{saved}");
-        assert_eq!(serde_json::from_str::<crate::state::UiState>(&saved).unwrap().language, locale);
-        let ctx = app_ctx();
-        for tag in tags {
-            assert_eq!(Locale::parse_tag(tag), Some(locale), "{tag}");
-            let (request, _) = ControlRequest::new("ui.set", serde_json::json!({"language": tag}));
-            let Outcome::Done(reply) = crate::control::handle(&mut app, &ctx, &request) else { panic!("expected reply") };
-            assert_eq!(reply["ok"], true);
-            assert_eq!(language(), locale);
-        }
-        let text = painted_text(&ctx, &mut app, locale);
-        // (not the menu titles: a language whose titles don't fit shows one Menu button)
-        assert!(text.contains(locale.tr("Exposure")), "{locale:?}: {text}");
-        ctx.fonts_mut(|fonts| {
-            for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-                let font = egui::FontId::new(13.0, family);
-                for ch in letters.chars() {
-                    assert!(fonts.has_glyph(&font, ch), "{locale:?}: missing glyph {ch}");
-                }
-            }
-        });
-    }
-    set_language(Locale::En);
-}
-
-#[test]
-fn sentence_case_keeps_georgian_lowercase() {
-    assert_eq!(upper_first("its input is not an image"), "Its input is not an image");
-    assert_eq!(upper_first("ფაილი ვერ იკითხება"), "ფაილი ვერ იკითხება");
-    assert_eq!(upper_first("ᲥᲐᲠᲗᲣᲚᲘ"), "ᲥᲐᲠᲗᲣᲚᲘ");
-    assert_eq!(upper_first(""), "");
-    assert!(capitalizes('a') && capitalizes('ж') && !capitalizes('ქ') && !capitalizes('Ⴀ') && !capitalizes('ⴀ'));
-}
-
-#[test]
-fn every_language_has_a_name_a_script_and_its_own_code() {
+fn every_language_has_its_own_code() {
     assert!(crate::i18n::Locale::En.catalog().is_empty(), "the source language needs no catalog");
     for language in Locale::ALL {
-        assert!(!language.name().is_empty(), "{language:?} has a name");
-        assert!(!language.script().is_empty(), "{language:?} has a script");
-        assert_eq!(Locale::parse(language.code()), Some(*language), "{language:?} parses its own code");
+        assert_eq!(Locale::parse_tag(language.code()), Some(*language), "{language:?} parses its own code");
     }
 }
 
@@ -76,7 +13,7 @@ fn every_language_has_a_name_a_script_and_its_own_code() {
 #[test]
 fn catalogs_load() {
     let files = catalog_files();
-    assert_eq!(files.len(), 2 * (Locale::ALL.len() - 1), "a plain and a formats catalog per translation");
+    assert_eq!(files.len(), 3 * (Locale::ALL.len() - 1), "a plain, a formats and a messages catalog per translation");
     for path in files {
         let repeated = repeated_keys(&path);
         assert_eq!(repeated, Ok(Vec::new()), "{}", path.display());
@@ -162,7 +99,6 @@ fn the_welcome_tour_is_translated_in_every_catalog() {
     }
 }
 
-/// Locale tags are matched leniently, so a system locale reaches a shipped language.
 /// The message box for a desktop start that failed (issue #260) names the error and the log
 /// file, in the UI language.
 #[test]
@@ -173,55 +109,29 @@ fn startup_failure_message_names_the_error_and_the_log() {
     assert!(!startup_failed_message("no adapter", None).1.contains("log file"));
 }
 
+/// Locale tags are matched leniently, so a system locale reaches a shipped language.
 #[test]
 fn locale_tags_normalize() {
-    assert_eq!(Locale::parse_tag("en"), Some(Locale::En));
-    assert_eq!(Locale::parse_tag("en-US"), Some(Locale::En));
-    assert_eq!(Locale::parse_tag("zh-hans"), Some(Locale::ZhHans));
-    assert_eq!(Locale::parse_tag("zh"), Some(Locale::ZhHans));
-    assert_eq!(Locale::parse_tag("zh_CN"), Some(Locale::ZhHans));
-    assert_eq!(Locale::parse_tag("zh-hant"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh-Hant"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh-TW"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh_TW.UTF-8"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh-HK"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh-Hant-TW"), Some(Locale::ZhHant));
-    assert_eq!(Locale::parse_tag("zh-CN"), Some(Locale::ZhHans));
-    assert_eq!(Locale::parse_tag("ja_JP.UTF-8"), Some(Locale::Ja));
-    assert_eq!(Locale::parse_tag("pt-br"), Some(Locale::PtBr));
-    assert_eq!(Locale::parse_tag("pt-BR"), Some(Locale::PtBr));
-    assert_eq!(Locale::parse_tag("pt_BR.UTF-8"), Some(Locale::PtBr));
-    assert_eq!(Locale::parse_tag("pt"), Some(Locale::PtBr));
-    assert_eq!(Locale::parse_tag("fr"), Some(Locale::Fr));
-    assert_eq!(Locale::parse_tag("fr-FR"), Some(Locale::Fr));
-    assert_eq!(Locale::parse_tag("fr_FR.UTF-8"), Some(Locale::Fr));
-    for tag in ["de", "de-DE", "de_AT.UTF-8", "de-CH"] {
-        assert_eq!(Locale::parse_tag(tag), Some(Locale::De), "{tag}");
+    for tag in ["en", "en-US", "en_GB.UTF-8"] {
+        assert_eq!(Locale::parse_tag(tag), Some(Locale::En), "{tag}");
     }
-    for tag in ["ru", "ru-RU", "ru_RU.UTF-8", "ru-UA"] {
-        assert_eq!(Locale::parse_tag(tag), Some(Locale::Ru), "{tag}");
+    for tag in ["zh", "zh-hans", "zh_CN", "zh_CN.UTF-8", "zh-CN", "zh-Hant", "zh-TW", "zh_TW.UTF-8", "zh-HK"] {
+        assert_eq!(Locale::parse_tag(tag), Some(Locale::ZhHans), "{tag}");
     }
-    for tag in ["es", "es-ES", "es_MX.UTF-8", "es-419"] {
-        assert_eq!(Locale::parse_tag(tag), Some(Locale::Es), "{tag}");
+    for tag in ["ja_JP.UTF-8", "de", "pt-BR", "C", "xx", ""] {
+        assert_eq!(Locale::parse_tag(tag), None, "{tag}");
     }
-    for tag in ["vi", "vi-VN", "vi_VN", "vi_VN.UTF-8"] {
-        assert_eq!(Locale::parse_tag(tag), Some(Locale::Vi), "{tag}");
-    }
-    assert_eq!(Locale::parse_tag("xx"), None);
 }
 
-/// The web host's "Auto" (issue #2085): the browser's `navigator.languages` in order, first
-/// shipped language wins, unsupported tags are skipped, an empty or foreign list stays English
-/// ([`default_language`] fallback).
+/// The system's languages in order: the first shipped one wins, unsupported tags are skipped, and
+/// without a shipped one the UI is English.
 #[test]
 fn locale_from_tags_takes_the_first_shipped_language() {
-    assert_eq!(locale_from_tags(&[]), None);
-    assert_eq!(locale_from_tags(&["xx-XX".into()]), None);
-    assert_eq!(locale_from_tags(&["it-IT".into()]), Some(Locale::It));
-    assert_eq!(locale_from_tags(&["xx".into(), "de-DE".into(), "fr".into()]), Some(Locale::De));
-    assert_eq!(locale_from_tags(&["zh-TW".into(), "en".into()]), Some(Locale::ZhHant));
-    assert_eq!(locale_from_tags(&["ja_JP.UTF-8".into(), "en".into()]), Some(Locale::Ja));
-    assert_eq!(locale_from_tags(&["pt".into(), "pt-BR".into()]), Some(Locale::PtBr));
+    assert_eq!(locale_from_tags(&[]), Locale::En);
+    assert_eq!(locale_from_tags(&["xx-XX".into()]), Locale::En);
+    assert_eq!(locale_from_tags(&["xx".into(), "de-DE".into(), "zh-CN".into(), "en".into()]), Locale::ZhHans);
+    assert_eq!(locale_from_tags(&["zh-TW".into(), "en".into()]), Locale::ZhHans);
+    assert_eq!(locale_from_tags(&["ja_JP.UTF-8".into(), "en".into()]), Locale::En);
 }
 
 #[test]
@@ -288,8 +198,8 @@ fn formats_render_in_every_language() {
 }
 
 /// Every character a catalog paints has a glyph in the fonts the UI installs, so a translation
-/// never shows as boxes. Without craft-fonts there are no CJK faces at all, and the CJK
-/// catalogs are skipped (the same degradation the Japanese UI has always had).
+/// never shows as boxes. Without craft-fonts there are no CJK faces at all, and the Chinese
+/// catalog is skipped.
 #[test]
 fn catalog_characters_are_paintable() {
     let ctx = egui::Context::default();
@@ -301,13 +211,10 @@ fn catalog_characters_are_paintable() {
         if messages.is_empty() {
             continue;
         }
-        // The faces this language's script needs; a language the craft-fonts input does not
-        // cover (a translation added ahead of its font) is reported, not failed.
-        let mut faces: Vec<&str> =
-            lightcraft_engine::CRAFT_FONTS.iter().filter(|font| font.serves(language.script())).map(|font| font.family).collect();
+        let mut faces: Vec<&str> = lightcraft_engine::CRAFT_FONTS.iter().filter(|font| font.covers("Hans")).map(|font| font.family).collect();
         faces.dedup();
         if faces.is_empty() {
-            lightcraft_testkit::skip!(Fonts, "{}: built without a craft-fonts face for {}", language.code(), language.script());
+            lightcraft_testkit::skip!(Fonts, "built without a craft-fonts face for Hans");
             continue;
         }
         ctx.fonts_mut(|fonts| {
@@ -345,10 +252,8 @@ fn interface_symbols_are_paintable() {
     });
 }
 
-/// Symbols a translation must not carry, because the craft-fonts faces of at least one shipped
-/// script have no glyph for them and egui's bundled fonts do not either: the menu triangles,
-/// and the heavy multiplication X (U+2715) that Noto Sans Georgian lacks — `×` (U+00D7) reads
-/// the same and every face has it.
+/// Symbols a translation must not carry, because neither the craft-fonts faces nor egui's bundled fonts have a glyph
+/// for them: the menu triangles, and the heavy multiplication X (U+2715) — `×` (U+00D7) reads the same.
 const UNPAINTABLE: [char; 3] = ['▸', '▾', '✕'];
 
 #[test]
@@ -650,10 +555,7 @@ fn source_strings_use_paintable_symbols() {
         texts.extend(string_literals(&src).into_iter().map(|(line, text)| (format!("{shown}:{line}"), text)));
     }
     // What's New as the dialog shows it
-    for line in crate::panels::dialogs::WHATS_NEW.lines().map(str::trim) {
-        let line = line.strip_prefix("### ").or_else(|| line.strip_prefix("## ")).or_else(|| line.strip_prefix("- ")).unwrap_or(line);
-        texts.push(("docs/whats-new.md".into(), crate::panels::dialogs::whats_new_glyphs(crate::i18n::tr(line))));
-    }
+    texts.push(("docs/whats-new.md".into(), crate::panels::dialogs::whats_new_glyphs(crate::panels::dialogs::WHATS_NEW)));
     let font = egui::FontId::new(13.0, egui::FontFamily::Proportional);
     let mut missing: Vec<String> = Vec::new();
     ctx.fonts_mut(|fonts| {
@@ -669,56 +571,21 @@ fn source_strings_use_paintable_symbols() {
     assert!(missing.is_empty(), "symbols no UI font has (they paint as boxes):\n{}", missing.join("\n"));
 }
 
-/// Every language has a command, and a language's own command selects it.
+/// A settings file from when LightCraft had a language setting still loads, and the setting is not
+/// written again.
 #[test]
-fn language_commands_cover_every_language() {
-    let commands = [
-        ("app.language.traditionalChinese", Locale::ZhHant),
-        ("app.language.english", Locale::En),
-        ("app.language.simplifiedChinese", Locale::ZhHans),
-        ("app.language.japanese", Locale::Ja),
-        ("app.language.portuguese", Locale::PtBr),
-        ("app.language.french", Locale::Fr),
-        ("app.language.spanish", Locale::Es),
-        ("app.language.german", Locale::De),
-        ("app.language.russian", Locale::Ru),
-        ("app.language.ukrainian", Locale::Uk),
-        ("app.language.polish", Locale::Pl),
-        ("app.language.czech", Locale::Cs),
-        ("app.language.italian", Locale::It),
-        ("app.language.georgian", Locale::Ka),
-        ("app.language.swedish", Locale::Sv),
-        ("app.language.finnish", Locale::Fi),
-        ("app.language.indonesian", Locale::Id),
-        ("app.language.vietnamese", Locale::Vi),
-    ];
-    // One command per language, and every command in the UI command tables.
-    assert_eq!(commands.len(), Locale::ALL.len());
-    for (id, language) in commands {
-        assert_eq!(crate::menus::language_from_command(id), Some(language), "{id}");
-        assert!(crate::menus::ui_commands().any(|command| command.0 == id), "{id} is not a UI command");
+fn settings_with_a_saved_language_still_load() {
+    for language in ["en", "zh-hans", "ja"] {
+        let ui: crate::state::UiState = serde_json::from_value(serde_json::json!({"language": language, "rightWidth": 300.0})).unwrap();
+        assert_eq!(ui.right_width, 300.0);
+        assert_eq!(serde_json::to_value(&ui).unwrap().get("language"), None);
     }
-    assert_eq!(crate::menus::language_from_command("app.language.klingon"), None);
-    assert_eq!(crate::menus::language_from_command("view.detail"), None);
-}
-
-#[test]
-fn preferences_round_trip_and_old_settings_remain_readable() {
-    let old: crate::state::UiState = serde_json::from_str("{}").unwrap();
-    assert_eq!(old.language, Locale::En);
-    // Settings written before the language list grew still load.
-    let legacy: crate::state::UiState = serde_json::from_str(r#"{"language":"ja"}"#).unwrap();
-    assert_eq!(legacy.language, Locale::Ja);
-    let settings = crate::state::UiState { language: Locale::ZhHans, ..old };
-    let saved = serde_json::to_string(&settings).unwrap();
-    let restored: crate::state::UiState = serde_json::from_str(&saved).unwrap();
-    assert_eq!(restored.language, Locale::ZhHans);
 }
 
 #[test]
 fn catalogs_contain_core_workflows() {
     for language in Locale::ALL.iter().filter(|language| **language != Locale::En) {
-        for key in ["Import Photos…", "Export…", "Exposure", "White Balance", "Settings", "Language"] {
+        for key in ["Import Photos…", "Export…", "Exposure", "White Balance", "Settings"] {
             let value = language.tr(key);
             assert!(!value.is_empty() && value != key, "{language:?}: {key}");
         }
@@ -737,23 +604,19 @@ fn export_preset_names_are_translated_in_every_catalog() {
     }
 }
 
-/// Smart-album choice values read as words in every language (English "Public Domain", German
-/// "Gemeinfrei"), never as rule ids like `publicDomain`; an id the field doesn't know shows as
+/// Smart-album choice values read as words in every language (English "Public Domain", Chinese
+/// "公有领域"), never as rule ids like `publicDomain`; an id the field doesn't know shows as
 /// written. Unlike other labels these must be translated: an untranslated one would be English
-/// in the middle of a translated rule. A yes/no value reads Yes / No, or the language's
-/// contextual entry for it where it has one.
+/// in the middle of a translated rule.
 #[test]
 fn choice_values_read_as_words_in_every_language() {
     use lightcraft_catalog::rules::{FIELDS, Kind, bool_label};
     assert_eq!(choice_text_in(Locale::En, "copyrightStatus", "publicDomain"), "Public Domain");
     assert_eq!((bool_text_in(Locale::En, true), bool_text_in(Locale::En, false)), ("Yes", "No"));
-    assert_eq!(tr_ctx_in(Locale::En, BOOL_CONTEXT, "Yes"), "Yes");
     for language in Locale::ALL {
         assert_eq!(choice_text_in(*language, "copyrightStatus", "someday"), "someday");
-        assert_eq!(tr_ctx_in(*language, "nope", "Yes"), language.tr("Yes"), "no contextual entry: the plain message");
         for b in [true, false] {
-            let contextual = language.catalog().get(&format!("{BOOL_CONTEXT}|{}", bool_label(b)));
-            assert_eq!(bool_text_in(*language, b), contextual.map_or(language.tr(bool_label(b)), String::as_str));
+            assert_eq!(bool_text_in(*language, b), language.tr(bool_label(b)));
         }
         for (field, _, kind) in FIELDS {
             let Kind::Choice(choices) = kind else { continue };
@@ -762,19 +625,10 @@ fn choice_values_read_as_words_in_every_language() {
             }
         }
     }
-    // a contextual entry names a real value (a typo would silently fall back to the plain Yes / No)
-    let values = [bool_label(true), bool_label(false)];
-    for language in Locale::ALL {
-        for key in language.catalog().keys() {
-            if let Some(value) = key.strip_prefix(BOOL_CONTEXT).and_then(|k| k.strip_prefix('|')) {
-                assert!(values.contains(&value), "{}: {key:?} isn't a yes/no value", language.code());
-            }
-        }
-    }
 }
 
 /// A rule's problem reads as the field's name and the issue, in the editor's language, joined by
-/// a full-width colon in Japanese and Chinese; the sidebar's list puts the rule's position first.
+/// a full-width colon in Chinese; the sidebar's list puts the rule's position first.
 #[test]
 fn problems_read_in_every_language() {
     use lightcraft_catalog::rules::Issue;
@@ -785,7 +639,7 @@ fn problems_read_in_every_language() {
     assert_eq!(problem_text_in(Locale::En, &p[0]), "Title: needs something to look for (or use “is empty”)");
     assert_eq!(problem_line_in(Locale::En, &p[0]), "#2 Title: needs something to look for (or use “is empty”)");
     for language in Locale::ALL {
-        let colon = if matches!(language.script(), "Jpan" | "Hans" | "Hant") { "：" } else { ": " };
+        let colon = if *language == Locale::ZhHans { "：" } else { ": " };
         let text = format!("{}{colon}{}", language.tr("Title"), language.tr(p[0].issue.text()));
         assert_eq!(problem_text_in(*language, &p[0]), text);
         assert_eq!(problem_line_in(*language, &p[0]), format!("#2 {text}"));
@@ -799,134 +653,38 @@ fn problems_read_in_every_language() {
 }
 
 #[test]
-fn ukrainian_panels_dialogs_and_letters_paint_with_bundled_fonts() {
-    let ctx = fonts_ctx(&[]);
+fn chinese_labels_keep_the_users_own_words() {
     let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.ui.left_panel = true;
-    let text = painted_text(&ctx, &mut app, Locale::Uk);
-    assert!(text.contains(Locale::Uk.tr("My Photos")) && text.contains(Locale::Uk.tr("All Photos")), "{text}");
-    for (command, title) in [("app.about", "About LightCraft"), ("app.shortcuts", "Keyboard Shortcuts"), ("app.settings", "Settings")] {
-        app.ui.dialog = None;
-        app.run(command, serde_json::json!({})).unwrap();
-        let text = painted_text(&ctx, &mut app, Locale::Uk);
-        assert!(text.contains(Locale::Uk.tr(title)), "{command}: {text}");
-    }
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "ҐґЄєІіЇї’«»"
-                .chars()
-                .chain(Locale::Uk.catalog().values().flat_map(|text| text.chars()).filter(|ch| ('\u{0400}'..='\u{04ff}').contains(ch)))
-            {
-                assert!(fonts.has_glyph(&font, ch), "missing Ukrainian glyph {ch}");
-            }
-        }
-    });
-    set_language(Locale::En);
-}
-
-#[test]
-fn italian_panels_dialogs_and_letters_paint_with_bundled_fonts() {
-    let ctx = fonts_ctx(&[]);
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.ui.left_panel = true;
-    let text = painted_text(&ctx, &mut app, Locale::It);
-    assert!(text.contains(Locale::It.tr("My Photos")) && text.contains(Locale::It.tr("All Photos")), "{text}");
-    for (command, title) in [("app.about", "About LightCraft"), ("app.shortcuts", "Keyboard Shortcuts"), ("app.settings", "Settings")] {
-        app.ui.dialog = None;
-        app.run(command, serde_json::json!({})).unwrap();
-        let text = painted_text(&ctx, &mut app, Locale::It);
-        assert!(text.contains(Locale::It.tr(title)), "{command}: {text}");
-    }
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "àèéìòùÀÈÉÌÒÙ’“”«»"
-                .chars()
-                .chain(Locale::It.catalog().values().flat_map(|text| text.chars()).filter(|ch| ('\u{00c0}'..='\u{017f}').contains(ch)))
-            {
-                assert!(fonts.has_glyph(&font, ch), "missing Italian glyph {ch}");
-            }
-        }
-    });
-    set_language(Locale::En);
-}
-
-#[test]
-fn finnish_panels_dialogs_and_letters_paint_with_bundled_fonts() {
-    let ctx = fonts_ctx(&[]);
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.ui.left_panel = true;
-    let text = painted_text(&ctx, &mut app, Locale::Fi);
-    assert!(text.contains(Locale::Fi.tr("My Photos")) && text.contains(Locale::Fi.tr("All Photos")), "{text}");
-    for (command, title) in [("app.about", "About LightCraft"), ("app.shortcuts", "Keyboard Shortcuts"), ("app.settings", "Settings")] {
-        app.ui.dialog = None;
-        app.run(command, serde_json::json!({})).unwrap();
-        let text = painted_text(&ctx, &mut app, Locale::Fi);
-        assert!(text.contains(Locale::Fi.tr(title)), "{command}: {text}");
-    }
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "äöåÄÖÅ”–"
-                .chars()
-                .chain(Locale::Fi.catalog().values().flat_map(|text| text.chars()).filter(|ch| ('\u{00c0}'..='\u{017f}').contains(ch)))
-            {
-                assert!(fonts.has_glyph(&font, ch), "missing Finnish glyph {ch}");
-            }
-        }
-    });
-    set_language(Locale::En);
-}
-
-#[test]
-fn german_switches_via_menu_and_control_and_persists() {
-    use crate::control::{ControlRequest, Outcome};
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.run("app.language.german", serde_json::json!({})).unwrap();
-    assert_eq!(app.ui.language, Locale::De);
-    assert_eq!(language(), Locale::De);
-    let saved = serde_json::to_string(&app.ui).unwrap();
-    assert!(saved.contains(r#""language":"de""#));
-    assert_eq!(serde_json::from_str::<crate::state::UiState>(&saved).unwrap().language, Locale::De);
-    let ctx = egui::Context::default();
-    for code in ["de-DE", "de_AT.UTF-8", "de-CH"] {
-        let (req, _) = ControlRequest::new("ui.set", serde_json::json!({"language": code}));
-        let Outcome::Done(reply) = crate::control::handle(&mut app, &ctx, &req) else { panic!("expected reply") };
-        assert_eq!(reply["ok"], true);
-        assert_eq!(language(), Locale::De);
-    }
+    set_language(Locale::ZhHans);
     assert_eq!(builtin_label("Warm Glow", false), "Warm Glow");
-    assert_eq!(builtin_label("Warm Glow", true), Locale::De.tr("Warm Glow"));
+    assert_eq!(builtin_label("Warm Glow", true), Locale::ZhHans.tr("Warm Glow"));
     assert_eq!(tr("my-photo.jpg"), "my-photo.jpg");
     let rules = lightcraft_catalog::RuleSet {
         mode: lightcraft_catalog::Match::All,
         rules: vec![lightcraft_catalog::Rule::Field { field: "keywords".into(), op: "contains".into(), value: serde_json::json!("Color") }],
     };
     let mut catalog = lightcraft_catalog::Catalog::new();
-    catalog
-        .apply(lightcraft_catalog::Op::AddAlbum { album: lightcraft_catalog::Album::new(lightcraft_catalog::AlbumId(4), "Ausgeschlossen") })
-        .unwrap();
+    catalog.apply(lightcraft_catalog::Op::AddAlbum { album: lightcraft_catalog::Album::new(lightcraft_catalog::AlbumId(4), "已排除") }).unwrap();
     // "Color" is a message too, but a rule's free-text value stays as written
     let keywords = lightcraft_catalog::rules::field_label("keywords").unwrap_or("keywords");
-    assert_eq!(rules_label(&rules, &catalog), format!("{} {} Color", Locale::De.tr(keywords), Locale::De.tr("contains")));
+    assert_eq!(rules_label(&rules, &catalog), format!("{} {} Color", Locale::ZhHans.tr(keywords), Locale::ZhHans.tr("contains")));
     let album = lightcraft_catalog::RuleSet {
         mode: lightcraft_catalog::Match::All,
         rules: vec![lightcraft_catalog::Rule::Field { field: "album".into(), op: "isNot".into(), value: serde_json::json!(4) }],
     };
-    assert!(rules_label(&album, &catalog).ends_with(" “Ausgeschlossen”"), "{}", rules_label(&album, &catalog));
+    assert!(rules_label(&album, &catalog).ends_with(" “已排除”"), "{}", rules_label(&album, &catalog));
     let rules = lightcraft_catalog::RuleSet {
         mode: lightcraft_catalog::Match::All,
         rules: vec![lightcraft_catalog::Rule::Field { field: "copyrightStatus".into(), op: "is".into(), value: serde_json::json!("publicDomain") }],
     };
-    let public_domain = format!(" {}", choice_text_in(Locale::De, "copyrightStatus", "publicDomain"));
+    let public_domain = format!(" {}", choice_text_in(Locale::ZhHans, "copyrightStatus", "publicDomain"));
     assert!(rules_label(&rules, &catalog).ends_with(&public_domain), "{}", rules_label(&rules, &catalog));
     for value in [serde_json::json!(false), serde_json::json!("false")] {
         let rules = lightcraft_catalog::RuleSet {
             mode: lightcraft_catalog::Match::All,
             rules: vec![lightcraft_catalog::Rule::Field { field: "edited".into(), op: "is".into(), value }],
         };
-        let no = format!(" {}", bool_text_in(Locale::De, false));
+        let no = format!(" {}", bool_text_in(Locale::ZhHans, false));
         assert!(rules_label(&rules, &catalog).ends_with(&no), "{}", rules_label(&rules, &catalog));
     }
     let both = lightcraft_catalog::Filter {
@@ -938,11 +696,11 @@ fn german_switches_via_menu_and_control_and_persists() {
     let (red, blue, green) =
         (name(lightcraft_catalog::ColorLabel::Red), name(lightcraft_catalog::ColorLabel::Blue), name(lightcraft_catalog::ColorLabel::Green));
     let (label, and, or) = (tr("Label"), tr("and"), tr("or"));
-    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}: {red}"));
+    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}：{red}"));
     let both = lightcraft_catalog::Filter { labels: vec![lightcraft_catalog::ColorLabel::Blue], ..both };
-    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}: {red} {and} {blue}"));
+    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}：{red} {and} {blue}"));
     let both = lightcraft_catalog::Filter { labels: vec![lightcraft_catalog::ColorLabel::Blue, lightcraft_catalog::ColorLabel::Green], ..both };
-    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}: {red} {and} ({blue} {or} {green})"));
+    assert_eq!(filter_label(&both, &app.session.catalog), format!("{label}：{red} {and} ({blue} {or} {green})"));
     let filter =
         lightcraft_catalog::Filter { labels: vec![lightcraft_catalog::ColorLabel::Red, lightcraft_catalog::ColorLabel::Blue], ..Default::default() };
     let blue = color_label(&app.session.catalog, lightcraft_catalog::ColorLabel::Blue);
@@ -955,43 +713,35 @@ fn german_switches_via_menu_and_control_and_persists() {
     assert!(label.contains("Color") && !label.contains(&red) && label.contains(&blue), "{label}");
     let filter = lightcraft_catalog::Filter { flags: vec![lightcraft_catalog::Flag::Pick, lightcraft_catalog::Flag::None], ..Default::default() };
     let (flag, pick, reject, none) = (tr("Flag"), tr("pick"), tr("reject"), tr("none"));
-    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}: {pick} {or} {none}"));
+    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}：{pick} {or} {none}"));
     let filter = lightcraft_catalog::Filter { flag: Some(lightcraft_catalog::Flag::Pick), ..filter };
-    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}: {pick}"));
+    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}：{pick}"));
     let filter = lightcraft_catalog::Filter { flags: vec![lightcraft_catalog::Flag::Reject, lightcraft_catalog::Flag::None], ..filter };
-    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}: {pick} {and} ({reject} {or} {none})"));
+    assert_eq!(filter_label(&filter, &app.session.catalog), format!("{flag}：{pick} {and} ({reject} {or} {none})"));
     set_language(Locale::En);
 }
 
 #[test]
-fn german_panels_dialogs_and_glyphs_are_painted_without_extra_fonts() {
+fn chinese_panels_and_dialogs_are_painted() {
     let ctx = fonts_ctx(&[]);
     let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
     app.ui.left_panel = true;
-    let text = painted_text(&ctx, &mut app, Locale::De);
-    assert!(text.contains(Locale::De.tr("My Photos")) && text.contains(Locale::De.tr("All Photos")), "{text}");
+    let text = painted_text(&ctx, &mut app, Locale::ZhHans);
+    assert!(text.contains(Locale::ZhHans.tr("My Photos")) && text.contains(Locale::ZhHans.tr("All Photos")), "{text}");
     app.ui.view = crate::state::ViewMode::People;
-    let text = painted_text(&ctx, &mut app, Locale::De);
-    assert!(text.contains(Locale::De.tr("Named People")), "{text}");
+    let text = painted_text(&ctx, &mut app, Locale::ZhHans);
+    assert!(text.contains(Locale::ZhHans.tr("Named People")), "{text}");
     for (command, title) in [("app.about", "About LightCraft"), ("app.shortcuts", "Keyboard Shortcuts"), ("app.settings", "Settings")] {
         app.ui.dialog = None;
         app.run(command, serde_json::json!({})).unwrap();
-        let text = painted_text(&ctx, &mut app, Locale::De);
-        assert!(text.contains(Locale::De.tr(title)), "{command}: {text}");
+        let text = painted_text(&ctx, &mut app, Locale::ZhHans);
+        assert!(text.contains(Locale::ZhHans.tr(title)), "{command}: {text}");
     }
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "ÄÖÜäöüß„“".chars() {
-                assert!(fonts.has_glyph(&font, ch), "missing German glyph {ch}");
-            }
-        }
-    });
     set_language(Locale::En);
 }
 
 #[test]
-fn german_ukrainian_italian_and_finnish_buttons_fit_the_bottom_bar_and_export_dialog() {
+fn chinese_buttons_fit_the_bottom_bar_and_export_dialog() {
     fn collect(shape: &egui::epaint::Shape, bounds: &mut Vec<(String, egui::Rect)>) {
         match shape {
             egui::epaint::Shape::Text(shape) => {
@@ -1002,14 +752,15 @@ fn german_ukrainian_italian_and_finnish_buttons_fit_the_bottom_bar_and_export_di
             _ => {}
         }
     }
-    for language in [Locale::De, Locale::Uk, Locale::It, Locale::Fi] {
+    {
+        let language = Locale::ZhHans;
         let ctx = fonts_ctx(&[]);
         let services = crate::Services { pick_folder: Some(Box::new(|| None)), ..Default::default() };
         let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
         // a headless host never gains the first-run tour: this harness drives `ui` directly and
         // measures the export dialog's own layout
         app.headless_host = true;
-        app.ui.language = language;
+        set_language(language);
         let mut bounds = Vec::new();
         for export in [false, true] {
             if export {
@@ -1070,7 +821,7 @@ fn painted_text(ctx: &egui::Context, app: &mut crate::LightcraftApp, language: L
         }
     }
     app.headless_host = true;
-    app.ui.language = language;
+    set_language(language);
     let mut text = String::new();
     for frame in 0..4 {
         let mut input = crate::headless::HeadlessView::raw_input(egui::vec2(1600.0, 1000.0), 1.0, frame as f64 / 60.0, vec![]);
@@ -1091,8 +842,7 @@ fn painted_text(ctx: &egui::Context, app: &mut crate::LightcraftApp, language: L
     text
 }
 
-/// Every language is painted by the real window, switching at runtime reinstalls the fonts
-/// (their CJK fallback order follows the language), and command ids never change with it.
+/// Every language is painted by the real window, and command ids never change with it.
 #[test]
 fn every_language_is_painted_and_menu_ids_stay_the_same() {
     let ctx = app_ctx();
@@ -1106,7 +856,6 @@ fn every_language_is_painted_and_menu_ids_stay_the_same() {
         for label in ["My Photos", "All Photos"] {
             assert!(text.contains(language.tr(label)), "{language:?}: {label} -> {:?} not in\n{text}", language.tr(label));
         }
-        assert_eq!(app.font_language, *language, "the fonts follow the language");
         assert_eq!(ids(&app), english_ids, "{language:?}: command ids are presentation-independent");
     }
     set_language(Locale::En);
@@ -1128,14 +877,14 @@ fn fonts_ctx(craft: &'static [lightcraft_engine::CraftFont]) -> egui::Context {
     ctx
 }
 
-/// Built with craft-fonts, every CJK language renders with real glyphs (no tofu) in every UI
+/// Built with craft-fonts, Chinese renders with real glyphs (no tofu) in every UI
 /// family, Monospace included.
 #[test]
 fn craft_fonts_render_cjk_in_the_ui() {
-    let samples = [(Locale::Ja, "日本語の文字"), (Locale::ZhHans, "简体中文字"), (Locale::ZhHant, "繁體中文字")];
+    let samples = [(Locale::ZhHans, "简体中文字")];
     for (language, sample) in samples {
-        if !lightcraft_engine::CRAFT_FONTS.iter().any(|font| font.serves(language.script())) {
-            lightcraft_testkit::skip!(Fonts, "{}: built without a craft-fonts face for {}", language.code(), language.script());
+        if !lightcraft_engine::CRAFT_FONTS.iter().any(|font| font.covers("Hans")) {
+            lightcraft_testkit::skip!(Fonts, "built without a craft-fonts face for Hans");
             continue;
         }
         set_language(language);
@@ -1172,7 +921,7 @@ fn the_ui_works_without_craft_fonts() {
     // a headless host never gains the first-run tour: this pass just warms every language up
     app.headless_host = true;
     for language in Locale::ALL {
-        app.ui.language = *language;
+        set_language(*language);
         for frame in 0..3 {
             let input = crate::headless::HeadlessView::raw_input(egui::vec2(1200.0, 800.0), 1.0, frame as f64 / 60.0, vec![]);
             let mut out = ctx.run_ui(input, |ui| {
@@ -1185,45 +934,23 @@ fn the_ui_works_without_craft_fonts() {
     set_language(Locale::En);
 }
 
-/// Traditional Chinese through the menu command and the control channel, persisted, with
-/// localised headings; ids and user text are untouched.
+/// Chinese headings; ids and user text are untouched.
 #[test]
-fn traditional_chinese_switches_through_menu_and_control_and_persists() {
-    use crate::control::{ControlRequest, Outcome};
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.run("app.language.traditionalChinese", serde_json::json!({})).unwrap();
-    assert_eq!(app.ui.language, Locale::ZhHant);
-    // Applied at once, not on the next frame.
-    assert_eq!(language(), Locale::ZhHant);
-    assert_eq!(source_label(lightcraft_engine::LibrarySource::All, &app.session.catalog), Locale::ZhHant.tr("All Photos"));
-    assert_eq!(date_group_label("", false), Locale::ZhHant.tr("Unknown Date"));
+fn chinese_headings_leave_ids_and_user_text_alone() {
+    let app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
+    let ids = || crate::menus::menu_entries(&app).into_iter().map(|entry| entry.id).collect::<Vec<_>>();
+    let english_ids = ids();
+    set_language(Locale::ZhHans);
+    assert_eq!(source_label(lightcraft_engine::LibrarySource::All, &app.session.catalog), Locale::ZhHans.tr("All Photos"));
+    assert_eq!(date_group_label("", false), Locale::ZhHans.tr("Unknown Date"));
     assert_eq!(display_time("a-user-value"), "a-user-value");
     assert_eq!(tr("my-photo.jpg"), "my-photo.jpg");
     for id in ["album.addPhotos", "metadata.applyPreset", "label.applySet"] {
         assert_eq!(crate::menubar::display_item_label(id, &serde_json::json!({"id": 1}), "Color"), "Color");
     }
-    assert_eq!(crate::menubar::display_item_label("view.photoGrid", &serde_json::Value::Null, "Color"), Locale::ZhHant.tr("Color"));
-    let saved = serde_json::to_string(&app.ui).unwrap();
-    assert!(saved.contains(r#""language":"zh-hant""#), "{saved}");
-    assert_eq!(serde_json::from_str::<crate::state::UiState>(&saved).unwrap().language, Locale::ZhHant);
-    let ctx = egui::Context::default();
-    app.ui.language = Locale::En;
-    for code in ["zh-hant", "zh-Hant", "zh-TW", "zh_TW", "zh-HK"] {
-        let (req, _) = ControlRequest::new("ui.set", serde_json::json!({"language": code}));
-        let Outcome::Done(reply) = crate::control::handle(&mut app, &ctx, &req) else { panic!("expected a reply") };
-        assert_eq!(reply["ok"], true, "{code}");
-        assert_eq!(app.ui.language, Locale::ZhHant, "{code}");
-        assert_eq!(language(), Locale::ZhHant, "{code} applies at once");
-    }
-    let (req, _) = ControlRequest::new("ui.set", serde_json::json!({"language": "xx"}));
-    let Outcome::Done(reply) = crate::control::handle(&mut app, &ctx, &req) else { panic!("expected a reply") };
-    assert_eq!(reply["ok"], false);
-    assert_eq!(app.ui.language, Locale::ZhHant);
-    let ids = |app: &crate::LightcraftApp| crate::menus::menu_entries(app).into_iter().map(|entry| entry.id).collect::<Vec<_>>();
-    let chinese_ids = ids(&app);
-    app.run("app.language.english", serde_json::json!({})).unwrap();
-    assert_eq!(tr("File"), "File");
-    assert_eq!(chinese_ids, ids(&app));
+    assert_eq!(crate::menubar::display_item_label("view.photoGrid", &serde_json::Value::Null, "Color"), Locale::ZhHans.tr("Color"));
+    assert_eq!(ids(), english_ids);
+    set_language(Locale::En);
 }
 
 /// Dates follow every language's own patterns (English keeps the catalog's wording); a key that
@@ -1259,7 +986,7 @@ fn date_headings_in_every_language() {
 /// Stock presets and panel headers are translated; a user preset keeps its name, also when it
 /// shares a stock preset's name.
 #[test]
-fn traditional_chinese_presets_and_panel_headers_are_painted() {
+fn chinese_presets_and_panel_headers_are_painted() {
     let ctx = app_ctx();
     crate::theme::install_fonts(&ctx);
     let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
@@ -1268,7 +995,7 @@ fn traditional_chinese_presets_and_panel_headers_are_painted() {
     app.ui.presets = true;
     let builtin = app.session.presets.iter().find(|p| p.name == "Warm Glow").unwrap().clone();
     app.session.presets.push(lightcraft_develop::Preset { id: "user.test".into(), builtin: false, ..builtin });
-    let zh = Locale::ZhHant;
+    let zh = Locale::ZhHans;
     for (panel, title) in [(crate::state::RightPanel::Activity, "History"), (crate::state::RightPanel::Versions, "Versions")] {
         app.ui.right = panel;
         let text = painted_text(&ctx, &mut app, zh);
@@ -1282,36 +1009,6 @@ fn traditional_chinese_presets_and_panel_headers_are_painted() {
     assert!(history_label("Preset: Warm Glow", &app.session.presets).ends_with("Warm Glow"), "the user's preset shares the name");
     set_language(Locale::En);
 }
-
-#[test]
-fn vietnamese_panels_dialogs_and_diacritics_paint_with_bundled_fonts() {
-    let ctx = fonts_ctx(&[]);
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.ui.left_panel = true;
-    let text = painted_text(&ctx, &mut app, Locale::Vi);
-    assert!(text.contains(Locale::Vi.tr("My Photos")) && text.contains(Locale::Vi.tr("All Photos")), "{text}");
-    for (command, title) in [("app.about", "About LightCraft"), ("app.shortcuts", "Keyboard Shortcuts"), ("app.settings", "Settings")] {
-        app.ui.dialog = None;
-        app.run(command, serde_json::json!({})).unwrap();
-        let text = painted_text(&ctx, &mut app, Locale::Vi);
-        assert!(text.contains(Locale::Vi.tr(title)), "{command}: {text}");
-    }
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "ĂăÂâÊêÔôƠơƯưĐđáàảãạéèẻẽẹíìỉĩịóòỏõọúùủũụýỳỷỹỵ".chars().chain(
-                Locale::Vi
-                    .catalog()
-                    .values()
-                    .flat_map(|text| text.chars())
-                    .filter(|ch| ('\u{00c0}'..='\u{024f}').contains(ch) || ('\u{1ea0}'..='\u{1ef9}').contains(ch)),
-            ) {
-                assert!(fonts.has_glyph(&font, ch), "missing Vietnamese glyph {ch}");
-            }
-        }
-    });
-    set_language(Locale::En);
-}
 /// The messages each language lacks, which it shows in English. Never fails: `cargo xtask ci`
 /// runs it with `--nocapture`, so the list lands in the gate log. Plain messages are every key
 /// some catalog has, every `tr("…")` literal in the app's source (`gaps.rs`, wrapped calls and
@@ -1321,9 +1018,7 @@ fn vietnamese_panels_dialogs_and_diacritics_paint_with_bundled_fonts() {
 /// empty translation counts as missing.
 #[test]
 fn translation_gaps_report() {
-    let notes = whats_new_lines();
-    let messages: std::collections::BTreeSet<String> = plain_messages().into_iter().filter(|m| !notes.contains(&m.as_str())).collect();
-    println!("{}", gaps_text(&messages, &format_messages(), &notes));
+    println!("{}", gaps_text(&plain_messages(), &format_messages()));
 }
 
 /// A string only the source parsing finds (a call rustfmt wrapped, the branches of an `if` or a
@@ -1336,7 +1031,7 @@ fn translation_gaps_report_lists_strings_no_catalog_has() {
              ui.label(tr(match m { 1 => \"Only in a match\", _ => \"Only in a last arm\" }));\n}\n",
     );
     assert_eq!(found.len(), 5, "{found:?}");
-    let text = gaps_text(&found, &Default::default(), &[]);
+    let text = gaps_text(&found, &Default::default());
     for language in Locale::ALL.iter().filter(|language| **language != Locale::En) {
         let line = text.lines().find(|line| line.starts_with(&format!("{}: ", language.code()))).expect("a line per language");
         assert!(line.contains("5 messages"), "{line}");
@@ -1347,23 +1042,15 @@ fn translation_gaps_report_lists_strings_no_catalog_has() {
 }
 
 /// The report: the totals, then per language its counts and the lists.
-fn gaps_text(messages: &std::collections::BTreeSet<String>, formats: &std::collections::BTreeSet<String>, notes: &[&str]) -> String {
+fn gaps_text(messages: &std::collections::BTreeSet<String>, formats: &std::collections::BTreeSet<String>) -> String {
     let quoted = |list: &[&str]| list.iter().map(|m| format!("{m:?}")).collect::<Vec<_>>().join(", ");
-    let mut out =
-        format!("Translation gaps, shown in English ({} messages, {} formats, {} What's New lines):\n", messages.len(), formats.len(), notes.len());
+    let mut out = format!("Translation gaps, shown in English ({} messages, {} formats):\n", messages.len(), formats.len());
     for language in Locale::ALL.iter().filter(|language| **language != Locale::En) {
         let catalog = language.catalog();
         let own_formats = formats_catalog(language.code());
         let missing: Vec<&str> = messages.iter().map(String::as_str).filter(|m| !catalog.contains_key(*m)).collect();
         let missing_formats: Vec<&str> = formats.iter().map(String::as_str).filter(|m| !own_formats.contains_key(*m)).collect();
-        let missing_notes = notes.iter().filter(|line| !catalog.contains_key(**line)).count();
-        out.push_str(&format!(
-            "{}: {} messages, {} formats, {} What's New lines\n",
-            language.code(),
-            missing.len(),
-            missing_formats.len(),
-            missing_notes
-        ));
+        out.push_str(&format!("{}: {} messages, {} formats\n", language.code(), missing.len(), missing_formats.len()));
         if !missing.is_empty() {
             out.push_str(&format!("  messages: {}\n", quoted(&missing)));
         }
@@ -1374,13 +1061,12 @@ fn gaps_text(messages: &std::collections::BTreeSet<String>, formats: &std::colle
     out
 }
 
-/// Every plain message: the keys of every catalog (but contextual entries, which a language adds
-/// only where it needs one), the `tr("…")` literals in the source and the labels the UI
+/// Every plain message: the keys of every catalog, the `tr("…")` literals in the source and the labels the UI
 /// translates from tables.
 fn plain_messages() -> std::collections::BTreeSet<String> {
     use lightcraft_catalog::rules;
     let mut labels: Vec<&str> = lightcraft_engine::command_specs().iter().map(|spec| spec.label).collect();
-    labels.extend(crate::menus::ui_commands().map(|command| command.1).filter(|label| !Locale::ALL.iter().any(|locale| locale.name() == *label)));
+    labels.extend(crate::menus::UI_COMMANDS.iter().map(|command| command.1));
     labels.extend(lightcraft_develop::CONTROLS.iter().map(|control| control.label));
     labels.extend(crate::panels::settings::TABS.iter().map(|(_, label)| *label));
     for (_, label, kind) in rules::FIELDS {
@@ -1429,24 +1115,12 @@ fn plain_messages() -> std::collections::BTreeSet<String> {
     ]);
     // the activity rows of background jobs reach `tr` through the row's label
     labels.extend([crate::negative_task::CONVERT_LABEL, crate::negative_task::ROLL_LABEL]);
-    let contextual = format!("{BOOL_CONTEXT}|");
     Locale::ALL
         .iter()
         .flat_map(|language| language.catalog().keys())
-        .filter(|key| !key.starts_with(&contextual))
         .cloned()
         .chain(gaps::source_messages())
         .chain(labels.into_iter().map(str::to_string))
-        .collect()
-}
-
-/// Help ▸ What's New, line by line as the dialog looks each one up.
-fn whats_new_lines() -> Vec<&'static str> {
-    crate::panels::dialogs::WHATS_NEW
-        .lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with("# "))
-        .map(|line| line.strip_prefix("### ").or_else(|| line.strip_prefix("## ")).or_else(|| line.strip_prefix("- ")).unwrap_or(line))
         .collect()
 }
 
@@ -1559,73 +1233,6 @@ fn a_dropped_photos_notice_names_every_outcome_of_the_import_and_is_silent_for_d
     let _ = std::fs::remove_dir_all(dir);
 }
 
-fn assert_polish_counts() {
-    for n in [0, 1, 2, 3, 4, 5, 12, 21, 22, 25, 111] {
-        let s = if n == 1 { "" } else { "s" };
-        assert_eq!(tr_format!("Imported {} photo{}", n, s), format!("Zaimportowane zdjęcia: {n}"));
-        for (one, many, noun) in [
-            ("photo waiting", "photos waiting", "Oczekujące zdjęcia"),
-            ("cached picture", "cached pictures", "Obrazy w pamięci podręcznej"),
-            ("photo has its denoised picture.", "photos have their denoised picture.", "Zdjęcia z odszumioną wersją"),
-        ] {
-            assert_eq!(tr_format!("{n} {noun}", n = n, noun = tr(if n == 1 { one } else { many })), format!("{noun}: {n}"));
-        }
-        assert_eq!(tr_format!("Delete {n} Photos", n = n), format!("Usuń zdjęcia ({n})"));
-        assert_eq!(tr_format!("{n} preset{}", s, n = n), format!("Ustawienia: {n}"));
-    }
-}
-
-fn assert_polish_selected_by_tags(app: &mut crate::LightcraftApp, ctx: &egui::Context) {
-    use crate::control::{ControlRequest, Outcome};
-    for tag in ["pl", "pl-PL", "pl_PL.UTF-8", "PL-pl"] {
-        assert_eq!(Locale::parse_tag(tag), Some(Locale::Pl), "{tag}");
-        let (request, _) = ControlRequest::new("ui.set", serde_json::json!({"language": tag}));
-        let Outcome::Done(reply) = crate::control::handle(app, ctx, &request) else { panic!("expected reply") };
-        assert_eq!(reply["ok"], true);
-        assert_eq!(language(), Locale::Pl);
-    }
-}
-
-fn assert_polish_glyphs(ctx: &egui::Context) {
-    ctx.fonts_mut(|fonts| {
-        for family in [egui::FontFamily::Proportional, egui::FontFamily::Name(crate::theme::FONT_SEMIBOLD.into())] {
-            let font = egui::FontId::new(13.0, family);
-            for ch in "ąćęłńóśźżĄĆĘŁŃÓŚŹŻ„”".chars() {
-                assert!(fonts.has_glyph(&font, ch), "missing Polish glyph {ch}");
-            }
-        }
-    });
-}
-
-/// Polish: the menu and control channel select it, dates read day.month.year, and every count
-/// reads right for any number. Polish has three plural forms (1 zdjęcie, 2 zdjęcia, 5 zdjęć), so
-/// counts follow their noun ("Zaimportowane zdjęcia: 22") instead of a form that fits only some.
-#[test]
-fn polish_switches_formats_dates_and_reads_every_count() {
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
-    app.run("app.language.polish", serde_json::json!({})).unwrap();
-    assert_eq!(app.ui.language, Locale::Pl);
-    assert_eq!(Locale::Pl.name(), "Polski");
-    assert_eq!(tr("File"), "Plik");
-    assert_eq!(tr("Exposure"), "Ekspozycja");
-    assert_eq!(date_group_label("2026-09-20", false), "Niedziela, 20.09.2026");
-    assert_eq!(date_group_label("2026-09-20", true), "Niedziela, 20");
-    assert_eq!(date_group_label("2026-09", false), "09.2026");
-    assert_eq!(date_group_label("2026", false), "2026");
-    assert_eq!(display_time("2026-09-20T16:04:05"), "Niedziela, 20.09.2026 16:04:05");
-    assert_polish_counts();
-    let name = String::from("Color 1234.56 {title} 日本語");
-    assert_eq!(tr_format!("Added {n} photo{} to “{}”", "s", name, n = 22), format!("Dodano do „{name}”: 22"));
-    let saved = serde_json::to_string(&app.ui).unwrap();
-    assert_eq!(serde_json::from_str::<crate::state::UiState>(&saved).unwrap().language, Locale::Pl);
-    let ctx = app_ctx();
-    assert_polish_selected_by_tags(&mut app, &ctx);
-    let text = painted_text(&ctx, &mut app, Locale::Pl);
-    assert!(text.contains("Plik") && text.contains("Ekspozycja"), "{text}");
-    assert_polish_glyphs(&ctx);
-    set_language(Locale::En);
-}
-
 #[test]
 fn perspective_labels_are_translated_in_every_shipped_locale() {
     for locale in Locale::ALL.iter().filter(|locale| **locale != Locale::En) {
@@ -1642,7 +1249,7 @@ fn perspective_labels_are_translated_in_every_shipped_locale() {
 fn framework_words_follow_the_language() {
     let i18n = framework_catalogs();
     assert!(i18n.check_all().is_empty(), "every row given to craft-i18n reads: {:?}", i18n.check_all());
-    for language in [Locale::De, Locale::Uk, Locale::Fi, Locale::It, Locale::Vi] {
+    for language in [Locale::ZhHans] {
         let lang = framework_lang(language).unwrap_or_else(|| panic!("{language:?} is offered"));
         let about = language.tr("About LightCraft");
         assert_ne!(about, "About LightCraft", "{language:?} translates the About title");

@@ -9,9 +9,8 @@ use wordcraft_engine::Session;
 
 type Harness = egui_kittest::Harness<'static, WordApp>;
 
-/// An English app window of `size`, settled and ready for clicks through the real frame.
-fn app_harness(mut app: WordApp, size: egui::Vec2) -> Harness {
-    app.ui.language = "en".into();
+/// An app window of `size`, settled and ready for clicks through the real frame.
+fn app_harness(app: WordApp, size: egui::Vec2) -> Harness {
     let mut h = crate::test_harness::builder().with_size(size).build_ui_state(
         |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
@@ -439,7 +438,7 @@ fn ribbon_groups_fit_above_their_labels() {
     // app's groups; they are never drawn, so they cannot run into a label. Only what lies on screen is checked.
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(2560.0, 900.0));
     for lang in crate::i18n::Lang::all() {
-        h.state_mut().run("ui.language", json!({"value": lang.code()})).unwrap();
+        h.state_mut().lang = lang;
         for tab in super::TABS.iter().filter(|t| **t != "File") {
             h.state_mut().run("ui.tab", json!({"tab": tab})).unwrap();
             crate::test_harness::frames(&mut h, 3);
@@ -722,18 +721,17 @@ fn shading_options() -> String {
 #[test]
 fn table_shading_label_is_painted_beside_its_arrow() {
     use egui::accesskit::Role;
-    // Vietnamese and German labels need the embedded catalogs (CI has them); English always runs in both themes.
-    let cases: &[(&str, egui::Theme)] = if crate::i18n::catalogs_embedded() {
-        &[("en", egui::Theme::Light), ("en", egui::Theme::Dark), ("vi", egui::Theme::Light), ("de", egui::Theme::Light)]
-    } else {
-        &[("en", egui::Theme::Light), ("en", egui::Theme::Dark)]
-    };
+    // The Chinese label needs the embedded catalogs; English always runs in both themes.
+    let mut cases = vec![(crate::i18n::Lang::EN, egui::Theme::Light), (crate::i18n::Lang::EN, egui::Theme::Dark)];
+    cases.extend(crate::i18n::Lang::from_code("zh-hans").map(|zh| (zh, egui::Theme::Light)));
     let ctx = crate::test_harness::context();
+    crate::test_harness::cjk_stand_in(&ctx);
     ctx.enable_accesskit();
     let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(400.0, 100.0));
     for (idx, &(language, theme)) in cases.iter().enumerate() {
-        app.run("ui.language", json!({"value": language})).unwrap();
+        app.lang = language;
+        let language = language.code();
         app.run("ui.theme", json!({"value": if theme == egui::Theme::Dark { "dark" } else { "light" }})).unwrap();
         ctx.set_theme(theme);
         let raw = egui::RawInput { focused: true, time: Some(idx as f64 * 0.1), screen_rect: Some(screen), ..Default::default() };
@@ -1355,59 +1353,26 @@ struct StylesGalleryLayout {
     more: egui::Rect,
 }
 
-/// Lay out the Home tab in LTR (`rtl == false`) or Arabic RTL (`rtl == true`) using `fixture_lang`
-/// so the test never skips when `CRAFT_I18N_DIR` is unset, and collect the Styles gallery's
-/// container, visible tiles, and stepper/More buttons.
-fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
+/// Lay out the Home tab and collect the Styles gallery's container, visible tiles, and stepper/More buttons.
+fn styles_gallery_layout() -> StylesGalleryLayout {
     use egui::accesskit::Role;
 
-    struct ResetLang;
-    impl Drop for ResetLang {
-        fn drop(&mut self) {
-            crate::i18n::apply_language(crate::i18n::Lang::EN);
-        }
-    }
-    let _reset = ResetLang;
-
-    let lang = if rtl {
-        crate::i18n::fixture_lang("ar", "\tHome\tالرئيسية\n\tStyles\tالأنماط\n\tNormal\tعادي\n")
-    } else {
-        crate::i18n::Lang::EN
-    };
-
     let mut app = WordApp::new(Session::new(wordcraft_doc::Document::new()), crate::Services::default());
-    app.ui.language = "en".into();
     app.run("ui.tab", json!({"tab": "Home"})).unwrap();
 
     let mut h = crate::test_harness::builder().with_size(vec2(2560.0, 900.0)).build_ui_state(
-        move |ui, app: &mut WordApp| {
+        |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
-            if rtl {
-                ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
-                crate::i18n::apply_language(lang);
-                ctx.global_style_mut(|s| s.right_to_left = true);
-                craft::ui::runtime::env::with_env(ui, |o| o.direction = Some(craft::i18n::Direction::Rtl), |ui| app.ui(ui));
-                ctx.global_style_mut(|s| s.right_to_left = false);
-                crate::i18n::apply_language(crate::i18n::Lang::EN);
-            } else {
-                app.ui(ui);
-            }
+            app.ui(ui);
         },
         app,
     );
     crate::test_harness::frames(&mut h, 4);
 
-    crate::i18n::apply_language(lang);
-    let gallery_label = crate::i18n::t("Styles").to_string();
     let names: Vec<String> = h.state().session.doc.styles.gallery().iter().take(6).map(|s| crate::i18n::style_name(s)).collect();
-    crate::i18n::apply_language(crate::i18n::Lang::EN);
 
-    let gallery = h
-        .query_all(By::new().role(Role::RadioGroup).label(gallery_label.as_str()))
-        .next()
-        .unwrap_or_else(|| panic!("Styles radio group '{gallery_label}' not found"))
-        .rect();
+    let gallery = h.query_all(By::new().role(Role::RadioGroup).label("Styles")).next().expect("the Styles radio group").rect();
     assert!(gallery.is_positive(), "Styles gallery rect must be positive: {gallery:?}");
 
     let in_gallery = |rect: egui::Rect| gallery.contains_rect(rect);
@@ -1431,80 +1396,54 @@ fn styles_gallery_layout(rtl: bool) -> StylesGalleryLayout {
     StylesGalleryLayout { gallery, tiles, up: button("Previous row"), down: button("Next row"), more: button("More") }
 }
 
-/// #5566, #7753: in a right-to-left interface the Styles gallery starts at the right, as the rest
-/// of the ribbon does: the first style (Normal) is the rightmost tile, and the scroll arrows and
-/// More button sit in a column at the gallery's left end. Left to right is unchanged.
+/// #5566, #7753: the first style (Normal) is the leftmost tile of the Styles gallery, and the scroll arrows and
+/// More button sit in a column at the gallery's right end.
 #[test]
-fn the_styles_gallery_reads_from_the_right_in_a_right_to_left_interface() {
+fn the_styles_gallery_starts_with_normal_and_ends_with_its_buttons() {
     use egui::accesskit::Toggled;
 
-    let assert_common = |layout: &StylesGalleryLayout, expected_first: &str, dir: &str| {
-        assert_eq!(layout.tiles.len(), 6, "{dir}: expected 6 visible gallery tiles: {:?}", layout.tiles);
-        let (first_name, first_rect, first_toggled) = &layout.tiles[0];
-        assert_eq!(first_name, expected_first, "{dir}: first tile should be localized Normal");
-        assert_eq!(*first_toggled, Some(Toggled::True), "{dir}: active Normal style should be checked");
+    let layout = styles_gallery_layout();
+    assert_eq!(layout.tiles.len(), 6, "expected 6 visible gallery tiles: {:?}", layout.tiles);
+    let (first_name, first_rect, first_toggled) = &layout.tiles[0];
+    assert_eq!(first_name, "Normal", "first tile should be Normal");
+    assert_eq!(*first_toggled, Some(Toggled::True), "active Normal style should be checked");
+    assert!(
+        layout
+            .tiles
+            .iter()
+            .all(|(_, r, _)| r.is_positive() && layout.gallery.contains_rect(*r) && (r.center().y - first_rect.center().y).abs() <= 1.0),
+        "gallery tiles must sit on one horizontal row inside {:?}: {:?}",
+        layout.gallery,
+        layout.tiles
+    );
+    assert!(
+        layout.tiles.windows(2).all(|w| w[0].1.center().x < w[1].1.center().x && w[0].1.max.x <= w[1].1.min.x + 1.0),
+        "tiles must run left to right: {:?}",
+        layout.tiles
+    );
+    for (name, rect) in [("Previous row", layout.up), ("Next row", layout.down), ("More", layout.more)] {
+        assert!(rect.is_positive(), "{name} rect must be positive: {rect:?}");
+        assert!(layout.gallery.contains_rect(rect), "{name} {rect:?} must sit inside gallery {:?}", layout.gallery);
         assert!(
-            layout
-                .tiles
-                .iter()
-                .all(|(_, r, _)| r.is_positive() && layout.gallery.contains_rect(*r) && (r.center().y - first_rect.center().y).abs() <= 1.0),
-            "{dir}: gallery tiles must sit on one horizontal row inside {:?}: {:?}",
-            layout.gallery,
+            layout.tiles.iter().all(|(_, tile, _)| rect.min.x >= tile.max.x),
+            "{name} ({rect:?}) must sit to the right of every tile: {:?}",
             layout.tiles
         );
-
-        let controls = [("Previous row", layout.up), ("Next row", layout.down), ("More", layout.more)];
-        for (name, rect) in controls {
-            assert!(rect.is_positive(), "{dir}: {name} rect must be positive: {rect:?}");
-            assert!(layout.gallery.contains_rect(rect), "{dir}: {name} {rect:?} must sit inside gallery {:?}", layout.gallery);
-        }
-        assert!(
-            (layout.up.center().x - layout.down.center().x).abs() <= 1.0 && (layout.down.center().x - layout.more.center().x).abs() <= 1.0,
-            "{dir}: up, down, and More buttons must align in one column: up={:?}, down={:?}, more={:?}",
-            layout.up,
-            layout.down,
-            layout.more
-        );
-        assert!(
-            layout.up.max.y <= layout.down.min.y + 1.0 && layout.down.max.y <= layout.more.min.y + 1.0,
-            "{dir}: buttons must stack top-to-bottom (up -> down -> More): up={:?}, down={:?}, more={:?}",
-            layout.up,
-            layout.down,
-            layout.more
-        );
-    };
-
-    // 1. Left-to-right (English)
-    let ltr = styles_gallery_layout(false);
-    assert_common(&ltr, "Normal", "LTR");
-    assert!(
-        ltr.tiles.windows(2).all(|w| w[0].1.center().x < w[1].1.center().x && w[0].1.max.x <= w[1].1.min.x + 1.0),
-        "LTR: tiles must run left to right: {:?}",
-        ltr.tiles
-    );
-    for (name, ctrl) in [("Previous row", ltr.up), ("Next row", ltr.down), ("More", ltr.more)] {
-        assert!(
-            ltr.tiles.iter().all(|(_, tile, _)| ctrl.min.x >= tile.max.x),
-            "LTR: {name} ({ctrl:?}) must sit to the right of every tile: {:?}",
-            ltr.tiles
-        );
     }
-
-    // 2. Right-to-left (Arabic)
-    let rtl = styles_gallery_layout(true);
-    assert_common(&rtl, "عادي", "RTL");
     assert!(
-        rtl.tiles.windows(2).all(|w| w[0].1.center().x > w[1].1.center().x && w[0].1.min.x + 1.0 >= w[1].1.max.x),
-        "RTL: tiles must run right to left from the rightmost Normal tile: {:?}",
-        rtl.tiles
+        (layout.up.center().x - layout.down.center().x).abs() <= 1.0 && (layout.down.center().x - layout.more.center().x).abs() <= 1.0,
+        "up, down, and More buttons must align in one column: up={:?}, down={:?}, more={:?}",
+        layout.up,
+        layout.down,
+        layout.more
     );
-    for (name, ctrl) in [("Previous row", rtl.up), ("Next row", rtl.down), ("More", rtl.more)] {
-        assert!(
-            rtl.tiles.iter().all(|(_, tile, _)| ctrl.max.x <= tile.min.x),
-            "RTL: {name} ({ctrl:?}) must sit to the left of every tile: {:?}",
-            rtl.tiles
-        );
-    }
+    assert!(
+        layout.up.max.y <= layout.down.min.y + 1.0 && layout.down.max.y <= layout.more.min.y + 1.0,
+        "buttons must stack top-to-bottom (up -> down -> More): up={:?}, down={:?}, more={:?}",
+        layout.up,
+        layout.down,
+        layout.more
+    );
 }
 
 #[test]

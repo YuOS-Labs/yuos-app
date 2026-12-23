@@ -251,7 +251,7 @@ fn finish_held(app: &mut SlideApp, ctx: &Context, host: &mut DialogHost, only: O
             result.remember(ctx);
         }
         if let Some(dialog) = host.get_mut_by_id::<HostedParamDialog>(result.id) {
-            dialog.answer_ok(answer.map_err(Label::from));
+            dialog.answer_ok(answer.map_err(|error| Label::from(crate::i18n::message(&error))));
         }
     }
 }

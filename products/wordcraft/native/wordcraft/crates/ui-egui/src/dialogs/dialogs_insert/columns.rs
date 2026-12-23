@@ -16,7 +16,7 @@ use serde_json::{Map, Value, json};
 
 use super::{settled, word};
 use crate::WordApp;
-use crate::dialogs::host::{Asks, DialogHooks, Keyed, Settle, WordForm, captioned, open_with};
+use crate::dialogs::host::{Asks, DialogHooks, Keyed, Settle, WordForm, captioned, error_label, open_with};
 use crate::options::lengths;
 use crate::widgets::font_box::{CatalogRef, font_picker};
 
@@ -248,7 +248,7 @@ fn settle_columns(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Sett
                     m.entry("space").or_insert(json!(section.space));
                 }
             }
-            app.run("layout.columns", params).map(|_| ()).map_err(|e| Label::from(e.to_string()))
+            app.run("layout.columns", params).map(|_| ()).map_err(|e| error_label(&e))
         }
     };
     if let Some(k) = app.dialog_host.get_mut_by_id::<Keyed<TextColumnsDialog>>(id) {

@@ -74,7 +74,6 @@ fn harness_copying_step(clipping: bool, background: bool, step: f32) -> (Harness
         {
             let mut app = clipboard_app(&cc.egui_ctx, &sink);
             app.session = pdfcraft_engine::Session::new().with_clock(|| 1_700_000_000);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "group.pdf", None, fixture_with_background(clipping, background)).unwrap();
             let id = app.views[0].id;
             app.session

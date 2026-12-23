@@ -93,10 +93,7 @@ fn app_with(jobs: Arc<craft::host::ManualJobs>) -> PdfCraftApp {
     let (intake, _sender) = FileIntake::new(Wake::none());
     let watch = FileWatch::new(Wake::none()).inline();
     let services = AppServices::new(Wake::none(), Clipboard::new(SystemClipboard::new()), None, None, intake, watch);
-    let mut app = PdfCraftApp::with_host(Arc::new(host), services);
-    // The labels looked for are English, whatever the machine's language.
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
-    app
+    PdfCraftApp::with_host(Arc::new(host), services)
 }
 
 /// A window over `app_with` whose open job has run.

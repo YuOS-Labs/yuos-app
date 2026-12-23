@@ -53,7 +53,6 @@ fn recognize_text_dialog_adds_searchable_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "scan.pdf", None, scan()).unwrap();
             app
         }
@@ -91,11 +90,7 @@ fn recognize_text_in_multiple_files_writes_searchable_copies() {
     let service = files.clone();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = app_on(service);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        app_on(service)
     });
     h.run_steps(2);
     let ctx_h = h.ctx.clone();
@@ -130,7 +125,6 @@ fn recognize_text_can_read_pictures_on_pages_with_text() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "hybrid.pdf", None, hybrid).unwrap();
             app
         }
@@ -171,7 +165,6 @@ fn an_ocr_word_opens_for_editing_and_stays_open() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "scan.pdf", None, scan()).unwrap();
             let id = app.views[0].id;
             let ph = app.session.get(id).unwrap().info.pages[0].height as f64;
@@ -218,7 +211,6 @@ fn edit_harness(pdf: Vec<u8>) -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(Arc::new(ScriptedFiles::new()));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf).unwrap();
             app
         }
@@ -398,7 +390,6 @@ fn ocr_verify_screen_controls_keyboard_and_accept() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "scan.pdf", None, scan()).unwrap();
             app
         }

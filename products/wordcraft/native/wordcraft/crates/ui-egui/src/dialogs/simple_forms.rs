@@ -10,7 +10,7 @@ use craft::ui::dialog::DialogId;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use craft::ui::runtime::env::Label;
 
-use super::host::{DialogHooks, Settle, open_with};
+use super::host::{DialogHooks, Settle, error_label, open_with};
 use crate::WordApp;
 
 /// Opens the dialog `name` when it is one of this file's. An unavailable dialog (Edit Field Code without a field, Cell
@@ -42,7 +42,7 @@ fn settle_with(app: &mut WordApp, id: DialogId, run: impl FnOnce(&mut WordApp, &
     let Some(result) = dialog.take_ok() else {
         return Settle::Keep;
     };
-    let answer = run(app, &result).map_err(Label::from);
+    let answer = run(app, &result).map_err(|e| error_label(&e));
     if let Some(dialog) = app.dialog_host.get_mut_by_id::<HostedParamDialog>(id) {
         dialog.answer_ok(answer);
     }

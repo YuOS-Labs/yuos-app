@@ -11,6 +11,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 const BULLETED_TAB: usize = 0;
 const NUMBERED_TAB: usize = 1;
@@ -62,20 +63,20 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, params: &Value) -> HostedPara
     };
     HostedParamDialog::new(ctx, "bullets", DialogFields::new(), |fields| {
         let shared = vec![
-            Param::new("size", "Size (% of text)", ParamKind::number(Some(MIN_SIZE), Some(MAX_SIZE), 100.0, 1.0, 0)).unit(UnitKind::Percent),
+            Param::new("size", tr("Size (% of text)"), ParamKind::number(Some(MIN_SIZE), Some(MAX_SIZE), 100.0, 1.0, 0)).unit(UnitKind::Percent),
             Param::new(
                 "color",
-                "Color",
+                tr("Color"),
                 ParamKind::choice(
                     vec![
-                        ("".into(), "Automatic".into()),
-                        ("tx1".into(), "Text".into()),
-                        ("accent1".into(), "Accent 1".into()),
-                        ("accent2".into(), "Accent 2".into()),
-                        ("accent3".into(), "Accent 3".into()),
-                        ("accent4".into(), "Accent 4".into()),
-                        ("accent5".into(), "Accent 5".into()),
-                        ("accent6".into(), "Accent 6".into()),
+                        ("".into(), tr("Automatic").into()),
+                        ("tx1".into(), tr("Text").into()),
+                        ("accent1".into(), tr("Accent 1").into()),
+                        ("accent2".into(), tr("Accent 2").into()),
+                        ("accent3".into(), tr("Accent 3").into()),
+                        ("accent4".into(), tr("Accent 4").into()),
+                        ("accent5".into(), tr("Accent 5").into()),
+                        ("accent6".into(), tr("Accent 6").into()),
                     ],
                     Some(String::new()),
                 ),
@@ -83,25 +84,25 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, params: &Value) -> HostedPara
         ];
         let tabs = vec![
             ParamTab::new(
-                "Bulleted",
+                tr("Bulleted"),
                 vec![
                     styles(
                         "char",
-                        "Bullets",
+                        tr("Bullets"),
                         &[("•", "•"), ("○", "○"), ("■", "■"), ("□", "□"), ("◆", "◆"), ("➢", "➢"), ("✓", "✓"), ("–", "–"), ("★", "★")],
                         "•",
                         false,
                         5,
                     ),
-                    Param::new("custom", "Custom character", ParamKind::text("")),
+                    Param::new("custom", tr("Custom character"), ParamKind::text("")),
                 ],
             ),
             ParamTab::new(
-                "Numbered",
+                tr("Numbered"),
                 vec![
                     styles(
                         "scheme",
-                        "Numbering",
+                        tr("Numbering"),
                         &[
                             ("arabicPeriod", "1. 2. 3."),
                             ("arabicParenR", "1) 2) 3)"),
@@ -115,16 +116,16 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, params: &Value) -> HostedPara
                         true,
                         4,
                     ),
-                    Param::new("start", "Start at", ParamKind::int(Some(MIN_START), Some(MAX_START), MIN_START)),
+                    Param::new("start", tr("Start at"), ParamKind::int(Some(MIN_START), Some(MAX_START), MIN_START)),
                 ],
             ),
         ];
-        ParamDialog::new("bullets", "Bullets and Numbering", shared)
+        ParamDialog::new("bullets", tr("Bullets and Numbering"), shared)
             .tabs(tabs)
             .shared_rows(SharedRows::Below)
             .layout(ParamLayout::Document)
             .caption_column(true)
-            .extra_buttons(vec![("none".into(), FooterButton::new("None", DialogRole::Alternative))])
+            .extra_buttons(vec![("none".into(), FooterButton::new(tr("None"), DialogRole::Alternative))])
             .values(Bind::bound(fields))
     })
     .tab(tab)

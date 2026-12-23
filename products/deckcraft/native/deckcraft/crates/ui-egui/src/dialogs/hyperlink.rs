@@ -5,6 +5,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 fn current_of_link(link: &deckcraft_model::text::Hyperlink, slide_ids: &[SlideId]) -> CurrentLink {
     use deckcraft_model::text::Action;
@@ -113,7 +114,7 @@ pub(crate) fn open(app: &mut SlideApp, _ctx: &Context, host: &mut DialogHost, _p
         host.open(
             HyperlinkDialog::new(current_link_of(app.session.active()), None)
                 .key("hyperlink".to_owned())
-                .place_groups(vec![LinkPlaceGroup::new("Slide Titles", places)])
+                .place_groups(vec![LinkPlaceGroup::new(tr("Slide Titles"), places)])
                 .starting_place(0)
                 .parts(HyperlinkParts::Basic)
                 .held_ok(),

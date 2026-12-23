@@ -96,7 +96,7 @@ impl LightcraftApp {
                     // a profile that can't be used: previews are sRGB, the setting is kept
                     self.renderer.set_display(None);
                     log::warn!("display profile: {msg}");
-                    self.toast_error(ctx, format!("{}: {msg}", crate::i18n::tr("Display profile not used")));
+                    self.toast_error(ctx, crate::i18n::titled(crate::i18n::tr("Display profile not used"), &crate::i18n::tr_message(&msg)));
                     self.display_error = Some(msg);
                 }
             }

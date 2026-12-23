@@ -50,7 +50,7 @@ fn panel(width: f32, scale: f32, locale: Locale, describe: bool) -> (Vec<egui::e
 
 #[test]
 fn masking_tile_labels_fit_without_eliding_at_supported_panel_widths() {
-    for locale in [Locale::En, Locale::De, Locale::PtBr] {
+    for locale in [Locale::En, Locale::ZhHans] {
         for width in [250.0, 270.0, 330.0, 520.0] {
             for scale in [1.0, 2.0] {
                 let (texts, widgets) = panel(width, scale, locale, false);
@@ -77,7 +77,7 @@ fn masking_tile_labels_fit_without_eliding_at_supported_panel_widths() {
 
 #[test]
 fn masking_long_names_and_describe_controls_stay_inside_the_panel() {
-    for locale in [Locale::En, Locale::De, Locale::PtBr] {
+    for locale in [Locale::En, Locale::ZhHans] {
         for width in [250.0, 270.0, 520.0] {
             let (texts, widgets) = panel(width, 2.0, locale, true);
             let row = widgets.iter().find(|(id, _)| id == "mask:1").unwrap().1;

@@ -16,7 +16,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, crate::support::fixtures::pdf_pages(6)).unwrap();
             app.set_option(&egui::Context::default(), "continuous", "on").unwrap();
             app.set_option(&egui::Context::default(), "zoom", "300").unwrap();

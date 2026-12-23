@@ -519,9 +519,7 @@ impl WordApp {
             self.ui.recent.truncate(MAX_RECENT);
         }
         if !self.session.status.is_empty() {
-            // Engine messages are English; the catalog translates the ones it knows.
             let s = std::mem::take(&mut self.session.status);
-            let s = tl!(&s).to_string();
             self.status(s);
         }
         if matches!(id, "table.deleteTable")
@@ -812,21 +810,6 @@ impl WordApp {
                 }
                 json!({"touchpadScrollSpeed": self.ui.touchpad_scroll_speed.code(), "factor": self.ui.touchpad_scroll_speed.touchpad_factor()})
             }
-            "ui.language" => {
-                // `auto` (follow the system) or a language code; anything else is an error.
-                if let Some(v) = s("value") {
-                    match i18n::normalize_pref(v) {
-                        // `frame_input` applies the preference at the next frame.
-                        Some(code) => self.ui.language = code.to_string(),
-                        None => {
-                            let codes: Vec<&str> = i18n::Lang::all().map(i18n::Lang::code).collect();
-                            return Some(Err(format!("unknown language `{v}`; use auto or one of {}", codes.join(", "))));
-                        }
-                    }
-                }
-                let lang = i18n::Lang::from_pref(&self.ui.language);
-                json!({"language": self.ui.language, "effective": lang.code(), "available": i18n::Lang::all().map(|l| json!({"code": l.code(), "name": l.name()})).collect::<Vec<_>>()})
-            }
             "ui.recoveryDiscard" => {
                 if let Some(answer) = s("answer") {
                     let Some(id) = dialogs::prompts::pending_discard_recovery(self) else {
@@ -1045,12 +1028,12 @@ impl WordApp {
             Err(e) => {
                 log::warn!("make default app: {e:?}");
                 let detail = match &e {
-                    DefaultAppError::Failed(text) | DefaultAppError::SettingsFailed(text) => text.as_str(),
-                    _ => "",
+                    DefaultAppError::Failed(text) | DefaultAppError::SettingsFailed(text) => i18n::message(text),
+                    _ => String::new(),
                 };
                 let msg = match e.text() {
-                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "WordCraft"), ("error", detail)]),
-                    None => i18n::fmt(tl!("Couldn't make WordCraft the default: {error}"), &[("error", detail)]),
+                    Some(text) => i18n::fmt(tl!(text.english), &[("app", "WordCraft"), ("error", &detail)]),
+                    None => i18n::fmt(tl!("Couldn't make WordCraft the default: {error}"), &[("error", &detail)]),
                 };
                 self.status(msg.clone());
                 Err(msg)
@@ -1317,7 +1300,6 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.interfaceSize"
             | "ui.resetInterfaceSize"
             | "ui.animations"
-            | "ui.language"
             | "ui.saveChanges"
             | "ui.openFileDialog"
             | "ui.printCancel"

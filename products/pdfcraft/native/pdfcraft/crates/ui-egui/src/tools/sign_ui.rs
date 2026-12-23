@@ -852,7 +852,7 @@ mod tests {
         let plain = app.session.create_from_text("t", "No signatures here.").unwrap();
         app.open_bytes(&egui::Context::default(), "plain.pdf", None, plain.as_ref().clone()).unwrap();
         app.views[0].session.texts.insert(0, std::sync::Arc::new(pdfcraft_render::PageText::default()));
-        app.apply_status_captions(crate::i18n::Lang::from_code("de").unwrap());
+        app.apply_status_captions(crate::i18n::Lang::from_code("zh-hans").unwrap());
         assert!(!app.views[0].session.texts.is_empty(), "its text, selection and search results stay");
     }
 
@@ -868,17 +868,6 @@ mod tests {
             let said = status_captions(lang);
             assert_eq!(said != english, whole, "{}: {said:?}", lang.code());
         }
-    }
-
-    #[test]
-    fn status_captions_reach_the_sign_crate_in_logical_order() {
-        // The sign crate receives the catalogue's logical order and shapes the words itself, so
-        // they are never reversed a second time.
-        if !crate::i18n::needs_catalogs() {
-            return;
-        }
-        let ar = status_captions(crate::i18n::Lang::from_code("ar").unwrap());
-        assert_eq!([ar.valid.as_str(), ar.unknown.as_str(), ar.invalid.as_str()], ["التوقيع صالح", "الصلاحية غير معروفة", "التوقيع غير صالح"]);
     }
 
     #[test]
@@ -985,54 +974,32 @@ mod tests {
     }
 
     /// The labels a signature is stamped with are all in the interface language, or all in
-    /// English when the signature's font can't draw them there (or the language is right to
-    /// left): never a mix, and never a label signing would refuse.
+    /// English when the signature's font can't draw them there, as with Chinese: never a mix, and
+    /// never a label signing would refuse.
     #[test]
     fn appearance_labels_are_translated_or_all_english() {
         if !crate::i18n::needs_catalogs() {
             return;
         }
-        use crate::i18n::{Lang, has, tr};
+        use crate::i18n::Lang;
         let english = AppearanceLabels::default();
         assert_eq!(appearance_labels(Lang::EN), (english.clone(), false));
-        // Latin-script catalogs the signature's font can draw: stamped in the language once every
-        // label is translated there.
-        for code in ["de", "es", "fr", "it", "pt-br", "pl", "tr", "sl", "hu"] {
-            let lang = Lang::from_code(code).unwrap();
-            if !english.fields().into_iter().all(|(_, source)| has(lang, source)) {
-                continue;
-            }
-            let (labels, in_english) = appearance_labels(lang);
-            assert!(!in_english, "{code}: {labels:?}");
-            for ((field, ours), (_, source)) in labels.fields().into_iter().zip(english.fields()) {
-                assert_eq!(ours, tr(lang, source), "{code}: {field}");
-            }
-        }
-        for code in ["zh-hans", "zh-hant", "ja", "ru", "uk", "bg", "kk", "el", "te", "cs", "lt", "ar"] {
-            assert_eq!(appearance_labels(Lang::from_code(code).unwrap()), (english.clone(), true), "{code}");
-        }
-        for lang in Lang::all() {
-            let (labels, in_english) = appearance_labels(lang);
-            assert_eq!(labels.first_undrawable(), None, "{}: signing would refuse {labels:?}", lang.code());
-            assert_eq!(in_english, lang != Lang::EN && labels == english, "{}", lang.code());
-        }
+        assert_eq!(appearance_labels(Lang::from_code("zh-hans").unwrap()), (english.clone(), true));
+        assert_eq!(english.first_undrawable(), None, "signing would refuse {english:?}");
     }
 
     /// The preview's details are the stamp's: the label above the name, then each detail after
     /// its label, in the words given, and only the values when the labels are off.
     #[test]
     fn preview_lines_use_the_labels_signing_stamps() {
-        if !crate::i18n::needs_catalogs() {
-            return;
-        }
-        let (de, _) = appearance_labels(crate::i18n::Lang::from_code("de").unwrap());
+        let (labels, _) = appearance_labels(crate::i18n::Lang::EN);
         let all = Appearance { reason: true, location: true, ..Appearance::default() };
-        let lines = detail_lines(&all, &de, "Ada", " Genehmigt ", "Berlin", "2026.10.14 09:30:00 Z");
-        assert_eq!(lines, ["Digital signiert von", "Ada", "Grund: Genehmigt", "Ort: Berlin", "Datum: 2026.10.14 09:30:00 Z"]);
+        let lines = detail_lines(&all, &labels, "Ada", " Approved ", "Berlin", "2026.10.14 09:30:00 Z");
+        assert_eq!(lines, ["Digitally signed by", "Ada", "Reason: Approved", "Location: Berlin", "Date: 2026.10.14 09:30:00 Z"]);
         let bare = Appearance { labels: false, ..all.clone() };
-        assert_eq!(detail_lines(&bare, &de, "Ada", "Genehmigt", "", "D"), ["Ada", "Genehmigt", "D"]);
+        assert_eq!(detail_lines(&bare, &labels, "Ada", "Approved", "", "D"), ["Ada", "Approved", "D"]);
         let nothing = Appearance { name: false, date: false, ..all };
-        assert!(detail_lines(&nothing, &de, "Ada", "  ", "", "D").is_empty());
+        assert!(detail_lines(&nothing, &labels, "Ada", "  ", "", "D").is_empty());
     }
 
     fn signature(certify: Option<u8>, status: SignatureStatus) -> SignatureInfo {
@@ -1124,7 +1091,6 @@ mod tests {
             crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
             {
                 let mut app = PdfCraftApp::for_unit_tests();
-                app.set_option(&cc.egui_ctx, "language", "en").unwrap();
                 app.digital_ids = vec![listed("/ids/grace.p12", "Grace Hopper")];
                 let mut draft = SignDraft::new(0, None, None, None, &app.digital_ids);
                 draft.step = SignStep::SignAs;
@@ -1297,7 +1263,6 @@ mod tests {
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
             PdfCraftApp::install_runtime(&cc.egui_ctx);
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             for friendly in ["Company A", "Company B", long_friendly.as_str()] {
                 let mut entry = entry_for("windows:abc", &rows_cert);
                 entry.name = display_name_for(&rows_cert, Some(friendly));
@@ -1356,7 +1321,6 @@ mod tests {
         let mut h = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
             PdfCraftApp::install_runtime(&cc.egui_ctx);
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             let mut entry = entry_for("windows:abc", &cert);
             entry.name = display_name_for(&cert, Some("Company A"));
             app.digital_ids.push(entry);

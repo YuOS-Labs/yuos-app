@@ -87,11 +87,11 @@ impl eframe::App for App {
 
 fn desktop_platform(install: InstallSpec, settings: Location, wake: Wake, at_exit: Option<Box<dyn FnOnce()>>) -> (Platform, FilePanels) {
     let (service, panels) = FileService::new(wake);
-    let host = Host::builder(AppInfo {
+    let host = deckcraft_ui_egui::i18n::localize(Host::builder(AppInfo {
         id: "deckcraft",
         name: deckcraft_ui_egui::os_window::name_for(deckcraft_ui_egui::os_window::identity()),
         version: env!("CARGO_PKG_VERSION"),
-    })
+    }))
     .icon_png(ICON_128)
     .files(Arc::new(service))
     .build();

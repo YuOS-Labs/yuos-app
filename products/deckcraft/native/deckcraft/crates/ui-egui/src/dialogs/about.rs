@@ -4,26 +4,27 @@ use deckcraft_engine::links;
 use serde_json::Value;
 
 use crate::SlideApp;
+use crate::i18n::{tr, trf};
 
 /// Product information shared by every opening of About.
 fn about_info() -> AboutInfo {
     AboutInfo::new(
         crate::flavor::app_name(),
-        concat!(
+        tr(concat!(
             "Presentations and slide shows, rebuilt from scratch in pure Rust.\n",
             "An open-source, clean-room project. Not affiliated with Microsoft."
-        ),
+        )),
         build_version(),
     )
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")))
-    .community(AboutLink::new("Join our community on Discord", links::DISCORD))
-    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new("Source on GitHub", links::GITHUB)])
-    .built_with("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors")
+    .community(AboutLink::new(tr("Join our community on Discord"), links::DISCORD))
+    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new(tr("Source on GitHub"), links::GITHUB)])
+    .built_with(tr("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors"))
 }
 
 /// "Version X.Y.Z", with the build of [`build_version`].
 pub fn version_line() -> String {
-    format!("Version {}", build_version())
+    trf!("Version {version}", version = build_version())
 }
 
 /// "X.Y.Z" plus, for release builds, the short commit and build date. The version comes from

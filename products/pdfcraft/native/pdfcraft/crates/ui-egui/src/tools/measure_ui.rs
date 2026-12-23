@@ -738,7 +738,7 @@ pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     });
     let apply = Button::new(tl!("Apply scale")).enabled(doc.allows_annotation()).show(ui).clicked();
     if let Some(error) = &state.error {
-        Notice::new(Tone::Bad, error.clone()).show(ui);
+        Notice::new(Tone::Bad, crate::i18n::message(error)).show(ui);
     }
     let mut select = None;
     match state.listing.as_ref().map(|(_, l)| l) {
@@ -786,7 +786,7 @@ pub(crate) fn panel(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             }
         }
         Some(Err(e)) => {
-            Notice::new(Tone::Bad, e.clone()).show(ui);
+            Notice::new(Tone::Bad, crate::i18n::message(e)).show(ui);
         }
     }
     let export = Button::new(tl!("Export measurements as CSV")).show(ui).clicked();

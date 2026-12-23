@@ -101,12 +101,11 @@ pub(super) fn sam_model_body(app: &mut LightcraftApp, ui: &mut egui::Ui, error: 
         "Object and Describe masks use SAM 3, Meta's segmentation model. It isn't part of LightCraft, and everything else works without it.",
     ));
     let dir = seg.dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default();
-    ui.label(format!("{} {:.1} GB, {} {dir}", crate::i18n::tr("A one-time download of about"), gb(MODEL_BYTES), crate::i18n::tr("saved in")));
+    ui.label(crate::i18n::tr_format!("A one-time download of about {:.1} GB, saved in {dir}", gb(MODEL_BYTES), dir = dir));
     ui.label(
-        egui::RichText::new(format!(
-            "{} {LICENSE_NAME} — {}",
-            crate::i18n::tr("Licence:"),
-            crate::i18n::tr("Meta's terms, not LightCraft's. Downloading it means accepting them.")
+        egui::RichText::new(crate::i18n::tr_format!(
+            "Licence: {licence} — Meta's terms, not LightCraft's. Downloading it means accepting them.",
+            licence = LICENSE_NAME
         ))
         .color(t.text_label),
     );
@@ -146,7 +145,8 @@ pub(super) fn sam_model_body(app: &mut LightcraftApp, ui: &mut egui::Ui, error: 
         });
     }
     if let Some(e) = error.map(str::to_string).or(d.error) {
-        ui.label(egui::RichText::new(format!("{} {e}", crate::i18n::tr("The download didn't work:"))).color(egui::Color32::from_rgb(230, 90, 80)));
+        let text = crate::i18n::tr_format!("The download didn't work: {e}", e = crate::i18n::tr_message(&e));
+        ui.label(egui::RichText::new(text).color(egui::Color32::from_rgb(230, 90, 80)));
     }
 }
 

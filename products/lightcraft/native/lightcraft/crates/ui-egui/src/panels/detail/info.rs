@@ -232,7 +232,7 @@ pub(super) fn camera_preview_badge(ui: &mut egui::Ui, canvas: Rect, over: Rect) 
     p.galley(pos2(r.left() + 8.0, r.center().y - g.size().y / 2.0), g, Color32::from_gray(225));
     register(ui, "loupe:cameraPreview", r);
     let tip = crate::i18n::tr("The camera's own JPEG, shown until LightCraft has rendered the raw. Judge colour and tone on the rendered photo.");
-    super::host::target(ui, "camera-preview-badge", r, super::host::Target::new(format!("{text}: {tip}")).hover_only().tooltip(tip));
+    super::host::target(ui, "camera-preview-badge", r, super::host::Target::new(crate::i18n::titled(text, tip)).hover_only().tooltip(tip));
 }
 
 /// A raw shown from its embedded JPEG (issue #10): a pill at the canvas' top centre saying so;
@@ -240,7 +240,10 @@ pub(super) fn camera_preview_badge(ui: &mut egui::Ui, canvas: Rect, over: Rect) 
 pub(super) fn preview_only_pill(ui: &mut egui::Ui, canvas: Rect, reason: &str) {
     let t = Tokens::get(ui.ctx());
     let p = ui.painter_at(canvas);
-    let text = crate::i18n::tr_format!("Preview only — editing the camera's embedded JPEG ({})", crate::widgets::preview_only_variant(reason));
+    let text = crate::i18n::tr_format!(
+        "Preview only — editing the camera's embedded JPEG ({})",
+        crate::i18n::tr_message(crate::widgets::preview_only_variant(reason))
+    );
     let g = p.layout_no_wrap(text, t.font(12.0), Color32::WHITE);
     let size = vec2(g.size().x + 40.0, 26.0);
     let r = Rect::from_min_size(pos2(canvas.center().x - size.x / 2.0, canvas.top() + 12.0), size);
@@ -280,7 +283,7 @@ fn info_line(field: crate::state::LoupeInfoField, photo: &lightcraft_catalog::Ph
             if let Some(f) = m.focal_mm {
                 exp.push(format!("{f:.0} mm"));
             }
-            if exp.is_empty() { "No exposure information".into() } else { exp.join("  ") }
+            if exp.is_empty() { crate::i18n::tr("No exposure information").into() } else { exp.join("  ") }
         }
         F::Camera => m.camera.clone(),
         F::Lens => m.lens.clone(),
@@ -361,7 +364,8 @@ pub(crate) fn failed_pill(
     let offline = matches!(&photo.source, lightcraft_catalog::Source::File { path } if app.session.media.availability.is_offline(path));
     let text = crate::i18n::tr(if offline { "Original offline · no smart preview" } else { "This photo can't be opened" });
     let r = loupe_pill(ui, canvas, over, navigator, id, text, true);
-    super::host::target(ui, ("render-failed", id), r, super::host::Target::new(format!("{text}: {error}")).hover_only().tooltip(error));
+    let error = crate::i18n::tr_message(error);
+    super::host::target(ui, ("render-failed", id), r, super::host::Target::new(crate::i18n::titled(text, &error)).hover_only().tooltip(error));
 }
 
 pub(super) fn quick_name(q: lightcraft_engine::media::QuickSource) -> &'static str {

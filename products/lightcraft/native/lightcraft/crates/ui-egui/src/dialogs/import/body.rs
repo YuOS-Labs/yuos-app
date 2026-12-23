@@ -414,7 +414,7 @@ fn body_inner(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &mut ImportDialog) 
             let t = Tokens::get(ui.ctx());
             match lightcraft_engine::rename::folder_template_error(&d.folder_template) {
                 Some(e) => {
-                    ui.label(egui::RichText::new(e).color(t.caution));
+                    ui.label(egui::RichText::new(crate::i18n::tr_message(&e)).color(t.caution));
                 }
                 None => unknown_tags_warning(ui, &d.folder_template),
             }
@@ -701,7 +701,7 @@ pub(super) fn candidate_tip(c: &super::ImportCandidate) -> String {
     let error = error.as_deref().map(str::trim).filter(|e| !e.is_empty());
     format!(
         "{}{}\n{} × {} · {} · {:.1} MB{}",
-        error.map(|e| format!("{e}\n")).unwrap_or_default(),
+        error.map(|e| format!("{}\n", crate::i18n::tr_message(e))).unwrap_or_default(),
         c.path,
         c.width,
         c.height,
@@ -861,8 +861,7 @@ pub fn source_summary(sources: &[String]) -> String {
 }
 
 /// Facts cached by the filesystem worker, formatted in the UI thread's active language.
-/// Caching a translated String on the worker would always use its default language (English)
-/// and also retain that language after the user changes the UI language.
+/// Caching a translated String on the worker would always use its default language (English).
 #[derive(Clone)]
 enum SourceSummary {
     Folder(String),

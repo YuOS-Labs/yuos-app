@@ -24,7 +24,7 @@ fn main() {
                 Box::new(|cc| {
                     // `settings::open()` is a store over `craft::settings::LocalStorageFiles` on wasm32, with the former PrintCraft key migrated.
                     let settings = pdfcraft_ui_egui::settings::open();
-                    install_runtime(cc, startup_lang(settings.get().behavior.language.as_deref()))?;
+                    install_runtime(cc)?;
                     let ctx = cc.egui_ctx.clone();
                     let wake = craft::host::Wake::new(move || ctx.request_repaint());
                     // Files to open: a `?file=` download, the embedding page's `pdfcraft:open`, a drop.
@@ -122,20 +122,16 @@ fn main() {
     });
 }
 
-/// The language the interface starts in: the saved preference, else the browser's.
+/// Installs the framework runtime on eframe's context, and the interface language (the browser's)
+/// with its fonts. Once per context, before the app is built. The browser draws the page's frame
+/// and opens no OS windows, so the spec names no frame and no app id.
 #[cfg(target_arch = "wasm32")]
-fn startup_lang(saved: Option<&str>) -> pdfcraft_ui_egui::i18n::Lang {
-    use pdfcraft_ui_egui::i18n::{AUTO, Lang, normalize_pref};
-    Lang::from_pref(saved.and_then(normalize_pref).unwrap_or(AUTO))
-}
-
-/// Installs the framework runtime on eframe's context, with the interface fonts of `lang`. Once
-/// per context, before the app is built. The browser draws the page's frame and opens no OS
-/// windows, so the spec names no frame and no app id.
-#[cfg(target_arch = "wasm32")]
-fn install_runtime(cc: &eframe::CreationContext<'_>, lang: pdfcraft_ui_egui::i18n::Lang) -> Result<(), String> {
+fn install_runtime(cc: &eframe::CreationContext<'_>) -> Result<(), String> {
     use craft::host::target::ShellInfo;
     use craft::ui::InstallSpec;
+    // Set now, so what is said before the first frame is in it too.
+    let lang = pdfcraft_ui_egui::i18n::system_lang();
+    pdfcraft_ui_egui::i18n::set_current(lang);
     let ctx = cc.egui_ctx.clone();
     let system = craft::ui::runtime::env::SystemReader::start(move || ctx.request_repaint());
     let spec = InstallSpec::new(ShellInfo::default(), std::sync::Arc::new(craft::window::system::SystemWindows)).system(system);

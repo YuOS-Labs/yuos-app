@@ -194,8 +194,7 @@ mod tests {
     /// Active.
     #[test]
     fn preferences_choose_the_appearance_mode_and_show_both_themes() {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
+        let app = PdfCraftApp::new();
         let mut fonts = false;
         let mut h = Harness::builder().with_size(egui::vec2(640.0, 400.0)).build_ui_state(
             move |ui, app: &mut PdfCraftApp| {
@@ -239,8 +238,7 @@ mod tests {
     /// Clicking a theme card picks that theme, not only the mode combo box.
     #[test]
     fn clicking_a_theme_card_picks_that_theme() {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
+        let app = PdfCraftApp::new();
         let mut fonts = false;
         let mut h = Harness::builder().with_size(egui::vec2(640.0, 400.0)).build_ui_state(
             move |ui, app: &mut PdfCraftApp| {

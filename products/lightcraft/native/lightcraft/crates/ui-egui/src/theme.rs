@@ -413,7 +413,7 @@ pub fn tell_framework_fonts(ctx: &egui::Context) {
 }
 
 /// Inter remains the default UI face. Egui's default faces and craft-fonts cover other scripts;
-/// the browser's separate Chinese face precedes Japanese faces within the CJK fallback list.
+/// Simplified Chinese faces come first within the CJK fallback list.
 /// On desktop, [`install_fonts_with_os_fallback`] fills in installed system fonts on demand;
 /// without OS fallback (web builds, headless views, and tests), CJK text without craft-fonts or
 /// that separate face shows boxes.
@@ -422,18 +422,13 @@ pub fn font_definitions(craft: &'static [lightcraft_engine::CraftFont]) -> FontD
 }
 
 /// The web build keeps the large Simplified Chinese face outside the size-limited WASM module.
-/// Prefer it for Chinese UI text, including Traditional Chinese until it has its own face.
+/// It comes before the embedded faces.
 pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFont], chinese: Option<&Arc<FontData>>) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert("Inter".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
     fonts.font_data.insert("Inter-SemiBold".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"))));
     // Craft-fonts faces in preference order for a family drawn in `style`.
-    let fallback = |style: &str| {
-        lightcraft_engine::fonts::ui_fallback(craft, crate::i18n::language().script(), style)
-            .into_iter()
-            .map(craft_font_name)
-            .collect::<Vec<String>>()
-    };
+    let fallback = |style: &str| lightcraft_engine::fonts::ui_fallback(craft, style).into_iter().map(craft_font_name).collect::<Vec<String>>();
     let (mut regular, mut bold) = (fallback("Regular"), fallback("Bold"));
     for name in regular.iter().chain(bold.iter()) {
         if let Some(font) = craft.iter().find(|font| &craft_font_name(font) == name) {
@@ -448,16 +443,11 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
         *name = format!("{name} strong");
         fonts.font_data.insert(name.clone(), Arc::new(heavier));
     }
-    let script = crate::i18n::language().script();
-    let prefer_chinese = chinese.is_some() && matches!(script, "Hans" | "Hant");
+    let mut mono_fallback = fallback("Regular");
     if let Some(font) = chinese {
         fonts.font_data.insert(WEB_CHINESE_FONT.into(), font.clone());
-        if prefer_chinese {
-            regular.insert(0, WEB_CHINESE_FONT.into());
-            bold.insert(0, WEB_CHINESE_FONT.into());
-        } else {
-            regular.push(WEB_CHINESE_FONT.into());
-            bold.push(WEB_CHINESE_FONT.into());
+        for faces in [&mut regular, &mut bold, &mut mono_fallback] {
+            faces.insert(0, WEB_CHINESE_FONT.into());
         }
     }
     let defaults: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
@@ -470,13 +460,6 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
     semi.extend(bold);
     fonts.families.insert(FontFamily::Name(FONT_SEMIBOLD.into()), semi);
     let mono = fonts.families.entry(FontFamily::Monospace).or_default();
-    let mut mono_fallback = fallback("Regular");
-    if prefer_chinese {
-        mono_fallback.insert(0, WEB_CHINESE_FONT.into());
-    }
-    if chinese.is_some() && !prefer_chinese {
-        mono_fallback.push(WEB_CHINESE_FONT.into());
-    }
     mono.extend(mono_fallback);
     fonts
 }
@@ -1051,7 +1034,7 @@ mod tests {
     #[test]
     fn separate_web_chinese_face_is_available_in_every_ui_family() {
         // Simulate the WASM build, which embeds only the Japanese face. The Chinese face arrives
-        // as a separate file and must precede that face when the UI uses Chinese.
+        // as a separate file and must precede that face.
         static JAPANESE: &[lightcraft_engine::CraftFont] = &[lightcraft_engine::CraftFont {
             family: "BIZ UDPGothic",
             style: "Regular",
@@ -1084,12 +1067,6 @@ mod tests {
                 }
             });
         }
-
-        set_language(Locale::Ja);
-        let japanese = font_definitions_with_chinese(JAPANESE, Some(&chinese));
-        let names = japanese.families.get(&FontFamily::Proportional).expect("proportional fonts");
-        assert_eq!(names.get(1 + default_count).map(String::as_str), Some("craft-fonts BIZ UDPGothic Regular"));
-        assert_eq!(names.get(2 + default_count).map(String::as_str), Some(WEB_CHINESE_FONT));
         set_language(Locale::En);
     }
 

@@ -382,6 +382,8 @@ pub struct WordApp {
     pub session: Session,
     pub ui: prefs::Prefs,
     pub services: Services,
+    /// The language the interface is drawn in: the system's. Tests set another.
+    pub(crate) lang: i18n::Lang,
     /// The app's host: files, jobs, settings sections and the language, shared with the framework.
     pub(crate) host: std::sync::Arc<craft::host::Host>,
     /// The saved preferences' store, shared with the host.
@@ -470,7 +472,7 @@ pub struct WordApp {
     /// ([`theme::migrate_legacy_interface_size`]).
     legacy_interface_size: Option<f64>,
     /// The interface language and the editing language the session last got for it
-    /// ([`i18n::Lang::editing_lang`], or for English the region's English).
+    /// (for English, the region's English).
     applied_editing: Option<(i18n::Lang, Option<String>)>,
     pub frame_ms: f64,
     /// Nothing else (a dialog, menu, keytips, the File tab) is open to take Escape this frame, so

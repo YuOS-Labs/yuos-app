@@ -733,8 +733,9 @@ fn main() -> eframe::Result {
                 let ctx = ctx.clone();
                 move || ctx.request_repaint()
             };
-            // The interface language: the saved choice, else the system's.
-            let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+            // Bound now, so what is said before the first frame (a file that didn't open) is in it too.
+            let lang = wordcraft_ui_egui::i18n::system_lang();
+            wordcraft_ui_egui::i18n::apply_language(lang);
             let (file_service, panels) = FileService::new(Wake::new(wake.clone()));
             let host = Arc::new(
                 Host::builder(wordcraft_ui_egui::APP)
@@ -852,7 +853,7 @@ fn main() -> eframe::Result {
             }
             Ok(Box::new(App {
                 #[cfg(target_os = "macos")]
-                native_menu: native_menu::install(&ctx, &app),
+                native_menu: native_menu::install(&ctx),
                 app,
                 panels,
                 drops,
@@ -1049,7 +1050,7 @@ mod smoke {
             ctx.enable_accesskit();
             let (files, panels) = FileService::new(Wake::new(|| {}));
             let (settings, _) = prefs::open(false, &mut Store::in_memory());
-            let lang = wordcraft_ui_egui::i18n::Lang::from_pref(&settings.lock().get().language);
+            let lang = wordcraft_ui_egui::i18n::system_lang();
             let host = Arc::new(
                 Host::builder(wordcraft_ui_egui::APP)
                     .i18n(wordcraft_ui_egui::i18n::catalogs())

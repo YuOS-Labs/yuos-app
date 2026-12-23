@@ -347,7 +347,7 @@ impl PdfCraftApp {
             animation_effects: craft::theme::MotionChoice::System,
             full_screen_escape_exits: true,
             full_screen_fill: true,
-            language: i18n::AUTO.to_string(),
+            lang: i18n::system_lang(),
             ui_scale: None,
             title_bar_choice: Default::default(),
             requires_native_frame: false,
@@ -623,14 +623,11 @@ impl PdfCraftApp {
             }
             Arc::new(sizes)
         });
-        let lang = i18n::Lang::from_pref(&self.language);
-        let direction = if lang.rtl() { craft_i18n::Direction::Rtl } else { craft_i18n::Direction::Ltr };
         let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);
         let native = ctx.native_pixels_per_point().unwrap_or(1.0);
         let mut root = RootEnv::new()
             .mode(self.theme_preference)
             .density(craft::theme::Size::Comfortable)
-            .direction(direction)
             .scale(Scale::new(crate::ui_scale::zoom(self.ui_scale, system, native)))
             // Wheel notches scale through the canvas's wheel line; touchpad points through this gain (#1904).
             .wheel_speed(WheelSpeed::new(1.0, self.scroll_speed.touchpad_gain()));
@@ -700,9 +697,10 @@ impl PdfCraftApp {
             || self.stamp_dialog.is_some()
     }
 
-    /// Show `msg` as a notice.
+    /// Show `msg` as a notice. The engine says its messages in English; they are shown in the UI
+    /// language ([`i18n::message`]).
     pub fn notify(&mut self, msg: impl Into<String>) {
-        self.posted_notices.push(craft::ui::notices::PostedNotice::new(msg));
+        self.posted_notices.push(craft::ui::notices::PostedNotice::new(i18n::message(&msg.into())));
     }
 
     /// Notify with a static message in the UI language.
@@ -710,8 +708,7 @@ impl PdfCraftApp {
         self.notify(tl!(text).to_string());
     }
 
-    /// Notify with an error's own text. Engine and OS messages are not translated: matching their
-    /// English wording would break silently whenever it changes.
+    /// Notify with an error's own text.
     pub fn notify_error(&mut self, error: impl std::fmt::Display) {
         self.notify(error.to_string());
     }
@@ -861,7 +858,7 @@ impl PdfCraftApp {
         #[cfg(not(target_arch = "wasm32"))]
         self.poll_script_dialog(ctx);
         // Notices raised outside `ui` (opened files, the control channel) translate too.
-        let lang = i18n::Lang::from_pref(&self.language);
+        let lang = self.lang;
         i18n::set_current(lang);
         self.apply_status_captions(lang);
         // Form date fields name months in the date language (Preferences ▸ Date format), which
@@ -946,9 +943,8 @@ impl PdfCraftApp {
         #[cfg(test)]
         self.injected_panic(crate::frame_guard::FramePart::Ui);
         let ctx = ui.ctx().clone();
-        // The preference can change the translation language immediately. Track font installation
-        // separately so that the next frame also uses the new language's font order.
-        let lang = i18n::Lang::from_pref(&self.language);
+        // The language's fonts are installed once, before its first frame.
+        let lang = self.lang;
         i18n::set_current(lang);
         if self.ui_font_language != Some(lang.code()) {
             crate::fonts::ui_fonts(lang).install(&ctx);

@@ -70,9 +70,8 @@ pub fn start() {
                     let wake = cc.egui_ctx.clone();
                     let files = BrowserFiles::new(move || wake.request_repaint());
                     let files = if app_bridge.is_some() { files.page_saves(craft::web_host::files::page_save) } else { files };
-                    let host = Host::builder(AppInfo { id: "deckcraft", name: "DeckCraft", version: env!("CARGO_PKG_VERSION") })
-                        .files(Arc::new(files))
-                        .build();
+                    let info = AppInfo { id: "deckcraft", name: "DeckCraft", version: env!("CARGO_PKG_VERSION") };
+                    let host = deckcraft_ui_egui::i18n::localize(Host::builder(info)).files(Arc::new(files)).build();
                     let wake = cc.egui_ctx.clone();
                     let (intake, drops) = FileIntake::new(Wake::new(move || wake.request_repaint()));
                     let platform = Platform {

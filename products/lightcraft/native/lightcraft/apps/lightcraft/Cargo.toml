@@ -33,6 +33,7 @@ eframe = { workspace = true, features = ["default_fonts", "clipboard", "wgpu", "
 egui = { workspace = true }
 serde_json = { workspace = true }
 chrono = { workspace = true }
+sys-locale = "0.3.2"
 thiserror = { workspace = true }
 # probing the window's renderer before it opens (`window_gpu`)
 pollster = { workspace = true }

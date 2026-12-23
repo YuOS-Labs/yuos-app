@@ -1,4 +1,4 @@
-use super::{DateTime, Fields, Rgba, ShapeId, Vec2, datetime};
+use super::{DateTime, Fields, PhType, Rgba, ShapeId, Vec2, datetime};
 
 /// Animation state of one shape during a slide show or preview.
 #[derive(Clone, Debug)]
@@ -43,6 +43,8 @@ pub struct RenderOpts<'a> {
     pub scale: f64,
     /// Editor view: placeholder prompts and dashed placeholder outlines.
     pub edit: bool,
+    /// The prompt of an empty placeholder in the editor view; an editor gives its own to show it in its language.
+    pub prompt: fn(PhType) -> &'static str,
     /// Draw shapes marked hidden (Selection pane) — the editor hides them like the show does.
     pub show_hidden: bool,
     /// Per-shape animation state.
@@ -78,6 +80,7 @@ impl Default for RenderOpts<'_> {
         RenderOpts {
             scale: 1.0,
             edit: false,
+            prompt: PhType::prompt,
             show_hidden: false,
             state: None,
             skip: &[],

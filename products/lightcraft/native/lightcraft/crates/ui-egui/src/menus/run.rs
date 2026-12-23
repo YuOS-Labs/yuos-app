@@ -1,5 +1,5 @@
 use super::files::{edit_in, open_log_folder, open_original_in, show_in_finder, show_in_folders};
-use super::ui_commands::{UI_COMMANDS, language_from_command};
+use super::ui_commands::UI_COMMANDS;
 use super::{BeforeAfter, Dialog, LightcraftApp, PickRequest, Picked, RightPanel, Value, ViewMode, Zoom, json, thumb_size_view};
 
 /// A picker tool armed from the Edit panel that outlives panel switches (one click on the photo, then
@@ -434,13 +434,6 @@ pub fn run_ui_command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Re
     if id == "library.findSimilar" {
         // the photos are read in the background (the first search reads the whole library)
         return Some(crate::find_similar::command(app, p));
-    }
-    if let Some(language) = language_from_command(id) {
-        app.ui.language = language;
-        // Immediately, not on the next frame: the reply and anything else run this frame
-        // (menus rebuilt from it, toasts) are already in the new language.
-        crate::i18n::set_language(app.ui.language);
-        return Some(Ok(json!(app.ui.language)));
     }
     // the app's own context: a toast's time comes from its clock (a fresh context's clock is at 0,
     // and a toast set by it was long over by the app's clock: it never showed)
@@ -1890,7 +1883,7 @@ fn ui_commands_9(app: &mut LightcraftApp, _ctx: &egui::Context, id: &str, p: &Va
             }
             let mut params = p.clone();
             if p.get("path").is_none() {
-                let req = PickRequest::save("Print to PDF", "PDF", &["pdf"], "Print.pdf");
+                let req = PickRequest::save(crate::i18n::tr("Print to PDF"), "PDF", &["pdf"], format!("{}.pdf", crate::i18n::tr("Print")));
                 let paths = match crate::pick::ask(app, id, p, "path", req, |_| None) {
                     Picked::Now(paths) => paths,
                     Picked::Later => return Some(Ok(Value::Null)),
@@ -1907,7 +1900,8 @@ fn ui_commands_9(app: &mut LightcraftApp, _ctx: &egui::Context, id: &str, p: &Va
             }
             let mut params = p.clone();
             if p.get("path").is_none() {
-                let req = PickRequest::save("Contact Sheet PDF", "PDF", &["pdf"], "Contact Sheet.pdf");
+                let name = format!("{}.pdf", crate::i18n::tr("Contact Sheet"));
+                let req = PickRequest::save(crate::i18n::tr("Contact Sheet PDF"), "PDF", &["pdf"], name);
                 let paths = match crate::pick::ask(app, id, p, "path", req, |_| None) {
                     Picked::Now(paths) => paths,
                     Picked::Later => return Some(Ok(Value::Null)),
@@ -2203,7 +2197,7 @@ fn ui_commands_11(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, p: &Va
             let path = match p.get("path").and_then(Value::as_str) {
                 Some(x) => Some(x.to_string()),
                 None => {
-                    let name = format!("{}.lcpreset", group.as_deref().unwrap_or("LightCraft Presets"));
+                    let name = format!("{}.lcpreset", group.as_deref().unwrap_or(crate::i18n::tr("LightCraft Presets")));
                     let req = PickRequest::save(crate::i18n::tr("Export Presets"), crate::i18n::tr("LightCraft Preset"), &["lcpreset"], name.clone());
                     match crate::pick::ask(app, id, p, "path", req, |s| s.save_preset_file.as_mut().map(|f| f(&name).into_iter().collect())) {
                         Picked::Now(v) => v.into_iter().next(),
@@ -2515,7 +2509,7 @@ fn app_system_info_command(app: &mut LightcraftApp, p: &Value) -> Result<Value, 
         (
             "GPU".to_string(),
             gpu.unwrap_or_else(|| match lightcraft_engine::gpu::unavailable_reason() {
-                Some(why) => crate::i18n::tr_format!("none (CPU rendering): {why}", why = why),
+                Some(why) => format!("none (CPU rendering): {why}"),
                 None => "none (CPU rendering)".into(),
             }),
         ),
@@ -2847,7 +2841,7 @@ fn not_carried_over(v: &Value) -> String {
         return String::new();
     }
     let names: Vec<&str> = skipped.iter().take(3).copied().collect();
-    crate::i18n::tr_format!(" — not carried over: {}{}", names.join(", "), if skipped.len() > 3 { "…" } else { "" })
+    crate::i18n::tr_format!(" — not carried over: {}{}", names.join(crate::i18n::tr(", ")), if skipped.len() > 3 { "…" } else { "" })
 }
 
 /// The sentence for the presets of an import (none when the other half already says what happened).
@@ -2857,7 +2851,7 @@ fn presets_sentence(v: &Value, profile_news: bool) -> Option<String> {
     let msg = match (n, failed) {
         // a zip of LUTs (or only local presets): the other half already says what happened
         (0, 0) if profile_news => return None,
-        (0, 0) => "No new presets".to_string(),
+        (0, 0) => crate::i18n::tr("No new presets").to_string(),
         (n, 0) => crate::i18n::tr_format!("Imported {n} preset{}", crate::i18n::plural_s(n), n = n),
         (n, f) => crate::i18n::tr_format!(
             "Imported {n} preset{}, {f} file{} not readable",
@@ -2913,7 +2907,8 @@ fn toast_import_news(app: &mut LightcraftApp, ctx: &egui::Context, news: &Import
         return;
     }
     let more = if news.problems.len() > 2 { "…" } else { "" };
-    let detail = format!("{}{more}", news.problems.iter().take(2).cloned().collect::<Vec<_>>().join("; "));
+    let shown: Vec<String> = news.problems.iter().take(2).map(|problem| crate::i18n::tr_message(problem)).collect();
+    let detail = format!("{}{more}", shown.join(crate::i18n::tr("; ")));
     if msg.is_empty() {
         msg = crate::i18n::tr_format!("Import failed: {e}", e = detail);
     } else {
@@ -2997,9 +2992,9 @@ fn file_export_keywords_command(app: &mut LightcraftApp, ctx: &egui::Context, id
     let path = match p.get("path").and_then(Value::as_str) {
         Some(x) => x.to_string(),
         None => {
-            let name = "Keywords.txt";
-            let req = PickRequest::save(crate::i18n::tr("Export Keywords"), crate::i18n::tr("Keyword Lists"), &["txt"], name);
-            match crate::pick::ask(app, id, p, "path", req, |s| s.save_keyword_list.as_mut().map(|f| f(name).into_iter().collect())) {
+            let name = format!("{}.txt", crate::i18n::tr("Keywords"));
+            let req = PickRequest::save(crate::i18n::tr("Export Keywords"), crate::i18n::tr("Keyword Lists"), &["txt"], name.clone());
+            match crate::pick::ask(app, id, p, "path", req, |s| s.save_keyword_list.as_mut().map(|f| f(&name).into_iter().collect())) {
                 Picked::Now(v) => match v.into_iter().next() {
                     Some(x) => x,
                     None => return Ok(Value::Null),
@@ -3043,7 +3038,7 @@ fn file_export_mask_effects_command(app: &mut LightcraftApp, ctx: &egui::Context
     let path = match p.get("path").and_then(Value::as_str) {
         Some(x) => Some(x.to_string()),
         None => {
-            let name = format!("{}.lceffect", p.get("group").and_then(Value::as_str).unwrap_or("Effect Presets"));
+            let name = format!("{}.lceffect", p.get("group").and_then(Value::as_str).unwrap_or(crate::i18n::tr("Effect Presets")));
             let req = PickRequest::save(
                 crate::i18n::tr("Export Effect Presets"),
                 crate::i18n::tr("LightCraft Effect Presets"),
@@ -3112,15 +3107,10 @@ fn file_export_curve_presets_command(app: &mut LightcraftApp, ctx: &egui::Contex
     let path = match p.get("path").and_then(Value::as_str) {
         Some(x) => Some(x.to_string()),
         None => {
-            let req = PickRequest::save(
-                crate::i18n::tr("Export Point Curve Presets"),
-                crate::i18n::tr("Point Curve Presets"),
-                &["lccurve"],
-                "Point Curves.lccurve",
-            );
-            match crate::pick::ask(app, id, p, "path", req, |s| {
-                s.save_curve_preset_file.as_mut().map(|f| f("Point Curves.lccurve").into_iter().collect())
-            }) {
+            let name = format!("{}.lccurve", crate::i18n::tr("Point Curves"));
+            let req =
+                PickRequest::save(crate::i18n::tr("Export Point Curve Presets"), crate::i18n::tr("Point Curve Presets"), &["lccurve"], name.clone());
+            match crate::pick::ask(app, id, p, "path", req, |s| s.save_curve_preset_file.as_mut().map(|f| f(&name).into_iter().collect())) {
                 Picked::Now(v) => v.into_iter().next(),
                 Picked::Later => return Ok(Value::Null),
                 Picked::Unavailable | Picked::Failed(_) => return Err("no file dialog on this platform".into()),

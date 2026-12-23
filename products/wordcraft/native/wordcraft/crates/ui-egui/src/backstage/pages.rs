@@ -1,6 +1,5 @@
 //! The File pages with a form or a list of their own: Info, Save As, Export (and Print) and Recover.
 
-use craft::i18n::Direction;
 use craft::ui::buttons::Button;
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Gap, LeastWidth, Props as _, Show as _, ShowContainer as _, Sizing, clicked};
@@ -176,14 +175,10 @@ fn protect(ui: &mut Ui, app: &mut WordApp, info: &serde_json::Value) {
 fn statistics(ui: &mut Ui, info: &serde_json::Value) {
     subheading(ui, "Statistics");
     for (name, key) in [("Pages", "pages"), ("Words", "words"), ("Paragraphs", "paragraphs"), ("Sections", "sections"), ("Comments", "comments")] {
-        let _ = Text::new(format!("{}: {}", tl!(name), info.get(key).map(|v| v.to_string()).unwrap_or_default())).show(ui);
+        let _ = Text::new(crate::i18n::labelled(tl!(name), &info.get(key).map(|v| v.to_string()).unwrap_or_default())).show(ui);
     }
     let path = info.get("path").and_then(|v| v.as_str()).unwrap_or(tl!("Not saved yet"));
-    // A path reads left to right whatever its folders are called, so it is set apart from the words
-    // around it; a left-to-right interface gets it unchanged.
-    let direction = if crate::i18n::current().rtl() { Direction::Rtl } else { Direction::Ltr };
-    let shown = craft::i18n::path(path, direction);
-    let _ = Text::new(tl!("Location: {path}").replace("{path}", &shown)).show(ui);
+    let _ = Text::new(tl!("Location: {path}").replace("{path}", path)).show(ui);
 }
 
 /// Export, and the Print page that shares its function: formats to save a copy in, or the print

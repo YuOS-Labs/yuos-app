@@ -2,6 +2,7 @@
 //! Cancelling drops the attempt's key, so an abandoned result cannot open a document.
 
 use crate::SlideApp;
+use crate::i18n::{tr, trf};
 use craft::platform::clock::monotonic_ms;
 use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
 use craft::ui::dialog::BlockingOverlay;
@@ -94,13 +95,13 @@ impl SlideApp {
         let secs = ((monotonic_ms() - o.started_ms) / 1000.0).max(0.0);
         let mut open = true;
         // The window behind dims, as production's, so it reads as blocked while the file opens.
-        let shown = BlockingOverlay::new("Opening presentation")
+        let shown = BlockingOverlay::new(tr("Opening presentation"))
             .scrim(true)
             .opened(Bind::bound(&mut open))
-            .message(format!("Opening {name}…"))
-            .cancel("Cancel")
+            .message(trf!("Opening {name}…", name))
+            .cancel(tr("Cancel"))
             .show(ui, |ui, _| {
-                Text::new(format!("Reading the file: {secs:.0} s")).shade(Shade::Muted).show(ui);
+                Text::new(trf!("Reading the file: {secs} s", secs = format!("{secs:.0}"))).shade(Shade::Muted).show(ui);
             });
         // BlockingOverlay::cancel emits Requested for its button and Escape for the key.
         if shown.output.closed.is_some() {

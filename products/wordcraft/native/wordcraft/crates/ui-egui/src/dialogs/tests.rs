@@ -976,32 +976,24 @@ fn opened_paper(h: &mut egui_kittest::Harness<'_, WordApp>) -> (f32, f32) {
     paper
 }
 
-/// #1433: in a right-to-left interface, typing a number wider than the field's column into a
-/// margin spin button keeps the dialog the same width; clicking the visible end of the blurred
-/// field enters editing again, and entering a normal value restores the field.
+/// #1433: typing a number wider than the field's column into a margin spin button keeps the
+/// dialog the same width; clicking the visible end of the blurred field enters editing again, and
+/// entering a normal value restores the field.
 #[test]
-fn page_setup_rtl_large_margin_can_be_edited_again_after_blur() {
+fn page_setup_large_margin_can_be_edited_again_after_blur() {
     use egui::accesskit::Role;
     let mut app = app_with("Page");
     app.run("ui.dialog", json!({"name": "pageSetup"})).unwrap();
-    let ar = crate::i18n::fixture_lang("ar", "\tMargins\tMargins\n");
     let mut h = crate::test_harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_ui_state(
-        move |ui, app: &mut WordApp| {
+        |ui, app: &mut WordApp| {
             let ctx = ui.ctx().clone();
             app.logic(&ctx);
-            // Draw the actual dialog in a fixture language even without embedded catalogs.
-            crate::i18n::apply_language(ar);
-            ctx.global_style_mut(|s| s.right_to_left = true);
-            assert!(crate::i18n::current().rtl() && ctx.global_style().right_to_left);
-            craft::ui::runtime::env::with_env(ui, |o| o.direction = Some(craft::i18n::Direction::Rtl), |ui| app.ui(ui));
-            ctx.global_style_mut(|s| s.right_to_left = false);
-            crate::i18n::apply_language(crate::i18n::Lang::EN);
+            app.ui(ui);
         },
         app,
     );
     h.run_steps(4);
     let initial = h.get_by_role_and_label(Role::SpinButton, "Bottom").rect();
-    assert!(h.get_by_role_and_label(Role::SpinButton, "Top").rect().center().x > initial.center().x, "the form is mirrored");
     let window = |h: &egui_kittest::Harness<'_, WordApp>| h.get_by_role_and_label(Role::Dialog, "Page Setup").rect();
     let before = window(&h).width();
     let id = id_of(h.state(), "pageSetup");

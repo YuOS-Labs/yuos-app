@@ -79,7 +79,7 @@ impl Print {
     pub const KEY: &'static str = "print";
 }
 
-/// Display defaults, units, language, Fill & Sign defaults and panel switches.
+/// Display defaults, units, Fill & Sign defaults and panel switches.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Behavior {
@@ -98,7 +98,6 @@ pub struct Behavior {
     /// JSON text: the Scan & OCR choices.
     pub ocr: Option<String>,
     pub default_zoom: Option<String>,
-    pub language: Option<String>,
     pub flatten_fill_sign: Option<bool>,
     pub ask_to_lock_signatures: Option<bool>,
     pub fill_text_size: Option<f64>,
@@ -695,7 +694,6 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
             right_panel_closed: r.bool("right_panel_closed"),
             ocr: r.text("ocr"),
             default_zoom: r.string("default_zoom"),
-            language: r.string("language"),
             flatten_fill_sign: r.bool("flatten_fill_sign"),
             ask_to_lock_signatures: r.bool("ask_to_lock_signatures"),
             fill_text_size: r.f64("fill_text_size"),

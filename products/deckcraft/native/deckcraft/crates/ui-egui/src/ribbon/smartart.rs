@@ -1,6 +1,7 @@
 use super::arrange::arrange_group;
 use super::galleries::{LayoutPick, smartart_gallery};
 use super::{Icon, SlideApp, Value, json};
+use crate::i18n::tr;
 use craft::menu::ribbon::{RibbonGroup, RibbonRow};
 use craft::ui::buttons::{Arrangement, Button};
 use craft::ui::contract::{Entry, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
@@ -26,37 +27,37 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     let add_index = if n == 0 { Value::Null } else { json!(at) };
     let outline = sel.map(|(_, d)| d.nodes);
 
-    row.group(RibbonGroup::new("diagram.create", "Create Graphic", Icon::SmartArt.id().into()), |ui| {
+    row.group(RibbonGroup::new("diagram.create", tr("Create Graphic"), Icon::SmartArt.id().into()), |ui| {
         Button::command(CommandRef::with_params("view.pane", json!({"pane": "smartart", "toggle": true})))
             .icon(Icon::SmartArt.id())
-            .label("Text Pane")
+            .label(tr("Text Pane"))
             .arrangement(Arrangement::Stacked)
-            .tooltip("Type and organise the diagram's text")
+            .tooltip(tr("Type and organise the diagram's text"))
             .show(ui);
         Stack::new().gap(Gap::Tight).show(ui, |ui, _| {
             // Insert Picture stands on Add Shape's row, after it.
             let opener = Row::new().gap(Gap::Tight).show(ui, |ui, _| {
-                let opener = Button::new("Add Shape")
+                let opener = Button::new(tr("Add Shape"))
                     .icon(Icon::Plus.id())
                     .trailing_icon(DisclosureGlyph::menu_button())
                     .enabled(menu_enabled(ui, "smartArt.addNode"))
                     .show(ui);
                 Button::command(CommandRef::with_params("app.smartArtPictureDialog", json!({"id": gid, "index": at})))
                     .icon(Icon::Picture.id())
-                    .label("Insert Picture")
+                    .label(tr("Insert Picture"))
                     .enabled(kind.starts_with("picture") && n > 0)
-                    .tooltip("Put a picture in the selected node's picture placeholder")
+                    .tooltip(tr("Put a picture in the selected node's picture placeholder"))
                     .show(ui);
                 opener
             });
             let Some(opener) = opener.inner else { return };
-            Menu::new("Add Shape").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            Menu::new(tr("Add Shape")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
                 for (label, position) in [
-                    ("Add Shape After", "after"),
-                    ("Add Shape Before", "before"),
-                    ("Add Shape Above", "above"),
-                    ("Add Shape Below", "below"),
-                    ("Add Assistant", "assistant"),
+                    (tr("Add Shape After"), "after"),
+                    (tr("Add Shape Before"), "before"),
+                    (tr("Add Shape Above"), "above"),
+                    (tr("Add Shape Below"), "below"),
+                    (tr("Add Assistant"), "assistant"),
                 ] {
                     if MenuItem::command(CommandRef::with_params("smartArt.addNode", json!({"id": gid, "index": add_index, "position": position})))
                         .label(label)
@@ -67,19 +68,20 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                     }
                 }
             });
-            for (label, command, icon) in [("Promote", "smartArt.promote", Icon::DecreaseIndent), ("Demote", "smartArt.demote", Icon::IncreaseIndent)]
+            for (label, command, icon) in
+                [(tr("Promote"), "smartArt.promote", Icon::DecreaseIndent), (tr("Demote"), "smartArt.demote", Icon::IncreaseIndent)]
             {
                 Button::command(CommandRef::with_params(command, json!({"id": gid, "index": at}))).icon(icon.id()).label(label).show(ui);
             }
         });
     });
-    row.group(RibbonGroup::new("diagram.layouts", "Layouts", Icon::Layout.id().into()), |ui| {
-        let opener = Button::new("Layouts")
+    row.group(RibbonGroup::new("diagram.layouts", tr("Layouts"), Icon::Layout.id().into()), |ui| {
+        let opener = Button::new(tr("Layouts"))
             .icon(Icon::Layout.id())
             .trailing_icon(DisclosureGlyph::menu_button())
             .enabled(menu_enabled(ui, "smartArt.layout"))
             .show(ui);
-        Menu::new("Layouts").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        Menu::new(tr("Layouts")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             let pick = LayoutPick {
                 cmd: "smartArt.layout",
                 extra: json!({"id": gid}),
@@ -90,21 +92,21 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             };
             smartart_gallery(app, ui, cx, pick);
         });
-        let opener = Button::new("Convert")
+        let opener = Button::new(tr("Convert"))
             .icon(Icon::Layout.id())
             .trailing_icon(DisclosureGlyph::menu_button())
             .enabled(menu_enabled(ui, "smartArt.toText"))
             .show(ui);
-        Menu::new("Convert").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (command, label) in [("smartArt.toText", "Convert to Text"), ("smartArt.toShapes", "Convert to Shapes")] {
+        Menu::new(tr("Convert")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            for (command, label) in [("smartArt.toText", tr("Convert to Text")), ("smartArt.toShapes", tr("Convert to Shapes"))] {
                 if MenuItem::command(CommandRef::with_params(command, json!({"id": gid}))).label(label).show(ui).ran {
                     cx.request_close();
                 }
             }
         });
     });
-    row.group(RibbonGroup::new("diagram.styles", "Diagram Styles", Icon::SmartArt.id().into()), |ui| {
-        let opener = Button::new("Change Colors")
+    row.group(RibbonGroup::new("diagram.styles", tr("Diagram Styles"), Icon::SmartArt.id().into()), |ui| {
+        let opener = Button::new(tr("Change Colors"))
             .icon(Icon::ChangeChartType.id())
             .trailing_icon(DisclosureGlyph::menu_button())
             .enabled(menu_enabled(ui, "smartArt.colors"))
@@ -114,12 +116,12 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             if matches!(key, "range23" | "accent1" | "accent1Grad") {
                 entries.push(Entry::separator());
             }
-            entries.push(Entry::new(key, label).checked(colors == key || (colors.is_empty() && key == "colorful")));
+            entries.push(Entry::new(key, tr(label)).checked(colors == key || (colors.is_empty() && key == "colorful")));
         }
-        if let Some(colors) = Menu::new("Change Colors").values().opened_by(&opener.response, Trigger::Click).pick(ui, &entries).picked {
+        if let Some(colors) = Menu::new(tr("Change Colors")).values().opened_by(&opener.response, Trigger::Click).pick(ui, &entries).picked {
             let _ = app.run("smartArt.colors", json!({"id": gid, "colors": colors}));
         }
-        let opener = Button::new("Diagram Styles")
+        let opener = Button::new(tr("Diagram Styles"))
             .icon(Icon::SmartArt.id())
             .trailing_icon(DisclosureGlyph::menu_button())
             .enabled(menu_enabled(ui, "smartArt.style"))
@@ -128,11 +130,11 @@ pub(crate) fn smartart_design(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
         for (key, label) in deckcraft_engine::cmd::smartart::STYLES {
             if key == "polished" {
                 entries.push(Entry::separator());
-                entries.push(Entry::heading("3-D"));
+                entries.push(Entry::heading(tr("3-D")));
             }
-            entries.push(Entry::new(key, label).checked(style == key || (style.is_empty() && key == "flat")));
+            entries.push(Entry::new(key, tr(label)).checked(style == key || (style.is_empty() && key == "flat")));
         }
-        if let Some(style) = Menu::new("Diagram Styles").values().opened_by(&opener.response, Trigger::Click).pick(ui, &entries).picked {
+        if let Some(style) = Menu::new(tr("Diagram Styles")).values().opened_by(&opener.response, Trigger::Click).pick(ui, &entries).picked {
             let _ = app.run("smartArt.style", json!({"id": gid, "style": style}));
         }
     });

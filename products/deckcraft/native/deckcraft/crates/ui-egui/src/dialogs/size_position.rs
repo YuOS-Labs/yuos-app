@@ -8,6 +8,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 // The component, opening bases and percentage companions share Height, Width order.
 const DIMENSIONS: [(&str, &str, &str, &str); 2] = [("h", "scaleH", "Height", "Scale Height"), ("w", "scaleW", "Width", "Scale Width")];
@@ -39,16 +40,16 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, params: &Value) -> HostedParam
     let rows = vec![
         Param::number(BASE_FIELDS[0], "", base[0], 1.0, 2).shown(false),
         Param::number(BASE_FIELDS[1], "", base[1], 1.0, 2).shown(false),
-        Param::section("Size"),
-        Param::custom("size", "Size", move |ui, fields, context| {
+        Param::section(tr("Size")),
+        Param::custom("size", tr("Size"), move |ui, fields, context| {
             let mut sizes = DIMENSIONS.map(|(key, _, _, _)| Mixed::Same(fields.number(key)));
             let mut lock = fields.bool("lock").unwrap_or(false);
-            let output = LinkedFields::new("Size", Bind::bound(&mut sizes), Bind::bound(&mut lock))
-                .captions(DIMENSIONS.map(|(_, _, caption, _)| caption))
+            let output = LinkedFields::new(tr("Size"), Bind::bound(&mut sizes), Bind::bound(&mut lock))
+                .captions(DIMENSIONS.map(|(_, _, caption, _)| tr(caption)))
                 .mode(LinkMode::Ratio)
                 .layout(LinkedLayout::Column)
                 .lengths(units)
-                .scales(base, DIMENSIONS.map(|(_, _, _, caption)| caption.into()))
+                .scales(base, DIMENSIONS.map(|(_, _, _, caption)| tr(caption).into()))
                 .show(ui);
             context.gesture(&output.events);
             context.gesture(&output.link);
@@ -64,14 +65,14 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, params: &Value) -> HostedParam
         .companions(["w", "h", "scaleW", "scaleH", "lock"])
         .on_set(set_size_field)
         .full_width(),
-        Param::new("rot", "Rotation", ParamKind::angle(rot)),
-        Param::section("Position"),
-        Param::read_only_text("origin", "", "From the top-left corner of the slide").full_width(),
-        Param::number("x", "Horizontal", x, 1.0, 2).length(units),
-        Param::number("y", "Vertical", y, 1.0, 2).length(units),
+        Param::new("rot", tr("Rotation"), ParamKind::angle(rot)),
+        Param::section(tr("Position")),
+        Param::read_only_text("origin", "", tr("From the top-left corner of the slide")).full_width(),
+        Param::number("x", tr("Horizontal"), x, 1.0, 2).length(units),
+        Param::number("y", tr("Vertical"), y, 1.0, 2).length(units),
     ];
     HostedParamDialog::new(ctx, "sizePosition", fields, move |fields| {
-        ParamDialog::command("sizePosition", "Size and Position", rows.clone()).values(Bind::bound(fields))
+        ParamDialog::command("sizePosition", tr("Size and Position"), rows.clone()).values(Bind::bound(fields))
     })
 }
 

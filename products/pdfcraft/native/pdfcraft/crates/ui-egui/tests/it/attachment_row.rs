@@ -61,7 +61,6 @@ fn harness_answering(pdf: Vec<u8>, files: Arc<ScriptedFiles>) -> Harness<'static
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::support::test_app(crate::support::host_with_files(files));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, pdf).unwrap();
             app.set_option(&egui::Context::default(), "panel", "attachments").unwrap();
             app

@@ -13,6 +13,7 @@ use deckcraft_color::SchemeSlot;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::{tr, trf};
 
 const COLUMNS: [ColumnWidth; 2] = [ColumnWidth::Content, ColumnWidth::Content];
 const SLOT_ROWS: [[SchemeSlot; 2]; 6] = [
@@ -37,20 +38,20 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
         fields.set(slot.xml_name(), hex(deckcraft_color::Rgba::from_hex(raw).unwrap_or(deckcraft_color::Rgba::BLACK)));
     }
     HostedParamDialog::new(ctx, "themeColors", fields, |fields| {
-        let colors = Param::custom("colors", "Colors", |ui, fields, context| {
+        let colors = Param::custom("colors", tr("Colors"), |ui, fields, context| {
             Grid::new(&COLUMNS)
                 .fit(GridFit::Fixed)
                 .show(ui, |ui, _| {
                     for pair in SLOT_ROWS {
                         for slot in pair {
                             Row::new().id_salt(slot.xml_name()).show(ui, |ui, _| {
-                                let label = slot.label();
+                                let label = tr(slot.label());
                                 let rgb = deckcraft_color::Rgba::from_hex(fields.text(slot.xml_name()).unwrap_or("000000"))
                                     .unwrap_or(deckcraft_color::Rgba::BLACK);
                                 let mut rgba = Rgba([rgb.r, rgb.g, rgb.b, 255]);
                                 Text::new(label).show(ui);
                                 Swatch::new(label, Srgba::from(rgba)).show(ui);
-                                let edit = TextField::hex(format!("{label} hex"), Bind::bound(&mut rgba)).show(ui);
+                                let edit = TextField::hex(trf!("{label} hex", label), Bind::bound(&mut rgba)).show(ui);
                                 context.unparsed(edit.unparsed);
                                 if edit.value().is_some() {
                                     let [r, g, b, _] = rgba.0;
@@ -64,12 +65,12 @@ pub(crate) fn open(_app: &SlideApp, ctx: &egui::Context, params: &Value) -> Host
         })
         .companions(SchemeSlot::THEME.map(|slot| slot.xml_name()))
         .full_width();
-        ParamDialog::new("themeColors", "Create New Theme Colors", vec![colors, Param::new("schemeName", "Name", ParamKind::text("Custom"))])
+        ParamDialog::new("themeColors", tr("Create New Theme Colors"), vec![colors, Param::new("schemeName", tr("Name"), ParamKind::text("Custom"))])
             .values(Bind::bound(fields))
             .layout(ParamLayout::Document)
             .caption_column(true)
-            .ok_label(Label::from("Save"))
-            .footer_note("Applies to this presentation's theme colours.")
+            .ok_label(Label::from(tr("Save")))
+            .footer_note(tr("Applies to this presentation's theme colours."))
     })
     .held_ok()
 }

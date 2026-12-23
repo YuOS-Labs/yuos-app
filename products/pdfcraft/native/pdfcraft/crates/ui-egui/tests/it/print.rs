@@ -65,7 +65,6 @@ fn rig_on_desktop(
         crate::support::install_runtime_with(&cc.egui_ctx, windows);
         {
             let mut app = crate::support::test_app(crate::support::host_with(host_jobs, host_files));
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -1814,7 +1813,6 @@ fn too_much_creep_for_a_thick_booklet_is_explained_in_the_preview() {
 /// An app restored from `saved` settings (if any), with a form open and its Print dialog shown.
 fn print_opened_with(saved: Option<&str>) -> PdfCraftApp {
     let mut app = crate::control::new_app();
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
     if let Some(saved) = saved {
         restore(&mut app, saved);
     }

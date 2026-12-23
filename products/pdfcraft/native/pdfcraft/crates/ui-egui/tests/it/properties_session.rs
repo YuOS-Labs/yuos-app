@@ -29,7 +29,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
             app.open_bytes(&egui::Context::default(), "properties.pdf", None, bytes.as_ref().clone()).unwrap();
             app.set_option(&egui::Context::default(), "dialog", "properties").unwrap();

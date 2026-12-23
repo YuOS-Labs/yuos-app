@@ -409,7 +409,7 @@ fn apply(ctx: &egui::Context, app: &mut PdfCraftApp, draft: &Draft) -> Result<()
         return Err(tl!("The document changed while you were editing field properties.").to_owned().into());
     }
     let Some(doc) = app.session.get(draft.doc) else { return Err(tl!("The document is no longer open.").to_owned().into()) };
-    let edits = draft.edits(doc).map_err(Label::from)?;
+    let edits = draft.edits(doc).map_err(|e| Label::from(crate::i18n::message(&e)))?;
     if edits.is_empty() {
         return Ok(());
     }

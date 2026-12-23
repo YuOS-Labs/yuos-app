@@ -16,7 +16,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -33,7 +32,6 @@ fn harness_on_file(path: String, files: Arc<ScriptedFiles>) -> Harness<'static, 
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::app_with_files(files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&path);
             app
         }
@@ -325,7 +323,6 @@ fn delivered_redactions_save_in_place() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&path);
             app
         }
@@ -459,7 +456,6 @@ fn undoing_apply_redactions_saves_in_place_again() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&path);
             app
         }
@@ -511,7 +507,6 @@ fn reverting_after_apply_redactions_saves_in_place_again() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_path(&path);
             app
         }
@@ -677,7 +672,6 @@ fn redacting_an_imported_word_list() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "memo.pdf", None, memo.clone()).unwrap();
             app
         }
@@ -709,7 +703,6 @@ fn redaction_search_can_match_case_and_whole_words() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "memo.pdf", None, memo.clone()).unwrap();
             app
         }
@@ -791,7 +784,6 @@ fn applying_says_where_the_removed_text_is_still_held() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "bluefin.pdf", None, bookmarked_pdf()).unwrap();
             app
         }
@@ -848,7 +840,6 @@ fn applying_says_the_pdfa_identification_was_written_back() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "pdfa.pdf", None, bytes).unwrap();
             app
         }

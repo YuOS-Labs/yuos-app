@@ -117,9 +117,9 @@ fn row_data(app: &mut PdfCraftApp, checks: &[Result<usize, String>]) -> Vec<RowD
         .enumerate()
         .map(|(i, f)| {
             let check = checks.get(i).cloned().unwrap_or(Ok(f.pages));
-            let mut errors: Vec<String> = f.problem.iter().cloned().collect();
+            let mut errors: Vec<String> = f.problem.iter().map(|problem| crate::i18n::message(problem)).collect();
             if let Err(e) = &check {
-                errors.push(e.clone());
+                errors.push(crate::i18n::message(e));
             }
             let mut warnings = f.notes.clone();
             if twice.get(i).copied().unwrap_or(false) {
@@ -144,7 +144,7 @@ fn row_data(app: &mut PdfCraftApp, checks: &[Result<usize, String>]) -> Vec<RowD
                 (None, None) => None,
             };
             let range_tip = match &check {
-                Err(e) => e.clone(),
+                Err(e) => crate::i18n::message(e),
                 Ok(k) => {
                     let of = crate::i18n::fmt(tl!("{k} of {n}"), &[("k", &k.to_string()), ("n", &f.pages.to_string())]);
                     let what = crate::i18n::fmt(tl!("Pages of {name} to combine, e.g. 1-3, 6"), &[("name", &f.name)]);

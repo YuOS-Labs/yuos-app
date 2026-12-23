@@ -190,13 +190,13 @@ fn the_confirm_is_the_verb_in_another_language() {
     }
     let _restore = Restore;
     let mut h = demo();
-    h.app.ui.language = crate::i18n::Locale::De;
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     show(&mut h, dialog(json!({"kind": "autoStack", "gap": 60.0})));
-    assert_eq!(confirm_label(&h), "Stapel erstellen");
+    assert_eq!(confirm_label(&h), "创建堆叠");
     show(&mut h, dialog(json!({"kind": "captureTime", "mode": "set", "time": "", "days": 0, "hours": 0, "minutes": 0, "zone": 0.0})));
-    assert_eq!(confirm_label(&h), "Zeit ändern");
+    assert_eq!(confirm_label(&h), "更改时间");
     show(&mut h, dialog(json!({"kind": "renameAlbum", "id": 1, "name": "A"})));
-    assert_eq!(confirm_label(&h), "Umbenennen");
+    assert_eq!(confirm_label(&h), "重命名");
 }
 
 /// "N noun(s)" in `text`: the number before `noun` and whether `noun` is written in the plural.

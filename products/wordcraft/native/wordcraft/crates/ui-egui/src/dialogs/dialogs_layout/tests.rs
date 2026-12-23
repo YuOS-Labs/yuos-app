@@ -205,7 +205,6 @@ fn language_dialog_reads_inherited_proofing() {
 fn language_dialog_ok_keeps_inherited_proofing() {
     use egui_kittest::kittest::Queryable;
     let mut a = app();
-    a.run("ui.language", json!({"value": "en"})).unwrap();
     let normal = Arc::make_mut(&mut a.session.doc.styles).styles.iter_mut().find(|s| s.id == "Normal").unwrap();
     normal.chr.lang = Some("en-GB".into());
     normal.chr.no_proof = Some(true);
@@ -241,7 +240,6 @@ fn language_dialog_ok_keeps_inherited_proofing() {
 fn language_dialog_default_survives_a_restart() {
     use egui_kittest::kittest::Queryable;
     let mut a = app();
-    a.ui.language = "en".into();
     let language = LanguageForm {
         lang: "fr-FR".into(),
         no_proof: false,
@@ -289,7 +287,6 @@ fn language_dialog_whole_document_checkbox_sends_scope() {
     assert!(f.params().get("scope").is_none());
     assert_eq!(LanguageForm { whole_document: true, ..f.clone() }.params()["scope"], "document");
     let mut a = app();
-    a.ui.language = "en".into();
     let para = wordcraft_doc::Paragraph::with_text("Header", Default::default());
     let header = a.session.doc.add_part(wordcraft_doc::PartKind::Header, vec![Arc::new(wordcraft_doc::Block::Para(para))]);
     open_form(&mut a, None, f);

@@ -284,7 +284,7 @@ mod tests {
                 advance_px: request.font_size_px.max(1.0),
             })
         }));
-        h.state_mut().ui.language = "pseudo".into();
+        h.state_mut().lang = crate::i18n::Lang::PSEUDO;
         let said = press(&mut h, Modifiers::COMMAND, Key::B).map(|(t, _)| t).unwrap_or_default();
         crate::i18n::apply_language(crate::i18n::Lang::EN);
         assert!(
@@ -324,7 +324,7 @@ mod tests {
 
     /// The words go through the interface's catalogs (`tl!`), as the ribbon's labels do: a
     /// translated interface says them in its language. Checked with a fixture language and, when
-    /// the craft-i18n catalogs are embedded (`CRAFT_I18N_DIR`), Turkish and Simplified Chinese.
+    /// the craft-i18n catalogs are embedded (`CRAFT_I18N_DIR`), Simplified Chinese.
     #[test]
     fn the_announcements_are_in_the_interface_language() {
         let said = |app: &mut WordApp, id: &str| {
@@ -349,15 +349,11 @@ mod tests {
         assert_eq!(said(&mut a, "format.growFont").as_deref(), Some("Font-FX 14 pt-FX"));
         // The catalogs' own words: craft-i18n's `common.tsv` and `wordcraft.tsv` rows.
         if crate::i18n::catalogs_embedded() {
-            for (code, bold, center, font) in
-                [("tr", "Kalın Açık", "Ortala Açık", "Yazı Tipi 14 pt"), ("zh-hans", "加粗 开", "居中 开", "字体 14 磅")]
-            {
-                let mut a = app();
-                crate::i18n::apply_language(crate::i18n::Lang::from_code(code).expect("an interface language"));
-                assert_eq!(said(&mut a, "format.bold").as_deref(), Some(bold), "{code}");
-                assert_eq!(said(&mut a, "para.alignCenter").as_deref(), Some(center), "{code}");
-                assert_eq!(said(&mut a, "format.growFont").as_deref(), Some(font), "{code}");
-            }
+            let mut a = app();
+            crate::i18n::apply_language(crate::i18n::Lang::from_code("zh-hans").expect("an interface language"));
+            assert_eq!(said(&mut a, "format.bold").as_deref(), Some("加粗 开"));
+            assert_eq!(said(&mut a, "para.alignCenter").as_deref(), Some("居中 开"));
+            assert_eq!(said(&mut a, "format.growFont").as_deref(), Some("字体 14 磅"));
         }
         crate::i18n::apply_language(crate::i18n::Lang::EN);
     }

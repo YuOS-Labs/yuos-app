@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use crate::i18n::tr;
 use crate::{Session, SlideApp};
 use craft::keymap::{Binding, CommandDef, CommandRef, Scope};
 use craft::ui::runtime::commands::{AppCatalog, CommandState, CommandStates};
@@ -127,6 +128,16 @@ pub(crate) static DEFAULT_CHORDS: &[DefaultChord] = &[
     DefaultChord { keys: &["Shift+F7"], id: "review.thesaurusPane", params: "", label: "Thesaurus" },
 ];
 
+/// A command's label before translation, as the Quick Access Toolbar saves it.
+pub(crate) fn english_label(command: &CommandRef) -> Option<&'static str> {
+    DEFAULT_CHORDS
+        .iter()
+        .find(|row| row.id == command.id && serde_json::from_str(row.params).unwrap_or(Value::Null) == command.params)
+        .map(|row| row.label)
+        .or_else(|| UI_COMMANDS.iter().find(|row| row.id == command.id).map(|row| row.label))
+        .or_else(|| deckcraft_engine::find_command(&command.id).map(|row| row.label))
+}
+
 /// Chords that mean something else while slide text is edited, in the canvas editor's scope: Ctrl+] and Ctrl+[ grow
 /// and shrink the font there, as Ctrl+Shift+> and < do, where they arrange the shape elsewhere.
 const TEXT_EDITING_CHORDS: &[(&str, &str)] = &[("format.grow", "textEditor: Cmd+]"), ("format.shrink", "textEditor: Cmd+[")];
@@ -170,13 +181,13 @@ fn merge(defs: &mut BTreeMap<String, CommandDef>, def: CommandDef) {
 pub(crate) fn build(session: &Session, generation: u64) -> Result<AppCatalog, String> {
     let mut defs = BTreeMap::new();
     for row in UI_COMMANDS {
-        merge(&mut defs, CommandDef::new(CommandRef::new(row.id), row.label, Scope::app()));
+        merge(&mut defs, CommandDef::new(CommandRef::new(row.id), tr(row.label), Scope::app()));
     }
     let mut taken = Vec::new();
     for row in DEFAULT_CHORDS {
         let params =
             if row.params.is_empty() { Value::Null } else { serde_json::from_str(row.params).map_err(|e| format!("{} parameters: {e}", row.id))? };
-        let mut def = CommandDef::new(CommandRef::with_params(row.id, params), row.label, Scope::app());
+        let mut def = CommandDef::new(CommandRef::with_params(row.id, params), tr(row.label), Scope::app());
         for key in row.keys {
             let binding = Binding::parse(key).map_err(|e| format!("{} binding: {e}", row.id))?;
             taken.push(binding.clone());
@@ -187,7 +198,8 @@ pub(crate) fn build(session: &Session, generation: u64) -> Result<AppCatalog, St
     let mut replacements = Vec::new();
     for row in session.commands() {
         let id = framework_id_of(row.id);
-        let mut def = CommandDef::new(CommandRef::new(row.id), row.label, Scope::app()).with_path(row.menu.iter().map(|s| s.to_string()).collect());
+        let mut def =
+            CommandDef::new(CommandRef::new(row.id), tr(row.label), Scope::app()).with_path(row.menu.iter().map(|s| tr(s).to_owned()).collect());
         if let Some(key) = row.shortcut {
             let binding = Binding::parse(key).map_err(|e| format!("{} binding: {e}", row.id))?;
             if !taken.contains(&binding) {
@@ -228,7 +240,11 @@ pub(crate) fn command_states(app: &mut SlideApp) -> CommandStates {
     let mut states = CommandStates::new();
     let has_document = app.session.active().is_some();
     for row in app.session.commands() {
-        let state = CommandState::new().enabled(row.enabled);
+        let mut state = CommandState::new().enabled(row.enabled);
+        // The framework's edit commands carry English labels of their own.
+        if EDIT_IDS.iter().any(|(_, engine)| *engine == row.id) {
+            state = state.title(tr(row.label));
+        }
         states.set(CommandRef::new(row.id), state.clone());
         if framework_id_of(row.id) != row.id {
             states.set(CommandRef::new(framework_id_of(row.id)), state);

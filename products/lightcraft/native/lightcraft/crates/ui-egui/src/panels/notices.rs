@@ -170,7 +170,13 @@ fn tasks_message(count: usize, names: &str) -> String {
 fn unsaved_message(n: usize, e: &str) -> String {
     let s = crate::i18n::plural_s(n);
     let lost = if n == 1 { "it is" } else { "they are" };
-    crate::i18n::tr_format!("{n} change{} couldn't be written to disk: {e}\nIf you quit now, {} lost.", s, lost, n = n, e = e)
+    crate::i18n::tr_format!(
+        "{n} change{} couldn't be written to disk: {e}\nIf you quit now, {} lost.",
+        s,
+        lost,
+        n = n,
+        e = crate::i18n::tr_message(e)
+    )
 }
 
 /// The window may close now (`true`), or the quit prompt is shown (`false`). Running tasks that
@@ -182,15 +188,15 @@ pub fn may_close(app: &mut LightcraftApp) -> bool {
     }
     // before the library is touched: a Cancel here keeps working with it
     let running = app.session.activity.running_cancellable();
-    let mut names = running.iter().map(|t| crate::i18n::tr(&t.label)).collect::<Vec<_>>();
+    let mut names = running.iter().map(|t| crate::i18n::tr_message(&t.label)).collect::<Vec<_>>();
     // an import handed its files this tick (files that waited for a library, #2779) is listed only
     // from its first tick on, and files still waiting will be imported too
     let unlisted = app.import.as_ref().is_some_and(|t| !t.listed()) || !app.waiting_import.files.is_empty();
     if unlisted && !running.iter().any(|t| t.kind == "import") {
-        names.push(crate::i18n::tr("Importing"));
+        names.push(crate::i18n::tr("Importing").to_owned());
     }
     if !names.is_empty() {
-        app.quit_prompt = Some(QuitPrompt::Tasks(tasks_message(names.len(), &names.join(", "))));
+        app.quit_prompt = Some(QuitPrompt::Tasks(tasks_message(names.len(), &names.join(crate::i18n::tr(", ")))));
         return false;
     }
     // what the catalog log's thread was handed is written first, and what it holds read now: a
@@ -579,6 +585,7 @@ fn window(ctx: &egui::Context, id: &str, title: &str, text: &str, buttons: &[(&s
     use craft::ui::runtime::overlay::Backdrop;
     use std::cell::{Cell, RefCell};
     let t = Tokens::get(ctx);
+    let text = &crate::i18n::tr_message(text);
     let last = buttons.len().checked_sub(1)?;
     input.drawn = true;
     let cancel_index = buttons.iter().position(|(_, _, choice)| matches!(choice, Choice::Cancel | Choice::Ok)).unwrap_or(last);

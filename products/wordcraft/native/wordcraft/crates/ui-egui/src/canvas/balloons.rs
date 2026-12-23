@@ -225,7 +225,7 @@ fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Opt
     if markup.formatting {
         for (pos, author, props) in wordcraft_engine::cmd::review::format_changes(&app.session).into_iter().take(MAX_REVISIONS) {
             let what = crate::panes::describe_props(&props).join(", ");
-            let text = if what.is_empty() { tl!("Formatted").to_string() } else { format!("{}: {what}", tl!("Formatted")) };
+            let text = if what.is_empty() { tl!("Formatted").to_string() } else { crate::i18n::labelled(tl!("Formatted"), &what) };
             revision(&mut cards, pos, RevisionKind::Changed, author, text);
         }
     }
@@ -237,7 +237,7 @@ fn collect_items(app: &WordApp, layout: &DocLayout, only_shown: bool, shown: Opt
     }
     if app.session.revisions_in_balloons() {
         for deletion in wordcraft_engine::cmd::review::deletion_balloons(&app.session) {
-            let text = format!("{}: {}", tl!("Deleted"), deletion.text);
+            let text = crate::i18n::labelled(tl!("Deleted"), &deletion.text);
             revision(&mut cards, deletion.at, RevisionKind::Deleted, deletion.author, text);
         }
     }

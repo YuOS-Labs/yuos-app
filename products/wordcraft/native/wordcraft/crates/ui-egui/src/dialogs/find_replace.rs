@@ -82,7 +82,7 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
         }
     };
     if let Some(request) = request {
-        let message = run_request(app, request);
+        let message = crate::i18n::message(&run_request(app, request));
         if let Some(d) = app.dialog_host.get_mut_by_id::<Keyed<FindReplaceDialog>>(id) {
             d.inner_mut().set_message(message);
         }
@@ -111,7 +111,10 @@ fn run_request(app: &mut WordApp, request: FindRequest) -> String {
         FindRequest::FindNext { query, options, .. } => {
             // One step per request: `edit.find` would select a match itself, and the step after it skip one.
             match app.run("edit.findNext", params(&query, "", &options)) {
-                Ok(r) => format!("Match {} of {}", r["index"].as_u64().unwrap_or(0) + 1, r["count"]),
+                Ok(r) => crate::i18n::fmt(
+                    tl!("Match {n} of {total}"),
+                    &[("n", &(r["index"].as_u64().unwrap_or(0) + 1).to_string()), ("total", &r["count"].to_string())],
+                ),
                 Err(e) => e,
             }
         }
@@ -120,7 +123,7 @@ fn run_request(app: &mut WordApp, request: FindRequest) -> String {
             Err(e) => e,
         },
         FindRequest::ReplaceAll { query, with, options, .. } => match app.run("edit.replaceAll", params(&query, &with, &options)) {
-            Ok(r) => format!("All done. We made {} replacements.", r["replaced"]),
+            Ok(r) => crate::i18n::fmt(tl!("All done. We made {n} replacements."), &[("n", &r["replaced"].to_string())]),
             Err(e) => e,
         },
         FindRequest::Highlight { query, options, on, .. } => {

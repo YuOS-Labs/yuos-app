@@ -583,7 +583,7 @@ fn parses_shortcuts() {
     assert_eq!(parse("Page Down"), Some((Modifiers::NONE, Key::PageDown)));
     assert_eq!(parse("\\").unwrap().1, Key::Backslash);
     // every declared shortcut parses
-    for (id, _, sc, _) in crate::menus::ui_commands() {
+    for (id, _, sc, _) in crate::menus::UI_COMMANDS {
         if let Some(sc) = sc {
             assert!(parse(sc).is_some(), "{id}: {sc}");
         }
@@ -597,7 +597,7 @@ fn parses_shortcuts() {
 
 #[test]
 fn aliases_parse_and_target_existing_commands() {
-    let ui: Vec<&str> = crate::menus::ui_commands().map(|c| c.0).collect();
+    let ui: Vec<&str> = crate::menus::UI_COMMANDS.iter().map(|c| c.0).collect();
     for (sc, id, params) in ALIASES {
         assert!(parse(sc).is_some(), "{id}: {sc}");
         assert!(ui.contains(id) || lightcraft_engine::find_command(id).is_some(), "alias {sc} → unknown command {id}");
@@ -677,7 +677,7 @@ fn contextual_partners_are_not_conflicts() {
 #[test]
 fn no_conflicting_bindings() {
     let mut ui: Vec<((Modifiers, Key), String)> = Vec::new();
-    for (id, _, sc, _) in crate::menus::ui_commands() {
+    for (id, _, sc, _) in crate::menus::UI_COMMANDS {
         if let Some(k) = sc.and_then(parse) {
             ui.push((k, id.to_string()));
         }

@@ -16,7 +16,6 @@ fn compare_two_versions() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "v1.pdf", None, v1.clone()).unwrap();
             app.open_bytes(&egui::Context::default(), "v2.pdf", None, v2.clone()).unwrap();
             app
@@ -72,7 +71,6 @@ fn side_by_side() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "v1.pdf", None, v1.clone()).unwrap();
             app.open_bytes(&egui::Context::default(), "v2.pdf", None, v2.clone()).unwrap();
             app
@@ -128,7 +126,6 @@ fn compare_filters_hide_text_or_visual_changes() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "v1.pdf", None, v1.clone()).unwrap();
             app.open_bytes(&egui::Context::default(), "v2.pdf", None, v2.clone()).unwrap();
             app
@@ -178,7 +175,6 @@ fn pdfa_dialog_verifies_and_converts() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "keep.pdf", None, doc.clone()).unwrap();
             app
         }
@@ -244,7 +240,6 @@ fn pdfa_dialog_shows_a_declared_pdfua() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "ua.pdf", None, doc.clone()).unwrap();
                 app
             }
@@ -266,7 +261,6 @@ fn export_to_word_html_and_rtf() {
         let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
             crate::support::install_runtime(&cc.egui_ctx);
             let mut app = crate::control::app_with_files(app_files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "e.pdf", None, doc).unwrap();
             app
         });

@@ -210,11 +210,11 @@ fn the_note_follows_the_counters_and_the_language() {
         let d = review(&mut h);
         (d.scan_limited, d.unreadable, d.unsupported) = (true, 1, 1);
     }
-    assert_eq!(h.request("engine.execute", json!({"command": "app.language.german"}), T)["ok"], true);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     h.settle(SETTLE);
-    let german = "Am Suchlimit angehalten: Es gibt möglicherweise weitere Fotos · Ordner, die nicht gelesen werden konnten: 1 · Übersprungene Dateien (kein unterstützter Fototyp): 1";
-    assert!(shows(&h, german), "{:?}", h.painted_text());
-    assert_eq!(h.request("engine.execute", json!({"command": "app.language.english"}), T)["ok"], true);
+    let chinese = "已在扫描上限处停止：可能还有更多照片 · 无法读取的文件夹：1 个 · 已跳过的文件（不是支持的照片类型）：1 个";
+    assert!(shows(&h, chinese), "{:?}", h.painted_text());
+    crate::i18n::set_language(crate::i18n::Locale::En);
 
     {
         let d = review(&mut h);

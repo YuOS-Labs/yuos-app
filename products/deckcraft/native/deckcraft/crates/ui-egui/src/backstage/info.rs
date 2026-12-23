@@ -1,5 +1,6 @@
 use super::{Backstage, Icon, Outcome, Page, SlideApp, Ui, Value, json};
 use crate::app::files::SaveOutcome;
+use crate::i18n::{shown_title, tr, trf};
 use craft::behavior::ColumnWidth;
 use craft::theme::variant::Tone;
 use craft::ui::buttons::{Arrangement, Button, Link};
@@ -61,24 +62,24 @@ pub(super) fn task_row(ui: &mut Ui, icon: Icon, label: &'static str, title: &'st
 /// The presentation's location, inspection actions and editable document properties.
 pub(super) fn info(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage) {
     let Ok(v) = app.session.execute("file.info", &json!({})) else {
-        Text::new("No presentation is open.").shade(Shade::Muted).show(ui);
+        Text::new(tr("No presentation is open.")).shade(Shade::Muted).show(ui);
         return;
     };
     let path = v.get("path").and_then(Value::as_str).map(str::to_string);
-    let title = v.get("title").and_then(Value::as_str).unwrap_or("");
+    let title = app.session.active().map(shown_title).unwrap_or_default();
     let dirty = v.get("dirty").and_then(Value::as_bool).unwrap_or(false);
-    Text::new(title.to_string()).role(TypeRole::Display).tone(Tone::Accent).show(ui);
-    Text::new(path.as_deref().unwrap_or("Not saved yet").to_string()).shade(Shade::Muted).show(ui);
+    Text::new(title).role(TypeRole::Display).tone(Tone::Accent).show(ui);
+    Text::new(path.as_deref().unwrap_or(tr("Not saved yet")).to_string()).shade(Shade::Muted).show(ui);
     if let Some(path) = &path {
         Row::new().wrap(true).show(ui, |ui, _| {
-            if Button::new("Copy path").show(ui).clicked() {
+            if Button::new(tr("Copy path")).show(ui).clicked() {
                 match ClipboardHandle::of(ui.ctx()).offer(&[ClipItem::Text(path.as_str().into())]) {
                     Ok(_) => app.set_status("Copied the path"),
                     Err(reason) => app.set_status(reason.to_string()),
                 }
             }
             #[cfg(not(target_arch = "wasm32"))]
-            if Button::new("Open file location").show(ui).clicked() {
+            if Button::new(tr("Open file location")).show(ui).clicked() {
                 app.reveal_file(std::path::PathBuf::from(path));
             }
         });
@@ -88,46 +89,46 @@ pub(super) fn info(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
             if task_row(
                 ui,
                 Icon::Accessibility,
-                "Check for Issues",
-                "Inspect Presentation",
-                "Before you share it, check the presentation for things people with disabilities might find hard to read.",
+                tr("Check for Issues"),
+                tr("Inspect Presentation"),
+                tr("Before you share it, check the presentation for things people with disabilities might find hard to read."),
                 true,
             ) {
                 let _ = app.run("app.dialog", json!({"id": "accessibility"}));
             }
             let (detail, enabled) = match (dirty, path.is_some()) {
-                (false, _) => ("There are no unsaved changes.", false),
-                (true, true) => ("This presentation has unsaved changes. Revert goes back to the saved file.", true),
-                (true, false) => ("This presentation has never been saved.", false),
+                (false, _) => (tr("There are no unsaved changes."), false),
+                (true, true) => (tr("This presentation has unsaved changes. Revert goes back to the saved file."), true),
+                (true, false) => (tr("This presentation has never been saved."), false),
             };
-            if task_row(ui, Icon::ResetSlide, "Revert", "Manage Presentation", detail, enabled) {
+            if task_row(ui, Icon::ResetSlide, tr("Revert"), tr("Manage Presentation"), detail, enabled) {
                 let _ = app.run("file.revert", json!({}));
             }
         });
         Stack::new().show(ui, |ui, _| {
-            Text::new("Properties").role(TypeRole::Heading).show(ui);
+            Text::new(tr("Properties")).role(TypeRole::Heading).show(ui);
             let props = v.get("properties").cloned().unwrap_or_default();
             // The values stand in their own column, apart from the longest name ("Hidden slides").
             let wide = |overrides: &mut Overrides| {
                 overrides.values.set(LabelGap::Section);
             };
             with_env(ui, wide, |ui| {
-                FieldGroup::new("Properties").labels(LabelScheme::Inspector).show(ui, |ui, _| {
+                FieldGroup::new(tr("Properties")).labels(LabelScheme::Inspector).show(ui, |ui, _| {
                     let readout = |ui: &mut Ui, label: &'static str, value: String| {
                         Field::new(label).layout(FieldLayout::Beside).value(value.clone()).show(ui, |ui, _| {
                             Text::new(value.clone()).show(ui);
                         });
                     };
                     if let Some(size) = v.get("bytes").and_then(Value::as_u64).map(format_bytes) {
-                        readout(ui, "Size", size);
+                        readout(ui, tr("Size"), size);
                     }
-                    readout(ui, "Slides", v.get("slides").and_then(Value::as_u64).unwrap_or(0).to_string());
-                    readout(ui, "Hidden slides", v.get("hiddenSlides").and_then(Value::as_u64).unwrap_or(0).to_string());
+                    readout(ui, tr("Slides"), v.get("slides").and_then(Value::as_u64).unwrap_or(0).to_string());
+                    readout(ui, tr("Hidden slides"), v.get("hiddenSlides").and_then(Value::as_u64).unwrap_or(0).to_string());
                     for (i, (key, label, hint)) in PROPERTIES.iter().enumerate() {
                         let saved = props.get(*key).and_then(Value::as_str).unwrap_or("").to_string();
                         let Some(draft) = bs.props.get_mut(i) else { continue };
-                        Field::new(*label).id_salt(*key).layout(FieldLayout::Beside).show(ui, |ui, _| {
-                            let response = TextField::new(*label, Bind::bound(draft)).placeholder(*hint).show(ui);
+                        Field::new(tr(label)).id_salt(*key).layout(FieldLayout::Beside).show(ui, |ui, _| {
+                            let response = TextField::new(tr(label), Bind::bound(draft)).placeholder(tr(hint)).show(ui);
                             if (response.text_lost_focus || response.submitted) && *draft != saved {
                                 // Losing focus can precede this field's body, so its draft must commit before it is refreshed.
                                 let mut params = serde_json::Map::new();
@@ -139,7 +140,7 @@ pub(super) fn info(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &m
                             }
                         });
                     }
-                    readout(ui, "Location", path.clone().unwrap_or_else(|| "Not saved yet".into()));
+                    readout(ui, tr("Location"), path.clone().unwrap_or_else(|| tr("Not saved yet").into()));
                 })
             });
         });
@@ -167,7 +168,7 @@ pub(super) fn commit_props(app: &mut SlideApp, bs: &Backstage) {
 /// `1234567` → `1.2 MB`.
 pub fn format_bytes(b: u64) -> String {
     match b {
-        0..1024 => format!("{b} bytes"),
+        0..1024 => trf!("{b} bytes", b),
         1024..1_048_576 => format!("{:.1} KB", b as f64 / 1024.0),
         _ => format!("{:.1} MB", b as f64 / 1_048_576.0),
     }
@@ -175,23 +176,23 @@ pub fn format_bytes(b: u64) -> String {
 
 /// The chosen file type enters the file coordinator with this File view's completion intent.
 pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs: &mut Backstage, out: &mut Outcome) {
-    let (title, path) = app.session.active().map(|doc| (doc.title(), doc.path.clone())).unwrap_or_default();
+    let (title, path) = app.session.active().map(|doc| (shown_title(doc), doc.path.clone())).unwrap_or_default();
     Text::new(title).role(TypeRole::Heading).show(ui);
-    Text::new(path.as_deref().unwrap_or("Not saved yet").to_string()).shade(Shade::Muted).show(ui);
-    let entries: Vec<_> = SAVE_TYPES.iter().map(|(id, label, _)| Entry::new(*id, *label)).collect();
-    Field::new("Save as type").show(ui, |ui, _| {
-        Select::new("Save as type", Bind::bound(&mut bs.file_type), &entries).show(ui);
+    Text::new(path.as_deref().unwrap_or(tr("Not saved yet")).to_string()).shade(Shade::Muted).show(ui);
+    let entries: Vec<_> = SAVE_TYPES.iter().map(|(id, label, _)| Entry::new(*id, tr(label))).collect();
+    Field::new(tr("Save as type")).show(ui, |ui, _| {
+        Select::new(tr("Save as type"), Bind::bound(&mut bs.file_type), &entries).show(ui);
     });
     let files = app.host.files();
     let download = files.browser_saves() && !files.saves_to_page();
     let hint = if files.saves_to_page() {
-        "Save to the page"
+        tr("Save to the page")
     } else if download {
-        "Download the file"
+        tr("Download the file")
     } else {
-        "Choose where to save"
+        tr("Choose where to save")
     };
-    if Button::new(if download { "Download" } else { "Save" }).variant(Variant::PRIMARY).tooltip(hint).show(ui).clicked() {
+    if Button::new(if download { tr("Download") } else { tr("Save") }).variant(Variant::PRIMARY).tooltip(hint).show(ui).clicked() {
         let format = bs.file_type;
         let result = if matches!(format, "pptx" | "deckcraft") {
             app.backstage_save_as(format, bs.instance.clone())
@@ -205,7 +206,7 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs:
         }
     }
     if let Some((_, _, detail)) = SAVE_TYPES.iter().find(|entry| entry.0 == bs.file_type) {
-        Text::new(*detail).shade(Shade::Muted).show(ui);
+        Text::new(tr(detail)).shade(Shade::Muted).show(ui);
     }
 }
 
@@ -213,27 +214,27 @@ pub(super) fn save_as(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>, bs:
 pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
     Row::new().wrap(true).show(ui, |ui, _| {
         Stack::new().wrap_width(WrapWidth::Column).show(ui, |ui, _| {
-            Text::new("Product Information").role(TypeRole::Heading).show(ui);
+            Text::new(tr("Product Information")).role(TypeRole::Heading).show(ui);
             Row::new().show(ui, |ui, _| {
                 Picture::svg("DeckCraft", include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")).show(ui);
                 Text::styled(vec![Span::new("DeckCraft").strong()]).role(TypeRole::Display).show(ui);
             });
             Text::new(crate::dialogs::version_line()).shade(Shade::Muted).show(ui);
-            Text::new("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.").shade(Shade::Muted).show(ui);
-            if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
+            Text::new(tr("Open source under MIT OR Apache-2.0. Not affiliated with Microsoft.")).shade(Shade::Muted).show(ui);
+            if task_row(ui, Icon::Help, tr("Credits"), tr("Credits"), tr("The people and models who built DeckCraft."), true) {
                 let _ = app.run("app.about", json!({}));
             }
             for (label, url) in
-                [("Join our community on Discord", deckcraft_engine::links::DISCORD), ("Source on GitHub", deckcraft_engine::links::GITHUB)]
+                [(tr("Join our community on Discord"), deckcraft_engine::links::DISCORD), (tr("Source on GitHub"), deckcraft_engine::links::GITHUB)]
             {
                 Link::new(label).url(url).show(ui);
             }
         });
         Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
-            Text::new("Appearance").role(TypeRole::Heading).show(ui);
+            Text::new(tr("Appearance")).role(TypeRole::Heading).show(ui);
             let dark = app.ui.brightness == crate::state::Brightness::Dark;
-            let entries = [Entry::new(false, "Light"), Entry::new(true, "Dark")];
-            if let Some(on) = Select::new("Appearance", Bind::given(dark), &entries).show(ui).value() {
+            let entries = [Entry::new(false, tr("Light")), Entry::new(true, tr("Dark"))];
+            if let Some(on) = Select::new(tr("Appearance"), Bind::given(dark), &entries).show(ui).value() {
                 let _ = app.run("view.dark", json!({"on": on}));
             }
         });

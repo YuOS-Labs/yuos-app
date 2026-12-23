@@ -183,7 +183,6 @@ fn harness(theme: &str) -> Harness<'static, PdfCraftApp> {
             let mut app = new_app();
             // Save comparisons must not depend on crossing a /ModDate second boundary.
             app.session = app.session.with_clock(|| 1_700_000_000);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "theme", &theme).unwrap();
             app.open_bytes(&egui::Context::default(), "pages.pdf", None, pdf()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "100").unwrap();

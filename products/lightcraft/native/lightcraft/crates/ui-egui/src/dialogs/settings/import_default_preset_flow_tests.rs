@@ -356,7 +356,7 @@ fn import_default_preset_grouped_entries_localize_stock_and_preserve_user_labels
     assert!(f.painted.iter().any(|(text, _)| text == "User & Amber"));
     f.key(Key::Escape);
     // Language alone invalidates translated captions; user labels stay literal.
-    crate::i18n::set_language(crate::i18n::Locale::parse_tag("fr").unwrap());
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     f.frame(vec![], 0);
     f.open();
     assert!(f.painted.iter().any(|(text, _)| text == crate::i18n::tr("LightCraft Default")));

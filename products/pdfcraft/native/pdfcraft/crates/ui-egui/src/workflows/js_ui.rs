@@ -693,7 +693,6 @@ mod doc_error_notice_tests {
     /// A native app with a visible synthetic blank document and no renderer.
     fn app(ctx: &egui::Context) -> (PdfCraftApp, DocId) {
         let mut app = PdfCraftApp::for_unit_tests();
-        app.set_option(ctx, "language", "en").unwrap();
         let bytes = app.session.create_blank(200.0, 300.0, 1).unwrap();
         app.open_bytes(ctx, "synthetic.pdf", None, bytes.to_vec()).unwrap();
         let id = app.active_ids().unwrap().1;

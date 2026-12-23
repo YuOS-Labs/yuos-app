@@ -40,7 +40,6 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static, files: &'static [&'st
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             for (i, catalog) in files.iter().enumerate() {
                 app.open_bytes(&egui::Context::default(), &format!("{i}.pdf"), None, fixture(catalog)).unwrap();
@@ -304,11 +303,7 @@ fn on_monitor(h: &mut Harness<'static, PdfCraftApp>) {
 fn windowed(files: &'static [&'static str]) -> Harness<'static, PdfCraftApp> {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        crate::control::new_app()
     });
     on_monitor(&mut h);
     h.run_steps(2);

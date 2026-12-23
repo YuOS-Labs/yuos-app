@@ -137,7 +137,7 @@ fn theme_card<V: PartialEq + Copy>(ui: &mut egui::Ui, t: &Tokens, card: ThemeCar
                     let alias = format!("button:themeFavorite-{}", kind.id());
                     if favorite || hovered {
                         let action = crate::i18n::tr(if favorite { "Remove from favorites" } else { "Add to favorites" });
-                        let name = format!("{}: {}", action, crate::i18n::tr(kind.label()));
+                        let name = crate::i18n::titled(action, crate::i18n::tr(kind.label()));
                         let out = Button::new(name)
                             .id_salt(("settings-theme-favorite", title, kind.id()))
                             .painted(Label::Empty)

@@ -53,7 +53,6 @@ fn harness() -> Harness<'static, PdfCraftApp> {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             // Saves stamp /ModDate from the clock; pinned, two saves compare equal across a second.
             app.session = std::mem::take(&mut app.session).with_clock(|| 1_700_000_000);
             app.open_bytes(&egui::Context::default(), "form.pdf", None, fixture()).unwrap();

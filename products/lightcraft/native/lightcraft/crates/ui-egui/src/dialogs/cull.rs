@@ -172,12 +172,8 @@ pub(super) fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, _t: &Tokens, dlg:
 
 /// Apply a dialog's action (also used by `ui.dialog.confirm`).
 /// What [`fmt_gap`] writes, read back: `90`, `90 s`, `1 min 30 s`, `2 h 5 min`, `1 day`
-/// (units `s`, `min`, `h`, `day`, each optional after a plain number of seconds).
+/// (units `s`, `min`, `h`, `day`, or the Chinese ones, each optional after a plain number of seconds).
 pub fn parse_gap(text: &str) -> Option<f64> {
-    // the one translated text `fmt_gap` writes ("1 Tag")
-    if text.trim() == crate::i18n::tr("1 day") {
-        return Some(86400.0);
-    }
     let mut total = 0.0;
     let mut seen = false;
     let mut words = text.split_whitespace().peekable();
@@ -195,10 +191,10 @@ pub fn parse_gap(text: &str) -> Option<f64> {
             unit
         };
         let scale = match unit.trim_end_matches('.').to_lowercase().as_str() {
-            "s" | "sec" | "secs" | "second" | "seconds" => 1.0,
-            "m" | "min" | "mins" | "minute" | "minutes" => 60.0,
-            "h" | "hr" | "hrs" | "hour" | "hours" => 3600.0,
-            "d" | "day" | "days" => 86400.0,
+            "s" | "sec" | "secs" | "second" | "seconds" | "秒" => 1.0,
+            "m" | "min" | "mins" | "minute" | "minutes" | "分" | "分钟" => 60.0,
+            "h" | "hr" | "hrs" | "hour" | "hours" | "小时" => 3600.0,
+            "d" | "day" | "days" | "天" => 86400.0,
             _ => return None,
         };
         total += n * scale;
@@ -228,15 +224,17 @@ pub fn cull_params(reject_below: f32, pick_best: bool, burst_gap: f32, similarit
 
 /// `90` → `1 min 30 s`.
 pub fn fmt_gap(v: f64) -> String {
+    use crate::i18n::tr_format;
     let v = v.round() as u64;
+    let (h, min, s) = (v / 3600, v % 3600 / 60, v % 60);
     match v {
-        0..60 => format!("{v} s"),
-        60..3600 if v.is_multiple_of(60) => format!("{} min", v / 60),
-        60..3600 => format!("{} min {} s", v / 60, v % 60),
-        3600..86400 if v.is_multiple_of(3600) => format!("{} h", v / 3600),
-        3600..86400 if v.is_multiple_of(60) => format!("{} h {} min", v / 3600, v % 3600 / 60),
+        0..60 => tr_format!("{s} s", s = s),
+        60..3600 if s == 0 => tr_format!("{min} min", min = min),
+        60..3600 => tr_format!("{min} min {s} s", min = min, s = s),
+        3600..86400 if v.is_multiple_of(3600) => tr_format!("{h} h", h = h),
+        3600..86400 if s == 0 => tr_format!("{h} h {min} min", h = h, min = min),
         // the seconds too, so editing the text reads back the same gap
-        3600..86400 => format!("{} h {} min {} s", v / 3600, v % 3600 / 60, v % 60),
+        3600..86400 => tr_format!("{h} h {min} min {s} s", h = h, min = min, s = s),
         _ => crate::i18n::tr("1 day").into(),
     }
 }
@@ -257,12 +255,11 @@ mod gap_tests {
         for bad in ["", "abc", "5 parsecs", "NaN", "1 min x"] {
             assert_eq!(parse_gap(bad), None, "{bad:?}");
         }
-        // a day reads back in the UI language too ("1 Tag")
-        crate::i18n::set_language(crate::i18n::Locale::De);
-        let shown = fmt_gap(86400.0);
-        let back = parse_gap(&shown);
+        // it reads back in the UI language too ("1 天")
+        crate::i18n::set_language(crate::i18n::Locale::ZhHans);
+        let shown = [90.0, 3661.0, 86400.0].map(|v| (fmt_gap(v), parse_gap(&fmt_gap(v))));
         crate::i18n::set_language(crate::i18n::Locale::En);
-        assert_eq!((shown.as_str(), back), ("1 Tag", Some(86400.0)));
+        assert_eq!(shown, [("1 分钟 30 秒".into(), Some(90.0)), ("1 小时 1 分钟 1 秒".into(), Some(3661.0)), ("1 天".into(), Some(86400.0))]);
     }
 
     #[test]

@@ -123,7 +123,7 @@ impl PdfCraftApp {
     ) -> Result<(), String> {
         // Files opened before the first frame (the ones named at startup) are drawn once, in the
         // interface language, rather than in English and again when the frame applies it.
-        self.apply_status_captions(i18n::Lang::from_pref(&self.language));
+        self.apply_status_captions(self.lang);
         // Images and text files become new, unsaved PDFs (Create a PDF).
         let active = self.active;
         if let Some(r) = self.open_converted(name, &bytes) {
@@ -176,18 +176,16 @@ impl PdfCraftApp {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    /// Updates the notice for the first pending native document, including its current language.
+    /// Updates the notice for the first pending native document.
     fn refresh_opening_notice(&mut self) {
         let Some(pending) = self.pending_opens.first() else {
             self.opening_notice = None;
             return;
         };
-        let lang = i18n::current();
-        if self.opening_notice.as_ref().is_some_and(|notice| notice.token == pending.token && notice.lang == lang) {
+        if self.opening_notice.as_ref().is_some_and(|notice| notice.token == pending.token) {
             return;
         }
-        self.opening_notice =
-            Some(OpeningNotice { token: pending.token, lang, label: i18n::fmt(tl!("Opening {name}…"), &[("name", &pending.name)]) });
+        self.opening_notice = Some(OpeningNotice { token: pending.token, label: i18n::fmt(tl!("Opening {name}…"), &[("name", &pending.name)]) });
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -782,7 +780,7 @@ impl PdfCraftApp {
         };
         let mut dialog = PasswordDialog::new(purpose);
         if let Some(error) = error {
-            dialog = dialog.error(craft::ui::runtime::env::Label::from(error));
+            dialog = dialog.error(craft::ui::runtime::env::Label::from(i18n::message(&error)));
         }
         // Open while a prompt waits: a wrong password sets the prompt again, which opens the dialog again.
         let mut open = true;

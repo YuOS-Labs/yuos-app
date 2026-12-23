@@ -63,7 +63,7 @@ fn prefixed_value(prefix: &str, value: &str, filter: &lightcraft_catalog::Filter
 
 /// Localise generated chip labels without rewriting search text or metadata values.
 pub(crate) fn display_label(chip: &FilterChip, filter: &lightcraft_catalog::Filter, catalog: &lightcraft_catalog::Catalog) -> String {
-    use crate::i18n::{date_group_label, rules_label, tr};
+    use crate::i18n::{date_group_label, rules_label, titled, tr};
     if crate::i18n::language() == crate::i18n::Locale::En {
         return chip.label.clone();
     }
@@ -75,10 +75,10 @@ pub(crate) fn display_label(chip: &FilterChip, filter: &lightcraft_catalog::Filt
     if chip.clear.get("ruleSet").is_some()
         && let Some(rules) = &filter.rule_set
     {
-        return format!("{}: {}", tr("Rules"), rules_label(rules, catalog));
+        return titled(tr("Rules"), &rules_label(rules, catalog));
     }
     if chip.clear.get("label").is_some() {
-        return format!("{}: {}", tr("Label"), label_names(filter, catalog));
+        return titled(tr("Label"), &label_names(filter, catalog));
     }
     if chip.clear.get("flags").is_some() {
         let shown = filter.flags_shown().unwrap_or_default();
@@ -90,7 +90,7 @@ pub(crate) fn display_label(chip: &FilterChip, filter: &lightcraft_catalog::Filt
         } else {
             or(&shown)
         };
-        return format!("{}: {names}", tr("Flag"));
+        return titled(tr("Flag"), &names);
     }
     if chip.clear.get("dateFrom").is_some() || chip.clear.get("dateTo").is_some() {
         return match (&filter.date_from, &filter.date_to) {
@@ -104,7 +104,7 @@ pub(crate) fn display_label(chip: &FilterChip, filter: &lightcraft_catalog::Filt
         return format!("{} {}", tr("Only"), crate::i18n::tr_format!("{n} photos", n = if filter.only_none { 0 } else { filter.only.len() }));
     }
     if let Some((prefix, value)) = chip.label.split_once(": ") {
-        return format!("{}: {}", tr(prefix), prefixed_value(prefix, value, filter));
+        return titled(tr(prefix), &prefixed_value(prefix, value, filter));
     }
     if let Some(value) = chip.label.strip_prefix("Rating ") {
         return format!("{} {value}", tr("Rating"));
@@ -152,7 +152,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, chips: &[FilterChip]) {
         let xr = Rect::from_center_size(pos2(r.right() - 12.0, r.center().y), vec2(18.0, 18.0));
         let remove = IconButton::new(IconSpec::glyph(&ChipClose))
             .id(egui::Id::unique(("filter-chip-x", i)))
-            .label(format!("{}: {label}", crate::i18n::tr("Remove this filter")))
+            .label(crate::i18n::titled(crate::i18n::tr("Remove this filter"), &label))
             .tooltip(crate::i18n::tr("Remove this filter"))
             .show_at(ui, xr);
         let measuring = ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx());

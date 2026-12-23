@@ -92,7 +92,8 @@ fn act(app: &mut LightcraftApp, ctx: &egui::Context, cmd: &str, p: serde_json::V
     match app.run(cmd, p) {
         Ok(r) => {
             let mut msg = done(&r);
-            let warnings: Vec<&str> = r["warnings"].as_array().map(|w| w.iter().filter_map(|w| w.as_str()).collect()).unwrap_or_default();
+            let warnings: Vec<String> =
+                r["warnings"].as_array().map(|w| w.iter().filter_map(|w| w.as_str()).map(crate::i18n::tr_message).collect()).unwrap_or_default();
             if !warnings.is_empty() {
                 msg = format!("{msg} · {}", warnings.join(" · "));
             }
@@ -231,7 +232,10 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, tpl: &Template, name: &str) 
         }
     }
     if tpl.id != PREVIOUS && item(ui, "slideshowTemplateExport", "Export…", app.services.save_slideshow_template.is_some()) {
-        let file = format!("{}.json", lightcraft_engine::slide_template::file_stem(&tpl.name).unwrap_or_else(|| "Slideshow Template".into()));
+        let file = format!(
+            "{}.json",
+            lightcraft_engine::slide_template::file_stem(&tpl.name).unwrap_or_else(|| crate::i18n::tr("Slideshow Template").into())
+        );
         if let Some(path) = app.services.save_slideshow_template.as_mut().and_then(|save| save(&file)) {
             act(app, &ctx, "slideshow.templates.export", json!({"id": tpl.id, "path": path}), |r| {
                 crate::i18n::tr_format!("Exported to {path}", path = r["path"].as_str().unwrap_or_default())

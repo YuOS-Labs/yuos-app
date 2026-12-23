@@ -22,7 +22,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use wordcraft_engine::cmd::mailings::{FilterOp, FilterRule, SortKey};
 
-use super::host::{DialogHooks, Settle, labelled, open_with};
+use super::host::{DialogHooks, Settle, error_label, labelled, open_with};
 use crate::WordApp;
 
 /// The address parts Match Fields lists, with their keys in `mailings.matchFields`' `address`.
@@ -312,7 +312,7 @@ fn settle(app: &mut WordApp, _ctx: &egui::Context, id: DialogId) -> Settle {
             |_| if draft.filter.is_empty() { Ok(Value::Null) } else { app.run("mailings.filterRecipients", draft.filter.params(&draft.fields)) },
         );
     if let Some(d) = app.dialog_host.get_mut_by_id::<RecipientListDialog>(id) {
-        d.held.answer(result.map(|_| ()).map_err(Into::into));
+        d.held.answer(result.map(|_| ()).map_err(|e| error_label(&e)));
     }
     Settle::Keep
 }

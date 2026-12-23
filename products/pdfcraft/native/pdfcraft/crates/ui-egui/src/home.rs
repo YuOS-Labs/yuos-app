@@ -318,7 +318,6 @@ mod tests {
                 let jobs = std::sync::Arc::new(craft::host::ManualJobs::new());
                 let host = craft::host::Host::builder(info).jobs(jobs).build();
                 let mut app = PdfCraftApp::for_unit_tests_on(std::sync::Arc::new(host));
-                app.set_option(&egui::Context::default(), "language", "en").ok();
                 app.pinned_tools = vec!["edit".into()];
                 app
             }

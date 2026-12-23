@@ -342,7 +342,6 @@ fn open_letter(name: &str, content: &str, desk: &Desk) -> Harness<'static, PdfCr
         install_runtime(&cc.egui_ctx);
         {
             let mut app = new_app();
-            let _ = app.set_option(&egui::Context::default(), "language", "en");
             let _ = app.open_bytes(&egui::Context::default(), &title, None, bytes);
             app
         }

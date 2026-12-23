@@ -152,7 +152,10 @@ pub(super) fn children(s: &SignatureInfo) -> Vec<Child> {
     if let Some(c) = &s.certificate {
         lines.push(Child::Pair("Signer", c.subject.display()));
         lines.push(Child::Pair("Issued by", c.issuer.display()));
-        lines.push(Child::Pair("Valid", format!("{} to {}", c.not_before, c.not_after)));
+        lines.push(Child::Pair(
+            "Valid",
+            crate::i18n::fmt(tl!("{from} to {to}"), &[("from", &c.not_before.to_string()), ("to", &c.not_after.to_string())]),
+        ));
     }
     lines.push(match s.page {
         Some(p) => Child::Page(p),

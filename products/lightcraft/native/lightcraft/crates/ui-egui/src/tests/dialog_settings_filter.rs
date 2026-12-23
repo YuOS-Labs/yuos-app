@@ -174,7 +174,7 @@ fn choosing_a_result_opens_its_tab_at_that_section() {
 }
 
 #[test]
-fn choosing_what_starts_a_tab_shows_the_top_of_its_page() {
+fn choosing_a_tabs_first_section_shows_the_top_of_its_page() {
     let mut h = demo([900.0, 560.0]);
     // Given General scrolled down, so that its first heading is out of view
     show(&mut h, "general");
@@ -185,10 +185,10 @@ fn choosing_what_starts_a_tab_shows_the_top_of_its_page() {
         h.step();
     }
     assert!(rect(&h, "heading:Library").unwrap().top() < room.top(), "General is scrolled down");
-    // When what is above its first heading (the language) is found and chosen
-    filter(&mut h, "language");
-    assert!(found(&h).contains(&"general:".to_string()), "{:?}", found(&h));
-    click(&mut h, "settingsFound:general:");
+    // When its first section is found and chosen
+    filter(&mut h, "nothing is saved");
+    assert!(found(&h).contains(&"general:Library".to_string()), "{:?}", found(&h));
+    click(&mut h, "settingsFound:general:Library");
     h.settle(T);
     for _ in 0..60 {
         h.step();
@@ -242,11 +242,10 @@ fn opening_a_tab_empties_the_filter() {
 fn looking_through_the_tabs_changes_nothing_and_leaves_no_double_names() {
     let mut h = demo([1200.0, 1000.0]);
     show(&mut h, "general");
-    // (what Settings sets: the app's own settings, the language, and what is saved with the library)
+    // (what Settings sets: the app's own settings and what is saved with the library)
     let state = |h: &mut Headless| {
         (
             serde_json::to_value(&h.app.ui.settings).unwrap(),
-            h.app.ui.language,
             h.app.ui.auto_advance,
             h.app.run("library.preferences", json!({})).unwrap(),
             h.app.run("library.xmpPreferences", json!({})).unwrap(),
@@ -347,12 +346,11 @@ fn the_general_heading_of_view_options_is_translated_once_and_registered_by_its_
     }
     let _restore = Restore(crate::i18n::language());
     let mut h = demo([1000.0, 800.0]);
-    h.app.ui.language = Locale::De;
-    crate::i18n::set_language(Locale::De);
+    crate::i18n::set_language(Locale::ZhHans);
     h.app.ui.dialog = Some(Dialog::ViewOptions);
     steps(&mut h);
-    let shown = Locale::De.tr("General");
-    assert_ne!(shown, "General", "the German catalog translates the heading");
+    let shown = Locale::ZhHans.tr("General");
+    assert_ne!(shown, "General", "the Chinese catalog translates the heading");
     let headings: Vec<&str> = h.app.widgets.iter().filter_map(|(id, _)| id.strip_prefix("heading:")).collect();
     assert!(headings.contains(&"General"), "registered by its English name: {headings:?}");
     assert!(!headings.contains(&shown), "not by the translated one: {headings:?}");

@@ -2,11 +2,14 @@
 Type=Application
 Name=LightCraft
 GenericName=Photo Library and Raw Developer
+GenericName[zh_CN]=照片图库与 RAW 显影
 Comment=Organise photos and develop raw files, non-destructively
+Comment[zh_CN]=整理照片并以无损方式修改 RAW 文件
 Exec=lightcraft %F
 Icon=ai.storyteller.lightcraft
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;Photography;
 Keywords=photo;raw;camera;library;develop;
+Keywords[zh_CN]=照片;相机;图库;修图;显影;
 StartupWMClass=ai.storyteller.lightcraft
 MimeType=image/heic;image/heif;image/jpeg;image/png;image/tiff;image/webp;image/x-adobe-dng;image/x-sony-arw;image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/x-panasonic-rw;image/x-pentax-pef;

@@ -10,6 +10,7 @@ use deckcraft_model::DrawGuide;
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// The drawing guides' ink: one see-through mid grey in every theme, so a guide reads on any slide.
 const GUIDE_INK: Rgba = Rgba([120, 120, 120, 170]);
@@ -36,7 +37,7 @@ pub(crate) fn show_grid(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasSpa
     let size = st.doc.slide_size;
     let spacing = app.session.prefs.grid_spacing;
     let [r, g, b, a] = GRID_INK.0;
-    let _ = CanvasGrid::new("Grid")
+    let _ = CanvasGrid::new(tr("Grid"))
         .spacing(Vec2::new(spacing, spacing))
         .origin(Point::ZERO)
         .bounds(Rect::new(0.0, 0.0, size.width, size.height))
@@ -75,7 +76,7 @@ pub(crate) fn show_guides(app: &mut SlideApp, ui: &mut egui::Ui, space: &CanvasS
             value
         })
         .collect();
-    let output = Guides::new("Guides", canvas, Bind::given(guides))
+    let output = Guides::new(tr("Guides"), canvas, Bind::given(guides))
         .interactive(interactive)
         .selected_guides(&selected)
         .bounds(Rect::new(0.0, 0.0, size.width, size.height))

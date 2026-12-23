@@ -284,7 +284,7 @@ fn a_headless_capture_draws_with_the_windows_own_theme_and_language() {
     let mut h = demo([1200.0, 800.0]);
     h.app.ui.settings.gpu = false;
     h.app.ui.settings.appearance_mode = crate::state::AppearanceMode::Dark;
-    h.app.ui.language = crate::i18n::Locale::Fr;
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     h.settle(SETTLE);
     let main = h.view.ctx.clone();
     assert!(crate::theme::current(&main).is_some_and(|kind| kind.is_dark()), "the window draws dark, so its framework controls must too");
@@ -293,9 +293,10 @@ fn a_headless_capture_draws_with_the_windows_own_theme_and_language() {
     let window = craft::ui::runtime::env::Env::of_root(&main);
     let capture = craft::ui::runtime::env::Env::of_root(&shadow.ctx);
     assert_eq!(capture.view().mode(), window.view().mode(), "the capture draws the framework's controls in the window's mode");
-    let french = crate::i18n::framework_host(crate::i18n::Locale::Fr).expect("French has the framework's words");
+    let chinese = crate::i18n::framework_host(crate::i18n::Locale::ZhHans).expect("Chinese has the framework's words");
     let host = capture.view().host().expect("the capture gives the framework the window's words");
-    assert!(std::sync::Arc::ptr_eq(host, &french), "the capture draws the framework's words in the window's language");
+    assert!(std::sync::Arc::ptr_eq(host, &chinese), "the capture draws the framework's words in the window's language");
+    crate::i18n::set_language(crate::i18n::Locale::En);
 }
 
 #[test]
@@ -981,11 +982,10 @@ fn people_and_the_name_box_offer_to_set_face_recognition_up() {
     h.step();
     assert!(offers(&mut h));
     assert_eq!(h.app.session.execute("faces.models.list", &json!({})).unwrap()["enabled"], false);
-    h.app.ui.language = crate::i18n::Locale::De;
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     h.step();
     h.step();
-    assert!(offers(&mut h), "the offer is still there in German");
+    assert!(offers(&mut h), "the offer is still there in Chinese");
     let r = h.request("ui.clickWidget", json!({"id": "faces:setup"}), t);
     assert_eq!(r["ok"], true, "{r}");
     h.step();
@@ -993,10 +993,9 @@ fn people_and_the_name_box_offer_to_set_face_recognition_up() {
     assert_eq!(h.app.session.execute("faces.models.list", &json!({})).unwrap()["enabled"], true);
     assert_eq!(
         h.app.ui.toast.as_ref().map(|toast| toast.0.as_str()),
-        Some(crate::i18n::Locale::De.tr("Face recognition is on")),
+        Some(crate::i18n::Locale::ZhHans.tr("Face recognition is on")),
         "the toast is looked up in the UI language"
     );
-    h.app.ui.language = crate::i18n::Locale::En;
     crate::i18n::set_language(crate::i18n::Locale::En);
     assert_eq!(h.app.ui.dialog, None, "nothing to go to Settings for");
     h.step();
@@ -2541,8 +2540,7 @@ fn the_photos_progress_line_is_in_the_users_language() {
     let t = Duration::from_secs(10);
     let out = std::env::temp_dir().join(format!("lc-photos-language-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&out);
-    h.app.ui.language = crate::i18n::Locale::De;
-    crate::i18n::set_language(crate::i18n::Locale::De);
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     h.app.services.write_shared = Some(Arc::new(|p: &str, bytes: &[u8]| lightcraft_engine::export::write_file(p, bytes)));
     let (release, held) = std::sync::mpsc::channel::<()>();
     let held = std::sync::Mutex::new(held);
@@ -2564,11 +2562,11 @@ fn the_photos_progress_line_is_in_the_users_language() {
     assert!(!row.cancellable, "{row:?}");
     assert!(h.app.session.activity.cancel(row.id).is_err(), "Photos can't be stopped once asked");
     let current = h.app.export.as_ref().map(|e| e.progress.lock().unwrap().1.clone()).unwrap_or_default();
-    assert_eq!(current, crate::i18n::Locale::De.tr("Adding to Apple Photos…"));
+    assert_eq!(current, crate::i18n::Locale::ZhHans.tr("Adding to Apple Photos…"));
     // the row says so on the next frame (issue #345)
     h.step();
     let row = h.app.session.activity.list().into_iter().find(|r| r.kind == "export").expect("the export's row");
-    assert_eq!((row.detail.as_str(), row.cancellable), ("Wird zu Apple Fotos hinzugefügt…", false), "{row:?}");
+    assert_eq!((row.detail.as_str(), row.cancellable), ("正在添加到 Apple 照片…", false), "{row:?}");
     release.send(()).unwrap();
     let t0 = Instant::now();
     while h.app.export.is_some() && t0.elapsed() < crate::headless::test_wait(Duration::from_secs(90)) {
@@ -4051,8 +4049,8 @@ fn add_folder_opens_the_import_review() {
     assert!(r.to_string().contains("label:importSource"), "source shown");
     assert!(h.app.ui.local_roots.is_empty(), "no Local shortcut saved");
     // The source facts were cached by a worker with the source-language default. They must
-    // still be rendered in German after switching, with the folder name kept verbatim.
-    assert_eq!(h.request("engine.execute", json!({"command": "app.language.german"}), t)["ok"], true);
+    // still be rendered in Chinese after switching, with the folder name kept verbatim.
+    crate::i18n::set_language(crate::i18n::Locale::ZhHans);
     h.settle(SETTLE);
     fn texts(shape: &egui::epaint::Shape, out: &mut Vec<String>) {
         match shape {
@@ -4066,11 +4064,11 @@ fn add_folder_opens_the_import_review() {
     for shape in &h.view.shapes {
         texts(&shape.shape, &mut painted);
     }
-    assert!(painted.iter().any(|text| text == &format!("Ordner „{name}“ (und seine Unterordner)")), "{painted:?}");
-    for label in ["Quelle", "Übertragen", "Stichwörter", "Vorgabe"] {
+    assert!(painted.iter().any(|text| text == &format!("文件夹“{name}”（含子文件夹）")), "{painted:?}");
+    for label in ["来源", "传输", "关键字", "预设"] {
         assert!(painted.iter().any(|text| text == label), "{label}: {painted:?}");
     }
-    assert_eq!(h.request("engine.execute", json!({"command": "app.language.english"}), t)["ok"], true);
+    crate::i18n::set_language(crate::i18n::Locale::En);
     // a camera / card folder: copied into the library by default
     h.app.ui.dialog = None;
     let r = h.request("engine.execute", json!({"command": "file.addFromDevice", "params": {"path": sub.to_string_lossy()}}), t);
@@ -5585,10 +5583,8 @@ fn info_overlay_toasts_are_painted_in_the_users_language() {
     let mut h = demo([1000.0, 700.0]);
     let t = Duration::from_secs(10);
     assert_eq!(h.request("ui.set", json!({"view": "detail", "infoOverlay": "off"}), t)["ok"], true);
-    for (command, locale) in [("app.language.german", Locale::De), ("app.language.french", Locale::Fr), ("app.language.english", Locale::En)] {
-        assert_eq!(h.request("engine.execute", json!({"command": command}), t)["ok"], true);
-        assert_eq!(h.app.ui.language, locale);
-        assert_eq!(crate::i18n::language(), locale);
+    for locale in [Locale::ZhHans, Locale::En] {
+        crate::i18n::set_language(locale);
         for (mode, key) in [("basic", "Info Overlay: File"), ("exposure", "Info Overlay: Exposure"), ("off", "Info Overlay Off")] {
             let expected = locale.tr(key);
             assert_eq!(h.request("ui.key", json!({"key": "i", "cmd": true}), t)["ok"], true);

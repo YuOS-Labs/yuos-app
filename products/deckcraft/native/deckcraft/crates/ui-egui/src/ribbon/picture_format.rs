@@ -1,5 +1,6 @@
 use super::arrange::{arrange_group, size_group};
 use super::galleries::{apply_line_answer, line_menu, shapes_gallery};
+use crate::i18n::{tr, trf};
 use crate::{SlideApp, icons::Icon};
 use craft::behavior::{Selection, SelectionChange, keyed};
 use craft::menu::ribbon::{Gallery, GalleryFace, GalleryItem, GalleryMore, RibbonGroup, RibbonRow};
@@ -24,29 +25,29 @@ use serde_json::{Value, json};
 
 /// Opens the picture adjustment, style, border, crop and size groups.
 pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
-    row.group(RibbonGroup::new("picture.adjust", "Adjust", Icon::Corrections.id().into()), |ui| {
-        let opener = Button::new("Remove\nBackground")
+    row.group(RibbonGroup::new("picture.adjust", tr("Adjust"), Icon::Corrections.id().into()), |ui| {
+        let opener = Button::new(tr("Remove\nBackground"))
             .enabled(resolve(ui.ctx(), "picture.removeBackground").enabled)
             .icon(Icon::RemoveBackground.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Remove Background").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (label, tolerance) in [("Remove Background", 20.0), ("Remove More (looser)", 35.0), ("Remove Less (tighter)", 10.0)] {
+        Menu::new(tr("Remove Background")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            for (label, tolerance) in [(tr("Remove Background"), 20.0), (tr("Remove More (looser)"), 35.0), (tr("Remove Less (tighter)"), 10.0)] {
                 if MenuItem::command(CommandRef::with_params("picture.removeBackground", json!({"tolerance": tolerance}))).label(label).show(ui).ran {
                     cx.request_close();
                 }
             }
         });
-        let opener = Button::new("Corrections")
+        let opener = Button::new(tr("Corrections"))
             .icon(Icon::Corrections.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Corrections").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            for (at, (key, label)) in [("brightness", "Brightness"), ("contrast", "Contrast")].into_iter().enumerate() {
+        Menu::new(tr("Corrections")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            for (at, (key, label)) in [("brightness", tr("Brightness")), ("contrast", tr("Contrast"))].into_iter().enumerate() {
                 if at > 0 {
                     Divider::horizontal().show(ui);
                 }
@@ -61,16 +62,16 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 }
             }
         });
-        let opener = Button::new("Color")
+        let opener = Button::new(tr("Color"))
             .icon(Icon::ColorAdjust.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Color").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        Menu::new(tr("Color")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for saturation in [0.0, 0.33, 0.66, 1.0, 1.5, 2.0, 3.0] {
                 if MenuItem::command(CommandRef::with_params("picture.adjust", json!({"saturation": saturation})))
-                    .label(format!("Saturation {}%", (saturation * 100.0) as i32))
+                    .label(trf!("Saturation {percent}%", percent = (saturation * 100.0) as i32))
                     .show(ui)
                     .ran
                 {
@@ -78,12 +79,12 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 }
             }
             Divider::horizontal().show(ui);
-            MenuItem::heading("Recolor").show(ui);
+            MenuItem::heading(tr("Recolor")).show(ui);
             let sc = app.color_scheme();
             let presets = deckcraft_engine::cmd::recolor::presets();
             if let Some(preset) = style_grid(
                 ui,
-                TileGrid::new("Recolor").natural_height(true).card_columns(7).thumb_size(ThumbSize::Large).aspect(40.0 / 30.0),
+                TileGrid::new(tr("Recolor")).natural_height(true).card_columns(7).thumb_size(ThumbSize::Large).aspect(40.0 / 30.0),
                 &presets,
                 None,
                 ThumbAspect::new(40, 30),
@@ -93,32 +94,32 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
                 cx.request_close();
             }
             Divider::horizontal().show(ui);
-            if MenuItem::new("Set Transparent Color").tooltip("Click a colour in the picture to make it transparent").show(ui).ran {
+            if MenuItem::new(tr("Set Transparent Color")).tooltip(tr("Click a colour in the picture to make it transparent")).show(ui).ran {
                 crate::eyedropper::arm(app, crate::eyedropper::Target::TransparentColor);
                 cx.request_close();
             }
         });
-        let opener = Button::new("Artistic\nEffects")
+        let opener = Button::new(tr("Artistic\nEffects"))
             .enabled(resolve(ui.ctx(), "picture.artisticEffect").enabled)
             .icon(Icon::ArtisticEffects.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Artistic Effects").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        Menu::new(tr("Artistic Effects")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for (effect, label) in std::iter::once(("none", "None")).chain(deckcraft_engine::cmd::artistic::EFFECTS.iter().copied()) {
-                if MenuItem::command(CommandRef::with_params("picture.artisticEffect", json!({"effect": effect}))).label(label).show(ui).ran {
+                if MenuItem::command(CommandRef::with_params("picture.artisticEffect", json!({"effect": effect}))).label(tr(label)).show(ui).ran {
                     cx.request_close();
                 }
             }
         });
-        let opener = Button::new("Transparency")
+        let opener = Button::new(tr("Transparency"))
             .icon(Icon::Transparency.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Transparency").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+        Menu::new(tr("Transparency")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
             for transparency in [0.0, 0.15, 0.3, 0.5, 0.65, 0.8, 0.95] {
                 if MenuItem::command(CommandRef::with_params("picture.adjust", json!({"transparency": transparency})))
                     .label(format!("{}%", (transparency * 100.0) as i32))
@@ -130,30 +131,30 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         });
         Stack::new().show(ui, |ui, _| {
-            Button::command("app.changePictureDialog").icon(Icon::ChangePicture.id()).label("Change Picture").show(ui);
-            Button::command("picture.reset").icon(Icon::ResetPicture.id()).label("Reset Picture").show(ui);
-            let opener = Button::new("Compress Pictures")
+            Button::command("app.changePictureDialog").icon(Icon::ChangePicture.id()).label(tr("Change Picture")).show(ui);
+            Button::command("picture.reset").icon(Icon::ResetPicture.id()).label(tr("Reset Picture")).show(ui);
+            let opener = Button::new(tr("Compress Pictures"))
                 .enabled(resolve(ui.ctx(), "picture.compress").enabled)
                 .icon(Icon::CompressPictures.id())
                 .popup(PopupKind::Dialog)
                 .show(ui);
-            Popover::new("Compression options", Bind::kept())
+            Popover::new(tr("Compression options"), Bind::kept())
                 .overlay(|overlay| overlay.opened_by(&opener.response, Trigger::Click))
                 .show(ui, |ui, cx| compress_options(app, ui, cx));
         });
     });
-    row.group(RibbonGroup::new("picture.styles", "Picture Styles", Icon::QuickStyles.id().into()), |ui| {
+    row.group(RibbonGroup::new("picture.styles", tr("Picture Styles"), Icon::QuickStyles.id().into()), |ui| {
         use deckcraft_engine::cmd::picture_style::{STYLES, look};
         let styles: Vec<_> = STYLES.iter().map(|(id, label)| ((*id).to_owned(), (*label).to_owned())).collect();
         let paints: Vec<_> = styles.iter().map(|(id, _)| move |cx: &ContentPainterCx<'_>, rect| paint_picture_style(cx, rect, look(id))).collect();
         let items: Vec<_> = styles
             .iter()
             .zip(&paints)
-            .map(|((id, label), paint)| GalleryItem { key: id.clone(), label: label.clone().into(), face: GalleryFace::Paint(paint) })
+            .map(|((id, label), paint)| GalleryItem { key: id.clone(), label: tr(label).to_owned().into(), face: GalleryFace::Paint(paint) })
             .collect();
         let mut more_pick = None;
         let mut body = |ui: &mut Ui, cx: &mut BodyCx<'_>| {
-            let grid = TileGrid::new("Picture Styles").card_columns(6).column_rule(ColumnRule::Exactly(6)).thumb_size(ThumbSize::Large);
+            let grid = TileGrid::new(tr("Picture Styles")).card_columns(6).column_rule(ColumnRule::Exactly(6)).thumb_size(ThumbSize::Large);
             if let Some(style) = style_grid(ui, grid, &styles, None, ThumbAspect::new(56, 44), |cx, rect, id| paint_picture_style(cx, rect, look(id)))
             {
                 more_pick = Some(style);
@@ -161,7 +162,7 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
             }
         };
         let current: Option<String> = None;
-        let out = Gallery::<String>::new("Picture Styles", &items, current.as_ref())
+        let out = Gallery::<String>::new(tr("Picture Styles"), &items, current.as_ref())
             .tiles(6, 2)
             .aspect(ThumbAspect::new(56, 44))
             .more(GalleryMore::Body(&mut body))
@@ -173,41 +174,41 @@ pub(crate) fn picture_format(app: &mut SlideApp, row: &mut RibbonRow<'_>) {
     let border_key = "ribbon.pictureFormat.pictureBorder";
     // Answers outlive the menu body. Taking them outside group measurement consumes each once across repeated passes.
     apply_line_answer(app, border_key);
-    row.group(RibbonGroup::new("picture.border", "Picture Border", Icon::QuickStyles.id().into()), |ui| {
+    row.group(RibbonGroup::new("picture.border", tr("Picture Border"), Icon::QuickStyles.id().into()), |ui| {
         SplitButton::<()>::command(
             CommandRef::with_params("shape.line", json!({"color": "#000000", "width": 1.0})),
             SplitMenu::Body(Box::new(|ui, cx| line_menu(app, ui, cx, border_key))),
         )
-        .label("Picture Border")
+        .label(tr("Picture Border"))
         .arrangement(Arrangement::Stacked)
         .icon(IconSpec::svg(Icon::QuickStyles.id()).with_mark(IconMark::weighted_bar(DataColor::from(Color32::BLACK), 3.5)))
         .show(ui);
         Button::command(CommandRef::with_params("picture.style", json!({"style": "none"})))
-            .label("Reset Style")
-            .tooltip("Remove the picture style")
+            .label(tr("Reset Style"))
+            .tooltip(tr("Remove the picture style"))
             .show(ui);
         Button::command(CommandRef::with_params("app.dialog", json!({"id": "altText"})))
             .icon(Icon::AltText.id())
-            .label("Alt\nText")
+            .label(tr("Alt\nText"))
             .arrangement(Arrangement::Stacked)
             .show(ui);
     });
     arrange_group(app, row);
-    row.group(RibbonGroup::new("picture.crop", "Crop", Icon::Crop.id().into()), |ui| {
-        let opener = Button::new("Crop")
+    row.group(RibbonGroup::new("picture.crop", tr("Crop"), Icon::Crop.id().into()), |ui| {
+        let opener = Button::new(tr("Crop"))
             .icon(Icon::Crop.id())
             .arrangement(Arrangement::Stacked)
             .trailing_icon(DisclosureGlyph::menu_button())
             .popup(PopupKind::Menu)
             .show(ui);
-        Menu::new("Crop").opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
-            MenuItem::heading("Crop to Shape").show(ui);
+        Menu::new(tr("Crop")).opened_by(&opener.response, Trigger::Click).show(ui, |ui, cx| {
+            MenuItem::heading(tr("Crop to Shape")).show(ui);
             if let Some(preset) = shapes_gallery(ui, cx) {
                 let _ = app.run("shape.change", json!({"preset": preset}));
                 cx.request_close();
             }
             Divider::horizontal().show(ui);
-            for (label, value) in [("Crop 10% each side", 0.1), ("Crop 20% each side", 0.2), ("Reset Crop", 0.0)] {
+            for (label, value) in [(tr("Crop 10% each side"), 0.1), (tr("Crop 20% each side"), 0.2), (tr("Reset Crop"), 0.0)] {
                 if MenuItem::command(CommandRef::with_params("picture.crop", json!({"left": value, "top": value, "right": value, "bottom": value})))
                     .label(label)
                     .show(ui)
@@ -233,7 +234,7 @@ pub(super) fn style_grid(
     let source = keyed(styles, |(id, _)| id.clone());
     let selection = Selection::new(current.cloned().into_iter().collect(), current.cloned(), current.cloned());
     let out = grid.select(SelectMode::Single).selection(Bind::given(selection)).caption(CaptionPlace::None).show_items(ui, &source, &mut |id, _| {
-        let label = styles.iter().find(|(key, _)| key == id).map(|(_, label)| label.clone()).unwrap_or_default();
+        let label = styles.iter().find(|(key, _)| key == id).map(|(_, label)| tr(label).to_owned()).unwrap_or_default();
         let id = id.clone();
         let paint = &paint;
         Tile::new(label).thumb(aspect, move |cx, rect| paint(cx, rect, &id))
@@ -364,24 +365,24 @@ impl Default for CompressChoices {
 
 fn compress_options(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
     let choices = cx.keep::<CompressChoices>();
-    Text::new("Compression options").role(TypeRole::BodyStrong).show(ui);
-    Checkbox::new(Bind::bound(&mut choices.only_selected)).label("Apply only to this picture").show(ui);
-    Checkbox::new(Bind::bound(&mut choices.delete_cropped)).label("Delete cropped areas of pictures").show(ui);
+    Text::new(tr("Compression options")).role(TypeRole::BodyStrong).show(ui);
+    Checkbox::new(Bind::bound(&mut choices.only_selected)).label(tr("Apply only to this picture")).show(ui);
+    Checkbox::new(Bind::bound(&mut choices.delete_cropped)).label(tr("Delete cropped areas of pictures")).show(ui);
     Divider::horizontal().show(ui);
-    Text::new("Resolution").role(TypeRole::BodyStrong).show(ui);
-    RadioGroup::new("Resolution", Bind::bound(&mut choices.ppi)).show(ui, |ui, _| {
+    Text::new(tr("Resolution")).role(TypeRole::BodyStrong).show(ui);
+    RadioGroup::new(tr("Resolution"), Bind::bound(&mut choices.ppi)).show(ui, |ui, _| {
         // Typed as the group's value: a radio of another type finds no group and is never selected.
         for (value, label) in [
-            (330_u32, "HD (330 ppi): good quality for high-definition displays"),
-            (220, "Print (220 ppi): excellent quality on most printers and screens"),
-            (150, "Web (150 ppi): good for web pages and projectors"),
-            (96, "E-mail (96 ppi): minimise document size for sharing"),
+            (330_u32, tr("HD (330 ppi): good quality for high-definition displays")),
+            (220, tr("Print (220 ppi): excellent quality on most printers and screens")),
+            (150, tr("Web (150 ppi): good for web pages and projectors")),
+            (96, tr("E-mail (96 ppi): minimise document size for sharing")),
         ] {
             Radio::new(value).label(label).show(ui);
         }
     });
     Divider::horizontal().show(ui);
-    if Button::new("Compress").show(ui).clicked() {
+    if Button::new(tr("Compress")).show(ui).clicked() {
         let params = json!({"ppi": choices.ppi, "deleteCropped": choices.delete_cropped, "all": !choices.only_selected});
         match app.run("picture.compress", params) {
             Ok(result) => {

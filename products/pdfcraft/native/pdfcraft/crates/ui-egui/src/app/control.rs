@@ -1,6 +1,6 @@
 use super::{
-    DocView, Mode, PdfCraftApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, i18n, measure_ui,
-    prepare, scroll_speed, ui_scale,
+    DocView, Mode, PdfCraftApp, PropsTab, QuickTool, RightPanel, canvas, combine_ui, comments, dialogs, export_ui, fill_sign, measure_ui, prepare,
+    scroll_speed, ui_scale,
 };
 
 /// The agent folders an agent's request leaves in force while the input it queued is handled.
@@ -73,13 +73,6 @@ impl PdfCraftApp {
         let view = self.active.and_then(|i| self.views.get_mut(i));
         match (key, view) {
             ("hotbar-tools", _) => self.hotbar.set_tools(value)?,
-            ("language", _) => {
-                let language = i18n::normalize_pref(value).ok_or_else(|| {
-                    let codes: Vec<&str> = std::iter::once(i18n::AUTO).chain(i18n::Lang::all().map(i18n::Lang::code)).collect();
-                    format!("language must be one of {}", codes.join(", "))
-                })?;
-                self.language = language.to_string();
-            }
             ("theme", _) => {
                 let preference = match value {
                     "system" => craft::theme::ModeChoice::System,

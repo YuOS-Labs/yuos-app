@@ -434,13 +434,12 @@ pub fn semibold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("semibold".into()))
 }
 
-/// Install the palette, widget styling, text sizes and right-to-left flag for the chosen theme.
+/// Install the palette, widget styling and text sizes for the chosen theme.
 pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
     // Keep the native window inherited. A concrete egui theme pins macOS's
     // NSWindow appearance and prevents winit from delivering ThemeChanged.
     // Our saved choice owns the palette; both egui branches receive it below.
     ctx.set_theme(egui::ThemePreference::System);
-    let rtl = crate::i18n::current().rtl();
     let t = Tokens::for_kind(kind);
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique("pdfcraft-theme"), t));
     let mut v = if t.dark() { Visuals::dark() } else { Visuals::light() };
@@ -484,9 +483,6 @@ pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
     }
     ctx.set_visuals(v);
     ctx.global_style_mut(|s| {
-        // RTL languages mirror stock chrome (menus, combo boxes, scroll bars, headers).
-        // Labels still get their paragraph direction explicitly from `bidi::ui_direction`.
-        s.right_to_left = rtl;
         s.spacing.item_spacing = egui::vec2(8.0, 6.0);
         s.spacing.button_padding = egui::vec2(10.0, 5.0);
         s.spacing.menu_margin = egui::Margin::same(6);
@@ -503,30 +499,6 @@ pub fn apply(ctx: &egui::Context, kind: ThemeKind) {
     let style = ctx.global_style();
     ctx.set_style_of(egui::Theme::Light, style.clone());
     ctx.set_style_of(egui::Theme::Dark, style);
-    ctx.data_mut(|d| d.insert_temp(direction_key(), rtl));
-}
-
-/// Return the stable egui id holding the current right-to-left style flag.
-fn direction_key() -> egui::Id {
-    egui::Id::unique("pdfcraft-style-right-to-left")
-}
-
-/// Keep stock egui chrome's direction in step with the drawing language, after a language
-/// change as well as at startup. Setting a flag on both concrete themes is cheap; this avoids
-/// rebuilding the whole visuals and font state every frame.
-pub fn sync_direction(ctx: &egui::Context) {
-    let rtl = crate::i18n::current().rtl();
-    let changed = ctx.data_mut(|d| {
-        if d.get_temp::<bool>(direction_key()) == Some(rtl) {
-            false
-        } else {
-            d.insert_temp(direction_key(), rtl);
-            true
-        }
-    });
-    if changed {
-        ctx.all_styles_mut(|s| s.right_to_left = rtl);
-    }
 }
 
 /// WCAG 2 contrast ratio between two opaque colours.

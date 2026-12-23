@@ -11,6 +11,7 @@ use egui::Ui;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::{tr, tr_in};
 use crate::icons::Icon;
 
 mod animations;
@@ -99,7 +100,12 @@ fn contextual(app: &SlideApp) -> Vec<&'static str> {
 const DIAGRAM_TAB_ID: &str = "SmartArt Design";
 
 fn tab_label(id: &str) -> &str {
-    if id == DIAGRAM_TAB_ID { "Diagram Design" } else { id }
+    match id {
+        DIAGRAM_TAB_ID => tr("Diagram Design"),
+        // The table tools' second tab, not a slide's layout.
+        "Layout" => tr_in("table", id),
+        _ => tr(id),
+    }
 }
 
 const TABS: [&str; 10] = ["Home", "Insert", "Draw", "Design", "Transitions", "Animations", "Slide Show", "Record", "Review", "View"];
@@ -121,7 +127,7 @@ struct TabEntry {
 
 // PLAN: plan error: RibbonTab fields are private; tab entries own static keys, labels and contextual roles for both consumers.
 fn tab_entries(app: &SlideApp) -> Vec<TabEntry> {
-    std::iter::once(TabEntry { key: TabKey::File, label: "File", contextual: false })
+    std::iter::once(TabEntry { key: TabKey::File, label: tr("File"), contextual: false })
         .chain(TABS.into_iter().map(|id| TabEntry { key: TabKey::Tab(id), label: tab_label(id), contextual: false }))
         .chain(contextual(app).into_iter().map(|id| TabEntry { key: TabKey::Tab(id), label: tab_label(id), contextual: true }))
         .collect()
@@ -164,7 +170,7 @@ struct QatPick {
 fn qat_menu(ui: &mut Ui, request: &RibbonMenuRequest, _cx: &mut BodyCx<'_>, items: &[qat::QatItem], pick: &mut Option<QatPick>) {
     let Some(cmd) = &request.command else { return };
     let remove = items.iter().any(|item| item.same(&cmd.id, &cmd.params));
-    let label = if remove { "Remove from Quick Access Toolbar" } else { "Add to Quick Access Toolbar" };
+    let label = if remove { tr("Remove from Quick Access Toolbar") } else { tr("Add to Quick Access Toolbar") };
     if MenuItem::new(label).show(ui).ran {
         let resolved = commands::resolve(ui.ctx(), cmd.clone());
         let icon = resolved
@@ -177,7 +183,7 @@ fn qat_menu(ui: &mut Ui, request: &RibbonMenuRequest, _cx: &mut BodyCx<'_>, item
             remove,
             id: cmd.id.clone(),
             params: cmd.params.clone(),
-            label: resolved.label.replace('\n', " "),
+            label: crate::app::catalog::english_label(cmd).unwrap_or(&resolved.label).replace('\n', " "),
             icon: icon.name().into(),
         });
     }
@@ -196,7 +202,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let qat_items = app.ui.qat.clone();
     let mut pick = None;
     let mut menu = |ui: &mut Ui, request: &RibbonMenuRequest, cx: &mut BodyCx<'_>| qat_menu(ui, request, cx, &qat_items, &mut pick);
-    let output = Ribbon::new("Ribbon", &tabs, Bind::given(current))
+    let output = Ribbon::new(tr("Ribbon"), &tabs, Bind::given(current))
         .id(ribbon_id())
         .look(RibbonLook::new(30, 17).tabs(3).row(22).arrow(10).one_line(8).body(RibbonBody::Card).untitled().fit(RibbonFit::Scroll))
         .minimised(Bind::bound(&mut collapsed))

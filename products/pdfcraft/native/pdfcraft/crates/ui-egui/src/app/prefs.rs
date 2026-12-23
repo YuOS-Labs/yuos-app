@@ -198,7 +198,6 @@ impl PdfCraftApp {
             right_panel_closed: Some(self.right_panel_closed),
             ocr: json_text(&self.ocr_draft.to_pref()),
             default_zoom: Some(self.view_defaults.zoom_name().to_string()),
-            language: Some(self.language.clone()),
             flatten_fill_sign: Some(self.flatten_fill_sign_on_save),
             ask_to_lock_signatures: Some(self.ask_to_lock_signatures),
             fill_text_size: Some(self.fill_text_size),
@@ -528,9 +527,6 @@ impl PdfCraftApp {
         self.ocr_draft.apply_pref(&parsed(&b.ocr).unwrap_or(serde_json::Value::Null));
         if let Some(defaults) = b.default_zoom.as_deref().and_then(|zoom| self.view_defaults.with_zoom(zoom)) {
             self.view_defaults = defaults;
-        }
-        if let Some(language) = b.language.as_deref().and_then(i18n::normalize_pref) {
-            self.language = language.to_string();
         }
         if let Some(on) = b.flatten_fill_sign {
             self.flatten_fill_sign_on_save = on;

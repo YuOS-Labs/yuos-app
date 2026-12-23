@@ -462,7 +462,7 @@ fn media_bar(
         .trim((clip.trim_start_ms as f64 / 1000.0, (duration - clip.trim_end_ms as f64 / 1000.0).max(0.0)))
         .background_press(BarBackgroundPress::Absorb);
     if let Some(error) = status.as_ref().and_then(|s| s.error.as_ref()) {
-        controls = controls.error(error.clone());
+        controls = controls.error(crate::i18n::message(error));
     }
     let mut child = ui.new_child(UiBuilder::new().id_salt(("show.media", id.0)).max_rect(rect));
     let result = controls.show(&mut child);

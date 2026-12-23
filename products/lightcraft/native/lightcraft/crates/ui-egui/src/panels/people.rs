@@ -127,7 +127,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             ui.painter().text(
                 pos2(area.left() + PAD, area.top() + 24.0),
                 Align2::LEFT_CENTER,
-                "No named people yet. Name the faces below to start.",
+                crate::i18n::tr("No named people yet. Name the faces below to start."),
                 t.font(13.0),
                 t.text_dim,
             );

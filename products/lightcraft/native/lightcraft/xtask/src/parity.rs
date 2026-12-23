@@ -164,17 +164,12 @@ pub fn parse(md: &str) -> Doc {
     doc
 }
 
-/// Ids in the menu tables (`("view.detail", "Detail", Some("D"), "View"),` lines): the language
-/// commands live in their own table, one per language in the i18n language list.
+/// Ids in the menu table (`("view.detail", "Detail", Some("D"), "View"),` lines).
 pub fn ui_command_ids(menus_rs: &str) -> Vec<String> {
-    let mut ids = Vec::new();
-    for table in ["pub const UI_COMMANDS", "pub const LANGUAGE_COMMANDS"] {
-        let Some(start) = menus_rs.find(table) else { continue };
-        let body = &menus_rs[start..];
-        let body = &body[..body.find("];").unwrap_or(body.len())];
-        ids.extend(body.lines().filter_map(|l| l.trim().strip_prefix("(\"")).filter_map(|l| l.split_once('"').map(|(id, _)| id.to_string())));
-    }
-    ids
+    let Some(start) = menus_rs.find("pub const UI_COMMANDS") else { return Vec::new() };
+    let body = &menus_rs[start..];
+    let body = &body[..body.find("];").unwrap_or(body.len())];
+    body.lines().filter_map(|l| l.trim().strip_prefix("(\"")).filter_map(|l| l.split_once('"').map(|(id, _)| id.to_string())).collect()
 }
 
 /// The source of the UI menu module: `menus.rs` and every `.rs` file under `menus/`, so the
@@ -749,19 +744,13 @@ old
     fn reads_ui_command_ids() {
         let src = "pub const UI_COMMANDS: &[UiCommand] = &[\n    (\"view.detail\", \"Detail\", Some(\"D\"), \"View\"),\n    (\"app.about\", \"About\", None, \"\"),\n];\nfn x() { (\"not.this\", 1); }";
         assert_eq!(ui_command_ids(src), ["view.detail", "app.about"]);
-        let languages =
-            "pub const LANGUAGE_COMMANDS: &[UiCommand] = &[\n    (\"app.language.english\", Locale::En.name(), None, \"Edit>Language\"),\n];\n";
-        assert_eq!(ui_command_ids(&format!("{languages}{src}")), ["view.detail", "app.about", "app.language.english"]);
     }
 
-    /// The real menu tables: both are found, so every language command is a known id.
+    /// The real menu table is found in the module's files.
     #[test]
-    fn reads_the_language_commands_from_menus_rs() {
+    fn reads_the_ui_commands_from_the_menu_module() {
         let ui_src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/ui-egui/src");
         let ids = ui_command_ids(&menu_sources(&ui_src).unwrap());
-        for id in ["view.detail", "app.language.english", "app.language.japanese", "app.language.simplifiedChinese", "app.language.portuguese"] {
-            assert!(ids.iter().any(|known| known == id), "{id} not found");
-        }
-        assert_eq!(ids.iter().filter(|id| id.as_str() == "app.language.english").count(), 1, "one language command per language");
+        assert!(ids.iter().any(|known| known == "view.detail"), "view.detail not found");
     }
 }

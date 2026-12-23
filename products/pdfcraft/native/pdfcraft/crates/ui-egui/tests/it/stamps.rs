@@ -11,7 +11,6 @@ fn choosing_and_placing_stamps() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -48,7 +47,6 @@ fn natural_image_stamps_keep_displayed_bounds_on_rotated_pages() {
             crate::support::install_runtime(&cc.egui_ctx);
             {
                 let mut app = crate::control::new_app();
-                app.set_option(&egui::Context::default(), "language", "en").unwrap();
                 app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
                 let id = app.views[0].id;
                 app.session.apply(id, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees }).unwrap();
@@ -94,7 +92,6 @@ fn creating_placing_and_keeping_custom_stamps() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app
@@ -144,7 +141,6 @@ fn creating_placing_and_keeping_custom_stamps() {
     // The library is kept with the app's settings.
     let saved = s.settings_snapshot();
     let mut again = crate::control::new_app();
-    again.set_option(&egui::Context::default(), "language", "en").unwrap();
     again.apply_settings(&saved);
     assert_eq!(again.custom_stamps.len(), 1);
     assert_eq!((again.custom_stamps[0].category.as_str(), again.custom_stamps[0].name.as_str()), ("Company", "logo"));
@@ -153,21 +149,17 @@ fn creating_placing_and_keeping_custom_stamps() {
 
 #[test]
 fn first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category() {
-    if crate::support::skip_without_catalogs("first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category") {
+    let name = "first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     use pdfcraft_ui_egui::i18n::{Lang, tr};
-    let Some(romanian) = Lang::from_code("ro") else {
-        eprintln!(
-            "skipping first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category: Romanian interface language is not available"
-        );
-        return;
-    };
-    let expected = tr(romanian, "My stamps").to_owned();
+    let chinese = Lang::from_code("zh-hans").unwrap();
+    let expected = tr(chinese, "My stamps").to_owned();
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "ro").unwrap();
+        app.lang = chinese;
         app
     });
     h.run_steps(4);
@@ -186,12 +178,12 @@ fn first_custom_stamp_uses_the_current_language_then_keeps_the_saved_category() 
     };
     create(&mut h, None);
     assert_eq!(h.state().custom_stamps[0].category, expected);
-    h.set_option("language", "en").unwrap();
+    h.state_mut().lang = Lang::EN;
     h.run_steps(4);
     create(&mut h, None);
     assert_eq!(h.state().custom_stamps[1].category, expected, "the stored category is not translated again");
     create(&mut h, Some("Company"));
-    h.set_option("language", "ro").unwrap();
+    h.state_mut().lang = chinese;
     h.run_steps(4);
     create(&mut h, None);
     assert_eq!(h.state().custom_stamps[2].category, "Company");
@@ -206,7 +198,6 @@ fn a_dynamic_custom_stamp_keeps_its_line_and_fills_it_in_when_placed() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
             app.set_option(&egui::Context::default(), "zoom", "150").unwrap();
             app.set_option(&egui::Context::default(), "author", "Ada").unwrap();
@@ -282,7 +273,6 @@ fn enter_places_focused_stamp(custom: bool) {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1600.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&cc.egui_ctx, "language", "en").unwrap();
         app.open_bytes(&cc.egui_ctx, "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
         app.set_option(&cc.egui_ctx, "zoom", "100").unwrap();
         app
@@ -360,7 +350,6 @@ fn custom_stamp_creation_refuses_restricted_pdfs_but_keeps_unrestricted_pdfs_and
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         app.open_bytes(&egui::Context::default(), "destination.pdf", None, crate::support::fixtures::pdf_pages(1)).unwrap();
         app
     });

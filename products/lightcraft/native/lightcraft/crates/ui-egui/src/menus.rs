@@ -15,7 +15,7 @@ mod ui_commands;
 pub use files::{confirm_delete, delete_in_album, reveal_label, reveal_path, show_in_folders_enabled};
 pub(crate) use run::{find_missing_for_control, resize_brush};
 pub use run::{parse_rgb, run_ui_command};
-pub use ui_commands::{LANGUAGE_COMMANDS, UI_COMMANDS, language_from_command, ui_commands};
+pub use ui_commands::UI_COMMANDS;
 
 pub mod menubar;
 
@@ -109,7 +109,8 @@ pub struct MenuEntry {
 
 /// The flattened menu model (UI commands + engine commands with menu paths).
 pub fn menu_entries(app: &LightcraftApp) -> Vec<MenuEntry> {
-    let mut v: Vec<MenuEntry> = ui_commands()
+    let mut v: Vec<MenuEntry> = UI_COMMANDS
+        .iter()
         .filter(|c| !c.3.is_empty())
         .map(|(id, label, sc, m)| MenuEntry {
             id: id.to_string(),

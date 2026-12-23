@@ -73,7 +73,7 @@ fn wheel_eye(app: &mut LightcraftApp, ui: &mut egui::Ui, photo: PhotoId, i: usiz
     let shown = IconButton::new(IconSpec::glyph(&glyph))
         .id(id)
         .label(crate::i18n::tr("Show / hide"))
-        .description(format!("{}: {}", crate::i18n::tr(GRADING_WHEELS[i].1), tooltip))
+        .description(crate::i18n::titled(crate::i18n::tr(GRADING_WHEELS[i].1), tooltip))
         .tooltip(tooltip)
         .selected(hidden)
         .enabled(ui.is_enabled())
@@ -159,7 +159,7 @@ fn grading_wheel(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings
             ui,
             ("wheel", key),
             r,
-            crate::panels::detail::host::Target::new(format!("{} {key}", crate::i18n::tr("Color wheel")))
+            crate::panels::detail::host::Target::new(format!("{} {}", crate::i18n::tr("Color wheel"), crate::i18n::tr(key)))
                 .tooltip(crate::i18n::tr(
                     "Drag to set hue and saturation. Hold Shift to keep the hue, Cmd/Ctrl to keep the saturation, Alt/Option to fine-adjust. Double-click to reset.",
                 ))

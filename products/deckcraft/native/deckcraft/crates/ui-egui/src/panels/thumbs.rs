@@ -18,6 +18,7 @@ use egui::{Response, Ui};
 use serde_json::json;
 
 use crate::SlideApp;
+use crate::i18n::tr;
 use crate::thumb_source::{self, DeckThumbs, ThumbKey};
 
 // Slide ids occupy the u32 range; section headers and the action row cannot alias a slide.
@@ -251,7 +252,7 @@ pub(crate) fn slide_menu(ui: &mut Ui, app: &mut SlideApp, key: u64, opener: &Res
         let _ = MenuItem::command(CommandRef::with_params("section.add", json!({"at": at}))).show(ui);
         let _ = Menu::submenu_row(ui, words.layout.clone(), |ui, _| {
             for (name, id) in &layouts {
-                let _ = MenuItem::command(CommandRef::with_params("slide.layout", json!({"layout": id}))).label(name.clone()).show(ui);
+                let _ = MenuItem::command(CommandRef::with_params("slide.layout", json!({"layout": id}))).label(tr(name).to_owned()).show(ui);
             }
         });
         // The registry's labels are the ribbon's ("Reset", the pane toggle); the slide menu names what they do to the slide.
@@ -326,9 +327,9 @@ fn master_list(app: &mut SlideApp, ui: &mut Ui, cx: &mut BodyCx<'_>) {
         .selection(Bind::given(selection.clone()))
         .show_items(ui, &source, &mut |&(master, layout), _| {
             let name = if let Some(layout) = layout {
-                doc.masters[master].layouts[layout].name.clone()
+                tr(&doc.masters[master].layouts[layout].name).to_owned()
             } else {
-                words.master.fill(&[("name", &doc.masters[master].name)])
+                words.master.fill(&[("name", tr(&doc.masters[master].name))])
             };
             ListRow::new(name.clone()).tooltip(name).depth(usize::from(layout.is_some())).thumb_aspect(ThumbSize::Large, aspect, move |cx, rect| {
                 thumb_source::paint(cx, rect, ThumbKey::Layout { master, layout }, store, pictures)

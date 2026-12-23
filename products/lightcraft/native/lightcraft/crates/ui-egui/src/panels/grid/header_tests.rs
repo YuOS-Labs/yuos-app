@@ -52,13 +52,6 @@ fn the_header_counts_a_single_selected_photo() {
             assert!(!painted.iter().any(|s| s.contains("selected ·")), "nothing selected, no count: {painted:?}");
         }
     }
-    // a language whose word for "selected" agrees with the number reads "noun: number", right for one as for many
-    for (locale, expected) in [(Locale::Es, "Seleccionadas: 1 · x"), (Locale::PtBr, "Selecionadas: 1 · x"), (Locale::Sv, "Markerade: 1 · x")] {
-        crate::i18n::set_language(locale);
-        let one = crate::i18n::tr_format!("{sel_n} selected · {counted}", sel_n = 1, counted = "x");
-        crate::i18n::set_language(Locale::En);
-        assert_eq!(one, expected, "{locale:?}");
-    }
 }
 
 /// Every text the frame painted as it reads on screen (a cut one with its "…"), with where it was painted.
@@ -73,7 +66,7 @@ fn texts_painted(shape: &egui::Shape, out: &mut Vec<(String, Rect)>) {
     }
 }
 
-/// A library view's count too long for a narrow centre pane (German, at the narrowest the photo
+/// A library view's count too long for a narrow centre pane (at the narrowest the photo
 /// area gets) is cut to stay inside the header, beside the title, and reads in full on hover.
 #[test]
 fn a_long_library_count_stays_inside_a_narrow_header() {
@@ -81,7 +74,7 @@ fn a_long_library_count_stays_inside_a_narrow_header() {
         for scale in [1.0, 2.0] {
             let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
             let ctx = egui::Context::default();
-            crate::i18n::set_language(Locale::De);
+            crate::i18n::set_language(Locale::ZhHans);
             crate::theme::install_fonts(&ctx);
             crate::theme::apply(&ctx);
             let counted = crate::i18n::tr_format!("{matching} of {t} photos", matching = 123_456_789, t = 987_654_321);
@@ -123,7 +116,7 @@ fn a_long_library_count_stays_inside_a_narrow_header() {
             // cut where it doesn't fit, and in full on hover
             let fits = width > 500.0;
             assert_eq!(texts.iter().any(|(t, _)| *t == cnt), fits, "{at}: {texts:?}");
-            let cut = cnt.split(" von ").next().unwrap_or_default();
+            let cut = cnt.split(" · ").next().unwrap_or_default();
             assert!(fits || texts.iter().any(|(t, _)| t.ends_with('…') && t.starts_with(cut)), "{at}: the count is cut at its end: {texts:?}");
             let mut shown = Vec::new();
             for f in 3..120 {
@@ -146,7 +139,7 @@ fn text_bounds(shape: &egui::Shape, out: &mut Vec<Rect>) {
 
 #[test]
 fn local_folder_header_text_and_controls_do_not_overlap() {
-    for locale in [Locale::En, Locale::De, Locale::PtBr] {
+    for locale in [Locale::En, Locale::ZhHans] {
         for width in [136.0, 200.0, 320.0, 590.0, 1100.0] {
             for scale in [1.0, 2.0] {
                 for (path, local_n) in [

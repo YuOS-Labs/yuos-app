@@ -61,13 +61,13 @@ fn open_menu(h: &mut Harness<'_, LightcraftApp>, row: &str) {
 #[test]
 fn a_built_in_place_offers_no_rename_or_move() {
     // the label is the translation of "Pictures"; the folder on disk is still called Pictures
-    let bilder = Locale::De.tr("Pictures");
-    assert_ne!(bilder, "Pictures", "the German label differs from the folder's name");
+    let chinese = Locale::ZhHans.tr("Pictures");
+    assert_ne!(chinese, "Pictures", "the Chinese label differs from the folder's name");
     let scratch = Scratch::new("builtin");
     let pictures = scratch.path("home/Pictures");
-    let places = vec![(bilder.to_string(), pictures.clone()), ("Home".to_string(), scratch.path("home"))];
+    let places = vec![(chinese.to_string(), pictures.clone()), ("Home".to_string(), scratch.path("home"))];
     let mut h = harness(places, Vec::new());
-    for label in [bilder, "Home"] {
+    for label in [chinese, "Home"] {
         open_menu(&mut h, label);
         assert!(h.query_by_label("Remove from Local").is_some(), "{label}: the row's menu is open");
         assert!(

@@ -6,16 +6,17 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 /// Opens a modeless symbol palette that inserts at the text caret.
 pub(crate) fn open(_app: &SlideApp, ctx: &Context, _params: &Value) -> HostedParamDialog {
     let groups: Vec<_> = [
-        ("Punctuation", "–—‘’“”…•·§¶†‡‰′″‹›«»¡¿"),
-        ("Currency", "$€£¥¢₹₩₽₺₿"),
-        ("Math", "±×÷≠≈≤≥∞√∑∏∫∂∆∇∈∉∩∪⊂⊃∀∃¬∧∨⇒⇔°′"),
-        ("Greek", "αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ"),
-        ("Arrows", "←↑→↓↔↕⇐⇑⇒⇓↖↗↘↙⟵⟶"),
-        ("Shapes", "■□▪▫▲△▶▷▼▽◀◁◆◇○●◎★☆✓✔✗✘♠♣♥♦"),
+        (tr("Punctuation"), "–—‘’“”…•·§¶†‡‰′″‹›«»¡¿"),
+        (tr("Currency"), "$€£¥¢₹₩₽₺₿"),
+        (tr("Math"), "±×÷≠≈≤≥∞√∑∏∫∂∆∇∈∉∩∪⊂⊃∀∃¬∧∨⇒⇔°′"),
+        (tr("Greek"), "αβγδεζηθικλμνξοπρστυφχψωΓΔΘΛΞΠΣΦΨΩ"),
+        (tr("Arrows"), "←↑→↓↔↕⇐⇑⇒⇓↖↗↘↙⟵⟶"),
+        (tr("Shapes"), "■□▪▫▲△▶▷▼▽◀◁◆◇○●◎★☆✓✔✗✘♠♣♥♦"),
     ]
     .into_iter()
     .map(|(name, characters)| {
@@ -34,9 +35,9 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPar
     HostedParamDialog::new(ctx, "symbol", DialogFields::new(), move |fields| {
         let groups = groups.clone();
         let params = vec![
-            Param::read_only_text("instructions", "", "Click a symbol to insert it at the insertion point.").full_width(),
-            Param::custom("symbol", "Symbols", move |ui, _, cx| {
-                let out = IconPicker::new("Symbols", Bind::given(None::<String>), &groups)
+            Param::read_only_text("instructions", "", tr("Click a symbol to insert it at the insertion point.")).full_width(),
+            Param::custom("symbol", tr("Symbols"), move |ui, _, cx| {
+                let out = IconPicker::new(tr("Symbols"), Bind::given(None::<String>), &groups)
                     .group_display(IconPickerGroups::Headings)
                     .natural_height(true)
                     .search(IconPickerSearch::None)
@@ -49,7 +50,7 @@ pub(crate) fn open(_app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPar
             })
             .full_width(),
         ];
-        ParamDialog::new("symbol", "Symbol", params)
+        ParamDialog::new("symbol", tr("Symbol"), params)
             .layout(ParamLayout::Document)
             .caption_column(true)
             .close_unchanged(true)

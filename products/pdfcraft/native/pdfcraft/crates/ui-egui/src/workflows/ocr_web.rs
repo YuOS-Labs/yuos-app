@@ -496,9 +496,9 @@ impl Batch {
                 Ok(Opened::Skipped(_)) => self.skipped += 1,
                 Ok(Opened::Read(mut file)) => match file.job.take() {
                     Some(job) => self.current = Some((name, file, Pages::new(job.steps()))),
-                    None => self.failed.push(format!("{name}: the document could not be read")),
+                    None => self.failed.push(crate::ocr_ui::file_failed(&name, "the document could not be read")),
                 },
-                Err(e) => self.failed.push(format!("{name}: {e}")),
+                Err(e) => self.failed.push(crate::ocr_ui::file_failed(&name, &e.to_string())),
             }
             return false;
         };
@@ -517,7 +517,7 @@ impl Batch {
                     self.notes.push(note);
                 }
             }
-            Err(e) => self.failed.push(format!("{name}: {e}")),
+            Err(e) => self.failed.push(crate::ocr_ui::file_failed(&name, &e.to_string())),
         }
         false
     }

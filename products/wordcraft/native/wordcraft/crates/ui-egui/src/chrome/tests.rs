@@ -781,24 +781,13 @@ fn switch_track_and_knob(shapes: &[egui::epaint::ClippedShape], switch_rect: egu
     (track, knob)
 }
 
-/// The AutoSave switch renders its knob on the right when on and on the left when off in a
-/// left-to-right interface, and mirrors through `WordApp::root_env()` for an Arabic interface.
+/// The AutoSave switch renders its knob on the right when on and on the left when off.
 #[test]
-fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
-    use craft::i18n::Direction;
+fn the_autosave_knob_sits_right_when_on() {
     use egui::accesskit::{Role, Toggled};
-
-    struct ResetLang;
-    impl Drop for ResetLang {
-        fn drop(&mut self) {
-            crate::i18n::apply_language(crate::i18n::Lang::EN);
-        }
-    }
-    let _reset = ResetLang;
 
     let mut a = new_app();
     a.ui.animations = crate::theme::Animations::Off;
-    a.ui.language = "en".into();
     // Mark the document as saved here without touching disk (`session.dirty` stays false).
     let path = std::path::PathBuf::from("draft.docx");
     // A save to the document's own file records both (`note_file_on_disk`): the file is read
@@ -808,38 +797,20 @@ fn the_autosave_knob_sits_right_when_on_and_mirrors_right_to_left() {
     a.read_from = Some(path);
 
     let mut h = harness(a);
-    // Arabic UI labels draw even when built without `CRAFT_FONTS_DIR` (embedded Arabic faces).
-    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
-    let mut measure = |lang: crate::i18n::Lang, on: bool| -> (egui::Rect, egui::Rect) {
-        h.state_mut().run("ui.language", json!({"value": lang.code()})).unwrap();
+    let mut measure = |on: bool| -> (egui::Rect, egui::Rect) {
         h.state_mut().run("file.autosave", json!({"value": on})).unwrap();
-        let want_dir = if lang.rtl() { Direction::Rtl } else { Direction::Ltr };
-        assert_eq!(h.state().root_env().direction, want_dir, "root_env supplies direction for {}", lang.code());
         assert_eq!(h.state().autosaves(), on);
         crate::test_harness::frames(&mut h, 4);
 
-        let label = crate::i18n::tr(lang, "AutoSave");
-        let node = h.get_by_role_and_label(Role::Switch, label);
+        let node = h.get_by_role_and_label(Role::Switch, "AutoSave");
         assert_eq!(node.accesskit_node().toggled(), Some(if on { Toggled::True } else { Toggled::False }));
         switch_track_and_knob(&h.output().shapes, node.rect())
     };
 
-    let (ltr_on_track, ltr_on_knob) = measure(crate::i18n::Lang::EN, true);
-    let (ltr_off_track, ltr_off_knob) = measure(crate::i18n::Lang::EN, false);
-    assert!(ltr_on_knob.center().x > ltr_on_track.center().x, "left to right, on: knob sits right ({ltr_on_knob:?} in {ltr_on_track:?})");
-    assert!(ltr_off_knob.center().x < ltr_off_track.center().x, "left to right, off: knob sits left ({ltr_off_knob:?} in {ltr_off_track:?})");
-
-    let Some(ar) = crate::i18n::Lang::from_code("ar") else {
-        eprintln!("skipped RTL check: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
-        return;
-    };
-    let (rtl_on_track, rtl_on_knob) = measure(ar, true);
-    let (rtl_off_track, rtl_off_knob) = measure(ar, false);
-    assert!(rtl_on_knob.center().x < rtl_on_track.center().x, "right to left, on: knob sits left ({rtl_on_knob:?} in {rtl_on_track:?})");
-    assert!(rtl_off_knob.center().x > rtl_off_track.center().x, "right to left, off: knob sits right ({rtl_off_knob:?} in {rtl_off_track:?})");
-    assert!(rtl_on_track.center().x > ltr_on_track.center().x, "right to left mirrors the AutoSave switch toward the start (right) edge");
-    assert!(((ltr_on_knob.center().x - ltr_on_track.min.x) - (rtl_on_track.max.x - rtl_on_knob.center().x)).abs() <= 0.5);
-    assert!(((ltr_off_knob.center().x - ltr_off_track.min.x) - (rtl_off_track.max.x - rtl_off_knob.center().x)).abs() <= 0.5);
+    let (track, knob) = measure(true);
+    assert!(knob.center().x > track.center().x, "on: knob sits right ({knob:?} in {track:?})");
+    let (track, knob) = measure(false);
+    assert!(knob.center().x < track.center().x, "off: knob sits left ({knob:?} in {track:?})");
 }
 
 /// Refs #7320: hovering buttons across the Ribbon, title bar (Quick Access Toolbar), and status
@@ -1079,7 +1050,6 @@ fn discord_icons_distinguish_title_bar_pill_and_ribbon_accent() {
     for theme in ["light", "dark"] {
         let mut a = new_app();
         a.ui.show_discord = true;
-        a.ui.language = "en".into();
         a.run("ui.theme", json!({"value": theme})).unwrap();
         a.run("ui.tab", json!({"tab": "Help"})).unwrap();
 
@@ -1246,9 +1216,9 @@ fn the_title_bar_search_keeps_its_index_until_the_commands_or_the_language_chang
     assert!(!std::sync::Arc::ptr_eq(&built, &rebuilt), "a new command registry builds it again");
 
     if crate::i18n::catalogs_embedded() {
-        h.state_mut().run("ui.language", json!({"value": "de"})).unwrap();
+        h.state_mut().lang = crate::i18n::Lang::from_code("zh-hans").unwrap();
         crate::test_harness::frames(&mut h, 2);
-        assert_eq!(crate::i18n::current().code(), "de");
+        assert_eq!(crate::i18n::current().code(), "zh-hans");
         assert!(!std::sync::Arc::ptr_eq(&rebuilt, &index(&h)), "another interface language builds it again");
     }
 }

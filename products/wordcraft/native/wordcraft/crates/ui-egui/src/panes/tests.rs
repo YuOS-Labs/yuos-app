@@ -105,18 +105,18 @@ fn a_floated_pane_floats_again_after_a_restart() {
     let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("")), crate::Services::default());
     app.run("view.navigationPane", serde_json::json!({"value": true})).unwrap();
     let rect = egui::Rect::from_min_size(egui::pos2(30.0, 40.0), vec2(320.0, 400.0));
-    super::apply(&mut app, PaneRequest::Place(Pane::Navigation, PanePlace::Floating), false);
-    super::apply(&mut app, PaneRequest::FloatRect(Pane::Navigation, rect), false);
-    super::apply(&mut app, PaneRequest::Minimize(Pane::Navigation, true), false);
-    let state = super::pane_state(&app, Pane::Navigation, false);
+    super::apply(&mut app, PaneRequest::Place(Pane::Navigation, PanePlace::Floating));
+    super::apply(&mut app, PaneRequest::FloatRect(Pane::Navigation, rect));
+    super::apply(&mut app, PaneRequest::Minimize(Pane::Navigation, true));
+    let state = super::pane_state(&app, Pane::Navigation);
     assert_eq!((state.place, state.float_rect, state.minimized), (PanePlace::Floating, Some(rect), true));
 
     let saved = serde_json::to_vec(&app.prefs()).unwrap();
     let mut next = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     next.apply_prefs(serde_json::from_slice(&saved).unwrap());
-    let state = super::pane_state(&next, Pane::Navigation, false);
+    let state = super::pane_state(&next, Pane::Navigation);
     assert_eq!((state.place, state.float_rect, state.minimized), (PanePlace::Floating, Some(rect), true));
-    assert_eq!(super::pane_state(&next, Pane::Clipboard, false), Pane::Clipboard.default_state(), "other panes keep their defaults");
+    assert_eq!(super::pane_state(&next, Pane::Clipboard), Pane::Clipboard.default_state(), "other panes keep their defaults");
 
     let mut junk = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     junk.apply_prefs(
@@ -125,7 +125,7 @@ fn a_floated_pane_floats_again_after_a_restart() {
         )
         .unwrap(),
     );
-    assert_eq!(super::pane_state(&junk, Pane::Navigation, false), Pane::Navigation.default_state(), "junk reads as the default");
+    assert_eq!(super::pane_state(&junk, Pane::Navigation), Pane::Navigation.default_state(), "junk reads as the default");
     assert!(junk.session.view.nav_pane, "the rest of the file still loads");
     let mut odd = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::new()), crate::Services::default());
     odd.apply_prefs(serde_json::from_str(r#"{"panePlaces": [1, 2], "navPane": true}"#).unwrap());
@@ -141,9 +141,9 @@ fn pane_dock_command_docks_floats_and_reads_each_pane() {
     assert_eq!(app.run("ui.paneDock", json!({"pane": "navigation"})).unwrap(), json!({"pane": "navigation", "dock": "left"}));
     assert_eq!(app.run("ui.paneDock", json!({"pane": "comments"})).unwrap(), json!({"pane": "comments", "dock": "right"}));
     assert_eq!(app.run("ui.paneDock", json!({"pane": "navigation", "dock": "float"})).unwrap()["dock"], "float");
-    assert_eq!(super::pane_state(&app, Pane::Navigation, false).place, PanePlace::Floating);
+    assert_eq!(super::pane_state(&app, Pane::Navigation).place, PanePlace::Floating);
     app.run("ui.paneDock", json!({"pane": "comments", "dock": "left"})).unwrap();
-    assert_eq!(super::pane_state(&app, Pane::Comments, false).place, PanePlace::Docked(PaneEdge::Start));
+    assert_eq!(super::pane_state(&app, Pane::Comments).place, PanePlace::Docked(PaneEdge::Start));
     assert_eq!(app.run("ui.paneDock", json!({"pane": "styles", "dock": "float"})).unwrap(), json!({"pane": "styles", "dock": "float"}));
     assert_eq!(app.session.view.styles_pane_dock, wordcraft_engine::StylesPaneDock::Floating);
     assert!(!app.ui.pane_places.contains_key("styles"), "Styles keeps its place in the view state");
@@ -159,39 +159,7 @@ fn pane_dock_command_docks_floats_and_reads_each_pane() {
     ] {
         assert!(app.run("ui.paneDock", junk.clone()).is_err(), "{junk}");
     }
-    assert_eq!(super::pane_state(&app, Pane::Navigation, false).place, PanePlace::Floating, "junk changed nothing");
-}
-
-/// Explicit `left` / `right` stay on the physical window sides in an Arabic (RTL) interface;
-/// defaults flip with the reading start. Covers `ui.paneDock` and `view.stylesPaneDock`.
-#[test]
-fn pane_dock_left_and_right_are_physical_in_rtl() {
-    use serde_json::json;
-    let arabic = crate::i18n::fixture_lang("ar", "\tHome\tالرئيسية\n");
-    crate::i18n::apply_language(arabic);
-    let mut app = crate::WordApp::new(wordcraft_engine::Session::new(wordcraft_doc::Document::from_text("")), crate::Services::default());
-    // Navigation's default is the logical Start edge, which is the physical right until set.
-    assert_eq!(super::pane_state(&app, Pane::Navigation, true).place, PanePlace::Docked(PaneEdge::Start));
-    assert_eq!(app.run("ui.paneDock", json!({"pane": "navigation"})).unwrap()["dock"], "right");
-    // Explicit left stays physical left (the End edge here) and is reported as left.
-    assert_eq!(app.run("ui.paneDock", json!({"pane": "navigation", "dock": "left"})).unwrap()["dock"], "left");
-    assert_eq!(super::pane_state(&app, Pane::Navigation, true).place, PanePlace::Docked(PaneEdge::End));
-    assert_eq!(app.run("ui.paneDock", json!({"pane": "navigation"})).unwrap()["dock"], "left");
-    assert_eq!(app.run("ui.paneDock", json!({"pane": "comments", "dock": "right"})).unwrap()["dock"], "right");
-    assert_eq!(super::pane_state(&app, Pane::Comments, true).place, PanePlace::Docked(PaneEdge::Start));
-    // Styles through view.stylesPaneDock — same physical contract.
-    assert_eq!(app.run("view.stylesPaneDock", json!({"dock": "left"})).unwrap()["dock"], "left");
-    assert_eq!(super::pane_state(&app, Pane::Styles, true).place, PanePlace::Docked(PaneEdge::End));
-    assert_eq!(app.run("view.stylesPaneDock", json!({"dock": "right"})).unwrap()["dock"], "right");
-    assert_eq!(super::pane_state(&app, Pane::Styles, true).place, PanePlace::Docked(PaneEdge::Start));
-    // A pane area request (Dock Left menu / drag) saves the physical side its edge is on.
-    super::apply(&mut app, PaneRequest::Place(Pane::Clipboard, PanePlace::Docked(PaneEdge::End)), true);
-    assert_eq!(app.ui.pane_places.get("clipboard").and_then(|p| p.dock), Some(super::SavedDock::Left));
-    assert_eq!(super::pane_state(&app, Pane::Clipboard, true).place, PanePlace::Docked(PaneEdge::End));
-    // A top or bottom request is refused.
-    super::apply(&mut app, PaneRequest::Place(Pane::Clipboard, PanePlace::Docked(PaneEdge::Top)), true);
-    assert_eq!(app.ui.pane_places.get("clipboard").and_then(|p| p.dock), Some(super::SavedDock::Left));
-    crate::i18n::apply_language(crate::i18n::Lang::EN);
+    assert_eq!(super::pane_state(&app, Pane::Navigation).place, PanePlace::Floating, "junk changed nothing");
 }
 
 /// #3032: Delete is greyed out for built-in styles in the Styles pane (the engine refuses

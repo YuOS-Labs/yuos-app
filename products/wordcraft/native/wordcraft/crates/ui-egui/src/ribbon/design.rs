@@ -45,7 +45,7 @@ pub(super) fn design(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                 Some("design.themeFonts"),
                 |ui, _| {
                     for (name, h, b, _) in wordcraft_engine::cmd::design::THEMES {
-                        let label = format!("{}: {h} / {b}", crate::tl!(name));
+                        let label = crate::i18n::labelled(crate::tl!(name), &format!("{h} / {b}"));
                         MenuItem::command(CommandRef::with_params("design.themeFonts", json!({"heading": h, "body": b}))).label(label).show(ui);
                     }
                 },

@@ -9,6 +9,7 @@ use deckcraft_model::Presentation;
 
 use super::{FilePlace, FilePurpose, FileTarget, LocatedPlace, RECENT_MAX, SlideApp, Target, UiRequest, Value, ViewMode, json, media};
 use crate::PendingFile;
+use crate::i18n::tr;
 
 /// The operation retained until its picker answers.
 #[derive(Clone)]
@@ -77,17 +78,19 @@ fn captures_shapes(command: &str) -> bool {
 fn open_request(purpose: &str) -> PickRequest {
     let request = PickRequest::open(purpose);
     match purpose {
-        "picture" => request.filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"]),
-        "audio" => request
-            .filter("Audio", &["wav", "mp3", "m4a", "m4b", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff", "aifc", "caf", "wma", "weba", "mka"]),
-        "video" => request.filter("Video", &["mp4", "m4v", "mov", "webm", "mkv", "wmv"]),
-        "theme" => request.filter("Themes and presentations", &["thmx", "pptx", "potx", "ppsx"]).filter("Office Theme", &["thmx"]),
+        "picture" => request.filter(tr("Pictures"), &["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"]),
+        "audio" => request.filter(
+            tr("Audio"),
+            &["wav", "mp3", "m4a", "m4b", "aac", "flac", "ogg", "oga", "opus", "aif", "aiff", "aifc", "caf", "wma", "weba", "mka"],
+        ),
+        "video" => request.filter(tr("Video"), &["mp4", "m4v", "mov", "webm", "mkv", "wmv"]),
+        "theme" => request.filter(tr("Themes and presentations"), &["thmx", "pptx", "potx", "ppsx"]).filter(tr("Office Theme"), &["thmx"]),
         _ => request
-            .filter("Presentations", &["deckcraft", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
+            .filter(tr("Presentations"), &["deckcraft", "pptx", "potx", "ppsx", "ppt", "pot", "pps"])
             .filter("DeckCraft", &["deckcraft"])
             .filter("PowerPoint", &["pptx", "potx", "ppsx"])
             .filter("PowerPoint 97-2003", &["ppt", "pot", "pps"])
-            .filter("Outline", &["txt", "md", "rtf"]),
+            .filter(tr("Outline"), &["txt", "md", "rtf"]),
     }
 }
 fn purpose_of(purpose: &str) -> FilePurpose {

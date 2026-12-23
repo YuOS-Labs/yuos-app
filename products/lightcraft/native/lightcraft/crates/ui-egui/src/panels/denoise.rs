@@ -5,7 +5,7 @@
 //! slider mixes in. It is cached data made in the background for the photos being looked at, and never a file in the
 //! library. A model is fetched only when the user presses Download and accepts its terms.
 
-use crate::i18n::{tr, tr_format};
+use crate::i18n::{sentence, tr, tr_format, tr_message};
 use egui::RichText;
 use lightcraft_catalog::PhotoId;
 use lightcraft_engine::denoise::PhotoState;
@@ -432,7 +432,7 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         }
     }
     if let Some(why) = &app.caches.denoise.rejected {
-        hint(ui, t, why);
+        hint(ui, t, &sentence(why));
     }
     if all.is_empty() {
         hint(
@@ -444,7 +444,7 @@ pub fn settings_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     if let Some(job) = downloads.iter().find(|d| d["id"] == "local-install") {
         match job["state"].as_str() {
             Some("installing") => hint(ui, t, "Checking and installing the model…"),
-            Some("failed") => hint(ui, t, job["error"].as_str().unwrap_or("Model installation failed")),
+            Some("failed") => hint(ui, t, &tr_message(job["error"].as_str().unwrap_or("Model installation failed"))),
             _ => {}
         }
     }
@@ -654,7 +654,10 @@ fn device_line(d: &Value, run_on: &str) -> String {
         _ if run_on == "cpu" => tr("The processor does the work.").into(),
         Some("gpu") => tr_format!("Running on {}.", d["adapter"].as_str().unwrap_or(tr("the graphics card"))),
         Some("cpu") => {
-            tr_format!("Running on the processor: {}.", tr(d["reason"].as_str().unwrap_or("the graphics card is not used")).trim_end_matches('.'))
+            tr_format!(
+                "Running on the processor: {}.",
+                tr_message(d["reason"].as_str().unwrap_or("the graphics card is not used").trim_end_matches('.'))
+            )
         }
         _ => tr("The graphics card is set up when the next photo is made.").into(),
     }
@@ -896,7 +899,7 @@ fn pace_for(focused: bool, minimized: bool, worked: f64, moved: f64, watching: b
     }
 }
 
-pub(super) fn mb(bytes: Option<u64>) -> String {
+pub(crate) fn mb(bytes: Option<u64>) -> String {
     match bytes {
         Some(b) if b >= 10_000_000 => tr_format!("{} MB", (b as f64 / 1e6).round() as u64),
         Some(b) if b >= 1_000_000 => tr_format!("{:.1} MB", b as f64 / 1e6),
@@ -910,16 +913,7 @@ pub(crate) fn download_failure(d: &Value) -> String {
     sentence(d["error"].as_str().unwrap_or_else(|| tr("The download failed")))
 }
 
-pub(super) fn sentence(s: &str) -> String {
-    let s = s.trim();
-    let mut out = crate::i18n::upper_first(s);
-    if !out.is_empty() && !out.ends_with(['.', '!', '?', '。', '！', '？']) {
-        out.push('.');
-    }
-    out
-}
-
-pub(super) fn licence_line(m: &Value) -> String {
+pub(crate) fn licence_line(m: &Value) -> String {
     let name = m["licence"]["name"].as_str().filter(|s| !s.is_empty()).unwrap_or("Unknown licence");
     let terms = match m["licence"]["commercial"].as_str() {
         Some("yes") if name.starts_with("GPL") => "commercial use subject to GPL conditions",
@@ -946,8 +940,7 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
         ui.label(RichText::new(tr("This file cannot be used yet")).font(t.semibold(13.5)).color(t.caution));
         ui.add(
             egui::Label::new(
-                RichText::new(sentence(tr(info["reason"].as_str().unwrap_or("It is not a denoise model LightCraft understands"))))
-                    .color(t.text_label),
+                RichText::new(sentence(info["reason"].as_str().unwrap_or("It is not a denoise model LightCraft understands"))).color(t.text_label),
             )
             .wrap(),
         );
@@ -964,7 +957,7 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
     }
     let download = info["download"].is_string();
     if download {
-        let host = info["host"].as_str().unwrap_or("its own repository");
+        let host = info["host"].as_str().unwrap_or(tr("its own repository"));
         let after = if info["domain"] == "denoise" { "sets it as the default for AI Denoise" } else { "makes AI Denoise available" };
         ui.add(
             egui::Label::new(
@@ -984,17 +977,20 @@ pub fn model_dialog(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, info
     ui.label(RichText::new(licence_line(m)).font(t.semibold(12.5)).color(if commercial == "yes" { t.text } else { t.caution }));
     let notice = m["licence"]["notice"].as_str().unwrap_or("");
     if !notice.is_empty() {
-        ui.add(egui::Label::new(RichText::new(notice).color(t.text_label)).wrap());
+        ui.add(egui::Label::new(RichText::new(tr_message(notice)).color(t.text_label)).wrap());
     }
     let provenance = m["provenance"].as_str().unwrap_or("");
     if !provenance.is_empty() {
-        ui.add(egui::Label::new(RichText::new(tr_format!("Trained on: {provenance}", provenance = provenance)).color(t.text_dim)).wrap());
+        ui.add(egui::Label::new(RichText::new(tr_format!("Trained on: {provenance}", provenance = tr_message(provenance))).color(t.text_dim)).wrap());
     }
     if kind == "draft" {
         ui.add_space(2.0);
         ui.label(RichText::new(tr("LightCraft does not know this model, so it assumed:")).color(t.text_label));
         for a in info["assumptions"].as_array().into_iter().flatten().filter_map(Value::as_str) {
-            ui.add(egui::Label::new(RichText::new(tr_format!("•  {assumption}", assumption = tr(a))).font(t.font(12.0)).color(t.text_dim)).wrap());
+            ui.add(
+                egui::Label::new(RichText::new(tr_format!("•  {assumption}", assumption = tr_message(a))).font(t.font(12.0)).color(t.text_dim))
+                    .wrap(),
+            );
         }
     }
     if let Some(url) = m["source"].as_str().or(m["licence"]["url"].as_str()) {
@@ -1020,13 +1016,13 @@ mod tests {
 
     #[test]
     fn a_download_failure_without_a_reason_is_said_in_the_ui_language() {
-        let de = crate::i18n::Locale::De;
-        crate::i18n::set_language(de);
+        let zh = crate::i18n::Locale::ZhHans;
+        crate::i18n::set_language(zh);
         let said = download_failure(&json!({}));
+        assert_eq!(said, sentence(zh.tr("The download failed")));
         crate::i18n::set_language(crate::i18n::Locale::En);
-        assert_eq!(said, sentence(de.tr("The download failed")));
         assert_eq!(download_failure(&json!({"error": "no space left"})), "No space left.", "the engine's own reason is shown as given");
-        assert_eq!(sentence("下载失败。"), "下载失败。", "a Chinese or Japanese full stop ends the sentence");
+        assert_eq!(sentence("下载失败。"), "下载失败。", "a Chinese full stop ends the sentence");
     }
 }
 

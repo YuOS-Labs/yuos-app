@@ -238,7 +238,7 @@ fn bar_icon(
 }
 
 /// A tooltip that ends in its key hint ("Import Photos… (⌘⇧I)") is a label and a hint; the label is the accessible
-/// name and the hint its description. The Japanese and Traditional Chinese catalogs use full-width brackets.
+/// name and the hint its description. The Chinese catalog uses full-width brackets.
 fn split_key_hint(tip: &str) -> (&str, Option<&str>) {
     let split =
         tip.strip_suffix(')').and_then(|body| body.rsplit_once(" (")).or_else(|| tip.strip_suffix('）').and_then(|body| body.rsplit_once('（')));
@@ -317,7 +317,7 @@ fn appearance_button(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, ful
     let (icon, mode) = appearance_icon(app.ui.settings.appearance_mode);
     let r = Rect::from_center_size(pos2(x, full.center().y), vec2(28.0, 28.0));
     let id = egui::Id::unique(("top", "appearance"));
-    let tip = format!("{}: {}", crate::i18n::tr("Appearance Mode"), crate::i18n::tr(mode));
+    let tip = crate::i18n::titled(crate::i18n::tr("Appearance Mode"), crate::i18n::tr(mode));
     // egui resolves hover from the prior pass's geometry before drawing this pass.
     let hovered = ui.ctx().read_response(id).is_some_and(|r| r.hovered());
     let glyph = BarGlyph { icon, ink: if hovered { t.text } else { t.icon }, side: 18 };

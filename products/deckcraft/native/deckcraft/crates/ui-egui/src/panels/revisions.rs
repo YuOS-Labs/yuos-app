@@ -1,4 +1,5 @@
 use super::{SlideApp, Ui, Value, json, run};
+use crate::i18n::{message, tr, trf};
 use craft::i18n::Word;
 use craft::review::ui::RevisionsPanel;
 use craft::review::{Revision, RevisionAction, RevisionKind};
@@ -11,6 +12,17 @@ craft::ui::words! {
         inserted: template "deckcraft.slideInserted" = "Slide inserted after {slide}";
         deleted: template "deckcraft.slideDeleted" = "Slide {slide} deleted";
         changed: template "deckcraft.slideChanged" = "Slide {slide} changed";
+    }
+}
+
+/// A changed slide's detail in the interface language: the engine writes a phrase, or "{shape}: moved, resized".
+fn change_detail(text: &str) -> String {
+    let phrase = message(text);
+    match text.rsplit_once(": ") {
+        Some((shape, what)) if phrase == text => {
+            trf!("{shape}: {what}", shape, what = what.split(", ").map(tr).collect::<Vec<_>>().join(tr(", ")))
+        }
+        _ => phrase,
     }
 }
 
@@ -32,10 +44,16 @@ pub(super) fn revisions(app: &mut SlideApp, ui: &mut Ui) {
                 "deleted" => (RevisionKind::Deleted, &words.deleted, slide.saturating_add(1)),
                 _ => (RevisionKind::Changed, &words.changed, slide.saturating_add(1)),
             };
+            let details = change["details"].as_array().into_iter().flatten().filter_map(Value::as_str);
             Revision {
                 kind,
                 heading: heading.fill(&[("slide", &number.to_string())]),
-                details: change["details"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
+                // An inserted or deleted slide's details are its own text.
+                details: if matches!(kind, RevisionKind::Changed) {
+                    details.map(change_detail).collect()
+                } else {
+                    details.map(|text| if text == "Untitled slide" { tr(text) } else { text }.to_owned()).collect()
+                },
             }
         })
         .collect();

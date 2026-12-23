@@ -2,7 +2,9 @@
 Type=Application
 Name=PdfCraft
 GenericName=PDF Editor
+GenericName[zh_CN]=PDF 编辑器
 Comment=Read, organize, combine, split and secure PDFs
+Comment[zh_CN]=阅读、整理、合并、拆分和保护 PDF
 Exec=pdfcraft %U
 TryExec=pdfcraft
 Icon=ai.storyteller.pdfcraft
@@ -11,4 +13,5 @@ StartupNotify=true
 StartupWMClass=ai.storyteller.pdfcraft
 Categories=Office;Viewer;
 Keywords=pdf;viewer;editor;annotate;sign;forms;merge;split;
+Keywords[zh_CN]=阅读器;编辑器;注释;签名;表单;合并;拆分;
 MimeType=application/pdf;

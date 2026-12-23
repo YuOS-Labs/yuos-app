@@ -109,7 +109,7 @@ pub fn all_commands(app: &LightcraftApp) -> Value {
             v
         })
         .collect();
-    for (id, label, sc, menu) in crate::menus::ui_commands() {
+    for (id, label, sc, menu) in crate::menus::UI_COMMANDS {
         let sc = crate::shortcuts::binding(keymap, id, *sc);
         v.push(json!({"id": id, "label": label, "shortcut": sc, "menu": [menu], "enabled": crate::menus::ui_enabled(app, id), "ui": true}));
     }
@@ -505,7 +505,6 @@ pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context, req: &ControlRequest
                         // noted now, as a command does: the next request may open a tool before a frame is drawn
                         app.ui.note_right();
                     }
-                    crate::i18n::set_language(app.ui.language);
                     ctx.request_repaint();
                     ok(serde_json::to_value(&app.ui).unwrap_or_default())
                 }

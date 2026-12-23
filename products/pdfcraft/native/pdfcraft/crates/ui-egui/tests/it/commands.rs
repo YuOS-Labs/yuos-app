@@ -50,7 +50,6 @@ fn harness_controlled() -> (Harness<'static, PdfCraftApp>, ControlClient) {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.attach_control(craft::automation::ControlChannel::new(rx), None);
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(3)).unwrap();
             app
@@ -125,7 +124,6 @@ fn every_registered_command_is_implemented() {
         // open a real file dialog on the desktop running the tests: the scripted files answer it
         // as a cancel, which is what a service with nothing queued does.
         let mut app = app_with_files(Arc::new(ScriptedFiles::new()));
-        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         if spec.id.starts_with("form.") || spec.id == "comment.flatten" {
             app.open_bytes(&egui::Context::default(), "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
         } else if spec.id == "protect.unlock" {
@@ -245,11 +243,7 @@ fn every_registered_command_is_implemented() {
 fn disabled_commands_explain_themselves() {
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
-        {
-            let mut app = new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
-            app
-        }
+        new_app()
     });
     h.run_steps(3);
     h.key_press_modifiers(Modifiers::COMMAND, Key::S);
@@ -304,7 +298,6 @@ fn harness_picking(picked: Option<&std::path::Path>, setup: impl FnOnce(&mut Pdf
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_with_files(files);
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             setup(&mut app);
             app
         }
@@ -643,7 +636,6 @@ fn the_open_recent_menu_lists_files_and_opens_one() {
         move |cc| {
             crate::support::install_runtime(&cc.egui_ctx);
             let mut app = new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "doc.pdf", None, fixture(3)).unwrap();
             app.recent.push(pdfcraft_ui_egui::RecentFile { name: "recent.pdf".into(), path, pages: 2, size: 0 });
             app
@@ -676,7 +668,6 @@ fn clear_recent_files_runs_from_the_palette_and_is_saved() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.recent.extend([recent_file("first.pdf"), recent_file("second.pdf")]);
             app
         }
@@ -694,17 +685,18 @@ fn clear_recent_files_runs_from_the_palette_and_is_saved() {
 }
 
 #[test]
-fn localized_shortcuts_update_immediately_and_keep_command_ids_and_key_bindings() {
-    if crate::support::skip_without_catalogs("localized_shortcuts_update_immediately_and_keep_command_ids_and_key_bindings") {
+fn shortcuts_keep_their_key_bindings_in_a_translated_interface() {
+    let name = "shortcuts_keep_their_key_bindings_in_a_translated_interface";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     let mut h = harness();
     h.ctx.set_os(OperatingSystem::Windows);
-    h.set_option("language", "de").unwrap();
+    h.state_mut().lang = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
     h.run_steps(2);
     h.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::K);
     h.run_steps(3);
-    assert!(palette_open(&h), "the localized Strg+K display still binds Ctrl+K");
+    assert!(palette_open(&h));
 }
 
 /// Searching by the stable command id works in a translated interface: the id is typed into the open palette
@@ -712,12 +704,13 @@ fn localized_shortcuts_update_immediately_and_keep_command_ids_and_key_bindings(
 #[ignore = "known gap of the egui-to-craft port: see docs/port-known-gaps.md"]
 #[test]
 fn palette_search_by_command_id_runs_the_command_in_a_translated_interface() {
-    if crate::support::skip_without_catalogs("palette_search_by_command_id_runs_the_command_in_a_translated_interface") {
+    let name = "palette_search_by_command_id_runs_the_command_in_a_translated_interface";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     let mut h = harness();
     h.ctx.set_os(OperatingSystem::Windows);
-    h.set_option("language", "de").unwrap();
+    h.state_mut().lang = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
     h.run_steps(2);
     h.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::K);
     h.run_steps(3);

@@ -405,7 +405,7 @@ pub(crate) fn failure_text(offline: bool, error: &str) -> String {
         return format!("{head}\n{hint}");
     }
     let head = crate::i18n::tr(if offline { "Original offline · no smart preview" } else { "This photo can't be opened" });
-    format!("{head}\n{}\n{error}", failure_hint(offline))
+    format!("{head}\n{}\n{}", failure_hint(offline), crate::i18n::tr_message(error))
 }
 
 /// Where to go from a failed render, in the photo's context menu (the grid's and the loupe's): find
@@ -497,7 +497,7 @@ pub(crate) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb) ->
     let mut hard: Vec<Rect> = stack_rect.into_iter().collect();
     let mut copy = None;
     if let Some(name) = &photo.copy_name {
-        copy = copy_tag(ui, th, &t, name, stack_rect.map(|r| r.width()));
+        copy = copy_tag(ui, th, &t, &crate::i18n::numbered_name(name), stack_rect.map(|r| r.width()));
         hard.extend(copy);
     }
     // a thumbnail that drew from the cache says nothing of its original: the mark does, as Lightroom's "!"
@@ -717,7 +717,7 @@ fn copy_tag(ui: &mut egui::Ui, th: &Thumb, t: &Tokens, name: &str, stack_w: Opti
     }
     let id = th.photo.id;
     register(ui, th.surface.widget(Mark::Copy, id), br);
-    let tip = format!("{}: {name}", crate::i18n::tr("Virtual copy"));
+    let tip = crate::i18n::titled(crate::i18n::tr("Virtual copy"), name);
     ui.interact(br, egui::Id::unique((th.surface, "copy-tag", id.0)), Sense::hover())
         .on_hover_text(&tip)
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &tip));
@@ -1041,11 +1041,11 @@ mod tests {
         assert!((unknown.width() / unknown.height() - 1.5).abs() < 1e-4);
     }
 
-    /// Italian says "valutazione: 1 su 5", "valutazione: 2 su 5"…: no English plural suffix to
+    /// Chinese says "评分：1/5", "评分：2/5"…: no English plural suffix to
     /// pick, so no number reads wrong.
     #[test]
     fn a_spoken_rating_needs_no_plural_suffix() {
-        crate::i18n::set_language(crate::i18n::Locale::It);
+        crate::i18n::set_language(crate::i18n::Locale::ZhHans);
         let said: Vec<String> = (1..=5).map(spoken_rating).collect();
         crate::i18n::set_language(crate::i18n::Locale::En);
         assert!(said.iter().all(|s| !s.contains("star")), "{said:?}");

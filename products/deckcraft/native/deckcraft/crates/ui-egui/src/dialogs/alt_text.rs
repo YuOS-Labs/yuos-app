@@ -6,6 +6,7 @@ use egui::Context;
 use serde_json::{Value, json};
 
 use crate::SlideApp;
+use crate::i18n::tr;
 
 const PROMPT: &str = "How would you describe this object and its context to someone who is blind or has low vision?";
 
@@ -30,12 +31,12 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, _params: &Value) -> HostedPara
     // The instruction over the description, which spans the dialog, and the labelled check under it; a decorative
     // object's description keeps its text and does not edit.
     let rows = vec![
-        Param::read_only_text("prompt", "", PROMPT).full_width(),
-        Param::new("text", PROMPT, ParamKind::text("")).multiline(6).full_width().enabled_when("decorative", false),
-        Param::new("decorative", "Mark as decorative", ParamKind::bool(false)),
+        Param::read_only_text("prompt", "", tr(PROMPT)).full_width(),
+        Param::new("text", tr(PROMPT), ParamKind::text("")).multiline(6).full_width().enabled_when("decorative", false),
+        Param::new("decorative", tr("Mark as decorative"), ParamKind::bool(false)),
     ];
     HostedParamDialog::new(ctx, "altText", fields, move |fields| {
-        ParamDialog::new("altText", "Alt Text", rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Document)
+        ParamDialog::new("altText", tr("Alt Text"), rows.clone()).values(Bind::bound(fields)).layout(ParamLayout::Document)
     })
 }
 

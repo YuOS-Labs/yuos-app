@@ -150,11 +150,11 @@ fn ribbon_controls(ctx: &egui::Context) -> Vec<egui::Pos2> {
     })
 }
 
-/// A fresh app whose language setting is the pseudo locale, bound by the frames' own per-pass
-/// language binding like any other language.
+/// A fresh app in the pseudo locale, bound by the frames' own per-pass language binding like any
+/// other language.
 fn pseudo_app(ctx: &egui::Context) -> WordApp {
     let mut app = fresh_app(ctx);
-    app.ui.language = "pseudo".into();
+    app.lang = super::Lang::PSEUDO;
     frame(ctx, &mut app);
     app
 }
@@ -229,11 +229,6 @@ impl<'a> Exempt<'a> {
         if let Some(g) = wordcraft_engine::cmd::smart_art::selected_smart_art(&app.session) {
             names.extend(g.items.iter().map(|i| i.text.clone()));
         }
-        // The accessibility checker's findings: like command messages, they answer scripts and
-        // MCP too, so they stay English for now.
-        for i in wordcraft_engine::cmd::accessibility::check(&app.session.doc) {
-            names.extend(["issue", "fix"].iter().filter_map(|k| i[*k].as_str()).map(str::to_string));
-        }
         // The selected chart's data (Edit Data's grid): document content.
         if let Some(c) = wordcraft_engine::cmd::chart::selected_chart(&app.session) {
             names.extend(c.categories.iter().cloned());
@@ -278,11 +273,10 @@ impl<'a> Exempt<'a> {
         Exempt { body: app.session.doc.plain_text(wordcraft_doc::StoryRef::Body), names, math: math_placeholders }
     }
 
-    /// Whitelists text that is not interface wording: shortcuts and punctuation, status and Read
-    /// Aloud messages, theme font suffixes, icon lettering and account initials, math symbols and
-    /// equation placeholders, document body and known names, contributor handles, default style
-    /// names and fixed tokens.
-    fn allows(&self, app: &WordApp, text: &str) -> bool {
+    /// Whitelists text that is not interface wording: shortcuts and punctuation, icon lettering and
+    /// account initials, math symbols and equation placeholders, document body and known names,
+    /// contributor handles and fixed tokens.
+    fn allows(&self, text: &str) -> bool {
         let plain = unmarked(text);
         let plain = plain.trim().trim_end_matches(" —").trim();
         // A chord is `Ctrl+Shift+K` or, on macOS, the modifiers' symbols run into the key (`⌥⌘Space`, `⇧⌘K`).
@@ -297,16 +291,6 @@ impl<'a> Exempt<'a> {
         // Known names as a list (`Aptos, Aptos Display`), or cut short to fit (`Ant…`).
         let names_listed = || plain.contains(", ") && plain.split(", ").all(|n| self.names.contains(n));
         let name_cut = || plain.strip_suffix('…').is_some_and(|start| start.chars().count() >= 2 && self.names.iter().any(|n| n.starts_with(start)));
-        // A command's error message in the status bar: commands answer scripts and MCP too, so
-        // their messages stay English for now.
-        let status = app
-            .status
-            .iter()
-            .map(|s| s.text.as_str())
-            .chain(app.read_aloud_error.iter().map(String::as_str))
-            .any(|m| !m.is_empty() && text.contains(m));
-        // A theme's fonts after its (translated) name: `Studio: Georgia / Georgia`.
-        let theme_fonts = plain.strip_prefix(": ").is_some_and(|f| f.split(" / ").count() == 2);
         let icon_lettering = matches!(plain, "Aa" | "ab" | "abc" | "ac" | "cd" | "ab-" | "fx" | "ABC");
         let initials = plain.chars().count() == 2 && plain.chars().all(|c| c.is_ascii_uppercase());
         // Math tiles fall back to UnicodeMath syntax while their preview loads. These are
@@ -315,8 +299,6 @@ impl<'a> Exempt<'a> {
         icon_lettering // drawn inside icons
             || initials // the account button
             || math_symbol
-            || status
-            || theme_fonts
             || is_shortcut()
             || hint_frame()
             || names_listed()
@@ -325,7 +307,6 @@ impl<'a> Exempt<'a> {
             || self.names.contains(plain)
             || self.math.contains(plain) // the Equation tab's `lim\below(n→∞)`-style placeholders
             || plain.starts_with('@') // contributor handles
-            || plain.starts_with("Style") || plain.starts_with("Table Style ") // a new style's default name
             || plain.contains('┬') || plain.contains('\u{2061}') // equation input (UnicodeMath), drawn as math
             || matches!(plain, "WordCraft" | "WordCraft User" | "Discord" | "https://" | "auto" | "I. II. III." | "i. ii. iii." | "I, II, III, …" | "i, ii, iii, …")
             || plain == "CONFIDENTIAL" // the watermark dialog's text: document content, kept as typed
@@ -388,14 +369,14 @@ fn runtime_data_is_exempt_and_wording_is_not() {
     let offset = wordcraft_engine::cmd::local_offset_secs(now);
     for picture in ["M/d/yyyy h:mm:ss am/pm", "h:mm:ss am/pm", "dddd, MMMM d, yyyy"] {
         let drawn = wordcraft_engine::cmd::insert::format_date_at_in(picture, None, now, offset);
-        assert!(exempt.allows(&app, &drawn), "{drawn:?} is the clock");
+        assert!(exempt.allows(&drawn), "{drawn:?} is the clock");
     }
-    assert!(exempt.allows(&app, "https://github.com/storytold/wordcraft/releases"));
-    assert!(!exempt.allows(&app, "Download the newest release"), "an unwrapped sentence is reported");
-    assert!(exempt.allows(&app, "egui PERF WARNING: request_discard has been called 3 frames in a row"));
-    assert!(!exempt.allows(&app, "Performance warnings should be translated"));
-    assert!(!exempt.allows(&app, "See https://example.com now"), "a sentence with a link is not a link");
-    assert!(!exempt.allows(&app, "11/22/1999 5:28:50 PM"), "a time before the audit began is not the preview");
+    assert!(exempt.allows("https://github.com/storytold/wordcraft/releases"));
+    assert!(!exempt.allows("Download the newest release"), "an unwrapped sentence is reported");
+    assert!(exempt.allows("egui PERF WARNING: request_discard has been called 3 frames in a row"));
+    assert!(!exempt.allows("Performance warnings should be translated"));
+    assert!(!exempt.allows("See https://example.com now"), "a sentence with a link is not a link");
+    assert!(!exempt.allows("11/22/1999 5:28:50 PM"), "a time before the audit began is not the preview");
     // A stubbed check finds no update and puts no updater error on screen.
     app.run("help.checkForUpdates", json!({})).expect("Check for Updates runs");
     let calls = app.updates_rt.stub_calls.clone();
@@ -427,7 +408,7 @@ fn untranslated_interface_text() {
     let mut found: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut record = |app: &WordApp, state: &str, drawn: Vec<String>| {
         let exempt = Exempt::new(app, &math_placeholders);
-        for t in drawn.into_iter().filter(|t| english_words(t) && !exempt.allows(app, t)) {
+        for t in drawn.into_iter().filter(|t| english_words(t) && !exempt.allows(t)) {
             found.entry(t).or_default().push(state.to_string());
         }
     };
@@ -579,7 +560,7 @@ fn untranslated_interface_text() {
 
 /// The missing-translation report (craft-i18n's S3; `cargo xtask i18n-report`, part of `cargo xtask
 /// ci`): the embedded catalogs' problems (the crate's `check_all`), and per language the interface
-/// strings with no translation (the missing bucket, which translators fill in craft-i18n) and those
+/// strings with no translation (their rows go into `shared/craft-i18n`) and those
 /// whose translation is the English itself (kept English, not counted as translated). A missing
 /// translation falls back to English, so the report never fails; without embedded catalogs
 /// (`CRAFT_I18N_DIR` unset) it is skipped. The strings are the ones the audit saw looked up, the
@@ -589,7 +570,7 @@ fn untranslated_interface_text() {
 fn report_catalog_gaps(mut keys: std::collections::BTreeSet<String>) {
     use wordcraft_engine::math_gallery::{BUILT_INS, STRUCTURES, SYMBOL_SETS};
     if super::CRAFT_I18N.is_empty() {
-        eprintln!("missing-translation report skipped: built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout)");
+        eprintln!("missing-translation report skipped: built without craft-i18n (set CRAFT_I18N_DIR to shared/craft-i18n)");
         return;
     }
     let problems = super::I18N.check_all();
@@ -645,8 +626,7 @@ fn report_catalog_gaps(mut keys: std::collections::BTreeSet<String>) {
         )
     };
     // A command called with parameters it can't use (`bad parameters: \`path\` (string) is
-    // required`): the message names JSON parameters for scripts and MCP, so it stays English like
-    // the rest of the engine's errors; the status bar translates only the ones a catalog knows.
+    // required`): the message names JSON parameters for scripts and MCP, so it stays English.
     let script_error = |s: &str| s.starts_with("bad parameters: ");
     // A pattern of placeholders and figures only (`{paper}   {width} × {height}`) has nothing to
     // translate: its placeholder names aren't words the interface shows.
@@ -772,247 +752,4 @@ fn disabled_reasons() -> std::collections::BTreeSet<String> {
         }
     }
     reasons
-}
-
-/// One frame at a given window width; returns the left edge of every text drawn.
-fn frame_at(ctx: &egui::Context, app: &mut WordApp, width: f32) -> Vec<(String, f32)> {
-    fn collect(shape: &egui::Shape, out: &mut Vec<(String, f32)>) {
-        match shape {
-            egui::Shape::Text(t) if egui_debug_text(t.galley.text()) => {}
-            egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.pos.x)),
-            egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
-            _ => {}
-        }
-    }
-    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 900.0));
-    let mut drawn = Vec::new();
-    for _ in 0..4 {
-        TIME.set(TIME.get() + 0.1);
-        let input = egui::RawInput { screen_rect: Some(screen), time: Some(TIME.get()), ..Default::default() };
-        craft::ui::shell::embed::before_input(ctx, |out| app.frame_input(out));
-        let mut out = ctx.run_ui(input, |ui| {
-            app.logic(ui.ctx());
-            app.ui(ui);
-        });
-        drawn.clear();
-        for s in &out.shapes {
-            collect(&s.shape, &mut drawn);
-        }
-        out.textures_delta.clear();
-    }
-    drawn
-}
-
-/// The Arabic interface is mirrored: reading starts at the right. And nothing in it can panic:
-/// every tab (wide, and narrow enough to scroll), File page, dialog, pane, context menu and
-/// ribbon control is laid out right to left.
-#[test]
-fn the_arabic_interface_is_mirrored_and_never_panics() {
-    // Arabic comes from the craft-i18n catalogs: a build without them (English only) has nothing to mirror.
-    let Some(ar) = super::Lang::from_code("ar") else {
-        eprintln!("skipped: built without the craft-i18n Arabic catalog (set CRAFT_I18N_DIR to a checkout)");
-        return;
-    };
-    let start = |ctx: &egui::Context| {
-        let mut app = fresh_app(ctx);
-        app.ui.language = "ar".into();
-        frame(ctx, &mut app);
-        app
-    };
-    let ctx = crate::test_harness::context();
-    super::embedded_host(&ctx);
-    super::apply_language(ar);
-    let mut app = start(&ctx);
-    // PLAN(app-hub): sh.A1 `root_env` sets `RootEnv::direction` from the language.
-    assert_eq!(app.root_env().direction, craft::i18n::Direction::Rtl);
-    let x_of = |drawn: &[(String, f32)], english: &str| {
-        let label = super::tr(ar, english);
-        drawn.iter().find(|(t, _)| t == label).map(|(_, x)| *x).unwrap_or_else(|| panic!("{english} is not drawn"))
-    };
-    // Tabs run from the right: File, Home, Insert … and the Share button is at the far left.
-    let drawn = frame_at(&ctx, &mut app, 1600.0);
-    let (file, home, insert, share) = (x_of(&drawn, "File"), x_of(&drawn, "Home"), x_of(&drawn, "Insert"), x_of(&drawn, "Share"));
-    assert!(file > home && home > insert && insert > 800.0, "tabs: {file} {home} {insert}");
-    // The ribbon strip's end group (Share, Editing, Comments) is mirrored as a group: it sits at the left edge, in
-    // reverse order, so Share is the innermost of the three and starts a little way in from the edge.
-    assert!(share < 300.0, "Share: {share}");
-    // Ribbon groups too: Clipboard is right of Font, which is right of Styles.
-    assert!(x_of(&drawn, "Clipboard") > x_of(&drawn, "Font") && x_of(&drawn, "Font") > x_of(&drawn, "Styles"));
-    // The status bar starts at the right, and a narrow window still shows the ribbon's first group.
-    let page = drawn.iter().find(|(t, _)| t.contains(super::tr(ar, "Editing"))).map(|(_, x)| *x);
-    assert!(page.is_some());
-    let narrow = frame_at(&ctx, &mut app, 700.0);
-    let clipboard = x_of(&narrow, "Clipboard");
-    assert!((350.0..700.0).contains(&clipboard), "the narrow ribbon starts at its right end: {clipboard}");
-    // Side panes swap sides: Navigation is on the right.
-    let _ = app.run("view.navigationPane", json!({"value": true}));
-    let drawn = frame_at(&ctx, &mut app, 1600.0);
-    assert!(x_of(&drawn, "Navigation") > 1300.0);
-    let _ = app.run("view.navigationPane", json!({"value": false}));
-    // English stays as it was.
-    {
-        let ctx = crate::test_harness::context();
-        let mut app = fresh_app(&ctx);
-        let drawn = frame_at(&ctx, &mut app, 1600.0);
-        let x = |label: &str| drawn.iter().find(|(t, _)| t == label).map(|(_, x)| *x).unwrap();
-        assert!(x("File") < x("Home") && x("Home") < x("Insert") && x("Insert") < 400.0 && x("Share") > 1400.0);
-        assert!(x("Clipboard") < x("Font") && x("Font") < x("Styles"));
-        assert!(x("Cut") < 200.0, "ribbon buttons keep their icon on the left and start at the left");
-        assert_eq!(app.root_env().direction, craft::i18n::Direction::Ltr);
-        super::apply_language(ar);
-    }
-    // Everything else: no panic at any width.
-    let tabs: Vec<&str> = crate::ribbon::TABS.iter().copied().filter(|t| *t != "File").collect();
-    for tab in &tabs {
-        let _ = app.run("ui.tab", json!({"tab": tab}));
-        for width in [2560.0, 1100.0, 420.0] {
-            frame_at(&ctx, &mut app, width);
-        }
-    }
-    let _ = app.run("ui.tab", json!({"tab": "Home"}));
-    // Reading Mode's toolbar is mirrored too: its far-side button ("Edit Document") is at the left.
-    let _ = app.run("view.readMode", json!({}));
-    let drawn = frame_at(&ctx, &mut app, 1600.0);
-    let edit = x_of(&drawn, "Edit Document");
-    assert!(edit < 400.0, "Reading Mode: Edit Document at {edit}");
-    let _ = app.run("view.printLayout", json!({}));
-    // File › Print: the settings are on the right and the preview on the left, not over each other.
-    let _ = app.run("ui.backstage", json!({"value": true, "page": "print"}));
-    for width in [1600.0, 1100.0] {
-        let drawn = frame_at(&ctx, &mut app, width);
-        let settings = x_of(&drawn, "Save these pages as PDF…");
-        let indicator = super::tr(ar, "Sheet {page} of {pages}").split('{').next().unwrap_or_default();
-        // (The status bar's page count is drawn under the page too, at the right: take the leftmost.)
-        let preview = drawn.iter().filter(|(t, _)| t.starts_with(indicator)).map(|(_, x)| *x).fold(f32::MAX, f32::min);
-        assert!(preview < f32::MAX, "the preview's page indicator is drawn");
-        assert!(preview + 100.0 < settings, "print page at {width}: settings {settings}, preview {preview}");
-    }
-    for page in ["home", "new", "open", "info", "export", "print", "options"] {
-        let _ = app.run("ui.backstage", json!({"value": true, "page": page}));
-        frame(&ctx, &mut app);
-        frame_at(&ctx, &mut app, 500.0);
-    }
-    let _ = app.run("ui.backstage", json!({"value": false}));
-    // A dialog's columns start at the right too. Main's Go To set its list of targets beside its page number box; the
-    // framework's Find and Replace stacks Go to what over the target's field and keeps its buttons (Next, Previous,
-    // Close) in a column at the far side, so here the targets are right of that button column.
-    let _ = app.run("ui.dialog", json!({"name": "goto"}));
-    let drawn = frame_at(&ctx, &mut app, 1600.0);
-    let (targets, buttons) = (x_of(&drawn, "Go to what:"), x_of(&drawn, "Next"));
-    assert!(targets > buttons, "Go To: targets {targets}, buttons {buttons}");
-    crate::dialogs::host::close_all(&mut app, &ctx);
-    let dialogs = [
-        "font",
-        "paragraph",
-        "tabs",
-        "goto",
-        "insertTable",
-        "pageSetup",
-        "link",
-        "bookmark",
-        "wordCount",
-        "zoom",
-        "watermark",
-        "phonetic",
-        "newStyle",
-        "manageStyles",
-        "newTableStyle",
-        "modifyTableStyle",
-        "commands",
-        "icons",
-        "tableProperties",
-        "enclose",
-        "pasteSpecial",
-        "about",
-        "fontDownload",
-        "contributors",
-        "models",
-        "insertMergeField",
-        "findRecipient",
-        "fieldCode",
-        "encryptPassword",
-        "defineList",
-        "trackChangesOptions",
-        "customizeKeyboard",
-        "customizeRibbon",
-        "customizeQuickAccess",
-        "noteOptions",
-        "caption",
-        "index",
-        "markEntry",
-        "toc",
-        "sourceManager",
-        "createSource",
-        "lineNumbers",
-        "hyphenation",
-        "language",
-        "envelopes",
-        "labels",
-        "find",
-        "replace",
-        "symbol",
-        "field",
-        "columns",
-        "borders",
-        "pageBorders",
-        "newRecipientList",
-        "editRecipientList",
-        "rules",
-        "matchFields",
-        "dropCap",
-        "dateTime",
-        "crossReference",
-    ];
-    for name in dialogs {
-        let _ = app.run("ui.dialog", json!({"name": name}));
-        frame(&ctx, &mut app);
-        crate::dialogs::host::close_all(&mut app, &ctx);
-    }
-    let panes: Vec<String> =
-        app.session.registry.all().iter().map(|c| c.id.to_string()).filter(|id| id.starts_with("view.") && id.ends_with("Pane")).collect();
-    for pane in &panes {
-        let _ = app.run(pane, json!({"value": true}));
-        frame(&ctx, &mut app);
-        frame_at(&ctx, &mut app, 600.0);
-        let _ = app.run(pane, json!({"value": false}));
-    }
-    frames(&ctx, &mut app, click(egui::pos2(1280.0, 520.0), egui::PointerButton::Secondary));
-    frames(&ctx, &mut app, escape());
-    let _ = app.run("insert.table", json!({"rows": 2, "cols": 2}));
-    for tab in ["Table Design", "Table Layout"] {
-        let _ = app.run("ui.tab", json!({"tab": tab}));
-        frame(&ctx, &mut app);
-        frame_at(&ctx, &mut app, 600.0);
-    }
-    let _ = app.run("insert.equation", json!({}));
-    let _ = app.run("ui.tab", json!({"tab": "Equation"}));
-    frame(&ctx, &mut app);
-    // Every ribbon control on every tab, hovered and clicked: its tooltip, menu or dialog.
-    let contextual = ["Table Design", "Table Layout", "Equation"];
-    let open = |tab: &str| {
-        let ctx = crate::test_harness::context();
-        let mut app = start(&ctx);
-        match tab {
-            "Table Design" | "Table Layout" => drop(app.run("insert.table", json!({"rows": 2, "cols": 2}))),
-            "Equation" => drop(app.run("insert.equation", json!({}))),
-            _ => {}
-        }
-        let _ = app.run("ui.tab", json!({"tab": tab}));
-        frame(&ctx, &mut app);
-        (ctx, app)
-    };
-    for tab in tabs.iter().chain(&contextual) {
-        let (ctx, mut app) = open(tab);
-        for at in ribbon_controls(&ctx) {
-            frames(&ctx, &mut app, vec![vec![egui::Event::PointerMoved(at)]; 2]);
-            frames(&ctx, &mut app, click(at, egui::PointerButton::Primary));
-            frames(&ctx, &mut app, escape());
-            crate::dialogs::host::close_all(&mut app, &ctx);
-            app.ui.backstage = false;
-            if app.ui.tab != *tab {
-                (_, app) = open(tab);
-            }
-        }
-    }
-    super::apply_language(super::Lang::EN);
 }

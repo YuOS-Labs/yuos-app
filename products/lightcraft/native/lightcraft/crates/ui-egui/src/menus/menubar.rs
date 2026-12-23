@@ -188,7 +188,6 @@ const LAYOUT: &[(&str, &[&str])] = &[
             "view.focusSearch",
             "---",
             "app.settings",
-            "@Language",
         ],
     ),
     (
@@ -601,10 +600,12 @@ fn live_label(app: &LightcraftApp, id: &str, label: &str) -> String {
     let n = app.session.selection.ids.len();
     match id {
         "edit.undo" => {
-            app.session.undo.last().map(|e| crate::i18n::tr_format!("Undo {}", crate::i18n::tr(&e.label))).unwrap_or_else(|| "Undo".into())
+            let last = app.session.undo.last().map(|e| crate::i18n::history_label(&e.label, &app.session.presets));
+            last.map_or_else(|| "Undo".into(), |last| crate::i18n::tr_format!("Undo {}", last))
         }
         "edit.redo" => {
-            app.session.redo.last().map(|e| crate::i18n::tr_format!("Redo {}", crate::i18n::tr(&e.label))).unwrap_or_else(|| "Redo".into())
+            let next = app.session.redo.last().map(|e| crate::i18n::history_label(&e.label, &app.session.presets));
+            next.map_or_else(|| "Redo".into(), |next| crate::i18n::tr_format!("Redo {}", next))
         }
         "photo.delete" if n > 1 => crate::i18n::tr_format!("Delete {n} Photos", n = n),
         "photo.virtualCopy" if n > 1 => crate::i18n::tr_format!("Create {n} Virtual Copies", n = n),
@@ -733,7 +734,7 @@ pub(crate) fn expanded(app: &LightcraftApp, name: &str) -> Option<Vec<MenuNode>>
                 v.push(item(
                     "label.applySet",
                     json!({"name": name}),
-                    format!("{}: {name}", crate::i18n::tr("Label Set")),
+                    crate::i18n::titled(crate::i18n::tr("Label Set"), name),
                     None,
                     true,
                     Some(current.as_deref() == Some(name)),
@@ -1001,7 +1002,8 @@ pub(crate) fn expanded(app: &LightcraftApp, name: &str) -> Option<Vec<MenuNode>>
                     v.push(MenuNode::Separator);
                 }
                 builtin = b;
-                v.push(item("app.export", json!({"preset": p.name, "background": true}), p.name, None, sel, None));
+                let label = crate::i18n::builtin_label(&p.name, b).to_string();
+                v.push(item("app.export", json!({"preset": p.name, "background": true}), label, None, sel, None));
             }
             v.push(MenuNode::Separator);
             v.push(item("dialog.export", Value::Null, "Export Custom…", None, sel, None));

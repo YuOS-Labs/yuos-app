@@ -20,8 +20,11 @@ use deckcraft_model::{Fill, Shape, ShapeKind};
 use egui::Ui;
 use serde_json::json;
 
+pub(crate) use effects::preset_label;
+
 use super::color_row::color_row;
 use super::{SlideApp, cref_param, run};
+use crate::i18n::tr;
 use crate::icons::Icon;
 
 /// A transparency reads to a tenth of a percent ("0.0%").
@@ -292,7 +295,7 @@ fn fill_options(app: &mut SlideApp, ui: &mut Ui, sh: &Shape) {
     }
     // A solid colour pick cannot edit a gradient stop or a pattern's two colours.
     if matches!(kind, "solid" | "auto") {
-        color_row(app, ui, &format!("shape:{}:fill", sh.id.0), "Color", Some("No Fill"), |app, pick| {
+        color_row(app, ui, &format!("shape:{}:fill", sh.id.0), tr("Color"), Some(tr("No Fill")), |app, pick| {
             let params = pick.map_or_else(|| json!({"none": true}), |color| json!({"color": cref_param(&color)}));
             run(app, "shape.fill", params);
         });
@@ -312,7 +315,7 @@ fn fill_options(app: &mut SlideApp, ui: &mut Ui, sh: &Shape) {
     match sh.fill.as_ref().filter(|_| !members_background) {
         Some(Fill::Picture(picture)) => picture_fill_options(app, ui, picture),
         Some(Fill::Gradient(gradient)) => {
-            if let Some(changed) = crate::fillui::gradient_editor(app, ui, "Gradient", gradient) {
+            if let Some(changed) = crate::fillui::gradient_editor(app, ui, tr("Gradient"), gradient) {
                 run(app, "shape.fill", json!({"gradient": crate::fillui::gradient_json(&changed)}));
             }
             if let Some(rotate) = checkbox(ui, "Rotate with shape", gradient.rotate_with_shape) {
@@ -346,7 +349,7 @@ fn line_options(app: &mut SlideApp, ui: &mut Ui, sh: &Shape) {
         };
         run(app, "shape.line", params);
     }
-    color_row(app, ui, &format!("shape:{}:line", sh.id.0), "Color", Some("No Outline"), |app, pick| {
+    color_row(app, ui, &format!("shape:{}:line", sh.id.0), tr("Color"), Some(tr("No Outline")), |app, pick| {
         let params = pick.map_or_else(|| json!({"none": true}), |color| json!({"color": cref_param(&color)}));
         run(app, "shape.line", params);
     });
@@ -477,7 +480,7 @@ fn picture_fill_options(app: &mut SlideApp, ui: &mut Ui, picture: &deckcraft_mod
 fn text_tab(app: &mut SlideApp, ui: &mut Ui, sh: &Shape) {
     use deckcraft_model::text::{Anchor, AutoFit};
     Section::fixed(Word::plain("Text Fill")).id_salt("text-fill").show(ui, |ui, _| {
-        color_row(app, ui, &format!("shape:{}:text-fill", sh.id.0), "Color", None, |app, pick| {
+        color_row(app, ui, &format!("shape:{}:text-fill", sh.id.0), tr("Color"), None, |app, pick| {
             if let Some(color) = pick {
                 run(app, "format.color", json!({"color": cref_param(&color)}));
             }

@@ -58,7 +58,6 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
     let monospace = FontRef::monospace();
     let medium = FontRef::named(MEDIUM);
     let semibold = FontRef::named(SEMIBOLD);
-    let codes: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
     let system_fonts_off = std::env::var_os("PDFCRAFT_SYSTEM_FONTS").is_some_and(|v| v == "0");
     let mut emoji = Emoji::default();
     emoji.monochrome = noto_emoji();
@@ -75,7 +74,7 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
         .egui_face("Hack", &[proportional, monospace, medium, semibold])
         .emoji(emoji)
         .craft_faces(pdfcraft_fonts::CRAFT_FONTS)
-        .languages(&codes)
+        .languages(&LANGUAGES)
         .ui_language(lang.code())
         .cjk_rows(CjkRows::Grow);
     let fonts = match os_locale() {

@@ -599,7 +599,7 @@ impl WordForm for AutoCorrectForm {
                 _ => self.math_tab(ui),
             }
             if !self.message.is_empty() {
-                Notice::new(Tone::Bad, Label::from(self.message.clone())).layout(NoticeLayout::Inline).show(ui);
+                Notice::new(Tone::Bad, super::host::error_label(&self.message)).layout(NoticeLayout::Inline).show(ui);
             }
         });
         true

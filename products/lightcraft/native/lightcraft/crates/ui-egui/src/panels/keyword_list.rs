@@ -583,7 +583,7 @@ const INSIDE_NAMED: usize = 4;
 
 /// "Inside: Rome, Venice": the applied keywords inside a keyword, the first few by name.
 fn inside_said(inside: &[String]) -> Option<String> {
-    let named = inside.iter().take(INSIDE_NAMED).map(|name| spoken_path(name)).collect::<Vec<_>>().join(", ");
+    let named = inside.iter().take(INSIDE_NAMED).map(|name| spoken_path(name)).collect::<Vec<_>>().join(crate::i18n::tr(", "));
     let more = inside.len().saturating_sub(INSIDE_NAMED);
     let names = if more > 0 { format!("{named} {}", crate::i18n::tr_format!("+{n} more", n = more)) } else { named };
     (!inside.is_empty()).then(|| crate::i18n::tr_format!("Inside: {names}", names = names))

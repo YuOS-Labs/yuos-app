@@ -18,7 +18,7 @@ fn macos_bundle_declares_ui_languages_and_english_fallback() {
 
     let array = plist
         .split_once("<key>CFBundleLocalizations</key>")
-        .expect("declare manually translated languages so AppKit can localize native panels")
+        .expect("declare the interface languages so AppKit can localize native panels")
         .1
         .trim_start()
         .strip_prefix("<array>")
@@ -32,12 +32,7 @@ fn macos_bundle_declares_ui_languages_and_english_fallback() {
         .map(|entry| entry.split_once("</string>").expect("localization string").0.trim().to_ascii_lowercase())
         .collect();
     let actual: BTreeSet<_> = declared.iter().map(String::as_str).collect();
-    let mut expected: BTreeSet<_> = LANGUAGES.iter().map(|lang| lang.code).collect();
-    // The UI resolves all Portuguese locales to pt-br. AppKit needs the base language too
-    // to avoid selecting English for pt-PT when only pt-BR is declared.
-    if expected.contains("pt-br") {
-        expected.insert("pt");
-    }
+    let expected: BTreeSet<_> = LANGUAGES.into_iter().collect();
     assert_eq!(actual.len(), declared.len(), "duplicate bundle language");
     assert_eq!(actual, expected, "AppKit must see the same languages as the interface");
 

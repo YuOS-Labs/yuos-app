@@ -429,7 +429,7 @@ fn row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, name: &str,
         apply(app, ui.ctx(), name, json!({"all": true}));
     }
     if app.session.selection.ids.len() > 1 {
-        let text = crate::i18n::tr_format!("Apply to “{mask}” on Selected Photos", mask = mask.name);
+        let text = crate::i18n::tr_format!("Apply to “{mask}” on Selected Photos", mask = crate::i18n::numbered_name(&mask.name));
         let tip = crate::i18n::tr("Also the masks of the same name on the other selected photos").to_owned();
         if menu_run(ui, name, "Apply to Selected Photos", &text, true, Some(tip)) {
             apply(app, ui.ctx(), name, json!({"id": mask.id, "photos": "selected"}));

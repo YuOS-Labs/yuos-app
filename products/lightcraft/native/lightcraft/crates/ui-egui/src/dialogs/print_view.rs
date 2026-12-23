@@ -118,7 +118,7 @@ fn decimals(unit: Unit) -> usize {
 }
 
 fn fmt_len(inches: f64, unit: Unit) -> String {
-    format!("{:.*} {}", decimals(unit), unit.from_inches(inches), unit.label())
+    format!("{:.*} {}", decimals(unit), unit.from_inches(inches), crate::i18n::tr(unit.label()))
 }
 
 fn measuring(ui: &Ui) -> bool {
@@ -148,7 +148,7 @@ fn number(ui: &mut Ui, spec: NumberSpec<'_>, value: f64) -> Option<f64> {
         .step(step)
         .commit_decimals(decimals)
         .fixed_decimals(decimals)
-        .unit(unit.to_owned())
+        .unit(crate::i18n::tr(unit).to_owned())
         .show_at(ui, rect);
     if measuring(ui) {
         return None;
@@ -165,10 +165,10 @@ fn number(ui: &mut Ui, spec: NumberSpec<'_>, value: f64) -> Option<f64> {
 }
 
 /// A length field in the ruler's unit; the new value in inches when it changed.
-fn length(ui: &mut Ui, id: &str, inches: f64, unit: Unit, min_in: f64, max_in: f64) -> Option<f64> {
+fn length(ui: &mut Ui, id: &str, label: &str, inches: f64, unit: Unit, min_in: f64, max_in: f64) -> Option<f64> {
     let spec = NumberSpec {
         id,
-        label: id,
+        label,
         range: unit.from_inches(min_in)..=unit.from_inches(max_in),
         step: unit.per_inch() * 0.01,
         decimals: decimals(unit),
@@ -207,10 +207,10 @@ fn colour(ui: &mut Ui, id: &str, rgb: [u8; 3]) -> Option<[u8; 3]> {
 fn paper_label(name: &str) -> String {
     match name {
         "a3" | "a4" | "a5" => name.to_uppercase(),
-        "letter" => "Letter".into(),
-        "legal" => "Legal".into(),
-        "tabloid" => "Tabloid".into(),
-        "custom" => "Custom".into(),
+        "letter" => crate::i18n::tr("Letter").into(),
+        "legal" => crate::i18n::tr("Legal").into(),
+        "tabloid" => crate::i18n::tr("Tabloid").into(),
+        "custom" => crate::i18n::tr("Custom").into(),
         // Japanese photo and postcard papers: the customary name and its metric size.
         "l" => "L判 (89 × 127 mm)".into(),
         "2l" => "2L判 (127 × 178 mm)".into(),
@@ -220,7 +220,7 @@ fn paper_label(name: &str) -> String {
         "6cut" => "六切 (203 × 254 mm)".into(),
         "4cut" => "四切 (254 × 305 mm)".into(),
         "business-card" => "名刺 (55 × 91 mm)".into(),
-        other => other.replace('x', " × ") + " in",
+        other => format!("{} {}", other.replace('x', " × "), crate::i18n::tr("in")),
     }
 }
 
@@ -471,8 +471,7 @@ fn folder_editor(app: &mut LightcraftApp, ui: &mut Ui, ctx: &egui::Context, pu: 
 /// Delete Folder's question, while it is asked: the folder's templates move to User Templates.
 fn folder_delete_confirmation(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, ctx: &egui::Context, pu: &mut PrintUi) {
     let Some(name) = pu.delete_folder.clone() else { return };
-    let question =
-        format!("{} {}", crate::i18n::tr_format!("Delete “{name}”?", name = name), crate::i18n::tr("Its templates move to User Templates."));
+    let question = crate::i18n::tr_format!("Delete “{name}”? Its templates move to User Templates.", name = name);
     ui.label(egui::RichText::new(question).color(t.text_label));
     ui.horizontal(|ui| {
         if text_button(ui, "printFolderDeleteConfirm", "Delete Folder", false).clicked()
@@ -602,7 +601,7 @@ fn folder_rows(
                     *change = Some(TemplateChange::Delete { name: name.to_owned() });
                 }
                 if app.services.save_print_template.is_some() && text_button(ui, &format!("printTemplateExport-{i}"), "Export…", false).clicked() {
-                    let stem = lightcraft_engine::slide_template::file_stem(name).unwrap_or_else(|| "Print Template".into());
+                    let stem = lightcraft_engine::slide_template::file_stem(name).unwrap_or_else(|| crate::i18n::tr("Print Template").into());
                     let file = format!("{stem}.{}", lightcraft_engine::print::template::FILE_EXT);
                     if let Some(path) = app.services.save_print_template.as_mut().and_then(|save| save(&file))
                         && let Some(r) = run(app, &ctx, "print.template.export", json!({"name": name, "path": path}))
@@ -660,7 +659,7 @@ fn image_section(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, st: &PrintSet
             if let Some(v) = check(ui, "printBorder", "Photo Border", im.border_enabled) {
                 patch(app, &ctx, json!({"image": {"borderEnabled": v}}));
             }
-            if let Some(w) = length(ui, "printBorderWidth", im.border_width, unit, 0.0, 2.0) {
+            if let Some(w) = length(ui, "printBorderWidth", "Border width", im.border_width, unit, 0.0, 2.0) {
                 patch(app, &ctx, json!({"image": {"borderWidth": w}}));
             }
             if let Some(c) = colour(ui, "printBorderColor", im.border_color) {
@@ -753,10 +752,10 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
                 }
             });
             row(ui, t, "Spacing", |ui| {
-                if let Some(v) = length(ui, "printSpacingX", g.spacing_x, unit, 0.0, 2.0) {
+                if let Some(v) = length(ui, "printSpacingX", "Horizontal spacing", g.spacing_x, unit, 0.0, 2.0) {
                     patch(app, &ctx, json!({"layout": {"grid": {"spacingX": v}}}));
                 }
-                if let Some(v) = length(ui, "printSpacingY", g.spacing_y, unit, 0.0, 2.0) {
+                if let Some(v) = length(ui, "printSpacingY", "Vertical spacing", g.spacing_y, unit, 0.0, 2.0) {
                     patch(app, &ctx, json!({"layout": {"grid": {"spacingY": v}}}));
                 }
             });
@@ -776,10 +775,10 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
             });
             let (mut w, mut h) = pu.new_cell.unwrap_or((3.0, 2.0));
             row(ui, t, "Custom size", |ui| {
-                if let Some(v) = length(ui, "printNewCellW", w, unit, layout::MIN_CELL_IN, 30.0) {
+                if let Some(v) = length(ui, "printNewCellW", "Cell width", w, unit, layout::MIN_CELL_IN, 30.0) {
                     w = v;
                 }
-                if let Some(v) = length(ui, "printNewCellH", h, unit, layout::MIN_CELL_IN, 30.0) {
+                if let Some(v) = length(ui, "printNewCellH", "Cell height", h, unit, layout::MIN_CELL_IN, 30.0) {
                     h = v;
                 }
             });
@@ -806,7 +805,7 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
                 }
             });
             row(ui, t, "Gap", |ui| {
-                if let Some(v) = length(ui, "printGap", l.spacing, unit, 0.0, 2.0) {
+                if let Some(v) = length(ui, "printGap", "Gap", l.spacing, unit, 0.0, 2.0) {
                     patch(app, &ctx, json!({"layout": {"spacing": v}}));
                 }
             });
@@ -830,7 +829,7 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
         }
     });
     row(ui, t, "Grid size", |ui| {
-        if let Some(v) = length(ui, "printGridSize", g.grid_size, unit, 0.05, 10.0) {
+        if let Some(v) = length(ui, "printGridSize", "Grid size", g.grid_size, unit, 0.05, 10.0) {
             patch(app, &ctx, json!({"guides": {"gridSize": v}}));
         }
     });
@@ -862,16 +861,16 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
     });
     if l.page.paper.eq_ignore_ascii_case("custom") {
         row(ui, t, "Size", |ui| {
-            if let Some(v) = length(ui, "printCustomW", l.page.custom_width, unit, layout::MIN_PAGE_IN, layout::MAX_PAGE_IN) {
+            if let Some(v) = length(ui, "printCustomW", "Paper width", l.page.custom_width, unit, layout::MIN_PAGE_IN, layout::MAX_PAGE_IN) {
                 patch(app, &ctx, json!({"layout": {"page": {"customWidth": v}}}));
             }
-            if let Some(v) = length(ui, "printCustomH", l.page.custom_height, unit, layout::MIN_PAGE_IN, layout::MAX_PAGE_IN) {
+            if let Some(v) = length(ui, "printCustomH", "Paper height", l.page.custom_height, unit, layout::MIN_PAGE_IN, layout::MAX_PAGE_IN) {
                 patch(app, &ctx, json!({"layout": {"page": {"customHeight": v}}}));
             }
         });
     }
     row(ui, t, "Orientation", |ui| {
-        let o = [(layout::Orientation::Portrait, "Portrait"), (layout::Orientation::Landscape, "Landscape")];
+        let o = [(layout::Orientation::Portrait, crate::i18n::orientation(false)), (layout::Orientation::Landscape, crate::i18n::orientation(true))];
         if let Some(v) = choice(ui, "printOrientation", &o, l.page.orientation) {
             patch(app, &ctx, json!({"layout": {"page": {"orientation": v}}}));
         }
@@ -884,7 +883,7 @@ fn settings(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, 
         ("Bottom", "printMarginBottom", "bottom", m.bottom),
     ] {
         row(ui, t, label, |ui| {
-            if let Some(v) = length(ui, id, v, unit, 0.0, layout::MAX_MARGIN_IN) {
+            if let Some(v) = length(ui, id, label, v, unit, 0.0, layout::MAX_MARGIN_IN) {
                 patch(app, &ctx, json!({"layout": {"page": {"margins": {(key): v}}}}));
             }
         });
@@ -985,7 +984,7 @@ fn print_job_color(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, color: &Pri
     if let Some(v) = check(ui, "print16bit", "16 bits per channel", color.sixteen_bit) {
         patch_color(app, &ctx, "sixteenBit", json!(v));
     }
-    let bits = if color.sixteen_bit { "16-bit" } else { "8-bit" };
+    let bits = crate::i18n::tr(if color.sixteen_bit { "16-bit" } else { "8-bit" });
     let summary = format!("PDF · {shown} · {bits} · {}", crate::i18n::tr("current edits"));
     ui.label(egui::RichText::new(summary).color(t.text_dim));
 }
@@ -1095,7 +1094,7 @@ fn preview(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, s
             pu.page -= 1;
             pu.selected = None;
         }
-        let label = ui.label(egui::RichText::new(format!("{} {} / {}", crate::i18n::tr("Page"), pu.page + 1, pages)).color(t.text));
+        let label = ui.label(egui::RichText::new(crate::i18n::tr_format!("Page {page} / {pages}", page = pu.page + 1, pages = pages)).color(t.text));
         register(ui, "print:pageLabel", label.rect);
         if text_button(ui, "printPageNext", "▶", false).clicked() && pu.page + 1 < pages {
             pu.page += 1;
@@ -1103,7 +1102,7 @@ fn preview(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi, s
         }
         ui.label(egui::RichText::new(fmt_len(pw, g.units) + " × " + &fmt_len(ph, g.units)).color(t.text_dim));
         if package {
-            ui.label(egui::RichText::new(format!("{} {}", st.layout.cells.len(), crate::i18n::tr("cells"))).color(t.text_dim));
+            ui.label(egui::RichText::new(crate::i18n::tr_format!("{n} cells", n = st.layout.cells.len())).color(t.text_dim));
             if st.layout.has_overlaps() {
                 ui.label(egui::RichText::new(crate::i18n::tr("cells overlap")).color(t.caution));
             }
@@ -1143,7 +1142,7 @@ fn package_cells(
         if !crate::panels::detail::host::live(ui) {
             continue;
         }
-        let label = format!("{} {}", crate::i18n::tr("Cell"), c.id);
+        let label = crate::i18n::tr_format!("Cell {id}", id = c.id);
         let out = crate::panels::detail::host::target(
             ui,
             ("print-cell", c.id),
@@ -1235,16 +1234,16 @@ fn inspector(app: &mut LightcraftApp, ui: &mut Ui, t: &Tokens, pu: &mut PrintUi,
     let (id, r, unit) = (cell.id, cell.rect, st.guides.units);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        if let Some(v) = length(ui, "printCellX", r.x, unit, 0.0, 60.0) {
+        if let Some(v) = length(ui, "printCellX", "Cell X", r.x, unit, 0.0, 60.0) {
             run(app, &ctx, "print.cell.move", json!({"id": id, "x": v, "y": r.y}));
         }
-        if let Some(v) = length(ui, "printCellY", r.y, unit, 0.0, 60.0) {
+        if let Some(v) = length(ui, "printCellY", "Cell Y", r.y, unit, 0.0, 60.0) {
             run(app, &ctx, "print.cell.move", json!({"id": id, "x": r.x, "y": v}));
         }
-        if let Some(v) = length(ui, "printCellW", r.w, unit, layout::MIN_CELL_IN, 60.0) {
+        if let Some(v) = length(ui, "printCellW", "Cell width", r.w, unit, layout::MIN_CELL_IN, 60.0) {
             run(app, &ctx, "print.cell.resize", json!({"id": id, "width": v, "height": r.h}));
         }
-        if let Some(v) = length(ui, "printCellH", r.h, unit, layout::MIN_CELL_IN, 60.0) {
+        if let Some(v) = length(ui, "printCellH", "Cell height", r.h, unit, layout::MIN_CELL_IN, 60.0) {
             run(app, &ctx, "print.cell.resize", json!({"id": id, "width": r.w, "height": v}));
         }
         for (i, (how, label)) in [("toBack", "Back"), ("backward", "Backward"), ("forward", "Forward"), ("toFront", "Front")].into_iter().enumerate()

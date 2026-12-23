@@ -141,9 +141,9 @@ pub(crate) fn snapshot_tab_name(title: &str, file_name: &str, snapshot: &Snapsho
         return file_name.into();
     }
     if snapshot.kind == SnapshotKind::SignedVersion {
-        format!("{title} (signed version)")
+        crate::i18n::fmt(tl!("{title} (signed version)"), &[("title", title)])
     } else {
-        format!("{title} (revision {})", snapshot.revision)
+        crate::i18n::fmt(tl!("{title} (revision {n})"), &[("title", title), ("n", &snapshot.revision.to_string())])
     }
 }
 

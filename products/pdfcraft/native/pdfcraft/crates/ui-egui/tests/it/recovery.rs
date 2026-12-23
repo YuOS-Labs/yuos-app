@@ -76,8 +76,7 @@ fn new_app(dir: &Path) -> (PdfCraftApp, Rig) {
     let watch = craft::platform::watch::FileWatch::new(wake.clone());
     // A recovery folder turns autosave and recovery on.
     let services = AppServices::new(wake, clipboard, Some(dir.to_path_buf()), None, intake, watch);
-    let mut app = PdfCraftApp::with_host(Arc::new(host), services);
-    app.set_option(&egui::Context::default(), "language", "en").unwrap();
+    let app = PdfCraftApp::with_host(Arc::new(host), services);
     (app, Rig { files, jobs })
 }
 

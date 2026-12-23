@@ -49,7 +49,6 @@ fn fill_and_sign_dates_follow_the_date_format_preference_and_it_is_remembered() 
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, PDF.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             app.set_option(&egui::Context::default(), "dialog", "preferences").unwrap();
@@ -140,25 +139,25 @@ fn fill_and_sign_dates_follow_the_date_format_preference_and_it_is_remembered() 
 
 #[test]
 fn month_names_follow_the_date_language_or_else_the_interface_language() {
-    if crate::support::skip_without_catalogs("month_names_follow_the_date_language_or_else_the_interface_language") {
+    let name = "month_names_follow_the_date_language_or_else_the_interface_language";
+    if crate::support::skip_without_catalogs(name) || crate::support::skip_without_glyphs(name, "zh-hans", "") {
         return;
     }
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(|cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.set_option(&egui::Context::default(), "date-format", "d mmmm yyyy").unwrap();
-            app.set_option(&egui::Context::default(), "language", "cs").unwrap();
+            app.lang = pdfcraft_ui_egui::i18n::Lang::from_code("zh-hans").unwrap();
             app.set_option(&egui::Context::default(), "dialog", "preferences").unwrap();
             app
         }
     });
     h.run_steps(3);
     let text = |h: &Harness<'static, PdfCraftApp>| h.state().date_text(None).unwrap();
-    assert_eq!(text(&h), h.state().session.today_text(None, Some("cs")).unwrap(), "follows the interface (Czech)");
-    // The picker offers following the interface first, then the interface languages.
-    assert!(shows(&h, "Stejný jako rozhraní (Čeština)"));
+    assert_eq!(text(&h), h.state().session.today_text(None, Some("zh-hans")).unwrap(), "follows the interface (Chinese)");
+    // The picker offers following the interface first, then the languages dates can be in.
+    assert!(shows(&h, "与界面相同（简体中文）"));
     h.set_option("date-language", "es").unwrap();
     assert_eq!(h.state().session.date_language(), Some("es"));
     h.run_steps(2);
@@ -196,7 +195,6 @@ fn a_date_the_pdf_cannot_hold_is_refused_with_a_warning_first() {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = crate::control::new_app();
-            app.set_option(&egui::Context::default(), "language", "en").unwrap();
             app.open_bytes(&egui::Context::default(), "form.pdf", None, PDF.to_vec()).expect("opens");
             app.set_option(&egui::Context::default(), "left", "closed").unwrap();
             // Japanese weekday names: Fill & Sign text can't hold them yet.

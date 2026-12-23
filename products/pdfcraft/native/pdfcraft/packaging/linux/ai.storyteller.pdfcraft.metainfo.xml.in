@@ -7,6 +7,7 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>PdfCraft</name>
   <summary>Read, organize, combine, split and secure PDFs</summary>
+  <summary xml:lang="zh_CN">阅读、整理、合并、拆分和保护 PDF</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>

@@ -1,4 +1,5 @@
 use crate::SlideApp;
+use crate::i18n::tr;
 use craft::ui::contract::Bind;
 use craft::ui::dialog::DialogHost;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamLayout, ParamResult, RadioLayout};
@@ -36,19 +37,19 @@ pub(crate) fn open(app: &SlideApp, ctx: &Context, _: &Value) -> HostedParamDialo
     if app.ui.zoom.is_none() {
         fields.set("zoom", "fit");
     }
-    let mut options = vec![("fit".into(), "Fit".into())];
+    let mut options = vec![("fit".into(), tr("Fit").into())];
     options.extend(ZOOM_PRESETS.iter().map(|percent| (percent.to_string(), format!("{percent}%").into())));
     let rows = vec![
-        Param::new("zoom", "Zoom to", ParamKind::radio(options, None)).on_change(zoom_changed),
-        Param::number("percent", "Percent:", 100.0, 1.0, 0).bounds(Some(10.0), Some(400.0)).unit(UnitKind::Percent).on_change(percent_changed),
+        Param::new("zoom", tr("Zoom to"), ParamKind::radio(options, None)).on_change(zoom_changed),
+        Param::number("percent", tr("Percent:"), 100.0, 1.0, 0).bounds(Some(10.0), Some(400.0)).unit(UnitKind::Percent).on_change(percent_changed),
     ];
     HostedParamDialog::new(ctx, "zoom", fields, move |fields| {
-        ParamDialog::new("zoom", "Zoom", rows.clone())
+        ParamDialog::new("zoom", tr("Zoom"), rows.clone())
             .values(Bind::bound(fields))
             .layout(ParamLayout::Document)
             .caption_column(true)
             .radios(RadioLayout::Column)
-            .ok_label("OK".into())
+            .ok_label(tr("OK").into())
     })
 }
 

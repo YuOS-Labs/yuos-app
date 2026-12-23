@@ -166,7 +166,7 @@ fn gallery_pen(ui: &mut egui::Ui, i: usize, pen: wordcraft_engine::cmd::draw::Cu
     let color = egui::Color32::from_rgb(pen.color.0, pen.color.1, pen.color.2);
     let bar = (pen.width * 0.6).clamp(1.5, 8.0);
     let size = crate::i18n::fmt(crate::tl!("{n} pt"), &[("n", &pen.width.to_string())]);
-    let tip = format!("{kind}: {size}, #{}", pen.color.hex());
+    let tip = crate::i18n::labelled(kind, &format!("{size}, #{}", pen.color.hex()));
     let response = ToggleButton::command(CommandRef::with_params(pen_command(pen.kind), json!({"color": pen.color.hex(), "width": pen.width})))
         .label(kind)
         .icon(crate::icons::spec(glyph).with_mark(IconMark::weighted_bar(DataColor::new(color), bar)))

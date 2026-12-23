@@ -234,7 +234,6 @@ fn shell(ctx: &egui::Context, bytes: &'static [u8]) -> egui_kittest::Harness<'st
         crate::PdfCraftApp::install_runtime(&cc.egui_ctx);
         {
             let mut app = PdfCraftApp::for_unit_tests();
-            app.set_option(&cc.egui_ctx, "language", "en").unwrap();
             app.open_bytes(ctx, "sign-fields.pdf", None, bytes.to_vec()).unwrap();
             app.set_option(&cc.egui_ctx, "left", "closed").unwrap();
             app.set_option(&cc.egui_ctx, "panel", "none").unwrap();

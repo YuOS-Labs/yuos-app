@@ -324,7 +324,7 @@ pub fn tick(app: &mut LightcraftApp, ctx: &egui::Context) {
             }
             Err(e) => {
                 log::warn!("import: {e}");
-                app.toast(ctx, crate::i18n::tr_format!("Import failed: {e}", e = e));
+                app.toast(ctx, crate::i18n::tr_format!("Import failed: {e}", e = crate::i18n::tr_message(&e)));
                 return;
             }
         }
