@@ -50,6 +50,7 @@ _DESKTOP_APPS = {
     "deckcraft": "ai.storyteller.deckcraft",
     "gridcraft": "ai.storyteller.gridcraft",
     "editor": "com.yuos.Edit",
+    "notes": "com.yuos.Notes",
 }
 
 
@@ -490,6 +491,44 @@ def _os_notes(space: str, view: dict) -> list[dict]:
     ]
 
 
+def _app_note_id(member: dict) -> str | None:
+    obj = member["object"]
+    if obj["app_id"] == "yuos-notes" and obj["object_type"] == "note":
+        return obj["object_id"]
+    return None
+
+
+def _app_notes(space: str, view: dict) -> list[dict]:
+    """Notes from the Notes App that belong to this Workspace; they are edited there."""
+    members = {_app_note_id(member): member for member in view.get("objects", [])}
+    members.pop(None, None)
+    if not members:
+        return []
+    try:
+        library = _call("yuos-notes", "yuos-notes.list", {})["notes"]
+    except Exception:
+        return []
+    return [
+        {
+            "id": members[note["id"]]["id"],
+            "space": space,
+            "kind": "note",
+            "subtype": "note",
+            "title": note["title"] or "New Note",
+            "body": note["snippet"],
+            "tags": [],
+            "updated": note["updated"],
+            "added": members[note["id"]]["created_at"],
+            "modified": note["updated"],
+            "readonly": True,
+            "source": "yuos-notes",
+            "ref": note["id"],
+        }
+        for note in library
+        if note["id"] in members and not note["deleted"]
+    ]
+
+
 def _default_size(entry: dict) -> tuple[int, int]:
     subtype = entry.get("subtype") or entry.get("kind")
     if subtype == "deck":
@@ -622,7 +661,7 @@ def overview(space: str) -> dict:
             for row in connection.execute("SELECT * FROM notes WHERE space = ?", (space,))
         ]
         notes = sorted(
-            _os_notes(space, view) + local_notes, key=lambda note: note["updated"], reverse=True
+            _os_notes(space, view) + _app_notes(space, view) + local_notes, key=lambda note: note["updated"], reverse=True
         )
         sections = [
             dict(row)
@@ -1089,6 +1128,13 @@ def open_item(space: str, id: str) -> dict:
             "id": id, "viewer": "note", "editable": False, "readonly": True,
             "title": os_note["title"], "body": os_note["content"], "source": os_note["source"],
         }
+    if obj_member and (ref := _app_note_id(obj_member)):
+        note = _call("yuos-notes", "yuos-notes.read", {"id": ref})["note"]
+        return {
+            "id": id, "viewer": "note", "editable": False, "readonly": True,
+            "title": note["title"], "body": note["content"], "source": "yuos-notes",
+            "external_app": "notes", "path": f"app://yuos-notes/note?id={ref}",
+        }
     with _db() as connection:
         if obj_member is not None:
             item_kind = _object_kind(obj_member["object"]) or "mail"
@@ -1220,7 +1266,7 @@ def tag(space: str, id: str, tags: str, color: str = "") -> dict:
     encoded = json.dumps(labels, ensure_ascii=False)
     shared = next((entry for entry in view["tags"] if entry["id"] == id), None)
     obj_member = next((m for m in view.get("objects", []) if m["id"] == id), None)
-    if any(note["id"] == id for note in view["notes"]):
+    if any(note["id"] == id for note in view["notes"]) or (obj_member and _app_note_id(obj_member)):
         raise ValueError("Shared notes are read-only here.")
     with _db() as connection:
         _ensure_tag_colors(connection, space, labels, preferred=color or "")
@@ -1506,6 +1552,8 @@ def _item_context(item: dict) -> str:
     elif kind == "widget":
         entries = meta.get("entries", [])
         content = "\n".join(json.dumps(e, ensure_ascii=False) for e in entries)
+    elif item.get("source") == "yuos-notes":
+        content = _call("yuos-notes", "yuos-notes.read", {"id": item["ref"]})["note"]["content"]
     else:
         content = item.get("body", "")
     return f"[{kind}] {item['title']}\n{content}"
@@ -1570,7 +1618,7 @@ def ask(
                 "SELECT target_id FROM canvas_layout WHERE space = ? AND ai_enabled = 0", (space,)
             )
         }
-        pool = [entry for entry in [*all_items, *_os_notes(space, view), *local_notes] if entry["id"] not in disabled]
+        pool = [entry for entry in [*all_items, *_os_notes(space, view), *_app_notes(space, view), *local_notes] if entry["id"] not in disabled]
         if selected_ids:
             context_items = [entry for entry in pool if entry["id"] in selected_ids]
             for sel_id in selected_ids:

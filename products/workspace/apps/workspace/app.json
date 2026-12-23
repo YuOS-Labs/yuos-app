@@ -45,7 +45,9 @@
     "yuos-files/fs.read",
     "yuos-files/fs.read_bytes",
     "yuos-files/fs.mkdir",
-    "yuos-files/fs.write"
+    "yuos-files/fs.write",
+    "yuos-notes/yuos-notes.list",
+    "yuos-notes/yuos-notes.read"
   ],
   "schema_version": 2,
   "widgets": {

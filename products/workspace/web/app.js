@@ -53,7 +53,7 @@
 
   const APP_LABELS = {
     wordcraft: "WordCraft", deckcraft: "DeckCraft", gridcraft: "GridCraft",
-    files: "Files", mail: "Yu Mail", calendar: "Calendar", editor: "Edit",
+    files: "Files", mail: "Yu Mail", calendar: "Calendar", editor: "Edit", notes: "Notes",
   };
 
   const state = {

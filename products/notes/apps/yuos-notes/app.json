@@ -57,7 +57,12 @@
             },
             "recovery": "not_applicable"
           }
-        ]
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
       },
       {
         "name": "yuos-notes.read",
@@ -79,7 +84,12 @@
             },
             "recovery": "not_applicable"
           }
-        ]
+        ],
+        "app_access": {
+          "callers": [
+            "workspace"
+          ]
+        }
       },
       {
         "name": "yuos-notes.search",

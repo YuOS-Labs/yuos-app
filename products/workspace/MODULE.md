@@ -17,7 +17,7 @@ so the Agent and Files see the same Workspace. Archiving here archives it in the
 OS; the Agent's and OS notes appear read-only. Deleting, owner notes and
 Activity membership stay with the owner surfaces.
 
-Files, Email and Calendar remain authoritative for their content. Workspace
+Files, Email, Calendar and Notes remain authoritative for their content. Workspace
 uses only declared `app_calls` and the owning App's `app_access` allowlist; it
 does not copy their stores or bypass the OS Gateway. AI receives only the
 selected Workspace's saved item context and conversation history. External
