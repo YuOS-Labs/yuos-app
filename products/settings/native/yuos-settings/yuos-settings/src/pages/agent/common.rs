@@ -211,6 +211,17 @@ pub struct Status {
     pub api_version: Option<String>,
 }
 
+impl Status {
+    /// Saved value of a provider-declared extra input.
+    fn extra_field(&self, key: &str) -> Option<&str> {
+        match key {
+            "base_url" => self.endpoint.as_deref().or(self.base_url.as_deref()),
+            "api_version" => self.api_version.as_deref(),
+            _ => None,
+        }
+    }
+}
+
 /// `<modality> apply ...` payload.
 #[derive(Clone, Debug, Deserialize)]
 pub struct ApplyResult {
@@ -401,9 +412,95 @@ impl State {
         let (Some(status), Some(provider)) = (&self.status, self.selected_provider()) else {
             return false;
         };
-        provider.name != status.provider
-            || (!provider.is_oauth_device() && self.selected_model_name() != status.model)
+        if provider.name != status.provider {
+            return true;
+        }
+        if provider.is_oauth_device() {
+            return false;
+        }
+        let key_env = (self.key_mode == KeyMode::EnvVar).then_some(&self.env_var_input);
+        self.selected_model_name() != status.model
             || !self.api_key_input.is_empty()
+            || (provider.needs_credential && key_env != status.api_key_env.as_ref())
+            || provider.extra_fields.iter().any(|field| {
+                self.extra_field_values
+                    .get(&field.key)
+                    .map_or("", String::as_str)
+                    != status.extra_field(&field.key).unwrap_or_default()
+            })
+    }
+
+    /// The step that gets an unsaved form saved, so it can be tested.
+    fn unsaved_message(&self) -> String {
+        let Some(provider) = self.selected_provider() else {
+            return crate::fl!("agent-test-unsaved");
+        };
+        // Saving needs a typed key; only Ollama can go without one.
+        let missing_key = provider.needs_credential
+            && provider.name != "ollama"
+            && self.key_mode == KeyMode::Stored
+            && self.api_key_input.is_empty();
+        if provider.is_oauth_device() {
+            if self.is_signed_in_to_selected_provider() {
+                crate::fl!("agent-test-unsaved")
+            } else {
+                crate::fl!("agent-test-sign-in")
+            }
+        } else if missing_key {
+            crate::fl!("agent-test-no-key")
+        } else {
+            crate::fl!("agent-test-unsaved")
+        }
+    }
+
+    /// Turn a failed `<modality> test` payload into one sentence the user can
+    /// act on, instead of the kernel's CLI-oriented diagnostics.
+    fn test_failure_message(&self, result: &TestResult) -> String {
+        let Some(selected) = self.selected_provider() else {
+            return crate::fl!("agent-test-failed");
+        };
+        let provider = provider_name_by_id(&selected.name);
+        let oauth = selected.is_oauth_device();
+        let missing_credential = result
+            .reason
+            .as_ref()
+            .and_then(|reason| reason.get("error")?.as_str())
+            .is_some_and(|error| error.contains("credential"));
+        let kind = result
+            .probe
+            .as_ref()
+            .and_then(|probe| probe.get("error_kind")?.as_str())
+            .unwrap_or_default();
+
+        if self.modality == Modality::Decision {
+            return crate::fl!("agent-test-not-running", name = Modality::Decision.title());
+        }
+        if self.is_local_provider_selected() {
+            return crate::fl!("agent-test-local");
+        }
+        if missing_credential || kind == "auth" {
+            return if oauth && self.is_signed_in_to_selected_provider() {
+                crate::fl!("agent-test-sign-in-again", provider = provider)
+            } else if oauth {
+                crate::fl!("agent-test-sign-in")
+            } else if missing_credential {
+                crate::fl!("agent-test-no-key")
+            } else {
+                crate::fl!("agent-test-key-rejected", provider = provider)
+            };
+        }
+        match kind {
+            "timeout" | "transport" if selected.name == "ollama" => {
+                crate::fl!("agent-test-not-running", name = provider)
+            }
+            "timeout" | "transport" => crate::fl!("agent-test-unreachable", provider = provider),
+            // The kernel reports a failed Copilot token exchange this way.
+            "not_configured" if oauth => {
+                crate::fl!("agent-test-unreachable", provider = provider)
+            }
+            "rate_limited" => crate::fl!("agent-test-rate-limited", provider = provider),
+            _ => crate::fl!("agent-test-failed"),
+        }
     }
 
     /// Rebuild the cached dropdown labels from the current providers /
@@ -590,14 +687,10 @@ impl State {
             self.extra_field_values.clear();
             if let Some(status) = &self.status {
                 for field in &provider.extra_fields {
-                    let value = match field.key.as_str() {
-                        "base_url" => status.endpoint.clone().or_else(|| status.base_url.clone()),
-                        "api_version" => status.api_version.clone(),
-                        _ => None,
-                    };
-                    if let Some(v) = value {
+                    if let Some(v) = status.extra_field(&field.key) {
                         if !v.is_empty() {
-                            self.extra_field_values.insert(field.key.clone(), v);
+                            self.extra_field_values
+                                .insert(field.key.clone(), v.to_string());
                         }
                     }
                 }
@@ -802,7 +895,7 @@ impl State {
                     return Task::none();
                 }
                 if self.has_unsaved_changes() {
-                    self.last_test = Some(Err(crate::fl!("agent-test-unsaved")));
+                    self.last_test = Some(Err(self.unsaved_message()));
                     return Task::none();
                 }
                 self.busy = true;
@@ -814,7 +907,7 @@ impl State {
                 self.busy = false;
                 self.last_test = Some(match result {
                     Ok(r) if r.ok => Ok(()),
-                    Ok(r) => Err(test_failure_message(&r)),
+                    Ok(r) => Err(self.test_failure_message(&r)),
                     Err(_) => Err(crate::fl!("agent-test-failed")),
                 });
             }
@@ -1659,39 +1752,6 @@ fn provider_name_by_id(id: &str) -> String {
         "fal" => "fal.ai".to_string(),
         "bedrock" => "Amazon Bedrock".to_string(),
         other => other.to_string(),
-    }
-}
-
-/// Turn a failed `<modality> test` payload into one sentence the user can
-/// act on, instead of the kernel's CLI-oriented diagnostics.
-fn test_failure_message(result: &TestResult) -> String {
-    let error = result
-        .reason
-        .as_ref()
-        .and_then(|reason| reason.get("error"))
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default();
-    let kind = result
-        .probe
-        .as_ref()
-        .and_then(|probe| probe.get("error_kind"))
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default();
-    let provider = provider_name_by_id(&result.provider);
-    if error.contains("credential") {
-        crate::fl!("agent-test-no-key")
-    } else if matches!(
-        result.provider.as_str(),
-        "local" | "qwen3-local" | "system-one-local"
-    ) {
-        crate::fl!("agent-test-local")
-    } else {
-        match kind {
-            "auth" => crate::fl!("agent-test-key-rejected", provider = provider),
-            "timeout" | "transport" => crate::fl!("agent-test-unreachable", provider = provider),
-            "rate_limited" => crate::fl!("agent-test-rate-limited", provider = provider),
-            _ => crate::fl!("agent-test-failed"),
-        }
     }
 }
 
