@@ -1358,6 +1358,12 @@ lock-screen-minutes = { $minutes } min
 lock-screen-after-note = The screen locks when it turns off. Change the time in Power.
 lock-screen-before-sleep = Lock before sleep
 lock-screen-audio = Stay unlocked while audio is playing
+lock-screen-notifications = Notifications on the lock screen
+    .full = Show content
+    .private = Hide content
+    .off = Off
+lock-screen-hint = Password hint
+    .placeholder = Shown after three wrong passwords
 lock-screen-now = Lock now
 
 ## Desktop widgets

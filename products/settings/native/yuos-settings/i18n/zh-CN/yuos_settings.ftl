@@ -1198,6 +1198,12 @@ lock-screen-minutes = { $minutes } 分钟
 lock-screen-after-note = 屏幕关闭时自动锁定，可在“电源”中修改时间。
 lock-screen-before-sleep = 睡眠前锁定
 lock-screen-audio = 播放音频时不锁定
+lock-screen-notifications = 锁屏通知
+    .full = 显示内容
+    .private = 隐藏内容
+    .off = 关闭
+lock-screen-hint = 密码提示
+    .placeholder = 输错三次后显示
 lock-screen-now = 立即锁定
 
 ## Desktop widgets

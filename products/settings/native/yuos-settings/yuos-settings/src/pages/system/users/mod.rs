@@ -13,7 +13,7 @@ use cosmic::{
 };
 use crate::widget::text;
 use yuos_settings_page::{self as page, Section, section};
-use image::GenericImageView;
+use image::{DynamicImage, ImageDecoder};
 use pwhash::{bcrypt, md5_crypt, sha256_crypt, sha512_crypt};
 use regex::Regex;
 use slotmap::SlotMap;
@@ -36,13 +36,7 @@ const BUILTIN_AVATARS: &[&str] = &[
     "/usr/share/yuos/avatars/star.png",
 ];
 
-// AccountsService has a hard limit of 1MB for icon files
-// https://gitlab.freedesktop.org/accountsservice/accountsservice/-/blob/main/src/user.c#L3131
-const MAX_ICON_SIZE_BYTES: u64 = 1_048_576;
-// Use a smaller threshold to ensure compressed images stay under the limit
-const ICON_SIZE_THRESHOLD: u64 = 900_000; // 900KB
-// Target dimensions for resized profile icons
-const TARGET_ICON_SIZE: u32 = 512;
+const ICON_SIZE: u32 = 512;
 
 #[derive(Clone, Debug, Default)]
 pub struct User {
@@ -159,56 +153,34 @@ impl From<Message> for crate::pages::Message {
     }
 }
 
+/// A round PNG of the middle of a photo. The sign-in screens and menus draw
+/// avatars as they are, and AccountsService refuses files over 1 MB.
 fn prepare_icon_file(path: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let metadata = std::fs::metadata(path)?;
-    let file_size = metadata.len();
-
-    tracing::debug!("Icon file size: {} bytes", file_size);
-
-    if file_size <= ICON_SIZE_THRESHOLD {
-        tracing::debug!("File size is acceptable, using original file");
-        return Ok(path.to_path_buf());
+    if let Some(builtin) = match_builtin_avatar(path) {
+        return Ok(builtin);
     }
-
-    tracing::info!(
-        "Icon file is {} bytes, resizing to fit under 1MB limit",
-        file_size
-    );
-
-    let img = image::open(path)?;
-    let (width, height) = img.dimensions();
-
-    tracing::debug!("Original image dimensions: {}x{}", width, height);
-
-    let (new_width, new_height) = if width > height {
-        let ratio = TARGET_ICON_SIZE as f32 / width as f32;
-        (TARGET_ICON_SIZE, (height as f32 * ratio) as u32)
-    } else {
-        let ratio = TARGET_ICON_SIZE as f32 / height as f32;
-        ((width as f32 * ratio) as u32, TARGET_ICON_SIZE)
-    };
-
-    tracing::debug!("Resizing to {}x{}", new_width, new_height);
-
-    let resized = img.resize(new_width, new_height, image::imageops::FilterType::Lanczos3);
-
-    // Create a temporary file for the resized icon
-    let temp_dir = std::env::temp_dir();
-    let temp_filename = format!("cosmic-settings-icon-{}.png", std::process::id());
-    let temp_path = temp_dir.join(temp_filename);
-
-    tracing::debug!("Saving resized icon to: {:?}", temp_path);
-
-    resized.save(&temp_path)?;
-
-    let new_size = std::fs::metadata(&temp_path)?.len();
-    tracing::info!("Resized icon file size: {} bytes", new_size);
-
-    if new_size > MAX_ICON_SIZE_BYTES {
-        tracing::warn!("Resized file is still too large, but attempting anyway");
+    let mut decoder = image::ImageReader::open(path)?
+        .with_guessed_format()?
+        .into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut photo = DynamicImage::from_decoder(decoder)?;
+    photo.apply_orientation(orientation);
+    let mut icon = photo
+        .resize_to_fill(ICON_SIZE, ICON_SIZE, image::imageops::FilterType::Lanczos3)
+        .to_rgba8();
+    let radius = ICON_SIZE as f32 / 2.0;
+    for (x, y, pixel) in icon.enumerate_pixels_mut() {
+        let distance = (x as f32 + 0.5 - radius).hypot(y as f32 + 0.5 - radius);
+        let coverage = (radius - distance + 0.5).clamp(0.0, 1.0);
+        pixel[3] = (f32::from(pixel[3]) * coverage) as u8;
     }
-
-    Ok(temp_path)
+    // Icons are cached by path, so every photo needs its own.
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_millis();
+    let output = std::env::temp_dir().join(format!("yuos-settings-icon-{stamp}.png"));
+    icon.save(&output)?;
+    Ok(output)
 }
 
 fn current_user_face_path() -> Option<PathBuf> {
@@ -270,8 +242,7 @@ async fn apply_profile_image(uid: u64, path: PathBuf) -> Message {
 
     match change(user.inner(), "SetIconFile", &(icon_path.to_str().unwrap(),)).await {
         Ok(Some(())) => {
-            let matched = match_builtin_avatar(&path).unwrap_or_else(|| path.clone());
-            Message::LoadedIcon(uid, matched, icon::from_path(path))
+            Message::LoadedIcon(uid, icon_path.clone(), icon::from_path(icon_path))
         }
         Ok(None) => Message::None,
         Err(why) => Message::Error(why.to_string()),
