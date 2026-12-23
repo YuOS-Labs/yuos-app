@@ -329,6 +329,10 @@ fit-to-screen = Fit to screen
 open-new-folder = Open new folder
 recent-folders = Recent folders
 
+x-seconds = { $number } { $number ->
+    [one] second
+    *[other] seconds
+}
 x-minutes = { $number } { $number ->
     [one] minute
     *[other] minutes
@@ -666,7 +670,6 @@ power-mode = Power mode
     .no-backend = Backend not found. Install system76-power or power-profiles-daemon.
 
 power-saving = Power saving options
-    .turn-off-screen-after = Turn off the screen after
     .auto-suspend = Automatic suspend
     .auto-suspend-ac = Automatic suspend when plugged in
     .auto-suspend-battery = Automatic suspend on battery power
@@ -1322,10 +1325,9 @@ battery-charge-limit-80 = 80%
 ## Lock screen
 lock-screen-page = Lock Screen
 lock-screen-page-description = When the screen locks and what keeps it awake.
-lock-screen-after = Lock after inactivity
-lock-screen-never = Never
-lock-screen-minutes = { $minutes } min
-lock-screen-after-note = The screen locks when it turns off. Change the time in Power.
+lock-screen-display-off = Turn display off when inactive
+lock-screen-require-password = Require password after display is turned off
+lock-screen-immediately = Immediately
 lock-screen-before-sleep = Lock before sleep
 lock-screen-audio = Stay unlocked while audio is playing
 lock-screen-notifications = Notifications on the lock screen

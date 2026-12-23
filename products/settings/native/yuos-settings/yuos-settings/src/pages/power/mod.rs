@@ -23,14 +23,6 @@ use std::time::Duration;
 use upower_dbus::DeviceProxy;
 use yuos_settings_page::{self as page, Section, section};
 
-static SCREEN_OFF_TIMES: &[Duration] = &[
-    Duration::from_secs(2 * 60),
-    Duration::from_secs(5 * 60),
-    Duration::from_secs(10 * 60),
-    Duration::from_secs(15 * 60),
-    Duration::from_secs(30 * 60),
-];
-
 static SUSPEND_TIMES: &[Duration] = &[
     Duration::from_secs(15 * 60),
     Duration::from_secs(20 * 60),
@@ -60,7 +52,6 @@ pub struct Page {
     battery: Battery,
     connected_devices: Vec<ConnectedDevice>,
     on_enter_handle: Option<cosmic::iced::task::Handle>,
-    screen_off_labels: Vec<String>,
     suspend_labels: Vec<String>,
     idle_config: Config,
     idle_conf: CosmicIdleConfig,
@@ -94,12 +85,6 @@ impl Default for Page {
             battery: Default::default(),
             connected_devices: Vec::new(),
             on_enter_handle: None,
-            screen_off_labels: SCREEN_OFF_TIMES
-                .iter()
-                .copied()
-                .map(format_time)
-                .chain(iter::once(fl!("never")))
-                .collect(),
             suspend_labels: SUSPEND_TIMES
                 .iter()
                 .copied()
@@ -347,7 +332,6 @@ pub enum Message {
     UpdateConnectedDevices(Vec<ConnectedDevice>),
     DeviceDisconnect(String),
     DeviceConnect(ConnectedDevice),
-    ScreenOffTimeChange(Option<Duration>),
     SuspendOnAcTimeChange(Option<Duration>),
     SuspendOnBatteryTimeChange(Option<Duration>),
     LidCloseOnAcChange(usize),
@@ -412,12 +396,6 @@ impl Page {
             Message::UpdateConnectedDevices(connected_devices) => {
                 self.connected_devices = connected_devices;
             }
-            Message::ScreenOffTimeChange(time) => {
-                let time = time.map(|x| x.as_millis() as u32);
-                if let Err(err) = self.idle_conf.set_screen_off_time(&self.idle_config, time) {
-                    tracing::error!("failed to set screen off time: {}", err)
-                }
-            }
             Message::SuspendOnAcTimeChange(time) => {
                 let time = time.map(|x| x.as_millis() as u32);
                 if let Err(err) = self
@@ -425,6 +403,9 @@ impl Page {
                     .set_suspend_on_ac_time(&self.idle_config, time)
                 {
                     tracing::error!("failed to set suspend on ac time: {}", err)
+                }
+                if let Err(err) = crate::shell_config::sync_idle() {
+                    tracing::error!("failed to apply idle times: {}", err)
                 }
             }
             Message::SuspendOnBatteryTimeChange(time) => {
@@ -434,6 +415,9 @@ impl Page {
                     .set_suspend_on_battery_time(&self.idle_config, time)
                 {
                     tracing::error!("failed to set suspend on battery time: {}", err)
+                }
+                if let Err(err) = crate::shell_config::sync_idle() {
+                    tracing::error!("failed to apply idle times: {}", err)
                 }
             }
             Message::LidCloseOnAcChange(i) => {
@@ -707,7 +691,6 @@ fn power_saving_row<'a>(
 fn power_saving() -> Section<crate::pages::Message> {
     let mut descriptions = Slab::new();
 
-    let turn_off_screen_desc = descriptions.insert(fl!("power-saving", "turn-off-screen-after"));
     let auto_suspend_desc = descriptions.insert(fl!("power-saving", "auto-suspend"));
     let auto_suspend_ac_desc = descriptions.insert(fl!("power-saving", "auto-suspend-ac"));
     let auto_suspend_battery_desc =
@@ -718,10 +701,6 @@ fn power_saving() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
-            let screen_off_time = page
-                .idle_conf
-                .screen_off_time
-                .map(|t| Duration::from_millis(t.into()));
             let suspend_on_ac_time = page
                 .idle_conf
                 .suspend_on_ac_time
@@ -732,13 +711,6 @@ fn power_saving() -> Section<crate::pages::Message> {
                 .map(|t| Duration::from_millis(t.into()));
             let mut section = crate::widget::yuos_section()
                 .title(&section.title)
-                .add(power_saving_row(
-                    &descriptions[turn_off_screen_desc],
-                    &page.screen_off_labels,
-                    screen_off_time,
-                    SCREEN_OFF_TIMES,
-                    Message::ScreenOffTimeChange,
-                ))
                 .add(power_saving_row(
                     &descriptions[if page.battery.is_present {
                         auto_suspend_ac_desc

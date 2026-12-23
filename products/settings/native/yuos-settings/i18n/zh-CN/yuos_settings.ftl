@@ -331,6 +331,7 @@ fit-to-screen = 适应屏幕
 open-new-folder = 打开新文件夹
 recent-folders = 最近使用的文件夹
 
+x-seconds = { $number } 秒
 x-minutes = { $number } 分钟
 x-hours = { $number } 小时
 never = 永不
@@ -655,7 +656,6 @@ power-mode = 电源模式
     .no-backend = 未找到后端服务。请安装 system76-power 或 power-profiles-daemon。
 
 power-saving = 节能选项
-    .turn-off-screen-after = 闲置多久后关闭屏幕
     .auto-suspend = 自动睡眠
     .auto-suspend-ac = 接通电源时自动睡眠
     .auto-suspend-battery = 使用电池时自动睡眠
@@ -1314,10 +1314,9 @@ battery-charge-limit-80 = 80%
 ## Lock screen
 lock-screen-page = 锁屏
 lock-screen-page-description = 何时锁定屏幕以及保持唤醒的条件。
-lock-screen-after = 闲置后锁定
-lock-screen-never = 永不
-lock-screen-minutes = { $minutes } 分钟
-lock-screen-after-note = 屏幕关闭时自动锁定，可在“电源”中修改时间。
+lock-screen-display-off = 闲置后关闭显示器
+lock-screen-require-password = 显示器关闭后要求输入密码
+lock-screen-immediately = 立即
 lock-screen-before-sleep = 睡眠前锁定
 lock-screen-audio = 播放音频时不锁定
 lock-screen-notifications = 锁屏通知

@@ -69,6 +69,46 @@ pub fn set(key: &str, value: Value) -> Result<(), String> {
     std::fs::write(path, format!("{text}\n")).map_err(|e| e.to_string())
 }
 
+/// Apply `com.yuos.Idle` to the shell's idle monitors. The display turns off
+/// after `screen_off_time` and the screen locks `lock_delay` later; no delay
+/// locks it immediately and `None` never locks it.
+pub fn sync_idle() -> Result<(), String> {
+    use crate::owner_config::{Config, ConfigGet};
+    use cosmic::cosmic_config::CosmicConfigEntry;
+    use cosmic_idle_config::CosmicIdleConfig;
+
+    let config = Config::new("com.yuos.Idle", 1).map_err(|e| e.to_string())?;
+    let idle = CosmicIdleConfig::get_entry(&config).unwrap_or_else(|(_, idle)| idle);
+    let lock_delay = config.get::<Option<u32>>("lock_delay").unwrap_or(Some(0));
+
+    let seconds = |ms: Option<u32>| {
+        ms.filter(|&ms| ms > 0)
+            .map(|ms| u64::from(ms / 1000).max(60))
+    };
+    let monitor = |secs: Option<u64>, action: &str| {
+        serde_json::json!({
+            "enabled": secs.is_some(),
+            "timeout": secs.unwrap_or(86_400),
+            "idleAction": action,
+        })
+    };
+    let screen_off = seconds(idle.screen_off_time);
+    let lock = screen_off
+        .zip(lock_delay)
+        .map(|(secs, delay)| secs + u64::from(delay / 1000));
+    let mut display = monitor(screen_off, "dpms off");
+    display["returnAction"] = "dpms on".into();
+    set(
+        "general.idle.timeouts",
+        serde_json::json!([
+            monitor(lock, "lock"),
+            display,
+            monitor(seconds(idle.suspend_on_ac_time), "suspend-ac"),
+            monitor(seconds(idle.suspend_on_battery_time), "suspend-battery"),
+        ]),
+    )
+}
+
 /// Clocks on the desktop follow the locale until the 24-hour setting changes.
 pub fn set_twenty_four_hour_clock(enable: bool) -> Result<(), String> {
     let format = if enable { "TwentyFourHour" } else { "TwelveHour" };
