@@ -245,6 +245,9 @@ pub struct TestResult {
     pub reason: Option<serde_json::Value>,
     #[serde(default)]
     pub hint: Option<String>,
+    /// Live provider probe verdict (text modality), carrying `error_kind`.
+    #[serde(default)]
+    pub probe: Option<serde_json::Value>,
 }
 
 // ---------------------------------------------------------------------------
@@ -314,7 +317,8 @@ pub struct State {
     pub live_models: Vec<String>,
     pub busy: bool,
     pub last_apply: Option<Result<ApplyResult, String>>,
-    pub last_test: Option<Result<TestResult, String>>,
+    /// `Err` holds the user-facing explanation of a failed test.
+    pub last_test: Option<Result<(), String>>,
     pub load_error: Option<String>,
     pub local_models: super::models::State,
     /// Cached dropdown labels — owned here so the iced widgets can borrow
@@ -388,6 +392,18 @@ impl State {
     pub fn is_local_provider_selected(&self) -> bool {
         self.selected_provider()
             .is_some_and(|p| matches!(p.name.as_str(), "local" | "qwen3-local"))
+    }
+
+    /// The kernel tests the saved configuration, so a form that differs
+    /// from it would test something other than what the user sees.
+    /// OAuth model picks save immediately, so only their provider counts.
+    fn has_unsaved_changes(&self) -> bool {
+        let (Some(status), Some(provider)) = (&self.status, self.selected_provider()) else {
+            return false;
+        };
+        provider.name != status.provider
+            || (!provider.is_oauth_device() && self.selected_model_name() != status.model)
+            || !self.api_key_input.is_empty()
     }
 
     /// Rebuild the cached dropdown labels from the current providers /
@@ -773,6 +789,7 @@ impl State {
                     let _ = applied;
                     let modality = self.modality;
                     self.last_apply = Some(result);
+                    self.last_test = None;
                     let wrap2 = wrap.clone();
                     return Task::future(
                         async move { wrap2(Message::LoadDone(load(modality).await)) },
@@ -784,6 +801,10 @@ impl State {
                 if self.busy {
                     return Task::none();
                 }
+                if self.has_unsaved_changes() {
+                    self.last_test = Some(Err(crate::fl!("agent-test-unsaved")));
+                    return Task::none();
+                }
                 self.busy = true;
                 let modality = self.modality;
                 let wrap2 = wrap.clone();
@@ -791,7 +812,11 @@ impl State {
             }
             Message::Tested(result) => {
                 self.busy = false;
-                self.last_test = Some(result);
+                self.last_test = Some(match result {
+                    Ok(r) if r.ok => Ok(()),
+                    Ok(r) => Err(test_failure_message(&r)),
+                    Err(_) => Err(crate::fl!("agent-test-failed")),
+                });
             }
             Message::Reset => {
                 if self.busy {
@@ -1637,6 +1662,39 @@ fn provider_name_by_id(id: &str) -> String {
     }
 }
 
+/// Turn a failed `<modality> test` payload into one sentence the user can
+/// act on, instead of the kernel's CLI-oriented diagnostics.
+fn test_failure_message(result: &TestResult) -> String {
+    let error = result
+        .reason
+        .as_ref()
+        .and_then(|reason| reason.get("error"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    let kind = result
+        .probe
+        .as_ref()
+        .and_then(|probe| probe.get("error_kind"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    let provider = provider_name_by_id(&result.provider);
+    if error.contains("credential") {
+        crate::fl!("agent-test-no-key")
+    } else if matches!(
+        result.provider.as_str(),
+        "local" | "qwen3-local" | "system-one-local"
+    ) {
+        crate::fl!("agent-test-local")
+    } else {
+        match kind {
+            "auth" => crate::fl!("agent-test-key-rejected", provider = provider),
+            "timeout" | "transport" => crate::fl!("agent-test-unreachable", provider = provider),
+            "rate_limited" => crate::fl!("agent-test-rate-limited", provider = provider),
+            _ => crate::fl!("agent-test-failed"),
+        }
+    }
+}
+
 const CONTROL_WIDTH: f32 = 224.0;
 
 fn form_row<'a>(label: String, control: Element<'a, Message>) -> Element<'a, Message> {
@@ -2047,10 +2105,9 @@ fn actions_view(state: &State) -> Element<'_, Message> {
 
     if let Some(result) = &state.last_test {
         col = col.push(match result {
-            Ok(r) if r.ok => text::caption(crate::fl!("agent-test-ok"))
+            Ok(()) => text::caption(crate::fl!("agent-test-ok"))
                 .class(crate::theme::secondary_text()),
-            _ => text::caption(crate::fl!("agent-test-failed"))
-                .class(crate::theme::danger_text()),
+            Err(message) => text::caption(message).class(crate::theme::danger_text()),
         });
     }
 

@@ -1292,7 +1292,13 @@ agent-reset = Reset
 agent-apply-ok = Saved
 agent-apply-failed = Save failed
 agent-test-ok = Test succeeded
-agent-test-failed = Test failed
+agent-test-failed = Test failed. Check your settings and try again.
+agent-test-unsaved = Save your changes first, then test.
+agent-test-no-key = Add an API key and click Save, then test again.
+agent-test-key-rejected = { $provider } didn't accept the API key. Check it and save again.
+agent-test-unreachable = Couldn't reach { $provider }. Check your network connection.
+agent-test-rate-limited = { $provider } is limiting requests right now. Try again later.
+agent-test-local = The local model couldn't start. Try again, or remove it and download it again.
 
 agent-oauth-sign-in = Sign in with GitHub
 agent-oauth-sign-out = Sign out
