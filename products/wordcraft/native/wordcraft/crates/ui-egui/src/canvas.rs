@@ -751,7 +751,8 @@ fn show_reading(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: R
     let columns = Rect::from_min_max(full.min, pos2(full.max.x, (full.max.y - metrics.nav_bar).max(full.min.y)));
     let footer = Rect::from_min_max(pos2(full.min.x, columns.max.y), full.max);
     let mut state = std::mem::take(&mut app.canvas.reading);
-    let source = source::WordPages::new(app, layout, false, None);
+    let pixels = f64::from(zoom * PX_PER_PT * ui.ctx().pixels_per_point());
+    let source = source::WordPages::new(app, layout, false, None).at_scale(pixels, true);
     let out = ReadingView::new(tl!("Document"), &source, &mut state, paper).zoom(zoom).show_at(ui, columns);
     // The page-turn row sits at the bottom right, as in v0.19.1 (the far end, so the bottom left in a right-to-left UI),
     // the page view's side margin in from the edge.
@@ -840,7 +841,8 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
     let options =
         LayoutOptions { markup: f64::from(markup_width(app)), min_columns: if app.session.view.multi_page { 2 } else { 1 }, ..LayoutOptions::WORD };
     let paper = DataColor::new(paper_color(app));
-    let source = source::WordPages::new(app, layout, dim_body, hidden);
+    let pixels = scale * f64::from(ui.ctx().pixels_per_point());
+    let source = source::WordPages::new(app, layout, dim_body, hidden).at_scale(pixels, state.fit == Fit::None);
     // The describer owns its snapshot, as the source does, so the page view can hold it while the body edits the app.
     let described = preview_sel(app).unwrap_or(app.session.sel_ends()).clone();
     let describer = crate::a11y::DocumentDescriber::new(source.doc(), layout.clone(), (described.anchor.clone(), described.focus.clone()));
@@ -866,6 +868,7 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
         // Hide White Space cuts each page to its text area: without the bodies the pages show whole.
         .bodies(&bodies)
         .navigation(navigation_options())
+        .pixel_aligned_pages()
         .editor(craft::ui::primitives::EditorPurpose::Text)
         .inactive_edits(inactive_edits)
         .rulers(show_rulers)

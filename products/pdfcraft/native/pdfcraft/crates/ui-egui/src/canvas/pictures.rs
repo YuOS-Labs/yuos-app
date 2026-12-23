@@ -133,6 +133,8 @@ pub struct DocPages<'a> {
     rotation: u16,
     revisions: Option<&'a PageRevisions>,
     reports: Option<RenderReports>,
+    /// Device pixels per page point on screen, when the view's scale is known.
+    pixels: Option<f32>,
 }
 
 impl<'a> DocPages<'a> {
@@ -148,7 +150,16 @@ impl<'a> DocPages<'a> {
             rotation: 0,
             revisions: None,
             reports: None,
+            pixels: None,
         }
+    }
+
+    /// The pages show at `pixels` device pixels per point: their pictures are drawn at that scale, not resampled from
+    /// the request's rounded side, which blurs text.
+    #[must_use]
+    pub fn at_scale(mut self, pixels: f32) -> Self {
+        self.pixels = Some(pixels);
+        self
     }
 
     /// Shows the pages turned by the view's rotation (degrees clockwise).
@@ -175,7 +186,7 @@ impl<'a> DocPages<'a> {
     fn revision_of(&self, page: usize, request: &ThumbRequest, print: Option<bool>) -> Revision {
         let generation = self.revisions.map_or((self.generation, 0), |r| r.of(page));
         let region = request.region.map(|r| [r.min.x.to_bits(), r.min.y.to_bits(), r.max.x.to_bits(), r.max.y.to_bits()]);
-        Revision::of(&(self.id, generation, request.side, region, self.rotation, print))
+        Revision::of(&(self.id, generation, request.side, region, self.rotation, print, self.pixels.map(f32::to_bits)))
     }
 
     /// The job making `page` at `request`; `print` is `Some(grayscale)` for a print preview.
@@ -188,7 +199,10 @@ impl<'a> DocPages<'a> {
         let region = request.region.map(|r| unturned(r, self.rotation));
         let (pw, ph) = (f64::from(info.width), f64::from(info.height));
         let part = region.map_or((pw, ph), |r| (f64::from(r.width()) * pw, f64::from(r.height()) * ph));
-        let scale = (f64::from(request.side) / part.0.max(part.1).max(1e-3)) as f32;
+        let (side, longest) = (f64::from(request.side), part.0.max(part.1).max(1e-3));
+        // `ThumbRequest` rounds sides up to multiples of 16 pixels.
+        let on_screen = self.pixels.filter(|px| (-1.0..=17.0).contains(&(side - longest * f64::from(*px))));
+        let scale = on_screen.unwrap_or((side / longest) as f32);
         if !scale.is_finite() || scale <= 0.0 {
             return ThumbRender::Later(Box::new(|_| Err(LoadFailure::Unreadable)));
         }
