@@ -9266,7 +9266,7 @@ impl Application for App {
                 archive_type,
                 password,
             } => {
-                let mut dialog = widget::dialog().title(fl!("create-archive"));
+                let mut dialog = crate::sheet::dialog().title(fl!("create-archive"));
 
                 let complete_maybe = if name.is_empty() {
                     None
@@ -9300,16 +9300,20 @@ impl Application for App {
                 dialog = dialog
                     .primary_action(
                         widget::button::suggested(fl!("create"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
                             widget::text::body(fl!("file-name")).into(),
                             widget::row::with_children([
                                 widget::text_input("", name.as_str())
+                                    .style(crate::glass::sheet_input())
                                     .id(self.dialog_text_input.clone())
                                     .on_input(move |name| {
                                         Message::DialogUpdate(DialogPage::Compress {
@@ -9351,6 +9355,7 @@ impl Application for App {
                     dialog = dialog.control(widget::column::with_children([
                         widget::text::body(fl!("password")).into(),
                         widget::text_input("", password_unwrapped)
+                            .style(crate::glass::sheet_input())
                             .password()
                             .on_input(move |password_unwrapped| {
                                 Message::DialogUpdate(DialogPage::Compress {
@@ -9368,29 +9373,34 @@ impl Application for App {
 
                 dialog
             }
-            DialogPage::EmptyTrash => widget::dialog()
+            DialogPage::EmptyTrash => crate::sheet::dialog()
                 .title(fl!("empty-trash-title"))
                 .body(fl!("empty-trash-warning"))
                 .primary_action(
-                    widget::button::suggested(fl!("empty-trash"))
+                    widget::button::destructive(fl!("empty-trash"))
+                        .class(crate::glass::sheet_destructive_button())
                         .on_press(Message::DialogComplete)
                         .id(EMPTY_TRASH_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
             DialogPage::FailedOperation(id) => {
                 //TODO: try next dialog page (making sure index is used by Dialog messages)?
                 let (operation, _, err) = self.failed_operations.get(id)?;
 
                 //TODO: nice description of error
-                widget::dialog()
+                crate::sheet::dialog()
                     .title("Failed operation")
                     .body(format!("{operation:#?}\n{err}"))
                     .icon(icon::from_name("dialog-error").size(64))
                     //TODO: retry action
                     .primary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
             }
             DialogPage::FailedOperations(ids) => {
@@ -9403,20 +9413,23 @@ impl Application for App {
                     .collect();
 
                 //TODO: nice description of error
-                widget::dialog()
+                crate::sheet::dialog()
                     .title("Failed operations")
                     .body(errors.join("\n\n"))
                     .icon(icon::from_name("dialog-error").size(64))
                     //TODO: retry action
                     .primary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
             }
-            DialogPage::ExtractPassword { id, password } => widget::dialog()
+            DialogPage::ExtractPassword { id, password } => crate::sheet::dialog()
                 .title(fl!("extract-password-required"))
                 .icon(icon::from_name("dialog-error").size(64))
                 .control(
                     widget::text_input("", password)
+                        .style(crate::glass::sheet_input())
                         .password()
                         .on_input(move |password| {
                             Message::DialogUpdate(DialogPage::ExtractPassword { id: *id, password })
@@ -9426,26 +9439,32 @@ impl Application for App {
                 )
                 .primary_action(
                     widget::button::suggested(fl!("extract-here"))
+                        .class(crate::glass::sheet_primary_button())
                         .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
             DialogPage::MountError {
                 mounter_key: _,
                 item: _,
                 error,
-            } => widget::dialog()
+            } => crate::sheet::dialog()
                 .title(fl!("mount-error"))
                 .body(error)
                 .icon(icon::from_name("dialog-error").size(64))
                 .primary_action(
                     widget::button::standard(fl!("try-again"))
+                        .class(crate::glass::sheet_secondary_button())
                         .on_press(Message::DialogComplete)
                         .id(MOUNT_ERROR_TRY_AGAIN_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
             DialogPage::NetworkAuth {
                 mounter_key,
@@ -9460,6 +9479,7 @@ impl Application for App {
                 if let Some(username) = &auth.username_opt {
                     //TODO: what should submit do?
                     let mut input = widget::text_input(fl!("username"), username)
+                        .style(crate::glass::sheet_input())
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9482,6 +9502,7 @@ impl Application for App {
                 if let Some(domain) = &auth.domain_opt {
                     //TODO: what should submit do?
                     let mut input = widget::text_input(fl!("domain"), domain)
+                        .style(crate::glass::sheet_input())
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9505,6 +9526,7 @@ impl Application for App {
                     //TODO: what should submit do?
                     //TODO: button for showing password
                     let mut input = widget::secure_input(fl!("password"), password, None, true)
+                        .style(crate::glass::sheet_input())
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9547,21 +9569,26 @@ impl Application for App {
                 let title = parts.next().unwrap_or_default();
                 let body = parts.next().unwrap_or_default();
 
-                let mut widget = widget::dialog()
+                let mut widget = crate::sheet::dialog()
                     .title(title)
                     .body(body)
                     .control(controls.spacing(space_s))
                     .primary_action(
-                        widget::button::suggested(fl!("connect")).on_press(Message::DialogComplete),
+                        widget::button::suggested(fl!("connect"))
+                            .class(crate::glass::sheet_primary_button())
+                            .on_press(Message::DialogComplete),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     );
 
                 if let Some(_anonymous) = &auth.anonymous_opt {
                     widget = widget.tertiary_action(
-                        widget::button::text(fl!("connect-anonymously")).on_press(
-                            Message::DialogUpdateComplete(DialogPage::NetworkAuth {
+                        widget::button::text(fl!("connect-anonymously"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogUpdateComplete(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
                                 uri: uri.clone(),
                                 auth: MounterAuth {
@@ -9569,8 +9596,7 @@ impl Application for App {
                                     ..auth.clone()
                                 },
                                 auth_tx: auth_tx.clone(),
-                            }),
-                        ),
+                            })),
                     );
                 }
 
@@ -9580,15 +9606,19 @@ impl Application for App {
                 mounter_key: _,
                 uri: _,
                 error,
-            } => widget::dialog()
+            } => crate::sheet::dialog()
                 .title(fl!("network-drive-error"))
                 .body(error)
                 .icon(icon::from_name("dialog-error").size(64))
                 .primary_action(
-                    widget::button::standard(fl!("try-again")).on_press(Message::DialogComplete),
+                    widget::button::standard(fl!("try-again"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
             DialogPage::NewItem { parent, name, dir } => {
                 let (note, valid) = crate::sheet::name_status(parent, name);
@@ -9654,7 +9684,7 @@ impl Application for App {
                     );
                 }
 
-                let mut dialog = widget::dialog().title("New Tag");
+                let mut dialog = crate::sheet::dialog().title("New Tag");
                 if duplicate {
                     dialog = dialog.tertiary_action(widget::text::body(
                         "Updates existing tag color and applies it",
@@ -9665,14 +9695,18 @@ impl Application for App {
                 dialog
                     .primary_action(
                         widget::button::suggested(fl!("save"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
                             widget::text_input("Tag name", name.as_str())
+                                .style(crate::glass::sheet_input())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
                                     Message::DialogUpdate(DialogPage::NewTag {
@@ -9702,12 +9736,13 @@ impl Application for App {
                 let conflict = !trimmed.is_empty()
                     && trimmed != old_name
                     && tags::all_tags().iter().any(|t| t.name == trimmed);
-                let mut dialog = widget::dialog().title(format!("Edit Tag \"{old_name}\""));
+                let mut dialog = crate::sheet::dialog().title(format!("Edit Tag \"{old_name}\""));
                 if conflict {
                     dialog = dialog.tertiary_action(widget::text::body("Tag already exists"));
                 } else {
                     dialog = dialog.tertiary_action(
                         widget::button::destructive("Delete")
+                            .class(crate::glass::sheet_destructive_button())
                             .on_press(Message::DialogDeleteTag(old_name.clone())),
                     );
                 }
@@ -9747,14 +9782,18 @@ impl Application for App {
                 dialog
                     .primary_action(
                         widget::button::suggested(fl!("save"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
                             widget::text_input("Tag name", name.as_str())
+                                .style(crate::glass::sheet_input())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
                                     Message::DialogUpdate(DialogPage::RenameTag {
@@ -9777,20 +9816,24 @@ impl Application for App {
                 let trimmed = name.trim();
                 let complete_maybe = (!trimmed.is_empty()).then_some(Message::DialogComplete);
                 let cur_paths = paths.clone();
-                widget::dialog()
+                crate::sheet::dialog()
                     .title("New Workspace")
                     .primary_action(
                         widget::button::suggested("Create")
+                            .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([widget::text_input(
                             "Workspace name",
                             name.as_str(),
                         )
+                        .style(crate::glass::sheet_input())
                         .id(self.dialog_text_input.clone())
                         .on_input(move |next_name| {
                             Message::DialogUpdate(DialogPage::NewWorkspace {
@@ -9810,17 +9853,20 @@ impl Application for App {
                     .get(*action)
                     .map_or_else(|| fl!("context-action"), |preset| preset.name.clone());
 
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("context-action-confirm-title", name = name))
                     .body(fl!("context-action-confirm-warning", items = paths.len()))
                     .icon(icon::from_name("dialog-error").size(64))
                     .primary_action(
                         widget::button::suggested(fl!("run"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press(Message::DialogComplete)
                             .id(CONFIRM_CONTEXT_ACTION_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
             }
             DialogPage::OpenWith {
@@ -9890,15 +9936,18 @@ impl Application for App {
                     );
                 }
 
-                let mut dialog = widget::dialog()
+                let mut dialog = crate::sheet::dialog()
                     .title(fl!("open-with-title", name = name))
                     .primary_action(
                         widget::button::suggested(fl!("open"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press(Message::DialogComplete)
                             .id(CONFIRM_OPEN_WITH_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(widget::scrollable(column).height({
                         let max_size = self
@@ -9918,6 +9967,7 @@ impl Application for App {
                 if let Some(app) = store_opt {
                     dialog = dialog.tertiary_action(
                         widget::button::text(fl!("browse-store", store = app.name.as_str()))
+                            .class(crate::glass::sheet_secondary_button())
                             .on_press(Message::OpenWithBrowse),
                     );
                 }
@@ -9937,35 +9987,52 @@ impl Application for App {
                     fl!("selected-items", items = paths.len())
                 };
 
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("permanently-delete-question"))
                     .primary_action(
                         widget::button::destructive(fl!("delete"))
+                            .class(crate::glass::sheet_destructive_button())
                             .on_press(Message::DialogComplete)
                             .id(PERMANENT_DELETE_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(widget::text(fl!(
                         "permanently-delete-warning",
                         target = target
                     )))
             }
-            DialogPage::UninstallApp { name, error: None, .. } => widget::dialog()
+            DialogPage::UninstallApp {
+                name, error: None, ..
+            } => crate::sheet::dialog()
                 .title(fl!("uninstall-app-question", name = name.as_str()))
                 .primary_action(
                     widget::button::destructive(fl!("uninstall-app"))
+                        .class(crate::glass::sheet_destructive_button())
                         .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 )
-                .control(widget::text(fl!("uninstall-app-warning", name = name.as_str()))),
-            DialogPage::UninstallApp { name, error: Some(error), .. } => widget::dialog()
+                .control(widget::text(fl!(
+                    "uninstall-app-warning",
+                    name = name.as_str()
+                ))),
+            DialogPage::UninstallApp {
+                name,
+                error: Some(error),
+                ..
+            } => crate::sheet::dialog()
                 .title(fl!("uninstall-app-failed", name = name.as_str()))
                 .primary_action(
-                    widget::button::standard(fl!("close")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("close"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 )
                 .control(widget::text(error.as_str())),
             DialogPage::DeleteTrash { items } => {
@@ -9975,15 +10042,18 @@ impl Application for App {
                     fl!("selected-items", items = items.len())
                 };
 
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("permanently-delete-question"))
                     .primary_action(
                         widget::button::destructive(fl!("delete"))
+                            .class(crate::glass::sheet_destructive_button())
                             .on_press(Message::DialogComplete)
                             .id(DELETE_TRASH_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(widget::text(fl!(
                         "permanently-delete-warning",
@@ -9997,7 +10067,7 @@ impl Application for App {
                 dir,
             } => {
                 //TODO: combine logic with NewItem
-                let mut dialog = widget::dialog().title(if *dir {
+                let mut dialog = crate::sheet::dialog().title(if *dir {
                     fl!("rename-folder")
                 } else {
                     fl!("rename-file")
@@ -10036,10 +10106,13 @@ impl Application for App {
                 dialog
                     .primary_action(
                         widget::button::suggested(fl!("rename-confirm"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                        widget::button::standard(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
@@ -10050,6 +10123,7 @@ impl Application for App {
                             })
                             .into(),
                             widget::text_input("", name.as_str())
+                                .style(crate::glass::sheet_input())
                                 .id(self.dialog_text_input.clone())
                                 .double_click_select_delimiter('.')
                                 .on_input(move |name| {
@@ -10075,7 +10149,7 @@ impl Application for App {
                 tx,
             } => {
                 let military_time = self.config.tab.military_time;
-                let dialog = widget::dialog()
+                let dialog = crate::sheet::dialog()
                     .title(fl!("replace-title", filename = to.name.as_str()))
                     .body(fl!("replace-warning-operation"))
                     .control(
@@ -10088,6 +10162,7 @@ impl Application for App {
                     )
                     .primary_action(
                         widget::button::suggested(fl!("replace"))
+                            .class(crate::glass::sheet_primary_button())
                             .on_press(Message::ReplaceResult(ReplaceResult::Replace(
                                 *apply_to_all,
                             )))
@@ -10110,22 +10185,27 @@ impl Application for App {
                                 }),
                         )
                         .secondary_action(
-                            widget::button::standard(fl!("skip")).on_press(Message::ReplaceResult(
-                                ReplaceResult::Skip(*apply_to_all),
-                            )),
+                            widget::button::standard(fl!("skip"))
+                                .class(crate::glass::sheet_secondary_button())
+                                .on_press(Message::ReplaceResult(ReplaceResult::Skip(
+                                    *apply_to_all,
+                                ))),
                         )
                         .tertiary_action(
                             widget::button::text(fl!("cancel"))
+                                .class(crate::glass::sheet_secondary_button())
                                 .on_press(Message::ReplaceResult(ReplaceResult::Cancel)),
                         )
                 } else {
                     dialog
                         .secondary_action(
                             widget::button::standard(fl!("cancel"))
+                                .class(crate::glass::sheet_secondary_button())
                                 .on_press(Message::ReplaceResult(ReplaceResult::Cancel)),
                         )
                         .tertiary_action(
                             widget::button::text(fl!("keep-both"))
+                                .class(crate::glass::sheet_secondary_button())
                                 .on_press(Message::ReplaceResult(ReplaceResult::KeepBoth)),
                         )
                 }
@@ -10135,16 +10215,18 @@ impl Application for App {
                     Some(file_name) => file_name.to_str(),
                     None => path.as_os_str().to_str(),
                 };
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("set-executable-and-launch"))
                     .primary_action(
                         widget::button::text(fl!("set-and-launch"))
+                            .class(crate::glass::sheet_secondary_button())
                             .class(theme::Button::Suggested)
                             .on_press(Message::DialogComplete)
                             .id(SET_EXECUTABLE_AND_LAUNCH_CONFIRM_BUTTON_ID.clone()),
                     )
                     .secondary_action(
                         widget::button::text(fl!("cancel"))
+                            .class(crate::glass::sheet_secondary_button())
                             .class(theme::Button::Standard)
                             .on_press(Message::DialogCancel),
                     )
@@ -10153,7 +10235,7 @@ impl Application for App {
                         name = name
                     )))
             }
-            DialogPage::FavoritePathError { path, .. } => widget::dialog()
+            DialogPage::FavoritePathError { path, .. } => crate::sheet::dialog()
                 .title(fl!("favorite-path-error"))
                 .body(fl!(
                     "favorite-path-error-description",
@@ -10162,11 +10244,14 @@ impl Application for App {
                 .icon(icon::from_name("dialog-error").size(64))
                 .primary_action(
                     widget::button::destructive(fl!("remove"))
+                        .class(crate::glass::sheet_destructive_button())
                         .on_press(Message::DialogComplete)
                         .id(FAVORITE_PATH_ERROR_REMOVE_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("keep")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("keep"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
             DialogPage::AiSummary { path, status } => {
                 let name = path
@@ -10192,11 +10277,13 @@ impl Application for App {
                     .spacing(space_xxs)
                     .into(),
                 };
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("ai-summary-title", name = name))
                     .icon(icon::from_name("dialog-information").size(48))
                     .primary_action(
-                        widget::button::suggested(fl!("close")).on_press(Message::DialogCancel),
+                        widget::button::suggested(fl!("close"))
+                            .class(crate::glass::sheet_primary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(body)
             }
@@ -10224,11 +10311,13 @@ impl Application for App {
                     .spacing(space_xxs)
                     .into(),
                 };
-                widget::dialog()
+                crate::sheet::dialog()
                     .title(fl!("ai-explain-title", name = name))
                     .icon(icon::from_name("dialog-information").size(48))
                     .primary_action(
-                        widget::button::suggested(fl!("close")).on_press(Message::DialogCancel),
+                        widget::button::suggested(fl!("close"))
+                            .class(crate::glass::sheet_primary_button())
+                            .on_press(Message::DialogCancel),
                     )
                     .control(body)
             }
@@ -10249,7 +10338,7 @@ impl Application for App {
                         } else {
                             Some(Message::AiRewriteSubmit)
                         };
-                        widget::dialog()
+                        crate::sheet::dialog()
                             .title(fl!("ai-rewrite-title", name = name))
                             .icon(icon::from_name("dialog-information").size(48))
                             .control(
@@ -10259,6 +10348,7 @@ impl Application for App {
                                         fl!("ai-rewrite-placeholder"),
                                         instruction.as_str(),
                                     )
+                                    .style(crate::glass::sheet_input())
                                     .id(self.dialog_text_input.clone())
                                     .on_input(Message::AiRewriteInput)
                                     .on_submit_maybe(
@@ -10270,21 +10360,25 @@ impl Application for App {
                             )
                             .primary_action(
                                 widget::button::suggested(fl!("ai-rewrite-submit"))
+                                    .class(crate::glass::sheet_primary_button())
                                     .on_press_maybe(complete_maybe),
                             )
                             .secondary_action(
                                 widget::button::standard(fl!("cancel"))
+                                    .class(crate::glass::sheet_secondary_button())
                                     .on_press(Message::DialogCancel),
                             )
                     }
-                    AiRewriteStage::Loading => widget::dialog()
+                    AiRewriteStage::Loading => crate::sheet::dialog()
                         .title(fl!("ai-rewrite-title", name = name))
                         .icon(icon::from_name("dialog-information").size(48))
                         .control(widget::text::body(fl!("ai-rewriting")))
                         .primary_action(
-                            widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                            widget::button::standard(fl!("cancel"))
+                                .class(crate::glass::sheet_secondary_button())
+                                .on_press(Message::DialogCancel),
                         ),
-                    AiRewriteStage::Ready(text) => widget::dialog()
+                    AiRewriteStage::Ready(text) => crate::sheet::dialog()
                         .title(fl!("ai-rewrite-title", name = name))
                         .icon(icon::from_name("dialog-information").size(48))
                         .control(
@@ -10295,12 +10389,15 @@ impl Application for App {
                         )
                         .primary_action(
                             widget::button::suggested(fl!("ai-rewrite-copy"))
+                                .class(crate::glass::sheet_primary_button())
                                 .on_press(Message::AiRewriteCopy),
                         )
                         .secondary_action(
-                            widget::button::standard(fl!("close")).on_press(Message::DialogCancel),
+                            widget::button::standard(fl!("close"))
+                                .class(crate::glass::sheet_secondary_button())
+                                .on_press(Message::DialogCancel),
                         ),
-                    AiRewriteStage::Error(err) => widget::dialog()
+                    AiRewriteStage::Error(err) => crate::sheet::dialog()
                         .title(fl!("ai-rewrite-title", name = name))
                         .icon(icon::from_name("dialog-error").size(48))
                         .control(
@@ -10311,7 +10408,9 @@ impl Application for App {
                             .spacing(space_xxs),
                         )
                         .primary_action(
-                            widget::button::suggested(fl!("close")).on_press(Message::DialogCancel),
+                            widget::button::suggested(fl!("close"))
+                                .class(crate::glass::sheet_primary_button())
+                                .on_press(Message::DialogCancel),
                         ),
                 }
             }

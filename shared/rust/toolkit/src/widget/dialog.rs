@@ -18,6 +18,7 @@ pub struct Dialog<'a, Message> {
     height: Option<Length>,
     max_width: Option<Pixels>,
     max_height: Option<Pixels>,
+    class: Option<theme::Container<'a>>,
 }
 
 impl<Message> Default for Dialog<'_, Message> {
@@ -40,6 +41,7 @@ impl<'a, Message> Dialog<'a, Message> {
             height: None,
             max_width: None,
             max_height: None,
+            class: None,
         }
     }
 
@@ -90,6 +92,11 @@ impl<'a, Message> Dialog<'a, Message> {
 
     pub fn max_height(mut self, max_height: impl Into<Pixels>) -> Self {
         self.max_height = Some(max_height.into());
+        self
+    }
+
+    pub fn class(mut self, class: theme::Container<'a>) -> Self {
+        self.class = Some(class);
         self
     }
 
@@ -157,7 +164,7 @@ impl<'a, Message: Clone + 'static> From<Dialog<'a, Message>> for Element<'a, Mes
         let mut container = widget::container(
             widget::column::with_children([content_row.into(), button_row.into()]).spacing(space_l),
         )
-        .class(style::Container::Dialog)
+        .class(dialog.class.unwrap_or(style::Container::Dialog))
         .padding(space_m)
         .width(dialog.width.unwrap_or(Length::Fixed(570.0)));
 

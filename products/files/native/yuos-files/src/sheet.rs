@@ -9,6 +9,10 @@ use cosmic::{Element, theme, widget};
 
 use crate::fl;
 
+pub fn dialog<'a, Message>() -> cosmic::widget::Dialog<'a, Message> {
+    widget::dialog().class(theme::Container::custom(crate::glass::sheet_card))
+}
+
 /// Finder-style default name: `untitled folder`, `untitled folder 2`, ...
 pub fn untitled_name(parent: &Path, dir: bool) -> String {
     let base = if dir {

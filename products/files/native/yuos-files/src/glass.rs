@@ -1015,6 +1015,33 @@ pub fn sheet_secondary_button() -> theme::Button {
     }
 }
 
+pub fn sheet_destructive_button() -> theme::Button {
+    fn style(hovered: bool, enabled: bool) -> button::Style {
+        let mut style = button::Style::new();
+        style.border_radius = 8.0.into();
+        style.background = Some(Background::Color(if !enabled {
+            Color::from_rgba(
+                0xe5 as f32 / 255.0,
+                0x48 as f32 / 255.0,
+                0x4d as f32 / 255.0,
+                0.4,
+            )
+        } else if hovered {
+            Color::from_rgb8(0xc9, 0x32, 0x38)
+        } else {
+            Color::from_rgb8(0xe5, 0x48, 0x4d)
+        }));
+        style.text_color = Some(Color::WHITE);
+        style
+    }
+    theme::Button::Custom {
+        active: Box::new(|_, _| style(false, true)),
+        hovered: Box::new(|_, _| style(true, true)),
+        pressed: Box::new(|_, _| style(true, true)),
+        disabled: Box::new(|_| style(false, false)),
+    }
+}
+
 pub fn sheet_note(error: bool) -> theme::Text {
     fn muted(theme: &Theme) -> cosmic::iced::widget::text::Style {
         cosmic::iced::widget::text::Style {

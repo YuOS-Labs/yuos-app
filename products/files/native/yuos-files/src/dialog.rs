@@ -579,6 +579,7 @@ impl App {
         if let DialogKind::SaveFile { filename } = &self.flags.kind {
             col = col.push(
                 widget::text_input("", filename)
+                    .style(crate::glass::sheet_input())
                     .id(self.filename_id.clone())
                     .double_click_select_delimiter('.')
                     .on_input(Message::Filename)
@@ -632,7 +633,11 @@ impl App {
                 .spacing(space_xxs);
         }
         row = row.push(widget::space::horizontal());
-        row = row.push(widget::button::standard(fl!("cancel")).on_press(Message::Cancel));
+        row = row.push(
+            widget::button::standard(fl!("cancel"))
+                .class(crate::glass::sheet_secondary_button())
+                .on_press(Message::Cancel),
+        );
 
         let mut has_selected = false;
         if let Some(items) = self.tab.items_opt() {
@@ -665,7 +670,7 @@ impl App {
             } else {
                 None
             })
-            .class(widget::button::ButtonClass::Suggested)
+            .class(crate::glass::sheet_primary_button())
             /*TODO: a11y feature: .label(&self.accept_label.text)*/
         );
 
@@ -1151,17 +1156,20 @@ impl Application for App {
                     Message::DialogCancel,
                 ));
             }
-            DialogPage::Replace { filename } => widget::dialog()
+            DialogPage::Replace { filename } => crate::sheet::dialog()
                 .title(fl!("replace-title", filename = filename.as_str()))
                 .icon(widget::icon::from_name("dialog-question").size(64))
                 .body(fl!("replace-warning"))
                 .primary_action(
                     widget::button::suggested(fl!("replace"))
+                        .class(crate::glass::sheet_primary_button())
                         .on_press(Message::DialogComplete)
                         .id(REPLACE_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
+                    widget::button::standard(fl!("cancel"))
+                        .class(crate::glass::sheet_secondary_button())
+                        .on_press(Message::DialogCancel),
                 ),
         };
 
