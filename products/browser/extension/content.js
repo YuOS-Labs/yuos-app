@@ -452,7 +452,33 @@
     return { el, needle };
   }
 
+  // Where the page starts inside the browser window. Any real mouse event tells exactly;
+  // until the first one, only the toolbar above the page is assumed.
+  let pageOffset = null;
+  addEventListener("mousemove", (event) => {
+    if (event.isTrusted) pageOffset = { x: event.screenX - screenX, y: event.screenY - screenY, clientX: event.clientX, clientY: event.clientY };
+  }, { capture: true, passive: true });
+
   const VERBS = {
+    // The desktop moves the Agent's real mouse here before the action runs.
+    locate({ ref, zoom }) {
+      const el = (ref && resolveRef(ref)) || observedLinks.get(ref)?.el || document.activeElement;
+      if (document.visibilityState !== "visible" || !el || el === document.body) return {};
+      let rect = el.getBoundingClientRect();
+      if (rect.top < 0 || rect.left < 0 || rect.bottom > innerHeight || rect.right > innerWidth) {
+        el.scrollIntoView({ behavior: "instant", block: "center" });
+        rect = el.getBoundingClientRect();
+      }
+      const left = pageOffset ? pageOffset.x - pageOffset.clientX * zoom : 0;
+      const top = pageOffset ? pageOffset.y - pageOffset.clientY * zoom : outerHeight - innerHeight * zoom;
+      const x = Math.max(0, Math.round(left + rect.x * zoom));
+      const y = Math.max(0, Math.round(top + rect.y * zoom));
+      const width = Math.round(rect.width * zoom);
+      const height = Math.round(rect.height * zoom);
+      if (width < 1 || height < 1) return {};
+      return { title: document.title, box: { x, y, width, height } };
+    },
+
     query({ selector }) {
       let nodes;
       try {

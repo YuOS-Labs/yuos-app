@@ -257,6 +257,12 @@ const HANDLERS = {
     });
   },
 
+  "dom.locate": async ({ id, ref, expected_origin }) => {
+    await requireExpectedOrigin(id, expected_origin);
+    const zoom = await chrome.tabs.getZoom(id);
+    return sendToContent(id, { kind: "locate", ref, zoom, expected_origin });
+  },
+
   "dom.click": async ({ id, ref, expected_origin }) => {
     await requireExpectedOrigin(id, expected_origin);
     return sendToContent(id, { kind: "click", ref, expected_origin });
