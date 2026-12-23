@@ -1,6 +1,7 @@
 """MCP tools for the Workspace Project Studio."""
 
 from yuos_sdk import ai
+from yuos_sdk.i18n import localized
 from yuos_sdk.mcp import App, ToolResult
 
 import main as workspace
@@ -23,15 +24,16 @@ def widget_recent() -> dict:
         for space in workspace._active():
             view = workspace._space(space["id"])
             entries += [
-                (item["added"], item["title"], f"{space['name']} · {item['kind']}")
+                (item["added"], item["title"], f"{space['name']} · {localized(item['kind'])}")
                 for item in workspace._items(space["id"], view, connection)
             ]
     entries.sort(reverse=True)
+    count = len(entries)
     return {
-        "title": "Recent workspace items",
-        "detail": "Nothing added yet" if not entries else f"{len(entries)} items",
+        "title": localized("Recent workspace items"),
+        "detail": localized("{n} item" if count == 1 else "{n} items", n=count) if count else localized("Nothing added yet"),
         "items": [
-            {"title": (title or "Untitled")[:120], "detail": detail[:240]}
+            {"title": (title or localized("Untitled"))[:120], "detail": detail[:240]}
             for _, title, detail in entries[:8]
         ],
         "refresh_seconds": 300,

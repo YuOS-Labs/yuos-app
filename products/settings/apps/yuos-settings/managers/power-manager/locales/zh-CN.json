@@ -1,0 +1,15 @@
+{
+  "Battery": "电池",
+  "No battery": "没有电池",
+  "charging": "正在充电",
+  "discharging": "正在放电",
+  "fully-charged": "已充满",
+  "empty": "电量耗尽",
+  "pending-charge": "等待充电",
+  "pending-discharge": "等待放电",
+  "unknown": "状态未知",
+  "{amount} seconds": "{amount} 秒",
+  "{amount} minutes": "{amount} 分钟",
+  "{amount} hours": "{amount} 小时",
+  "{amount} days": "{amount} 天"
+}

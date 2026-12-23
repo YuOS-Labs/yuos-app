@@ -25,42 +25,42 @@
     "tools": [
       {
         "name": "voice_memos.list",
-        "summary": { "en": "List recorded voice memos with id, title, duration, and transcript preview." },
+        "summary": { "en": "List recorded voice memos with id, title, duration, and transcript preview.", "zh-CN": "列出已录制的语音备忘录，包括 ID、标题、时长和转写文本预览。" },
         "args": [],
-        "effects": [{ "kind": "read", "label": { "en": "List voice memos" }, "recovery": "not_applicable" }]
+        "effects": [{ "kind": "read", "label": { "en": "List voice memos", "zh-CN": "列出语音备忘录" }, "recovery": "not_applicable" }]
       },
       {
         "name": "voice_memos.read",
-        "summary": { "en": "Read metadata and full transcript of a voice memo by id." },
+        "summary": { "en": "Read metadata and full transcript of a voice memo by id.", "zh-CN": "按 ID 读取语音备忘录的元数据和完整转写文本。" },
         "args": [
           { "name": "id", "kind": "text", "required": true }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "Read a voice memo" }, "recovery": "not_applicable" }]
+        "effects": [{ "kind": "read", "label": { "en": "Read a voice memo", "zh-CN": "读取语音备忘录" }, "recovery": "not_applicable" }]
       },
       {
         "name": "voice_memos.search",
-        "summary": { "en": "Search voice memos across titles and transcripts." },
+        "summary": { "en": "Search voice memos across titles and transcripts.", "zh-CN": "在标题和转写文本中搜索语音备忘录。" },
         "args": [
           { "name": "query", "kind": "text", "required": true },
           { "name": "limit", "kind": "integer", "required": false, "default": 20 }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "Search voice memos" }, "recovery": "not_applicable" }]
+        "effects": [{ "kind": "read", "label": { "en": "Search voice memos", "zh-CN": "搜索语音备忘录" }, "recovery": "not_applicable" }]
       },
       {
         "name": "voice_memos.transcribe",
-        "summary": { "en": "Run offline speech-to-text transcription on a voice memo and save the transcript." },
+        "summary": { "en": "Run offline speech-to-text transcription on a voice memo and save the transcript.", "zh-CN": "对语音备忘录运行离线语音转文字，并保存转写文本。" },
         "args": [
           { "name": "id", "kind": "text", "required": true }
         ],
-        "effects": [{ "kind": "update", "label": { "en": "Transcribe a voice memo" }, "recovery": "unknown" }]
+        "effects": [{ "kind": "update", "label": { "en": "Transcribe a voice memo", "zh-CN": "转写语音备忘录" }, "recovery": "unknown" }]
       },
       {
         "name": "voice_memos.delete",
-        "summary": { "en": "Delete a voice memo audio file, title, and transcript by id." },
+        "summary": { "en": "Delete a voice memo audio file, title, and transcript by id.", "zh-CN": "按 ID 删除语音备忘录的音频文件、标题和转写文本。" },
         "args": [
           { "name": "id", "kind": "text", "required": true }
         ],
-        "effects": [{ "kind": "delete", "label": { "en": "Delete a voice memo" }, "recovery": "unknown" }]
+        "effects": [{ "kind": "delete", "label": { "en": "Delete a voice memo", "zh-CN": "删除语音备忘录" }, "recovery": "unknown" }]
       }
     ]
   }

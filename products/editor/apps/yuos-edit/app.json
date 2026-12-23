@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Text Editor"
+    "en": "Text Editor",
+    "zh-CN": "文本编辑器"
   },
   "summary": {
-    "en": "Read, edit, open, summarize, explain, and rewrite text files."
+    "en": "Read, edit, open, summarize, explain, and rewrite text files.",
+    "zh-CN": "读取、编辑、打开、总结、解释和改写文本文件。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-edit",
@@ -32,7 +34,8 @@
       {
         "name": "edit.read",
         "summary": {
-          "en": "Read a file as UTF-8 text through the filesystem capability gate."
+          "en": "Read a file as UTF-8 text through the filesystem capability gate.",
+          "zh-CN": "通过文件系统权限关口，以 UTF-8 文本形式读取文件。"
         },
         "args": [
           {
@@ -40,7 +43,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File to read."
+              "en": "File to read.",
+              "zh-CN": "要读取的文件"
             }
           }
         ],
@@ -48,7 +52,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a file as UTF-8 text through the filesystem capability gate."
+              "en": "Read a file as UTF-8 text through the filesystem capability gate.",
+              "zh-CN": "通过文件系统权限关口，以 UTF-8 文本形式读取文件。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -58,7 +63,8 @@
       {
         "name": "edit.write",
         "summary": {
-          "en": "Overwrite a file with new UTF-8 text."
+          "en": "Overwrite a file with new UTF-8 text.",
+          "zh-CN": "用新的 UTF-8 文本覆盖文件。"
         },
         "args": [
           {
@@ -66,7 +72,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File to overwrite."
+              "en": "File to overwrite.",
+              "zh-CN": "要覆盖的文件"
             }
           },
           {
@@ -74,7 +81,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Complete replacement contents."
+              "en": "Complete replacement contents.",
+              "zh-CN": "用于替换的完整内容"
             }
           }
         ],
@@ -82,7 +90,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Overwrite a file with new UTF-8 text."
+              "en": "Overwrite a file with new UTF-8 text.",
+              "zh-CN": "用新的 UTF-8 文本覆盖文件。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -92,7 +101,8 @@
       {
         "name": "edit.replace_range",
         "summary": {
-          "en": "Replace exactly one occurrence of text while preserving the rest of the file."
+          "en": "Replace exactly one occurrence of text while preserving the rest of the file.",
+          "zh-CN": "恰好替换一处文本，同时保留文件的其余内容。"
         },
         "args": [
           {
@@ -100,7 +110,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File to edit."
+              "en": "File to edit.",
+              "zh-CN": "要编辑的文件"
             }
           },
           {
@@ -108,7 +119,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Non-empty text that must occur exactly once."
+              "en": "Non-empty text that must occur exactly once.",
+              "zh-CN": "必须恰好出现一次的非空文本"
             }
           },
           {
@@ -116,7 +128,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Replacement text."
+              "en": "Replacement text.",
+              "zh-CN": "用于替换的文本"
             }
           }
         ],
@@ -124,7 +137,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Replace exactly one occurrence of text while preserving the rest of the file."
+              "en": "Replace exactly one occurrence of text while preserving the rest of the file.",
+              "zh-CN": "恰好替换一处文本，同时保留文件的其余内容。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -134,7 +148,8 @@
       {
         "name": "edit.open",
         "summary": {
-          "en": "Open the text editor, optionally focused on one file."
+          "en": "Open the text editor, optionally focused on one file.",
+          "zh-CN": "打开文本编辑器，可选择定位到某个文件。"
         },
         "args": [
           {
@@ -142,7 +157,8 @@
             "kind": "path",
             "required": false,
             "label": {
-              "en": "File to open; omit to open an empty editor window."
+              "en": "File to open; omit to open an empty editor window.",
+              "zh-CN": "要打开的文件；省略则打开空白编辑器窗口。"
             }
           }
         ],
@@ -150,7 +166,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Open the text editor, optionally focused on one file."
+              "en": "Open the text editor, optionally focused on one file.",
+              "zh-CN": "打开文本编辑器，可选择定位到某个文件。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -160,7 +177,8 @@
       {
         "name": "edit.summarize",
         "summary": {
-          "en": "Summarize a file through the OS AI gate."
+          "en": "Summarize a file through the OS AI gate.",
+          "zh-CN": "通过系统 AI 关口总结文件。"
         },
         "args": [
           {
@@ -168,7 +186,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File to summarize."
+              "en": "File to summarize.",
+              "zh-CN": "要总结的文件"
             }
           }
         ],
@@ -176,7 +195,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Summarize a file through the OS AI gate."
+              "en": "Summarize a file through the OS AI gate.",
+              "zh-CN": "通过系统 AI 关口总结文件。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -186,7 +206,8 @@
       {
         "name": "edit.explain",
         "summary": {
-          "en": "Generate a plain-language explanation of a file."
+          "en": "Generate a plain-language explanation of a file.",
+          "zh-CN": "用通俗的语言生成对文件的解释。"
         },
         "args": [
           {
@@ -194,7 +215,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File to explain."
+              "en": "File to explain.",
+              "zh-CN": "要解释的文件"
             }
           }
         ],
@@ -202,7 +224,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Generate a plain-language explanation of a file."
+              "en": "Generate a plain-language explanation of a file.",
+              "zh-CN": "用通俗的语言生成对文件的解释。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -212,7 +235,8 @@
       {
         "name": "edit.rewrite",
         "summary": {
-          "en": "Propose rewritten file contents from a natural-language instruction without writing them back."
+          "en": "Propose rewritten file contents from a natural-language instruction without writing them back.",
+          "zh-CN": "根据自然语言要求，提出改写后的文件内容，但不写回文件。"
         },
         "args": [
           {
@@ -220,7 +244,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File whose contents should be rewritten."
+              "en": "File whose contents should be rewritten.",
+              "zh-CN": "要改写其内容的文件"
             }
           },
           {
@@ -228,7 +253,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Natural-language rewrite instruction."
+              "en": "Natural-language rewrite instruction.",
+              "zh-CN": "自然语言改写要求"
             }
           }
         ],
@@ -236,7 +262,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Propose rewritten file contents from a natural-language instruction without writing them back."
+              "en": "Propose rewritten file contents from a natural-language instruction without writing them back.",
+              "zh-CN": "根据自然语言要求，提出改写后的文件内容，但不写回文件。"
             },
             "recovery": "unknown",
             "target_arg": "path"

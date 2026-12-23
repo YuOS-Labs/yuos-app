@@ -39,10 +39,34 @@ QByteArray contents(const QString &path) {
     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
+// The language of the window and its text, from the page's own table.
+struct {
+    QString tag = "en";
+    QJsonObject strings;
+} language;
+
+// Picks the first of the user's languages that Notes has.
+void loadLanguage(const QString &web) {
+    for (const QString &tag : QLocale::system().uiLanguages()) {
+        if (tag.startsWith("en")) return;
+        const QByteArray table = contents(web + "/locales/" + tag + ".json");
+        if (table.isEmpty()) continue;
+        language.tag = tag;
+        language.strings = QJsonDocument::fromJson(table).object();
+        return;
+    }
+}
+
+QString localized(const char *english) {
+    const QString text = QString::fromUtf8(english);
+    return language.strings.value(text).toString(text);
+}
+
 // The installed package, or the source tree when it is run from there.
 struct Paths {
     QString app;
     QString web;
+    QString shared;
     QString sdk;
 
     static Paths find() {
@@ -50,10 +74,11 @@ struct Paths {
         if (!source.isEmpty()) {
             const QDir root(source);
             return {root.filePath("products/notes/apps/yuos-notes"), root.filePath("products/notes/web"),
-                    root.filePath("yuos-sdk/python/src")};
+                    root.filePath("shared/web"), root.filePath("yuos-sdk/python/src")};
         }
         const QDir package(QFileInfo("/proc/self/exe").canonicalPath() + "/..");
-        return {package.canonicalPath(), package.filePath("web"), "/usr/lib/yuos/python"};
+        return {package.canonicalPath(), package.filePath("web"), package.filePath("web/shared"),
+                "/usr/lib/yuos/python"};
     }
 };
 
@@ -65,15 +90,20 @@ void preparePython(const Paths &paths) {
 
 class Files final : public QWebEngineUrlSchemeHandler {
 public:
-    Files(QString root, QObject *parent) : QWebEngineUrlSchemeHandler(parent), m_root(std::move(root)) {}
+    Files(const Paths &paths, QObject *parent)
+        : QWebEngineUrlSchemeHandler(parent), m_web(paths.web), m_shared(paths.shared) {}
 
     void requestStarted(QWebEngineUrlRequestJob *job) override {
         const QString path = QDir::cleanPath(job->requestUrl().path()).mid(1);
         QByteArray body;
         if (path == "shared/client.js") {
-            body = contents(":/qtwebchannel/qwebchannel.js") + contents(":/client.js");
+            body = contents(":/qtwebchannel/qwebchannel.js") + contents(":/client.js")
+                + "YuOsLocale.localize(\"" + language.tag.toUtf8() + "\", "
+                + QJsonDocument(language.strings).toJson(QJsonDocument::Compact) + ");\n";
+        } else if (path.startsWith("shared/")) {
+            body = contents(m_shared + path.mid(6));
         } else if (!path.startsWith("..")) {
-            body = contents(m_root + "/" + path);
+            body = contents(m_web + "/" + path);
         }
         if (body.isEmpty()) {
             job->fail(QWebEngineUrlRequestJob::UrlNotFound);
@@ -85,7 +115,8 @@ public:
     }
 
 private:
-    QString m_root;
+    QString m_web;
+    QString m_shared;
 };
 
 } // namespace
@@ -155,7 +186,7 @@ public:
 
     Q_INVOKABLE void invoke(const QString &id, const QString &name, const QString &args) {
         if (m_worker.state() == QProcess::NotRunning) {
-            emit settled(id, false, "Notes has stopped. Open it again.");
+            emit settled(id, false, localized("Notes has stopped. Open it again."));
             return;
         }
         const QJsonObject request{{"id", id}, {"name", name}, {"args", QJsonDocument::fromJson(args.toUtf8()).object()}};
@@ -235,6 +266,7 @@ int main(int argc, char *argv[]) {
     QWebEngineUrlScheme::registerScheme(scheme);
 
     QApplication app(argc, argv);
+    loadLanguage(paths.web);
     QApplication::setApplicationName("Notes");
     QApplication::setDesktopFileName("com.yuos.Notes");
     // A closing window hides first, so the last one is counted by the bridge.
@@ -249,8 +281,8 @@ int main(int argc, char *argv[]) {
     }
 
     QWebEngineProfile profile;
-    profile.setHttpAcceptLanguage(QLocale().uiLanguages().value(0, "en"));
-    profile.installUrlSchemeHandler(kScheme, new Files(paths.web, &profile));
+    profile.setHttpAcceptLanguage(language.tag);
+    profile.installUrlSchemeHandler(kScheme, new Files(paths, &profile));
     int status = 0;
     {
         Bridge bridge(paths, &profile);

@@ -4,10 +4,11 @@
   "schema_version": 2,
   "name": {
     "en": "Yu Launcher",
-    "zh_CN": "Yu 启动器"
+    "zh-CN": "Yu 启动器"
   },
   "summary": {
-    "en": "Search and launch installed desktop applications through the native launcher."
+    "en": "Search and launch installed desktop applications through the native launcher.",
+    "zh-CN": "通过原生启动器搜索和启动已安装的桌面 App。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-launcher",
@@ -26,7 +27,8 @@
       {
         "name": "launcher.find",
         "summary": {
-          "en": "Fuzzy-search installed desktop applications and return ranked AppIDs."
+          "en": "Fuzzy-search installed desktop applications and return ranked AppIDs.",
+          "zh-CN": "模糊搜索已安装的桌面 App，并返回排序后的 AppID。"
         },
         "args": [
           {
@@ -34,7 +36,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Application name, comment, category, or keyword to find."
+              "en": "Application name, comment, category, or keyword to find.",
+              "zh-CN": "要查找的 App 名称、注释、类别或关键词"
             }
           },
           {
@@ -43,7 +46,8 @@
             "required": false,
             "default": 10,
             "label": {
-              "en": "Maximum matches; values are clamped to 1 through 50."
+              "en": "Maximum matches; values are clamped to 1 through 50.",
+              "zh-CN": "最大匹配数；数值会限制在 1 到 50 之间。"
             }
           }
         ],
@@ -51,7 +55,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Fuzzy-search installed desktop applications and return ranked AppIDs."
+              "en": "Fuzzy-search installed desktop applications and return ranked AppIDs.",
+              "zh-CN": "模糊搜索已安装的桌面 App，并返回排序后的 AppID。"
             },
             "recovery": "unknown"
           }
@@ -60,7 +65,8 @@
       {
         "name": "launcher.list",
         "summary": {
-          "en": "List installed visible desktop entries, optionally including hidden entries."
+          "en": "List installed visible desktop entries, optionally including hidden entries.",
+          "zh-CN": "列出已安装的可见桌面条目，可选择包含隐藏条目。"
         },
         "args": [
           {
@@ -69,7 +75,8 @@
             "required": false,
             "default": false,
             "label": {
-              "en": "Include desktop entries marked NoDisplay."
+              "en": "Include desktop entries marked NoDisplay.",
+              "zh-CN": "包含标记为 NoDisplay 的桌面条目"
             }
           },
           {
@@ -78,7 +85,8 @@
             "required": false,
             "default": false,
             "label": {
-              "en": "Include desktop entries marked Hidden."
+              "en": "Include desktop entries marked Hidden.",
+              "zh-CN": "包含标记为 Hidden 的桌面条目"
             }
           }
         ],
@@ -86,7 +94,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List installed visible desktop entries, optionally including hidden entries."
+              "en": "List installed visible desktop entries, optionally including hidden entries.",
+              "zh-CN": "列出已安装的可见桌面条目，可选择包含隐藏条目。"
             },
             "recovery": "unknown"
           }
@@ -95,7 +104,8 @@
       {
         "name": "launcher.open",
         "summary": {
-          "en": "Launch an installed application by AppID with optional file, URI, or other text arguments."
+          "en": "Launch an installed application by AppID with optional file, URI, or other text arguments.",
+          "zh-CN": "按 AppID 启动已安装的 App，可附带文件、URI 或其他文本参数。"
         },
         "args": [
           {
@@ -103,7 +113,8 @@
             "kind": "name",
             "required": true,
             "label": {
-              "en": "Desktop AppID without the .desktop suffix."
+              "en": "Desktop AppID without the .desktop suffix.",
+              "zh-CN": "不含 .desktop 后缀的桌面 AppID"
             }
           },
           {
@@ -113,7 +124,8 @@
             "repeatable": true,
             "default": [],
             "label": {
-              "en": "Ordered file, URI, or other text arguments passed to the desktop entry."
+              "en": "Ordered file, URI, or other text arguments passed to the desktop entry.",
+              "zh-CN": "按顺序传递给桌面条目的文件、URI 或其他文本参数"
             }
           },
           {
@@ -135,7 +147,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Launch an installed application by AppID with optional file, URI, or other text arguments."
+              "en": "Launch an installed application by AppID with optional file, URI, or other text arguments.",
+              "zh-CN": "按 AppID 启动已安装的 App，可附带文件、URI 或其他文本参数。"
             },
             "recovery": "unknown",
             "target_arg": "app_id"
@@ -145,7 +158,8 @@
       {
         "name": "launcher.recent",
         "summary": {
-          "en": "Read the recent-launch journal, newest first."
+          "en": "Read the recent-launch journal, newest first.",
+          "zh-CN": "读取最近启动记录，最新的在前。"
         },
         "args": [
           {
@@ -154,7 +168,8 @@
             "required": false,
             "default": 20,
             "label": {
-              "en": "Maximum recent entries; values are clamped to 1 through 200."
+              "en": "Maximum recent entries; values are clamped to 1 through 200.",
+              "zh-CN": "最近条目的最大数量；数值会限制在 1 到 200 之间。"
             }
           }
         ],
@@ -162,7 +177,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the recent-launch journal, newest first."
+              "en": "Read the recent-launch journal, newest first.",
+              "zh-CN": "读取最近启动记录，最新的在前。"
             },
             "recovery": "unknown"
           }
@@ -171,7 +187,8 @@
       {
         "name": "launcher.is-running",
         "summary": {
-          "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running)."
+          "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running).",
+          "zh-CN": "查找可执行文件与 AppID 的 `Exec=` 程序匹配的活动进程。返回匹配的 PID 列表（如果 App 未运行，则为空）。"
         },
         "args": [
           {
@@ -185,7 +202,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running)."
+              "en": "Look for live processes whose executable matches the AppID's `Exec=` binary. Returns the list of matching PIDs (empty if the app is not running).",
+              "zh-CN": "查找可执行文件与 AppID 的 `Exec=` 程序匹配的活动进程。返回匹配的 PID 列表（如果 App 未运行，则为空）。"
             },
             "recovery": "unknown",
             "target_arg": "app_id"

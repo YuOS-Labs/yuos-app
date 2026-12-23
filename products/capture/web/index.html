@@ -23,18 +23,18 @@
   </svg>
 
   <aside class="sidebar">
-    <div id="app-title" class="sidebar-title" data-text="app">Capture</div>
+    <div id="app-title" class="sidebar-title">Capture</div>
     <nav aria-labelledby="app-title">
       <button type="button" id="nav-capture" aria-controls="capture-view" aria-current="page">
         <svg aria-hidden="true"><use href="#icon-camera"/></svg>
-        <span data-text="capturePage">New Screenshot</span>
+        <span>New Screenshot</span>
       </button>
       <button type="button" id="nav-history" aria-controls="history-view">
         <svg aria-hidden="true"><use href="#icon-clock"/></svg>
-        <span data-text="historyPage">This Session</span><span id="history-count" class="count" hidden></span>
+        <span>This Session</span><span id="history-count" class="count" hidden></span>
       </button>
     </nav>
-    <p class="sidebar-note" data-text="sidebarNote"></p>
+    <p class="sidebar-note">Responses are kept only on this page and clear when it closes.</p>
   </aside>
 
   <main>
@@ -42,37 +42,37 @@
     <div class="content">
       <p id="notice" class="notice" role="status"></p>
       <section id="capture-view" aria-labelledby="page-title">
-        <h2 id="mode-title" class="sr-only" data-text="captureMode">Capture mode</h2>
+        <h2 id="mode-title" class="sr-only">Capture mode</h2>
         <ul class="modes" aria-labelledby="mode-title">
           <li class="mode available">
             <svg aria-hidden="true"><use href="#icon-screen"/></svg>
-            <strong data-text="screen">Entire Screen</strong><small data-text="screenNote"></small>
+            <strong>Entire Screen</strong><small>Non-interactive · authorized portal</small>
           </li>
           <li class="mode unavailable">
             <svg aria-hidden="true"><use href="#icon-region"/></svg>
-            <strong data-text="region">Region</strong>
-            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span data-text="nativeOnly"></span></small>
+            <strong>Region</strong>
+            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span>Native portal only</span></small>
           </li>
           <li class="mode unavailable">
             <svg aria-hidden="true"><use href="#icon-window"/></svg>
-            <strong data-text="window">Window</strong>
-            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span data-text="nativeOnly"></span></small>
+            <strong>Window</strong>
+            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span>Native portal only</span></small>
           </li>
           <li class="mode unavailable">
             <svg aria-hidden="true"><use href="#icon-clipboard"/></svg>
-            <strong data-text="clipboard">Clipboard</strong>
-            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span data-text="nativeOnly"></span></small>
+            <strong>Clipboard</strong>
+            <small><svg aria-hidden="true"><use href="#icon-lock"/></svg><span>Native portal only</span></small>
           </li>
         </ul>
         <form id="capture-form" aria-labelledby="options-title">
-          <h2 id="options-title" class="section-label" data-text="options">Options</h2>
+          <h2 id="options-title" class="section-label">Options</h2>
           <div class="settings-row directory-row">
             <div>
-              <label for="directory" data-text="saveTo">Save to</label>
-              <div class="muted" data-text="saveToNote"></div>
+              <label for="directory">Save to</label>
+              <div class="muted">Existing authorized directory</div>
             </div>
             <div class="directory-controls">
-              <span class="default-directory" data-text="defaultPictures"></span>
+              <span class="default-directory">Default: Pictures</span>
               <div class="directory-field">
                 <svg aria-hidden="true"><use href="#icon-folder"/></svg>
                 <input id="directory" placeholder="/home/you/Pictures" maxlength="4096" autocomplete="off" aria-describedby="directory-note">
@@ -80,15 +80,15 @@
             </div>
           </div>
           <div class="settings-row">
-            <label for="modal" data-text="modal">Request a modal portal dialog</label>
+            <label for="modal">Request a modal portal dialog</label>
             <input type="checkbox" id="modal" class="switch" checked>
           </div>
-          <p id="directory-note" class="note" data-text="directoryNote"></p>
+          <p id="directory-note" class="note">Leave blank to use the manifest's owner-resolved Pictures folder. If the Host cannot resolve it, the request fails. An explicit path must be an existing absolute Linux directory. This page does not create directories or choose destinations outside its grant.</p>
           <div class="actions">
             <button type="submit" id="capture" class="primary" disabled>
-              <svg aria-hidden="true"><use href="#icon-camera"/></svg><span data-text="capture">Capture to a New PNG</span>
+              <svg aria-hidden="true"><use href="#icon-camera"/></svg><span>Capture to a New PNG</span>
             </button>
-            <span id="progress" class="progress" hidden><span class="spinner" aria-hidden="true"></span><span data-text="working"></span></span>
+            <span id="progress" class="progress" hidden><span class="spinner" aria-hidden="true"></span><span>Capturing…</span></span>
           </div>
         </form>
 
@@ -100,31 +100,32 @@
             <p id="result-time" class="note" hidden></p>
           </div>
         </div>
-        <p id="output-note" class="note" data-text="outputNote" hidden></p>
-        <p class="note scope-note" data-text="scopeNote"></p>
+        <p id="output-note" class="note" hidden>The service returns a saved path or explicit cancellation, not image bytes. This view shows neither a live desktop nor a file preview. A display, portal, authenticated session and screen/output grants are required.</p>
+        <p class="note scope-note">This entry always sends interactive=false. Screen selection, clipboard access, delay, cursor options and video recording are not available here. Access to this page does not grant screen access.</p>
       </section>
 
       <section id="history-view" aria-labelledby="page-title" hidden>
-        <p id="history-empty" class="empty" data-text="historyEmpty"></p>
+        <p id="history-empty" class="empty">No completed capture responses.</p>
         <table id="history-table" aria-labelledby="page-title" hidden>
           <thead><tr>
-            <th scope="col" data-text="result">Result</th>
-            <th scope="col" data-text="detail">Detail</th>
-            <th scope="col" data-text="localTime">Local response time</th>
+            <th scope="col">Result</th>
+            <th scope="col">Detail</th>
+            <th scope="col">Local response time</th>
           </tr></thead>
           <tbody id="history"></tbody>
         </table>
-        <p class="note" data-text="historyNote"></p>
+        <p class="note">This is not a persistent screenshot library. Cancellations and unknown output are not recorded as saved screenshots.</p>
         <details class="disclosure">
-          <summary data-text="raw">Latest backend response</summary>
-          <p id="raw-empty" class="note" data-text="rawEmpty"></p>
+          <summary>Latest backend response</summary>
+          <p id="raw-empty" class="note">No backend response received.</p>
           <div id="raw"></div>
         </details>
       </section>
     </div>
-    <footer><svg aria-hidden="true"><use href="#icon-info"/></svg><span data-text="footer"></span></footer>
+    <footer><svg aria-hidden="true"><use href="#icon-info"/></svg><span>Screenshots are taken through the system-authorized portal</span></footer>
   </main>
 
+  <script src="shared/i18n.js"></script>
   <script src="shared/client.js"></script>
   <script src="shared/ui.js"></script>
   <script src="app.js"></script>

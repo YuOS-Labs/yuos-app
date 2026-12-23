@@ -2,10 +2,12 @@
   "id": "event-center",
   "version": "0.1.0",
   "name": {
-    "en": "Event Center"
+    "en": "Event Center",
+    "zh-CN": "事件中心"
   },
   "summary": {
-    "en": "Query persistent udev, systemd, journal, storage, security, and process-exit events"
+    "en": "Query persistent udev, systemd, journal, storage, security, and process-exit events",
+    "zh-CN": "查询持久保存的 udev、systemd、系统日志、存储、安全和进程退出事件"
   },
   "icon": "📡",
   "runtime": "python",
@@ -19,13 +21,15 @@
       {
         "name": "event-center.status",
         "summary": {
-          "en": "Inspect event-source health"
+          "en": "Inspect event-source health",
+          "zh-CN": "检查事件来源的健康状况"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect event-source health"
+              "en": "Inspect event-source health",
+              "zh-CN": "检查事件来源的健康状况"
             },
             "recovery": "unknown"
           }
@@ -34,7 +38,8 @@
       {
         "name": "event-center.recent",
         "summary": {
-          "en": "Read recent system events"
+          "en": "Read recent system events",
+          "zh-CN": "读取最近的系统事件"
         },
         "args": [
           {
@@ -55,7 +60,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read recent system events"
+              "en": "Read recent system events",
+              "zh-CN": "读取最近的系统事件"
             },
             "recovery": "unknown",
             "target_arg": "source"
@@ -65,7 +71,8 @@
       {
         "name": "event-center.watch-pid",
         "summary": {
-          "en": "Subscribe to one process exit"
+          "en": "Subscribe to one process exit",
+          "zh-CN": "订阅一个进程的退出事件"
         },
         "args": [
           {
@@ -78,7 +85,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Subscribe to one process exit"
+              "en": "Subscribe to one process exit",
+              "zh-CN": "订阅一个进程的退出事件"
             },
             "recovery": "unknown"
           }

@@ -185,28 +185,6 @@ body {
 .icon-btn:not(:disabled):hover { background: var(--mail-hover); color: var(--mail-ink); }
 .small-btn { width: 26px; height: 26px; }
 
-.lang-switch {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: 7px;
-  background: var(--mail-search);
-  border: 1px solid var(--mail-line);
-}
-.lang-switch button {
-  border: 0;
-  background: transparent;
-  color: var(--mail-muted);
-  font-size: 12px;
-  padding: 3px 8px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-.lang-switch button[aria-pressed="true"] {
-  background: var(--mail-win);
-  color: var(--mail-accent-ink);
-  font-weight: 600;
-}
-
 .mail-notice {
   margin: 0;
   padding: 6px 16px;

@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Files"
+    "en": "Files",
+    "zh-CN": "文件"
   },
   "summary": {
-    "en": "Inspect, search, reveal, and understand files through the native file manager."
+    "en": "Inspect, search, reveal, and understand files through the native file manager.",
+    "zh-CN": "通过原生文件管理器检查、搜索、显示和理解文件。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-files",
@@ -23,7 +25,8 @@
         "entry": "bin/yuos-files-applet",
         "exec": "--gui",
         "name": {
-          "en": "Files Desktop"
+          "en": "Files Desktop",
+          "zh-CN": "文件桌面"
         }
       }
     }
@@ -42,7 +45,8 @@
       {
         "name": "files.list",
         "summary": {
-          "en": "List entries under a directory through the capability-gated Files path."
+          "en": "List entries under a directory through the capability-gated Files path.",
+          "zh-CN": "通过受权限控制的“文件”途径列出目录下的条目。"
         },
         "args": [
           {
@@ -50,7 +54,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Absolute directory path."
+              "en": "Absolute directory path.",
+              "zh-CN": "目录的绝对路径"
             }
           }
         ],
@@ -58,7 +63,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List entries under a directory through the capability-gated Files path."
+              "en": "List entries under a directory through the capability-gated Files path.",
+              "zh-CN": "通过受权限控制的“文件”途径列出目录下的条目。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -68,7 +74,8 @@
       {
         "name": "files.metadata",
         "summary": {
-          "en": "Get size, type, modification time, and tags for a path."
+          "en": "Get size, type, modification time, and tags for a path.",
+          "zh-CN": "获取某个路径的大小、类型、修改时间和标签。"
         },
         "args": [
           {
@@ -76,7 +83,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "File or directory to inspect."
+              "en": "File or directory to inspect.",
+              "zh-CN": "要检查的文件或目录"
             }
           }
         ],
@@ -84,7 +92,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Get size, type, modification time, and tags for a path."
+              "en": "Get size, type, modification time, and tags for a path.",
+              "zh-CN": "获取某个路径的大小、类型、修改时间和标签。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -94,7 +103,8 @@
       {
         "name": "files.search",
         "summary": {
-          "en": "Recursively find names containing a case-insensitive substring, up to 500 matches."
+          "en": "Recursively find names containing a case-insensitive substring, up to 500 matches.",
+          "zh-CN": "递归查找名称中包含某个子字符串的项目（不区分大小写），最多 500 个匹配项。"
         },
         "args": [
           {
@@ -102,7 +112,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Absolute directory to walk."
+              "en": "Absolute directory to walk.",
+              "zh-CN": "要遍历的目录的绝对路径"
             }
           },
           {
@@ -110,7 +121,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Case-insensitive substring to match."
+              "en": "Case-insensitive substring to match.",
+              "zh-CN": "要匹配的子字符串（不区分大小写）"
             }
           },
           {
@@ -119,7 +131,8 @@
             "required": false,
             "default": 50,
             "label": {
-              "en": "Maximum matches to return; values are clamped to 1 through 500."
+              "en": "Maximum matches to return; values are clamped to 1 through 500.",
+              "zh-CN": "最多返回的匹配数；数值会限制在 1 到 500 之间。"
             }
           },
           {
@@ -128,7 +141,8 @@
             "required": false,
             "default": false,
             "label": {
-              "en": "Include entries whose names begin with a dot."
+              "en": "Include entries whose names begin with a dot.",
+              "zh-CN": "包含名称以点开头的条目"
             }
           }
         ],
@@ -136,7 +150,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Recursively find names containing a case-insensitive substring, up to 500 matches."
+              "en": "Recursively find names containing a case-insensitive substring, up to 500 matches.",
+              "zh-CN": "递归查找名称中包含某个子字符串的项目（不区分大小写），最多 500 个匹配项。"
             },
             "recovery": "unknown",
             "target_arg": "root"
@@ -146,7 +161,8 @@
       {
         "name": "files.reveal",
         "summary": {
-          "en": "Open Files at a directory or at the directory containing a file."
+          "en": "Open Files at a directory or at the directory containing a file.",
+          "zh-CN": "在“文件”中打开某个目录，或打开包含某个文件的目录。"
         },
         "args": [
           {
@@ -154,7 +170,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Path to reveal in the file manager."
+              "en": "Path to reveal in the file manager.",
+              "zh-CN": "要在文件管理器中显示的路径"
             }
           }
         ],
@@ -162,7 +179,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Open Files at a directory or at the directory containing a file."
+              "en": "Open Files at a directory or at the directory containing a file.",
+              "zh-CN": "在“文件”中打开某个目录，或打开包含某个文件的目录。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -172,7 +190,8 @@
       {
         "name": "files.summarize",
         "summary": {
-          "en": "Summarize one document through the same AI pipeline used by the Files context menu."
+          "en": "Summarize one document through the same AI pipeline used by the Files context menu.",
+          "zh-CN": "通过与“文件”快捷菜单相同的 AI 流程总结一份文档。"
         },
         "args": [
           {
@@ -180,7 +199,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Document to summarize."
+              "en": "Document to summarize.",
+              "zh-CN": "要总结的文档"
             }
           }
         ],
@@ -188,7 +208,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Summarize one document through the same AI pipeline used by the Files context menu."
+              "en": "Summarize one document through the same AI pipeline used by the Files context menu.",
+              "zh-CN": "通过与“文件”快捷菜单相同的 AI 流程总结一份文档。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -198,7 +219,8 @@
       {
         "name": "files.explain",
         "summary": {
-          "en": "Explain one document in plain language through the OS AI gate."
+          "en": "Explain one document in plain language through the OS AI gate.",
+          "zh-CN": "通过系统 AI 关口，用通俗的语言解释一份文档。"
         },
         "args": [
           {
@@ -206,7 +228,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Document to explain."
+              "en": "Document to explain.",
+              "zh-CN": "要解释的文档"
             }
           }
         ],
@@ -214,7 +237,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Explain one document in plain language through the OS AI gate."
+              "en": "Explain one document in plain language through the OS AI gate.",
+              "zh-CN": "通过系统 AI 关口，用通俗的语言解释一份文档。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -224,7 +248,8 @@
       {
         "name": "files.find_similar",
         "summary": {
-          "en": "Find documents with similar names or topics through the local Recoll index."
+          "en": "Find documents with similar names or topics through the local Recoll index.",
+          "zh-CN": "通过本地 Recoll 索引查找名称或主题相似的文档。"
         },
         "args": [
           {
@@ -232,7 +257,8 @@
             "kind": "path",
             "required": true,
             "label": {
-              "en": "Document whose filename supplies the search query."
+              "en": "Document whose filename supplies the search query.",
+              "zh-CN": "以其文件名作为搜索内容的文档"
             }
           },
           {
@@ -241,7 +267,8 @@
             "required": false,
             "default": 20,
             "label": {
-              "en": "Maximum matches to return; values are clamped to 1 through 200."
+              "en": "Maximum matches to return; values are clamped to 1 through 200.",
+              "zh-CN": "最多返回的匹配数；数值会限制在 1 到 200 之间。"
             }
           }
         ],
@@ -249,7 +276,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Find documents with similar names or topics through the local Recoll index."
+              "en": "Find documents with similar names or topics through the local Recoll index.",
+              "zh-CN": "通过本地 Recoll 索引查找名称或主题相似的文档。"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -257,7 +285,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Run the declared bounded document-index query or indexing executable"
+              "en": "Run the declared bounded document-index query or indexing executable",
+              "zh-CN": "运行所声明的、受限制的文档索引查询或索引程序"
             },
             "recovery": "unknown"
           }
@@ -266,14 +295,16 @@
       {
         "name": "fs.widget_recent",
         "summary": {
-          "en": "Read recently modified files for the desktop widget"
+          "en": "Read recently modified files for the desktop widget",
+          "zh-CN": "读取最近修改的文件，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read recently modified files for the desktop widget"
+              "en": "Read recently modified files for the desktop widget",
+              "zh-CN": "读取最近修改的文件，供桌面小组件使用"
             },
             "recovery": "not_applicable"
           }
@@ -282,7 +313,8 @@
       {
         "name": "fs.plan_write",
         "summary": {
-          "en": "Prepare a bounded UTF-8 file write plan without changing the target. Content must be explicit and may be empty."
+          "en": "Prepare a bounded UTF-8 file write plan without changing the target. Content must be explicit and may be empty.",
+          "zh-CN": "准备有大小上限的 UTF-8 文件写入计划，不更改目标文件。内容必须明确提供，可以为空。"
         },
         "args": [
           {
@@ -308,7 +340,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the requested file baseline"
+              "en": "Read the requested file baseline",
+              "zh-CN": "读取所请求文件的基线"
             },
             "target_arg": "path",
             "recovery": "not_applicable"
@@ -316,7 +349,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Save App-owned plan data; the target file is not changed"
+              "en": "Save App-owned plan data; the target file is not changed",
+              "zh-CN": "保存 App 自有的计划数据；不更改目标文件"
             },
             "recovery": "unknown"
           }
@@ -325,7 +359,8 @@
       {
         "name": "fs.plan_show",
         "summary": {
-          "en": "Read a stored file plan; omit --plan to select the newest for this path."
+          "en": "Read a stored file plan; omit --plan to select the newest for this path.",
+          "zh-CN": "读取已存储的文件计划；省略 --plan 则选择此路径的最新计划。"
         },
         "args": [
           {
@@ -344,7 +379,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a cached proposal for the requested target, not its current contents"
+              "en": "Read a cached proposal for the requested target, not its current contents",
+              "zh-CN": "读取针对所请求目标缓存的建议，而不是其当前内容"
             },
             "target_arg": "path",
             "recovery": "not_applicable"
@@ -354,7 +390,8 @@
       {
         "name": "fs.plan_apply",
         "summary": {
-          "en": "Apply a reviewed plan through the file broker after conflict checks."
+          "en": "Apply a reviewed plan through the file broker after conflict checks.",
+          "zh-CN": "检查冲突后，通过文件代理应用已审核的计划。"
         },
         "args": [
           {
@@ -389,7 +426,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Apply reviewed content only if the file state still matches"
+              "en": "Apply reviewed content only if the file state still matches",
+              "zh-CN": "仅当文件状态仍然匹配时，才应用已审核的内容"
             },
             "target_arg": "path",
             "recovery": "unknown"
@@ -397,7 +435,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Record the plan lifecycle; uncertain outcomes cannot be replayed"
+              "en": "Record the plan lifecycle; uncertain outcomes cannot be replayed",
+              "zh-CN": "记录计划的生命周期；结果不确定的计划不能重放"
             },
             "recovery": "unknown"
           }
@@ -406,7 +445,8 @@
       {
         "name": "fs.plan_prune",
         "summary": {
-          "en": "Explicitly prune consumed or expired plans without changing target files."
+          "en": "Explicitly prune consumed or expired plans without changing target files.",
+          "zh-CN": "明确清理已使用或已过期的计划，不更改目标文件。"
         },
         "args": [
           {
@@ -435,7 +475,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete retired App-owned plan records, never the target file"
+              "en": "Delete retired App-owned plan records, never the target file",
+              "zh-CN": "删除已作废的 App 自有计划记录，绝不删除目标文件"
             },
             "recovery": "unknown"
           }
@@ -444,7 +485,8 @@
       {
         "name": "fs.ls",
         "summary": {
-          "en": "Show the names of files inside a folder."
+          "en": "Show the names of files inside a folder.",
+          "zh-CN": "显示文件夹中文件的名称。"
         },
         "args": [
           {
@@ -459,7 +501,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show the names of files inside a folder."
+              "en": "Show the names of files inside a folder.",
+              "zh-CN": "显示文件夹中文件的名称。"
             },
             "recovery": "not_applicable",
             "target_arg": "path"
@@ -475,7 +518,7 @@
         "name": "fs.read",
         "summary": {
           "en": "Read bounded UTF-8 text by byte offset or inclusive 1-based line range.",
-          "zh-CN": "读取文件"
+          "zh-CN": "按字节偏移或行号范围（从 1 开始，含首尾行）读取有大小上限的 UTF-8 文本。"
         },
         "args": [
           {
@@ -516,7 +559,7 @@
             "kind": "read",
             "label": {
               "en": "Read bounded UTF-8 text by byte offset or inclusive 1-based line range.",
-              "zh-CN": "读取文件"
+              "zh-CN": "按字节偏移或行号范围（从 1 开始，含首尾行）读取有大小上限的 UTF-8 文本。"
             },
             "recovery": "not_applicable",
             "target_arg": "path"
@@ -534,7 +577,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Write the requested file contents"
+              "en": "Write the requested file contents",
+              "zh-CN": "写入所请求的文件内容"
             },
             "target_arg": "path",
             "recovery": "unknown"
@@ -547,7 +591,7 @@
         },
         "summary": {
           "en": "Write explicit text content to a file. Empty content creates or truncates a file.",
-          "zh-CN": "写入文件"
+          "zh-CN": "将明确提供的文本内容写入文件。内容为空时会创建或清空文件。"
         },
         "args": [
           {
@@ -570,7 +614,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Remove the requested filesystem object"
+              "en": "Remove the requested filesystem object",
+              "zh-CN": "移除所请求的文件系统对象"
             },
             "target_arg": "path",
             "recovery": "unknown"
@@ -578,7 +623,7 @@
         ],
         "summary": {
           "en": "Delete a file or directory tree",
-          "zh-CN": "删除文件"
+          "zh-CN": "删除文件或整个目录树"
         },
         "args": [
           {
@@ -626,7 +671,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect metadata for the requested filesystem object"
+              "en": "Inspect metadata for the requested filesystem object",
+              "zh-CN": "检查所请求文件系统对象的元数据"
             },
             "target_arg": "path",
             "recovery": "not_applicable"
@@ -639,7 +685,7 @@
         },
         "summary": {
           "en": "Show file info and tags from its sibling metadata sidecar",
-          "zh-CN": "显示文件信息"
+          "zh-CN": "显示文件信息，以及同目录下元数据附属文件中的标签"
         },
         "args": [
           {
@@ -654,7 +700,7 @@
         "name": "fs.search",
         "summary": {
           "en": "Search file contents with ripgrep and also match filenames",
-          "zh-CN": "搜索文件"
+          "zh-CN": "用 ripgrep 搜索文件内容，同时匹配文件名"
         },
         "args": [
           {
@@ -676,7 +722,7 @@
             "kind": "read",
             "label": {
               "en": "Search file contents with ripgrep and also match filenames",
-              "zh-CN": "搜索文件"
+              "zh-CN": "用 ripgrep 搜索文件内容，同时匹配文件名"
             },
             "recovery": "not_applicable",
             "target_arg": "path"
@@ -687,7 +733,7 @@
         "name": "fs.tag",
         "summary": {
           "en": "Merge nonempty tags into a file's metadata sidecar",
-          "zh-CN": "标记文件"
+          "zh-CN": "将非空标签合并到文件的元数据附属文件"
         },
         "args": [
           {
@@ -709,7 +755,7 @@
             "kind": "update",
             "label": {
               "en": "Merge nonempty tags into a file's metadata sidecar",
-              "zh-CN": "标记文件"
+              "zh-CN": "将非空标签合并到文件的元数据附属文件"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -720,7 +766,7 @@
         "name": "fs.recent",
         "summary": {
           "en": "Recently changed non-hidden regular files in the workspace",
-          "zh-CN": "最近更改的文件"
+          "zh-CN": "工作区中最近更改的非隐藏普通文件"
         },
         "args": [
           {
@@ -736,7 +782,7 @@
             "kind": "read",
             "label": {
               "en": "Recently changed non-hidden regular files in the workspace",
-              "zh-CN": "最近更改的文件"
+              "zh-CN": "工作区中最近更改的非隐藏普通文件"
             },
             "recovery": "not_applicable"
           }
@@ -745,7 +791,8 @@
       {
         "name": "fs.rename",
         "summary": {
-          "en": "Rename a file or folder"
+          "en": "Rename a file or folder",
+          "zh-CN": "重命名文件或文件夹"
         },
         "args": [
           {
@@ -765,7 +812,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Rename a file or folder"
+              "en": "Rename a file or folder",
+              "zh-CN": "重命名文件或文件夹"
             },
             "recovery": "unknown"
           }
@@ -774,7 +822,8 @@
       {
         "name": "fs.move",
         "summary": {
-          "en": "Move a file or folder"
+          "en": "Move a file or folder",
+          "zh-CN": "移动文件或文件夹"
         },
         "args": [
           {
@@ -794,7 +843,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Move a file or folder"
+              "en": "Move a file or folder",
+              "zh-CN": "移动文件或文件夹"
             },
             "recovery": "unknown"
           }
@@ -803,7 +853,8 @@
       {
         "name": "fs.copy",
         "summary": {
-          "en": "Copy a regular file or directory tree without symlinks or special files"
+          "en": "Copy a regular file or directory tree without symlinks or special files",
+          "zh-CN": "复制普通文件，或不含符号链接和特殊文件的目录树"
         },
         "args": [
           {
@@ -823,7 +874,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Copy a regular file or directory tree without symlinks or special files"
+              "en": "Copy a regular file or directory tree without symlinks or special files",
+              "zh-CN": "复制普通文件，或不含符号链接和特殊文件的目录树"
             },
             "recovery": "unknown"
           }
@@ -832,7 +884,8 @@
       {
         "name": "fs.read_bytes",
         "summary": {
-          "en": "Read binary file data as base64"
+          "en": "Read binary file data as base64",
+          "zh-CN": "以 base64 形式读取二进制文件数据"
         },
         "args": [
           {
@@ -860,7 +913,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read binary file data as base64"
+              "en": "Read binary file data as base64",
+              "zh-CN": "以 base64 形式读取二进制文件数据"
             },
             "recovery": "not_applicable",
             "target_arg": "path"
@@ -875,7 +929,8 @@
       {
         "name": "fs.write_bytes",
         "summary": {
-          "en": "Write explicit, strictly validated base64 content to a file"
+          "en": "Write explicit, strictly validated base64 content to a file",
+          "zh-CN": "将明确提供并经过严格验证的 base64 内容写入文件"
         },
         "args": [
           {
@@ -895,7 +950,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Write explicit, strictly validated base64 content to a file"
+              "en": "Write explicit, strictly validated base64 content to a file",
+              "zh-CN": "将明确提供并经过严格验证的 base64 内容写入文件"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -905,7 +961,8 @@
       {
         "name": "docs.search",
         "summary": {
-          "en": "Run a full-text query against the user's Recoll index. Returns matching file paths, MIME types, modification times, and snippet abstracts ranked by relevance."
+          "en": "Run a full-text query against the user's Recoll index. Returns matching file paths, MIME types, modification times, and snippet abstracts ranked by relevance.",
+          "zh-CN": "对用户的 Recoll 索引运行全文查询。返回匹配的文件路径、MIME 类型、修改时间和摘要片段，按相关性排序。"
         },
         "args": [
           {
@@ -926,14 +983,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "Run a full-text query against the user's Recoll index. Returns matching file paths, MIME types, modification times, and snippet abstracts ranked by relevance."
+              "en": "Run a full-text query against the user's Recoll index. Returns matching file paths, MIME types, modification times, and snippet abstracts ranked by relevance.",
+              "zh-CN": "对用户的 Recoll 索引运行全文查询。返回匹配的文件路径、MIME 类型、修改时间和摘要片段，按相关性排序。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "execute",
             "label": {
-              "en": "Run the declared bounded document-index query or indexing executable"
+              "en": "Run the declared bounded document-index query or indexing executable",
+              "zh-CN": "运行所声明的、受限制的文档索引查询或索引程序"
             },
             "recovery": "unknown"
           }
@@ -942,20 +1001,23 @@
       {
         "name": "docs.index",
         "summary": {
-          "en": "Run an incremental Recoll indexing pass over the configured top directories. Safe to call repeatedly; only files changed since the last run are re-indexed."
+          "en": "Run an incremental Recoll indexing pass over the configured top directories. Safe to call repeatedly; only files changed since the last run are re-indexed.",
+          "zh-CN": "对已配置的顶层目录运行一次增量 Recoll 索引。可以安全地重复调用；只重新索引上次运行以来更改过的文件。"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Run an incremental Recoll indexing pass over the configured top directories. Safe to call repeatedly; only files changed since the last run are re-indexed."
+              "en": "Run an incremental Recoll indexing pass over the configured top directories. Safe to call repeatedly; only files changed since the last run are re-indexed.",
+              "zh-CN": "对已配置的顶层目录运行一次增量 Recoll 索引。可以安全地重复调用；只重新索引上次运行以来更改过的文件。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "execute",
             "label": {
-              "en": "Run the declared bounded document-index query or indexing executable"
+              "en": "Run the declared bounded document-index query or indexing executable",
+              "zh-CN": "运行所声明的、受限制的文档索引查询或索引程序"
             },
             "recovery": "unknown"
           }
@@ -964,13 +1026,15 @@
       {
         "name": "docs.status",
         "summary": {
-          "en": "Report whether a Recoll index exists, when it was last updated, and which top directories are configured."
+          "en": "Report whether a Recoll index exists, when it was last updated, and which top directories are configured.",
+          "zh-CN": "报告 Recoll 索引是否存在、上次更新时间，以及配置了哪些顶层目录。"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Report whether a Recoll index exists, when it was last updated, and which top directories are configured."
+              "en": "Report whether a Recoll index exists, when it was last updated, and which top directories are configured.",
+              "zh-CN": "报告 Recoll 索引是否存在、上次更新时间，以及配置了哪些顶层目录。"
             },
             "recovery": "unknown"
           }
@@ -979,13 +1043,15 @@
       {
         "name": "docs.configure",
         "summary": {
-          "en": "Create ~/.recoll/recoll.conf with a sensible topdirs default (~/Documents, ~/Desktop, ~/Downloads) if no config exists yet. Idempotent: never overwrites a user-edited config."
+          "en": "Create ~/.recoll/recoll.conf with a sensible topdirs default (~/Documents, ~/Desktop, ~/Downloads) if no config exists yet. Idempotent: never overwrites a user-edited config.",
+          "zh-CN": "如果还没有配置，则创建 ~/.recoll/recoll.conf，并使用合理的 topdirs 默认值（~/Documents、~/Desktop、~/Downloads）。重复执行结果相同：绝不覆盖用户编辑过的配置。"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Create ~/.recoll/recoll.conf with a sensible topdirs default (~/Documents, ~/Desktop, ~/Downloads) if no config exists yet. Idempotent: never overwrites a user-edited config."
+              "en": "Create ~/.recoll/recoll.conf with a sensible topdirs default (~/Documents, ~/Desktop, ~/Downloads) if no config exists yet. Idempotent: never overwrites a user-edited config.",
+              "zh-CN": "如果还没有配置，则创建 ~/.recoll/recoll.conf，并使用合理的 topdirs 默认值（~/Documents、~/Desktop、~/Downloads）。重复执行结果相同：绝不覆盖用户编辑过的配置。"
             },
             "recovery": "unknown"
           }
@@ -995,7 +1061,7 @@
         "name": "yuos-files.stat",
         "summary": {
           "en": "Show file info and tags from its sibling metadata sidecar",
-          "zh-CN": "显示文件信息"
+          "zh-CN": "显示文件信息，以及同目录下元数据附属文件中的标签"
         },
         "args": [
           {
@@ -1009,7 +1075,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect metadata for the requested filesystem object"
+              "en": "Inspect metadata for the requested filesystem object",
+              "zh-CN": "检查所请求文件系统对象的元数据"
             },
             "target_arg": "path",
             "recovery": "not_applicable"
@@ -1019,7 +1086,8 @@
       {
         "name": "yuos-files.plan_show",
         "summary": {
-          "en": "Read a stored file plan; omit --plan to select the newest for this path."
+          "en": "Read a stored file plan; omit --plan to select the newest for this path.",
+          "zh-CN": "读取已存储的文件计划；省略 --plan 则选择此路径的最新计划。"
         },
         "args": [
           {
@@ -1038,7 +1106,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a cached proposal for the requested target, not its current contents"
+              "en": "Read a cached proposal for the requested target, not its current contents",
+              "zh-CN": "读取针对所请求目标缓存的建议，而不是其当前内容"
             },
             "target_arg": "path",
             "recovery": "not_applicable"
@@ -1054,7 +1123,8 @@
         "zh-CN": "文件"
       },
       "summary": {
-        "en": "Metadata for the filesystem object at an absolute path. Renames require updating the reference."
+        "en": "Metadata for the filesystem object at an absolute path. Renames require updating the reference.",
+        "zh-CN": "绝对路径所指文件系统对象的元数据。重命名后需要更新引用。"
       },
       "resolve": {
         "operation": "stat",
@@ -1063,10 +1133,12 @@
     },
     "change-plan": {
       "label": {
-        "en": "File change plan"
+        "en": "File change plan",
+        "zh-CN": "文件更改计划"
       },
       "summary": {
-        "en": "An App-owned write proposal for an absolute path. Its revision selects a plan, not write authority."
+        "en": "An App-owned write proposal for an absolute path. Its revision selects a plan, not write authority.",
+        "zh-CN": "App 自有的、针对某个绝对路径的写入建议。其修订版本用于选择计划，不代表写入权限。"
       },
       "resolve": {
         "operation": "plan_show",
@@ -1078,7 +1150,8 @@
   "widgets": {
     "recent": {
       "label": {
-        "en": "Recent files"
+        "en": "Recent files",
+        "zh-CN": "最近的文件"
       },
       "sizes": [
         "medium",

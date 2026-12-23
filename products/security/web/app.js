@@ -1,5 +1,6 @@
 YuOsApp.ready.then((app) => {
   "use strict";
+  const { localized } = YuOsApp;
   const ui = YuOsUi;
   const root = document.getElementById("workspace");
   const notice = document.getElementById("notice");
@@ -9,11 +10,11 @@ YuOsApp.ready.then((app) => {
   ui.showApp(app);
 
   function detail(value) {
-    if (value === null || value === undefined) return ui.node("p", "Not reported", { class: "muted" });
+    if (value === null || value === undefined) return ui.node("p", localized("Not reported"), { class: "muted" });
     if (typeof value !== "object") return ui.node("p", String(value), { class: "prose" });
     const box = ui.node("div", null, { class: "stack" });
     if (Array.isArray(value)) {
-      if (!value.length) box.append(ui.node("p", "No records returned.", { class: "muted" }));
+      if (!value.length) box.append(ui.node("p", localized("No records returned."), { class: "muted" }));
       for (const item of value) box.append(detail(item));
     } else {
       const grid = ui.node("dl", null, { class: "detail-grid" });
@@ -21,7 +22,7 @@ YuOsApp.ready.then((app) => {
         grid.append(ui.node("dt", key.replaceAll("_", " ")));
         const cell = ui.node("dd"); cell.append(detail(item)); grid.append(cell);
       }
-      box.append(grid.children.length ? grid : ui.node("p", "No additional evidence returned.", { class: "muted" }));
+      box.append(grid.children.length ? grid : ui.node("p", localized("No additional evidence returned."), { class: "muted" }));
     }
     return box;
   }
@@ -54,14 +55,14 @@ YuOsApp.ready.then((app) => {
     try {
       return await ui.run(control, () => {
         const tool = YuOsApp.tool(app, command);
-        if (!tool) throw new Error(`This entry does not declare ${command}.`);
+        if (!tool) throw new Error(localized("This entry does not declare {command}.", { command }));
         return YuOsApp.call(tool.name, args);
       }, done, status);
     } finally { busy = false; }
   }
   function token(input, name) {
     const value = input.value.trim();
-    if (!/^[0-9a-fA-F]{32}$/.test(value)) throw new Error(`${name} must be exactly 32 hexadecimal characters.`);
+    if (!/^[0-9a-fA-F]{32}$/.test(value)) throw new Error(localized("{name} must be exactly 32 hexadecimal characters.", { name }));
     return value;
   }
   function review(command, args, title, explanation, confirm = false) {
@@ -69,9 +70,9 @@ YuOsApp.ready.then((app) => {
     reviewing = true;
     const dialog = ui.node("dialog"); const form = ui.node("form");
     const check = ui.node("input", null, { type: "checkbox", required: "" });
-    const label = ui.node("label", "I understand the impact and confirm this exact change."); label.append(check);
+    const label = ui.node("label", localized("I understand the impact and confirm this exact change.")); label.append(check);
     const status = ui.node("p", "", { class: "notice", role: "status", "aria-live": "polite" });
-    const cancel = ui.node("button", "Cancel", { type: "button" });
+    const cancel = ui.node("button", localized("Cancel"), { type: "button" });
     const execute = ui.node("button", title, { type: "submit", class: "danger" });
     const actions = ui.node("div", null, { class: "toolbar" }); actions.append(cancel, execute);
     form.append(ui.node("p", explanation), detail(args), label, status, actions);
@@ -82,12 +83,12 @@ YuOsApp.ready.then((app) => {
       await request(execute, command, confirm ? { ...args, confirm: true } : args, (value) => {
         evidence(title, value);
         invalidateSelection();
-        notice.textContent = "Response received. Reload policy state before another change. No automatic retry.";
+        notice.textContent = localized("Response received. Reload policy state before another change. No automatic retry.");
         dialog.close();
       }, status);
       cancel.disabled = false;
       check.checked = false;
-      if (dialog.open) status.append(ui.node("span", " An interrupted operation may have completed. Inspect state before retrying."));
+      if (dialog.open) status.append(ui.node("span", localized(" An interrupted operation may have completed. Inspect state before retrying.")));
     };
     cancel.onclick = () => dialog.close();
     dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
@@ -96,145 +97,145 @@ YuOsApp.ready.then((app) => {
   }
 
   if (app.id === "security-center") {
-    const intro = section("Security evidence", "Sensitive, read-only inspection uses sys.security:audit. These reports do not configure the firewall, authorize USB devices or establish a security certification.");
-    const overview = ui.node("div", "Security evidence has not been checked.", { class: "stack" });
-    button(intro, "Load security summary", (control) => {
+    const intro = section(localized("Security evidence"), localized("Sensitive, read-only inspection uses sys.security:audit. These reports do not configure the firewall, authorize USB devices or establish a security certification."));
+    const overview = ui.node("div", localized("Security evidence has not been checked."), { class: "stack" });
+    button(intro, localized("Load security summary"), (control) => {
       if (busy) return;
-      overview.textContent = "Security summary pending...";
+      overview.textContent = localized("Security summary pending...");
       void request(control, "summary", {}, (value) => {
-        ui.replace(overview, [detail(value)]); evidence("Security summary", value);
+        ui.replace(overview, [detail(value)]); evidence(localized("Security summary"), value);
       }).then((result) => {
-        if (result === undefined) overview.textContent = "Security summary unavailable. No safe or healthy state is inferred.";
+        if (result === undefined) overview.textContent = localized("Security summary unavailable. No safe or healthy state is inferred.");
       });
     }, "primary");
     intro.append(overview);
     const categories = ui.node("details", null, { class: "card stack" });
-    categories.append(ui.node("summary", "Inspect individual security areas")); root.append(categories);
+    categories.append(ui.node("summary", localized("Inspect individual security areas"))); root.append(categories);
     for (const [command, label, description] of [
-      ["auth", "Authentication", "Authentication configuration and evidence."],
-      ["ssh", "SSH", "SSH exposure and service configuration evidence."],
-      ["sudo", "Privilege delegation", "Inspect sudo-related policy without changing it."],
-      ["mac", "Mandatory access control", "Inspect available confinement evidence."],
-      ["ports", "Listening ports", "Inspect listening-service exposure."],
-      ["events", "Security events", "Read the provider's security-event report."],
+      ["auth", localized("Authentication"), localized("Authentication configuration and evidence.")],
+      ["ssh", "SSH", localized("SSH exposure and service configuration evidence.")],
+      ["sudo", localized("Privilege delegation"), localized("Inspect sudo-related policy without changing it.")],
+      ["mac", localized("Mandatory access control"), localized("Inspect available confinement evidence.")],
+      ["ports", localized("Listening ports"), localized("Inspect listening-service exposure.")],
+      ["events", localized("Security events"), localized("Read the provider's security-event report.")],
     ]) {
       const card = ui.node("section", null, { class: "card stack" });
       card.append(ui.node("h2", label), ui.node("p", description));
-      button(card, `Inspect ${label.toLowerCase()}`, (control) => void request(control, command, {}, (value) => evidence(label, value)));
+      button(card, localized("Inspect {label}", { label: label.toLowerCase() }), (control) => void request(control, command, {}, (value) => evidence(label, value)));
       categories.append(card);
     }
   } else if (app.id === "firewall-manager") {
-    const state = section("Managed firewall rules", "Observation is separate from net.firewall:manage. Only the OS-managed rule set is controlled here; no rule is applied on selection.");
+    const state = section(localized("Managed firewall rules"), localized("Observation is separate from net.firewall:manage. Only the OS-managed rule set is controlled here; no rule is applied on selection."));
     const rules = ui.node("div", null, { class: "scroll" }); state.append(rules);
-    ui.replace(rules, [ui.node("p", "Firewall state has not been loaded.", { class: "empty" })]);
-    const selected = field(state, "Exact rule ID", { placeholder: "32 hexadecimal characters", autocomplete: "off" });
-    const selection = ui.node("div", "No rule selected.", { class: "stack" }); state.append(selection);
-    button(state, "Load firewall state", (control) => void request(control, "status", {}, (value) => {
-      evidence("Firewall status evidence", value);
+    ui.replace(rules, [ui.node("p", localized("Firewall state has not been loaded."), { class: "empty" })]);
+    const selected = field(state, localized("Exact rule ID"), { placeholder: localized("32 hexadecimal characters"), autocomplete: "off" });
+    const selection = ui.node("div", localized("No rule selected."), { class: "stack" }); state.append(selection);
+    button(state, localized("Load firewall state"), (control) => void request(control, "status", {}, (value) => {
+      evidence(localized("Firewall status evidence"), value);
       const items = value && Array.isArray(value.rules) ? value.rules : null;
-      if (!items) { ui.replace(rules, [ui.node("p", "No structured rule list supplied. See the status evidence below.", { class: "muted" })]); return; }
-      if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("The firewall service returned an unrecognized rule record. No policy change was made.");
+      if (!items) { ui.replace(rules, [ui.node("p", localized("No structured rule list supplied. See the status evidence below."), { class: "muted" })]); return; }
+      if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error(localized("The firewall service returned an unrecognized rule record. No policy change was made."));
       ui.table(rules, items, [
-        { label: "Rule", value: (item) => item.rule_id || item.id || "Not reported" },
-        { label: "Action", key: "action" }, { label: "Direction", key: "direction" },
-        { label: "Protocol / port", value: (item) => `${item.protocol || ""} ${item.port ?? ""}` },
-        { label: "Remote", value: (item) => item.remote || "Not restricted by this field" },
-      ], { label: "Select", run: (item) => {
+        { label: localized("Rule"), value: (item) => item.rule_id || item.id || localized("Not reported") },
+        { label: localized("Action"), key: "action" }, { label: localized("Direction"), key: "direction" },
+        { label: localized("Protocol / port"), value: (item) => `${item.protocol || ""} ${item.port ?? ""}` },
+        { label: localized("Remote"), value: (item) => item.remote || localized("Not restricted by this field") },
+      ], { label: localized("Select"), run: (item) => {
         selected.value = item.rule_id || item.id || "";
-        ui.replace(selection, [ui.node("h3", `Selected rule: ${selected.value}`), detail(item)]);
+        ui.replace(selection, [ui.node("h3", localized("Selected rule: {value}", { value: selected.value })), detail(item)]);
         remove.disabled = !/^[0-9a-fA-F]{32}$/.test(selected.value);
-        evidence("Selected firewall rule (status snapshot)", item);
+        evidence(localized("Selected firewall rule (status snapshot)"), item);
       } });
     }), "primary");
-    const remove = button(state, "Delete selected rule...", () => review("delete", { rule_id: token(selected, "Rule ID") }, "Delete firewall rule", "Removing a rule changes traffic policy immediately and may affect connectivity."));
+    const remove = button(state, localized("Delete selected rule..."), () => review("delete", { rule_id: token(selected, localized("Rule ID")) }, localized("Delete firewall rule"), localized("Removing a rule changes traffic policy immediately and may affect connectivity.")));
     remove.disabled = true;
     invalidateSelection = () => {
       selected.value = ""; remove.disabled = true;
-      selection.textContent = "Rule selection cleared. Reload firewall state before selecting another rule.";
-      ui.replace(rules, [ui.node("p", "Reload firewall state after this request.", { class: "empty" })]);
+      selection.textContent = localized("Rule selection cleared. Reload firewall state before selecting another rule.");
+      ui.replace(rules, [ui.node("p", localized("Reload firewall state after this request."), { class: "empty" })]);
     };
     selected.oninput = () => {
-      selection.textContent = selected.value ? `${selected.value}: rule scope not inspected.` : "No rule selected.";
+      selection.textContent = selected.value ? localized("{value}: rule scope not inspected.", { value: selected.value }) : localized("No rule selected.");
       remove.disabled = !/^[0-9a-fA-F]{32}$/.test(selected.value.trim());
     };
-    const create = section("Add a scoped rule", "Choose the rule's direction, protocol and exact port. An omitted remote or interface is not a restriction.");
-    const action = choose(create, "Decision", [["allow", "Allow"], ["deny", "Deny"]]);
-    const direction = choose(create, "Direction", [["input", "Incoming"], ["output", "Outgoing"]]);
-    const protocol = choose(create, "Protocol", [["tcp", "TCP"], ["udp", "UDP"]]);
-    const port = field(create, "Port", { type: "number", min: "1", max: "65535", step: "1", placeholder: "443" });
-    const remote = field(create, "Remote CIDR (optional)", { placeholder: "192.0.2.0/24 or 2001:db8::/32", autocomplete: "off" });
-    const iface = field(create, "Interface (optional)", { placeholder: "eth0", maxlength: "15", autocomplete: "off" });
-    button(create, "Review new rule...", () => {
+    const create = section(localized("Add a scoped rule"), localized("Choose the rule's direction, protocol and exact port. An omitted remote or interface is not a restriction."));
+    const action = choose(create, localized("Decision"), [["allow", localized("Allow")], ["deny", localized("Deny")]]);
+    const direction = choose(create, localized("Direction"), [["input", localized("Incoming")], ["output", localized("Outgoing")]]);
+    const protocol = choose(create, localized("Protocol"), [["tcp", "TCP"], ["udp", "UDP"]]);
+    const port = field(create, localized("Port"), { type: "number", min: "1", max: "65535", step: "1", placeholder: "443" });
+    const remote = field(create, localized("Remote CIDR (optional)"), { placeholder: localized("192.0.2.0/24 or 2001:db8::/32"), autocomplete: "off" });
+    const iface = field(create, localized("Interface (optional)"), { placeholder: "eth0", maxlength: "15", autocomplete: "off" });
+    button(create, localized("Review new rule..."), () => {
       const number = Number(port.value);
-      if (!Number.isInteger(number) || number < 1 || number > 65535) throw new Error("Port must be an integer from 1 to 65535.");
+      if (!Number.isInteger(number) || number < 1 || number > 65535) throw new Error(localized("Port must be an integer from 1 to 65535."));
       const args = { action: action.value, direction: direction.value, protocol: protocol.value, port: number };
       if (remote.value.trim()) args.remote = remote.value.trim();
       if (iface.value.trim()) {
-        if (!/^[A-Za-z0-9_.:-]{1,15}$/.test(iface.value.trim())) throw new Error("Interface name is invalid.");
+        if (!/^[A-Za-z0-9_.:-]{1,15}$/.test(iface.value.trim())) throw new Error(localized("Interface name is invalid."));
         args.interface = iface.value.trim();
       }
-      review("add", args, "Add firewall rule", "The OS validates and normalizes CIDR ranges. Review the full traffic scope; changes can interrupt this session.");
+      review("add", args, localized("Add firewall rule"), localized("The OS validates and normalizes CIDR ranges. Review the full traffic scope; changes can interrupt this session."));
     }, "primary");
-    const advanced = ui.node("details", null, { class: "card stack" }); advanced.append(ui.node("summary", "Clear rules or restore a recorded revision"));
-    button(advanced, "Clear managed rules...", () => review("clear", {}, "Clear managed firewall rules", "Clear the dedicated App-managed rule set, not just the selected rule. This can change host exposure.", true), "danger");
-    const backup = field(advanced, "Owner-bound backup token", { placeholder: "32 hexadecimal characters", autocomplete: "off" });
-    button(advanced, "Restore recorded rules...", () => review("restore", { backup_token: token(backup, "Backup token") }, "Restore firewall rules", "The OS checks ownership and rejects a backup superseded by newer revisions. Recovery is not guaranteed.", true));
+    const advanced = ui.node("details", null, { class: "card stack" }); advanced.append(ui.node("summary", localized("Clear rules or restore a recorded revision")));
+    button(advanced, localized("Clear managed rules..."), () => review("clear", {}, localized("Clear managed firewall rules"), localized("Clear the dedicated App-managed rule set, not just the selected rule. This can change host exposure."), true), "danger");
+    const backup = field(advanced, localized("Owner-bound backup token"), { placeholder: localized("32 hexadecimal characters"), autocomplete: "off" });
+    button(advanced, localized("Restore recorded rules..."), () => review("restore", { backup_token: token(backup, localized("Backup token")) }, localized("Restore firewall rules"), localized("The OS checks ownership and rejects a backup superseded by newer revisions. Recovery is not guaranteed."), true));
     root.append(advanced);
   } else if (app.id === "usb-guard") {
-    const state = section("USB device policy", "Device observation and device.usb:control are separate. Blocking, ejecting or deauthorizing a device can disconnect storage or input hardware.");
+    const state = section(localized("USB device policy"), localized("Device observation and device.usb:control are separate. Blocking, ejecting or deauthorizing a device can disconnect storage or input hardware."));
     const devices = ui.node("div", null, { class: "scroll" }); state.append(devices);
-    ui.replace(devices, [ui.node("p", "USB devices have not been loaded.", { class: "empty" })]);
-    const selected = field(state, "Exact USB sysfs ID", { placeholder: "1-2 or 1-2.3", autocomplete: "off" });
-    const selection = ui.node("div", "No USB device selected.", { class: "stack" }); state.append(selection);
+    ui.replace(devices, [ui.node("p", localized("USB devices have not been loaded."), { class: "empty" })]);
+    const selected = field(state, localized("Exact USB sysfs ID"), { placeholder: localized("1-2 or 1-2.3"), autocomplete: "off" });
+    const selection = ui.node("div", localized("No USB device selected."), { class: "stack" }); state.append(selection);
     function device() {
       const value = selected.value.trim();
-      if (value.length < 3 || value.length > 64 || !/^[0-9]+-[0-9]+(?:\.[0-9]+)*$/.test(value)) throw new Error("Use an exact USB sysfs device ID, such as 1-2 or 1-2.3.");
+      if (value.length < 3 || value.length > 64 || !/^[0-9]+-[0-9]+(?:\.[0-9]+)*$/.test(value)) throw new Error(localized("Use an exact USB sysfs device ID, such as 1-2 or 1-2.3."));
       return value;
     }
-    button(state, "Load USB state", (control) => void request(control, "status", {}, (value) => {
-      evidence("USB status evidence", value);
+    button(state, localized("Load USB state"), (control) => void request(control, "status", {}, (value) => {
+      evidence(localized("USB status evidence"), value);
       const items = value && Array.isArray(value.devices) ? value.devices : null;
-      if (!items) { ui.replace(devices, [ui.node("p", "No structured device list supplied. See status evidence below.", { class: "muted" })]); return; }
-      if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("The USB service returned an unrecognized device record. No control request was made.");
+      if (!items) { ui.replace(devices, [ui.node("p", localized("No structured device list supplied. See status evidence below."), { class: "muted" })]); return; }
+      if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error(localized("The USB service returned an unrecognized device record. No control request was made."));
       ui.table(devices, items, [
-        { label: "Device", value: (item) => item.device || item.id || "Not reported" },
-        { label: "Name", value: (item) => item.product || item.name || "Not reported" },
-        { label: "Authorized", value: (item) => item.authorized === undefined ? "Not reported" : String(item.authorized) },
-      ], { label: "Select", run: (item) => {
+        { label: localized("Device"), value: (item) => item.device || item.id || localized("Not reported") },
+        { label: localized("Name"), value: (item) => item.product || item.name || localized("Not reported") },
+        { label: localized("Authorized"), value: (item) => item.authorized === undefined ? localized("Not reported") : String(item.authorized) },
+      ], { label: localized("Select"), run: (item) => {
         selected.value = item.device || item.id || "";
-        ui.replace(selection, [ui.node("h3", `Selected USB device: ${selected.value}`), detail(item)]);
+        ui.replace(selection, [ui.node("h3", localized("Selected USB device: {value}", { value: selected.value })), detail(item)]);
         updateDeviceActions();
         invalidateSelection = () => {
           selected.value = "";
-          selection.textContent = "Device selection cleared. Reload USB state before another device change.";
-          ui.replace(devices, [ui.node("p", "Reload USB state after this request.", { class: "empty" })]);
+          selection.textContent = localized("Device selection cleared. Reload USB state before another device change.");
+          ui.replace(devices, [ui.node("p", localized("Reload USB state after this request."), { class: "empty" })]);
           updateDeviceActions();
         };
-        evidence("Selected USB device (status snapshot)", item);
+        evidence(localized("Selected USB device (status snapshot)"), item);
       } });
     }), "primary");
-    const controls = section("Selected device actions", "Selection alone is inert. Authorization on deliberately omits the deauthorization confirmation flag.");
-    button(controls, "Authorize device...", () => review("authorize", { device: device(), state: "on" }, "Authorize USB device", "Allow this exact device through the OS authorization service."));
-    button(controls, "Deauthorize device...", () => review("authorize", { device: device(), state: "off" }, "Deauthorize USB device", "This can disconnect the device. Protected mounts and OS safety checks may refuse the operation.", true), "danger");
-    button(controls, "Block device...", () => review("block", { device: device() }, "Block USB device", "Create a durable OS-managed block for this device. Existing device access may be interrupted.", true), "danger");
-    button(controls, "Eject device...", () => review("eject", { device: device() }, "Eject USB device", "The OS revalidates the device and protected storage before power-off. Wait for confirmed evidence before removal.", true), "danger");
+    const controls = section(localized("Selected device actions"), localized("Selection alone is inert. Authorization on deliberately omits the deauthorization confirmation flag."));
+    button(controls, localized("Authorize device..."), () => review("authorize", { device: device(), state: "on" }, localized("Authorize USB device"), localized("Allow this exact device through the OS authorization service.")));
+    button(controls, localized("Deauthorize device..."), () => review("authorize", { device: device(), state: "off" }, localized("Deauthorize USB device"), localized("This can disconnect the device. Protected mounts and OS safety checks may refuse the operation."), true), "danger");
+    button(controls, localized("Block device..."), () => review("block", { device: device() }, localized("Block USB device"), localized("Create a durable OS-managed block for this device. Existing device access may be interrupted."), true), "danger");
+    button(controls, localized("Eject device..."), () => review("eject", { device: device() }, localized("Eject USB device"), localized("The OS revalidates the device and protected storage before power-off. Wait for confirmed evidence before removal."), true), "danger");
     function updateDeviceActions() {
       const valid = /^[0-9]+-[0-9]+(?:\.[0-9]+)*$/.test(selected.value.trim());
-      controls.querySelector("h2").textContent = selected.value.trim() ? `Actions for USB ${selected.value.trim()}` : "Selected device actions";
+      controls.querySelector("h2").textContent = selected.value.trim() ? localized("Actions for USB {value}", { value: selected.value.trim() }) : localized("Selected device actions");
       for (const control of controls.querySelectorAll("button")) control.disabled = !valid;
     }
     selected.oninput = () => {
-      selection.textContent = selected.value ? "Typed device: authorization and policy state not inspected." : "No USB device selected.";
+      selection.textContent = selected.value ? localized("Typed device: authorization and policy state not inspected.") : localized("No USB device selected.");
       updateDeviceActions();
     };
     updateDeviceActions();
-    const recovery = ui.node("details", null, { class: "card stack" }); recovery.append(ui.node("summary", "Unblock or restore recorded USB policy"));
-    const rule = field(recovery, "Exact block rule ID", { placeholder: "32 hexadecimal characters", autocomplete: "off" });
-    button(recovery, "Unblock rule...", () => review("unblock", { rule_id: token(rule, "Rule ID") }, "Unblock USB rule", "Remove this exact durable blocking rule, not every rule for a device.", true));
-    const backup = field(recovery, "Owner-bound backup token", { placeholder: "32 hexadecimal characters", autocomplete: "off" });
-    button(recovery, "Restore USB policy...", () => review("restore", { backup_token: token(backup, "Backup token") }, "Restore USB policy", "Restore only if the OS accepts this owner/revision-bound backup token.", true));
+    const recovery = ui.node("details", null, { class: "card stack" }); recovery.append(ui.node("summary", localized("Unblock or restore recorded USB policy")));
+    const rule = field(recovery, localized("Exact block rule ID"), { placeholder: localized("32 hexadecimal characters"), autocomplete: "off" });
+    button(recovery, localized("Unblock rule..."), () => review("unblock", { rule_id: token(rule, localized("Rule ID")) }, localized("Unblock USB rule"), localized("Remove this exact durable blocking rule, not every rule for a device."), true));
+    const backup = field(recovery, localized("Owner-bound backup token"), { placeholder: localized("32 hexadecimal characters"), autocomplete: "off" });
+    button(recovery, localized("Restore USB policy..."), () => review("restore", { backup_token: token(backup, localized("Backup token")) }, localized("Restore USB policy"), localized("Restore only if the OS accepts this owner/revision-bound backup token."), true));
     root.append(recovery);
-  } else root.append(ui.node("p", "This identity has no supported security workflow.", { class: "empty" }));
+  } else root.append(ui.node("p", localized("This identity has no supported security workflow."), { class: "empty" }));
 }).catch((error) => {
-  document.getElementById("notice").textContent = `Security UI unavailable: ${error.message}`;
+  document.getElementById("notice").textContent = localized("Security UI unavailable: {message}", { message: error.message });
 });

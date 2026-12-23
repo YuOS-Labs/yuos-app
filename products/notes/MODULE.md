@@ -10,6 +10,7 @@ the same data, so a change on one shows on the others.
 | `apps/yuos-notes/server.py` | The same functions as MCP tools |
 | `editor/` | The rich text editor (ProseMirror) and its Markdown reader and writer; `npm ci && node build.mjs` writes `web/editor.*` |
 | `web/` | The interface; `editor.js`, `editor.css` and `editor-licenses.txt` are built files |
+| `web/locales/`, `apps/yuos-notes/locales/` | Simplified Chinese for the page and its window, and for the service; see [App language](../../AGENTS.md#app-language) |
 | `native/yuos-notes/` | Qt WebEngine window for `web/`, and the MCP entrypoint |
 
 A note is Markdown whose first line is its title. Checklists are `- [ ]` items,

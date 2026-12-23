@@ -2,10 +2,12 @@
   "id": "hardware-center",
   "version": "0.1.0",
   "name": {
-    "en": "Hardware Center"
+    "en": "Hardware Center",
+    "zh-CN": "硬件中心"
   },
   "summary": {
-    "en": "Inventory CPU, GPU, PCI, USB, memory, storage, drivers, firmware, and thermals"
+    "en": "Inventory CPU, GPU, PCI, USB, memory, storage, drivers, firmware, and thermals",
+    "zh-CN": "清点 CPU、GPU、PCI、USB、内存、存储、驱动程序、固件和温度"
   },
   "icon": "🖥",
   "runtime": "python",
@@ -14,7 +16,8 @@
   "widgets": {
     "status": {
       "label": {
-        "en": "System status"
+        "en": "System status",
+        "zh-CN": "系统状态"
       },
       "sizes": [
         "small",
@@ -33,14 +36,16 @@
       {
         "name": "hardware-center.widget_status",
         "summary": {
-          "en": "Read CPU, memory, temperature and disk usage for the desktop widget"
+          "en": "Read CPU, memory, temperature and disk usage for the desktop widget",
+          "zh-CN": "读取 CPU、内存、温度和磁盘用量，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read CPU, memory, temperature and disk usage for the desktop widget"
+              "en": "Read CPU, memory, temperature and disk usage for the desktop widget",
+              "zh-CN": "读取 CPU、内存、温度和磁盘用量，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -49,13 +54,15 @@
       {
         "name": "hardware-center.summary",
         "summary": {
-          "en": "Inspect all hardware"
+          "en": "Inspect all hardware",
+          "zh-CN": "检查所有硬件"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect all hardware"
+              "en": "Inspect all hardware",
+              "zh-CN": "检查所有硬件"
             },
             "recovery": "unknown"
           }
@@ -64,13 +71,15 @@
       {
         "name": "hardware-center.cpu",
         "summary": {
-          "en": "Inspect CPU topology and mitigations"
+          "en": "Inspect CPU topology and mitigations",
+          "zh-CN": "检查 CPU 拓扑和漏洞缓解措施"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect CPU topology and mitigations"
+              "en": "Inspect CPU topology and mitigations",
+              "zh-CN": "检查 CPU 拓扑和漏洞缓解措施"
             },
             "recovery": "unknown"
           }
@@ -79,13 +88,15 @@
       {
         "name": "hardware-center.gpu",
         "summary": {
-          "en": "Inspect GPUs and graphics drivers"
+          "en": "Inspect GPUs and graphics drivers",
+          "zh-CN": "检查 GPU 和图形驱动程序"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect GPUs and graphics drivers"
+              "en": "Inspect GPUs and graphics drivers",
+              "zh-CN": "检查 GPU 和图形驱动程序"
             },
             "recovery": "unknown"
           }
@@ -94,13 +105,15 @@
       {
         "name": "hardware-center.pci",
         "summary": {
-          "en": "Inspect PCI devices"
+          "en": "Inspect PCI devices",
+          "zh-CN": "检查 PCI 设备"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect PCI devices"
+              "en": "Inspect PCI devices",
+              "zh-CN": "检查 PCI 设备"
             },
             "recovery": "unknown"
           }
@@ -109,13 +122,15 @@
       {
         "name": "hardware-center.usb",
         "summary": {
-          "en": "Inspect USB devices"
+          "en": "Inspect USB devices",
+          "zh-CN": "检查 USB 设备"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect USB devices"
+              "en": "Inspect USB devices",
+              "zh-CN": "检查 USB 设备"
             },
             "recovery": "unknown"
           }
@@ -124,13 +139,15 @@
       {
         "name": "hardware-center.memory",
         "summary": {
-          "en": "Inspect memory and DIMMs"
+          "en": "Inspect memory and DIMMs",
+          "zh-CN": "检查内存和 DIMM"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect memory and DIMMs"
+              "en": "Inspect memory and DIMMs",
+              "zh-CN": "检查内存和 DIMM"
             },
             "recovery": "unknown"
           }
@@ -139,13 +156,15 @@
       {
         "name": "hardware-center.storage",
         "summary": {
-          "en": "Inspect storage hardware"
+          "en": "Inspect storage hardware",
+          "zh-CN": "检查存储硬件"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect storage hardware"
+              "en": "Inspect storage hardware",
+              "zh-CN": "检查存储硬件"
             },
             "recovery": "unknown"
           }
@@ -154,13 +173,15 @@
       {
         "name": "hardware-center.drivers",
         "summary": {
-          "en": "Inspect loaded kernel drivers"
+          "en": "Inspect loaded kernel drivers",
+          "zh-CN": "检查已加载的内核驱动程序"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect loaded kernel drivers"
+              "en": "Inspect loaded kernel drivers",
+              "zh-CN": "检查已加载的内核驱动程序"
             },
             "recovery": "unknown"
           }
@@ -169,13 +190,15 @@
       {
         "name": "hardware-center.thermal",
         "summary": {
-          "en": "Inspect temperature and fan sensors"
+          "en": "Inspect temperature and fan sensors",
+          "zh-CN": "检查温度和风扇传感器"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect temperature and fan sensors"
+              "en": "Inspect temperature and fan sensors",
+              "zh-CN": "检查温度和风扇传感器"
             },
             "recovery": "unknown"
           }

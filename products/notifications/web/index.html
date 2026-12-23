@@ -23,22 +23,22 @@
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3zM12 10v4.5m0 2.5h.01"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/></symbol>
 </svg>
-<p id="connecting" class="empty" role="status" data-text="connecting">Connecting to the App Host…</p>
+<p id="connecting" class="empty" role="status">Connecting to the App Host…</p>
 <main id="workspace" hidden>
   <aside class="sidebar">
-    <div class="brand"><svg aria-hidden="true"><use href="#i-bell"/></svg><span data-text="app"></span></div>
+    <div class="brand"><svg aria-hidden="true"><use href="#i-bell"/></svg><span>Notifications</span></div>
     <nav aria-labelledby="title">
-      <div class="source"><span data-text="notify"></span><code title="notify">notify</code></div>
-      <button type="button" data-view="history"><svg aria-hidden="true"><use href="#i-clock"/></svg><span data-text="history"></span><span id="history-count" class="count"></span></button>
-      <div class="source"><span data-text="native"></span><code title="yuos-notifications">yuos-notifications</code></div>
-      <button type="button" data-view="posted"><svg aria-hidden="true"><use href="#i-inbox"/></svg><span data-text="posted"></span><span id="posted-count" class="count"></span></button>
-      <button type="button" data-view="dismiss"><svg aria-hidden="true"><use href="#i-close"/></svg><span data-text="dismiss"></span></button>
-      <div class="source" data-text="diagnostics"></div>
-      <button type="button" data-view="diagnostics"><svg aria-hidden="true"><use href="#i-code"/></svg><span data-text="raw"></span></button>
+      <div class="source"><span>Notify</span><code title="notify">notify</code></div>
+      <button type="button" data-view="history"><svg aria-hidden="true"><use href="#i-clock"/></svg><span>Source History</span><span id="history-count" class="count"></span></button>
+      <div class="source"><span>Native Notifications</span><code title="yuos-notifications">yuos-notifications</code></div>
+      <button type="button" data-view="posted"><svg aria-hidden="true"><use href="#i-inbox"/></svg><span>Posted This Session</span><span id="posted-count" class="count"></span></button>
+      <button type="button" data-view="dismiss"><svg aria-hidden="true"><use href="#i-close"/></svg><span>Dismiss by ID</span></button>
+      <div class="source">Diagnostics</div>
+      <button type="button" data-view="diagnostics"><svg aria-hidden="true"><use href="#i-code"/></svg><span>Latest Backend Response</span></button>
     </nav>
     <div class="side-foot">
-      <div><svg aria-hidden="true"><use href="#i-moon"/></svg><span data-text="mute"></span></div>
-      <p data-text="muteHint"></p>
+      <div><svg aria-hidden="true"><use href="#i-moon"/></svg><span>Mute Popups</span></div>
+      <p>Change this in the system notification panel. It pauses popups only and is separate from Do Not Disturb.</p>
     </div>
   </aside>
   <section class="main">
@@ -47,15 +47,15 @@
       <div class="tools">
         <div id="history-tools" hidden>
           <div class="segments">
-            <button type="button" id="all" aria-pressed="true" data-text="all"></button>
-            <button type="button" id="unread" aria-pressed="false" data-text="unread"></button>
+            <button type="button" id="all" aria-pressed="true">All</button>
+            <button type="button" id="unread" aria-pressed="false">Unread</button>
           </div>
-          <label class="limit"><span data-text="fetch"></span><input id="limit" type="number" value="20" min="1" max="100" step="1"></label>
-          <button id="refresh" class="tool" type="button" data-label="refresh"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+          <label class="limit"><span>Fetch</span><input id="limit" type="number" value="20" min="1" max="100" step="1"></label>
+          <button id="refresh" class="tool" type="button" aria-label="Refresh source history" title="Refresh source history"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         </div>
-        <button id="compose" class="tool" type="button" data-label="compose"><svg aria-hidden="true"><use href="#i-compose"/></svg></button>
-        <label id="search" class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="filter" type="search" autocomplete="off" data-label="filter" data-placeholder="filter"></label>
-        <button id="inspector-toggle" class="tool" type="button" aria-controls="inspector" aria-expanded="true" data-label="inspector"><svg aria-hidden="true"><use href="#i-inspector"/></svg></button>
+        <button id="compose" class="tool" type="button" aria-label="Compose notification" title="Compose notification"><svg aria-hidden="true"><use href="#i-compose"/></svg></button>
+        <label id="search" class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="filter" type="search" autocomplete="off" aria-label="Filter loaded entries" title="Filter loaded entries" placeholder="Filter loaded entries"></label>
+        <button id="inspector-toggle" class="tool" type="button" aria-controls="inspector" aria-expanded="true" aria-label="Compose and receipt panel" title="Compose and receipt panel"><svg aria-hidden="true"><use href="#i-inspector"/></svg></button>
       </div>
     </header>
     <div class="scope"><svg aria-hidden="true"><use href="#i-shield"/></svg><span id="scope"></span></div>
@@ -64,48 +64,48 @@
       <div class="content">
         <section id="list">
           <table>
-            <thead><tr><th scope="col" data-text="notification"></th><th id="time-heading" scope="col" data-text="time"></th><th scope="col" data-text="state"></th><th scope="col" data-text="id"></th><th id="actions-heading" scope="col" data-text="actions"></th></tr></thead>
+            <thead><tr><th scope="col">Notification</th><th id="time-heading" scope="col">Time</th><th scope="col">State</th><th scope="col">Durable ID</th><th id="actions-heading" scope="col">Actions</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
           <p id="empty" class="empty"></p>
         </section>
         <section id="dismiss-page" class="pane" hidden>
           <form id="close-form" class="stack">
-            <h2 data-text="dismissTitle"></h2>
-            <p class="hint" data-text="dismissHelp"></p>
-            <label class="field"><span data-text="id"></span><input id="close-id" class="mono" placeholder="notif-…" pattern="notif-[A-Fa-f0-9]{32}" required autocomplete="off"></label>
-            <button id="review" type="submit" data-text="review"></button>
+            <h2>Dismiss a native notification</h2>
+            <p class="hint">Use a durable ID returned by this native entry. The OS verifies the owner and source; numeric desktop handles and IDs from notify are not supported.</p>
+            <label class="field"><span>Durable ID</span><input id="close-id" class="mono" placeholder="notif-…" pattern="notif-[A-Fa-f0-9]{32}" required autocomplete="off"></label>
+            <button id="review" type="submit">Review dismissal</button>
           </form>
         </section>
         <section id="raw-page" hidden>
-          <p id="raw-empty" class="empty" data-text="noResponse"></p>
+          <p id="raw-empty" class="empty">No backend response yet.</p>
           <pre id="raw" hidden></pre>
         </section>
       </div>
       <aside class="inspector" id="inspector">
         <form class="stack" id="send">
           <h2 id="compose-title"></h2>
-          <label id="message-label" class="field"><span data-text="message"></span><textarea id="message" rows="4" data-placeholder="messageHint"></textarea></label>
-          <label id="urgent-label" class="check"><input id="urgent" type="checkbox"><span><span data-text="urgent"></span><small data-text="urgentHint"></small></span></label>
-          <label id="summary-label" class="field"><span data-text="headline"></span><input id="summary" autocomplete="off"></label>
-          <label id="body-label" class="field"><span data-text="body"></span><textarea id="body" rows="3"></textarea></label>
+          <label id="message-label" class="field"><span>Message</span><textarea id="message" rows="4" placeholder="1–4000 plain-text characters"></textarea></label>
+          <label id="urgent-label" class="check"><input id="urgent" type="checkbox"><span><span>Urgent</span><small>Warning severity. Still respects Do Not Disturb and channel preferences.</small></span></label>
+          <label id="summary-label" class="field"><span>Headline</span><input id="summary" autocomplete="off"></label>
+          <label id="body-label" class="field"><span>Optional body</span><textarea id="body" rows="3"></textarea></label>
           <p id="characters" class="meter"></p>
           <details id="post-options">
-            <summary data-text="options"></summary>
+            <summary>Native post options</summary>
             <div class="stack">
-              <label class="field"><span data-text="sender"></span><input id="sender" value="Yu OS Agent"></label>
-              <label class="field"><span data-text="icon"></span><input id="icon" value="com.yuos.Notifications" maxlength="128" pattern="[A-Za-z0-9._\-]*"></label>
-              <label class="field"><span data-text="expiry"></span><input id="expiry" type="number" value="-1" min="-1" max="2147483647" step="1"></label>
-              <label class="check"><input id="transient" type="checkbox"><span><span data-text="transient"></span><small data-text="transientHint"></small></span></label>
-              <label class="field"><span data-text="dedupe"></span><input id="dedupe" maxlength="128" pattern="[A-Za-z0-9._:\-\/@+]*" autocomplete="off"></label>
+              <label class="field"><span>Display sender (not source identity)</span><input id="sender" value="Yu OS Agent"></label>
+              <label class="field"><span>Icon theme name (not a path or URL)</span><input id="icon" value="com.yuos.Notifications" maxlength="128" pattern="[A-Za-z0-9._\-]*"></label>
+              <label class="field"><span>Popup timeout (ms: −1 default, 0 no expiry)</span><input id="expiry" type="number" value="-1" min="-1" max="2147483647" step="1"></label>
+              <label class="check"><input id="transient" type="checkbox"><span><span>Omit the desktop history copy</span><small>The OS durable record is still retained.</small></span></label>
+              <label class="field"><span>Replay key (optional, 15-minute deduplication)</span><input id="dedupe" maxlength="128" pattern="[A-Za-z0-9._:\-\/@+]*" autocomplete="off"></label>
             </div>
           </details>
           <button id="send-button" class="primary" type="submit"><svg aria-hidden="true"><use href="#i-send"/></svg><span></span></button>
         </form>
         <section class="receipt stack">
-          <h2 data-text="latestReceipt"></h2>
-          <p id="receipt" data-text="noReceipt"></p>
-          <p class="hint" data-text="receiptHint"></p>
+          <h2>Latest Confirmed Receipt</h2>
+          <p id="receipt">No send confirmed.</p>
+          <p class="hint">A durable ID is not proof of delivery, display, reading or acknowledgement.</p>
         </section>
       </aside>
     </div>
@@ -114,19 +114,19 @@
 </main>
 <dialog id="confirm" aria-labelledby="confirm-title">
   <form id="confirm-form" class="stack">
-    <h2 id="confirm-title" data-text="confirmTitle"></h2>
-    <label class="field"><span data-text="id"></span><input id="confirm-id" class="mono" readonly></label>
-    <p class="hint" data-text="confirmHint"></p>
+    <h2 id="confirm-title">Dismiss this native notification?</h2>
+    <label class="field"><span>Durable ID</span><input id="confirm-id" class="mono" readonly></label>
+    <p class="hint">Requests dismissal of this exact record and its desktop presentation. Dismissal is not acknowledgement.</p>
     <p id="confirm-notice" class="notice" role="status" hidden></p>
     <div class="dialog-actions">
-      <button id="cancel" type="button" data-text="cancel" autofocus></button>
-      <button id="confirm-button" class="primary" type="submit" data-text="confirm"></button>
+      <button id="cancel" type="button" autofocus>Cancel</button>
+      <button id="confirm-button" class="primary" type="submit">Dismiss notification</button>
     </div>
   </form>
 </dialog>
+<script src="shared/i18n.js"></script>
 <script src="shared/client.js"></script>
 <script src="shared/ui.js"></script>
-<script src="strings.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

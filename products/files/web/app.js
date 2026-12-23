@@ -1,5 +1,6 @@
 YuOsApp.ready.then((app) => {
   "use strict";
+  const { localized, language: locale } = YuOsApp;
   const ui = YuOsUi;
   ui.showApp(app);
   const path = document.querySelector("#path");
@@ -15,14 +16,14 @@ YuOsApp.ready.then((app) => {
   const defaults = () => ({ path: selection ? itemPath(selection) : path.value,
     root: path.value, src: selection && itemPath(selection) });
   const fields = {
-    path: { label: "Absolute path", type: "text" },
-    src: { label: "Source", type: "text", readOnly: true },
-    dst: { label: "Destination", type: "text", placeholder: "/home/user/Documents/new-name" },
-    content: { label: "Text content", type: "textarea", rows: 10, allowEmpty: true },
-    plan: { label: "Plan ID", hidden: true },
-    review: { label: "Reviewed fingerprint", readOnly: true },
-    confirm: { label: "I confirm the exact changes shown in the review." },
-    ttl_seconds: { label: "Review lifetime (seconds)", min: 60, max: 86400 },
+    path: { label: localized("Absolute path"), type: "text" },
+    src: { label: localized("Source"), type: "text", readOnly: true },
+    dst: { label: localized("Destination"), type: "text", placeholder: "/home/user/Documents/new-name" },
+    content: { label: localized("Text content"), type: "textarea", rows: 10, allowEmpty: true },
+    plan: { label: localized("Plan ID"), hidden: true },
+    review: { label: localized("Reviewed fingerprint"), readOnly: true },
+    confirm: { label: localized("I confirm the exact changes shown in the review.") },
+    ttl_seconds: { label: localized("Review lifetime (seconds)"), min: 60, max: 86400 },
   };
   function report(value) {
     const target = document.querySelector("#result");
@@ -47,19 +48,19 @@ YuOsApp.ready.then((app) => {
   function showPlan(plan) {
     document.querySelector("#plan").hidden = false;
     document.querySelector("#plan-state").textContent =
-      `${plan.path} - ${plan.state} - ${plan.before_bytes} to ${plan.after_bytes} bytes - expires ${new Date(plan.expires_at).toLocaleString()}`;
-    document.querySelector("#diff").textContent = plan.diff || "No text differences.";
+      localized("{path} - {state} - {before_bytes} to {after_bytes} bytes - expires {value}", { path: plan.path, state: plan.state, before_bytes: plan.before_bytes, after_bytes: plan.after_bytes, value: new Date(plan.expires_at).toLocaleString(locale) });
+    document.querySelector("#diff").textContent = plan.diff || localized("No text differences.");
     ui.replace(document.querySelector("#plan-warnings"), (plan.warnings || [])
       .map((warning) => ui.node("p", warning, { class: "small muted" })));
     const actions = document.querySelector("#plan-actions");
     actions.replaceChildren();
-    const refresh = ui.node("button", "Refresh review");
+    const refresh = ui.node("button", localized("Refresh review"));
     refresh.onclick = () => {
       void ui.run(refresh, () => YuOsApp.call("plan_show", { path: plan.path, plan: plan.plan_id }), showPlan, notice);
     };
     actions.append(refresh);
     if (YuOsApp.tool(app, "plan_apply")) {
-      const apply = ui.node("button", "Apply reviewed changes", { class: "primary" });
+      const apply = ui.node("button", localized("Apply reviewed changes"), { class: "primary" });
       apply.disabled = plan.state !== "draft" || !plan.would_change || plan.diff_truncated ||
         new Date(plan.expires_at).getTime() <= Date.now();
       apply.onclick = () => ui.command(app, "plan_apply", {
@@ -69,11 +70,11 @@ YuOsApp.ready.then((app) => {
         editor.readOnly = true;
         document.querySelector("#prepare").disabled = true;
         document.querySelector("#edit-state").textContent =
-          "Apply reported by App. Reload the file before preparing another edit.";
+          localized("Apply reported by App. Reload the file before preparing another edit.");
         await load();
-      }, { title: "Apply reviewed changes?", submitLabel: "Confirm and apply",
-        description: "Apply this exact reviewed plan. Changed, expired or already consumed plans are refused.",
-        fields: { ...fields, path: { label: "Target path", readOnly: true } } });
+      }, { title: localized("Apply reviewed changes?"), submitLabel: localized("Confirm and apply"),
+        description: localized("Apply this exact reviewed plan. Changed, expired or already consumed plans are refused."),
+        fields: { ...fields, path: { label: localized("Target path"), readOnly: true } } });
       actions.append(apply);
     }
   }
@@ -82,13 +83,13 @@ YuOsApp.ready.then((app) => {
     const filename = itemPath(item);
     return ui.run(null, () => YuOsApp.call("read", { path: filename, limit: 65536 }), (result) => {
       if (request !== editorGeneration) return;
-      if (typeof result.content !== "string") throw new Error("The App returned no text to preview.");
+      if (typeof result.content !== "string") throw new Error(localized("The App returned no text to preview."));
       editingPath = result.path || filename;
       editor.value = result.content;
       editor.readOnly = !!result.truncated || !YuOsApp.tool(app, "plan_write");
       document.querySelector("#file-title").textContent = editingPath;
       document.querySelector("#edit-state").textContent = result.truncated ?
-        "This file exceeds the 64 KiB review limit. The partial preview cannot overwrite the file." : "Loaded. Edits are not saved until reviewed and applied.";
+        localized("This file exceeds the 64 KiB review limit. The partial preview cannot overwrite the file.") : localized("Loaded. Edits are not saved until reviewed and applied.");
       document.querySelector("#prepare").disabled = editor.readOnly;
       document.querySelector("#text-file").hidden = false;
       document.querySelector("#plan").hidden = true;
@@ -98,21 +99,21 @@ YuOsApp.ready.then((app) => {
     selection = item;
     clearEditor();
     const description = ui.node("dl", null, { class: "detail-grid" });
-    for (const [label, value] of [["Path", itemPath(item)], ["Type", directory(item) ? "Directory" : item.type || item.mime || "File"],
-      ["Size", item.size === undefined ? "Not loaded" : `${item.size} bytes`], ["Modified", item.modified || item.mtime || "Not loaded"]]) {
+    for (const [label, value] of [[localized("Path"), itemPath(item)], [localized("Type"), directory(item) ? localized("Directory") : item.type || item.mime || localized("File")],
+      [localized("Size"), item.size === undefined ? localized("Not loaded") : localized("{size} bytes", { size: item.size })], [localized("Modified"), item.modified || item.mtime || localized("Not loaded")]]) {
       description.append(ui.node("dt", label), ui.node("dd", value));
     }
     ui.replace(document.querySelector("#selection"), [description]);
     const actions = document.querySelector("#file-actions");
     actions.replaceChildren();
     if (directory(item) && listTool) {
-      const open = ui.node("button", "Open folder");
+      const open = ui.node("button", localized("Open folder"));
       open.onclick = () => { path.value = itemPath(item); void load(); };
       actions.append(open);
     }
-    for (const [command, label] of [["read", "Open text"], ["stat", "Properties"], ["metadata", "Properties"],
-      ["reveal", "Show on desktop"], ["summarize", "Summarize"], ["explain", "Explain"],
-      ["find_similar", "Similar files"], ["plan_show", "Existing review"]]) {
+    for (const [command, label] of [["read", localized("Open text")], ["stat", localized("Properties")], ["metadata", localized("Properties")],
+      ["reveal", localized("Show on desktop")], ["summarize", localized("Summarize")], ["explain", localized("Explain")],
+      ["find_similar", localized("Similar files")], ["plan_show", localized("Existing review")]]) {
       if (!YuOsApp.tool(app, command) || command === "read" && directory(item)) continue;
       const button = ui.node("button", label);
       button.onclick = () => {
@@ -122,7 +123,7 @@ YuOsApp.ready.then((app) => {
       };
       actions.append(button);
     }
-    for (const [command, label] of [["rename", "Rename"], ["move", "Move"], ["copy", "Copy"]]) {
+    for (const [command, label] of [["rename", localized("Rename")], ["move", localized("Move")], ["copy", localized("Copy")]]) {
       if (!YuOsApp.tool(app, command)) continue;
       const button = ui.node("button", label);
       button.onclick = () => ui.command(app, command, { src: itemPath(item) }, async (result) => {
@@ -131,21 +132,21 @@ YuOsApp.ready.then((app) => {
       actions.append(button);
     }
     if (YuOsApp.tool(app, "rm")) {
-      const remove = ui.node("button", "Delete", { class: "danger" });
+      const remove = ui.node("button", localized("Delete"), { class: "danger" });
       remove.onclick = () => ui.command(app, "rm", { path: itemPath(item) }, async (result) => {
         report(result); await load();
-      }, { title: "Delete this item?", submitLabel: "Delete", fields: {
-        ...fields, path: { label: "Delete path", readOnly: true },
-      }, description: directory(item) ? "This removes the directory and all of its contents. Recovery is not guaranteed." :
-        "This removes the file. Recovery is not guaranteed." });
+      }, { title: localized("Delete this item?"), submitLabel: localized("Delete"), fields: {
+        ...fields, path: { label: localized("Delete path"), readOnly: true },
+      }, description: directory(item) ? localized("This removes the directory and all of its contents. Recovery is not guaranteed.") :
+        localized("This removes the file. Recovery is not guaranteed.") });
       actions.append(remove);
     }
     if (YuOsApp.tool(app, "tag") && !directory(item)) {
-      const tag = ui.node("button", "Add tags");
+      const tag = ui.node("button", localized("Add tags"));
       tag.onclick = () => ui.command(app, "tag", { path: itemPath(item) }, report,
-        { title: "Add file tags", submitLabel: "Add tags", fields: {
-          ...fields, path: { label: "File", readOnly: true },
-          tags: { label: "Tags", type: "text", placeholder: "work, project",
+        { title: localized("Add file tags"), submitLabel: localized("Add tags"), fields: {
+          ...fields, path: { label: localized("File"), readOnly: true },
+          tags: { label: localized("Tags"), type: "text", placeholder: localized("work, project"),
             format: (values) => values.join(", "),
             parse: (value) => value.split(",").map((item) => item.trim()).filter(Boolean) },
         } });
@@ -155,14 +156,14 @@ YuOsApp.ready.then((app) => {
   function display(value) {
     const values = ui.rows(value, ["entries", "files", "matches", "items", "results", "similar"]);
     if (listTool && value && value.path) path.value = value.path;
-    document.querySelector("#list-state").textContent = `${values.length} items${value && value.hint ? ` - ${value.hint}` : ""}`;
+    document.querySelector("#list-state").textContent = localized("{values} items{value}", { values: values.length, value: value && value.hint ? ` - ${value.hint}` : "" });
     values.sort((a, b) => Number(directory(b)) - Number(directory(a)) ||
       String(a.name || a.path).localeCompare(String(b.name || b.path)));
     ui.table(document.querySelector("#files"), values, [
-      { label: "Name", value: (item) => item.name || item.path },
-      { label: "Type", value: (item) => item.type || item.kind || (item.is_dir ? "Directory" : "File") },
-      { label: "Bytes", key: "size" }, { label: "Details", value: (item) => item.snippet || item.modified || item.mtime },
-    ], { label: "Select", run: select });
+      { label: localized("Name"), value: (item) => item.name || item.path },
+      { label: localized("Type"), value: (item) => item.type || item.kind || (item.is_dir ? localized("Directory") : localized("File")) },
+      { label: localized("Bytes"), key: "size" }, { label: localized("Details"), value: (item) => item.snippet || item.modified || item.mtime },
+    ], { label: localized("Select"), run: select });
   }
   function load() {
     selection = null;
@@ -188,13 +189,13 @@ YuOsApp.ready.then((app) => {
   document.querySelector("#search").onclick = () => {
     if (YuOsApp.tool(app, "search")) ui.command(app, "search", {
       path: path.value, root: path.value, query: document.querySelector("#query").value,
-    }, display, { title: app.id === "docs" ? "Search indexed documents" : "Search files",
-      submitLabel: "Search", fields: { query: { label: "Search query", type: "text" },
-        path: fields.path, root: { label: "Search directory", type: "text" } } });
+    }, display, { title: app.id === "docs" ? localized("Search indexed documents") : localized("Search files"),
+      submitLabel: localized("Search"), fields: { query: { label: localized("Search query"), type: "text" },
+        path: fields.path, root: { label: localized("Search directory"), type: "text" } } });
   };
   editor.oninput = () => {
     ++editorGeneration;
-    document.querySelector("#edit-state").textContent = "Unsaved edits. Review the exact proposed diff before applying.";
+    document.querySelector("#edit-state").textContent = localized("Unsaved edits. Review the exact proposed diff before applying.");
     document.querySelector("#plan").hidden = true;
   };
   document.querySelector("#prepare").onclick = (event) => {
@@ -204,15 +205,15 @@ YuOsApp.ready.then((app) => {
       (result) => { if (request === editorGeneration) showPlan(result); }, notice);
   };
   const actions = document.querySelector("#actions");
-  for (const [command, label] of [["mkdir", "New folder"], ["plan_write", "New text file"],
-    ["recent", "Recent files"], ["index", "Index documents"], ["status", "Index status"], ["configure", "Configure index"]]) {
+  for (const [command, label] of [["mkdir", localized("New folder")], ["plan_write", localized("New text file")],
+    ["recent", localized("Recent files")], ["index", localized("Index documents")], ["status", localized("Index status")], ["configure", localized("Configure index")]]) {
     if (!YuOsApp.tool(app, command)) continue;
     const button = ui.node("button", label);
     button.onclick = () => {
       if (["mkdir", "plan_write"].includes(command)) {
         ui.command(app, command, { path: path.value.replace(/\/$/, "") + "/" }, command === "plan_write" ?
           showPlan : async (result) => { report(result); await load(); },
-        { title: label, submitLabel: command === "plan_write" ? "Prepare review" : "Create folder", fields });
+        { title: label, submitLabel: command === "plan_write" ? localized("Prepare review") : localized("Create folder"), fields });
       } else {
         void ui.run(button, () => YuOsApp.call(command),
           command === "recent" ? display : report, notice);
@@ -228,7 +229,7 @@ YuOsApp.ready.then((app) => {
     path.hidden = true;
     document.querySelector("#parent").hidden = true;
     document.querySelector("#open").hidden = true;
-    document.querySelector("#query").placeholder = "Search your document index";
-    notice.textContent = "Document search uses this App's authorized Recoll index, not another App's filesystem service.";
-  } else notice.textContent = "Choose an absolute directory path. The OS authorizes only the requested resources.";
+    document.querySelector("#query").placeholder = localized("Search your document index");
+    notice.textContent = localized("Document search uses this App's authorized Recoll index, not another App's filesystem service.");
+  } else notice.textContent = localized("Choose an absolute directory path. The OS authorizes only the requested resources.");
 });

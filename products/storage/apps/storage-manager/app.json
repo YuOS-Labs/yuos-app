@@ -2,10 +2,12 @@
   "id": "storage-manager",
   "version": "0.1.0",
   "name": {
-    "en": "Storage Manager"
+    "en": "Storage Manager",
+    "zh-CN": "存储管理器"
   },
   "summary": {
-    "en": "Inspect disks, diagnose SMART/filesystem health, and control removable media through UDisks2"
+    "en": "Inspect disks, diagnose SMART/filesystem health, and control removable media through UDisks2",
+    "zh-CN": "检查磁盘，诊断 SMART/文件系统健康状况，并通过 UDisks2 控制可移动介质"
   },
   "icon": "💽",
   "runtime": "python",
@@ -14,7 +16,8 @@
   "widgets": {
     "volumes": {
       "label": {
-        "en": "Storage"
+        "en": "Storage",
+        "zh-CN": "存储"
       },
       "sizes": [
         "small",
@@ -33,14 +36,16 @@
       {
         "name": "storage-manager.widget_volumes",
         "summary": {
-          "en": "Read mounted volume usage for the desktop widget"
+          "en": "Read mounted volume usage for the desktop widget",
+          "zh-CN": "读取已挂载卷的用量，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read mounted volume usage for the desktop widget"
+              "en": "Read mounted volume usage for the desktop widget",
+              "zh-CN": "读取已挂载卷的用量，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -49,13 +54,15 @@
       {
         "name": "storage-manager.status",
         "summary": {
-          "en": "List block devices and mounts"
+          "en": "List block devices and mounts",
+          "zh-CN": "列出块设备和挂载点"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List block devices and mounts"
+              "en": "List block devices and mounts",
+              "zh-CN": "列出块设备和挂载点"
             },
             "recovery": "unknown"
           }
@@ -64,7 +71,8 @@
       {
         "name": "storage-manager.health",
         "summary": {
-          "en": "Inspect SMART and filesystem health"
+          "en": "Inspect SMART and filesystem health",
+          "zh-CN": "检查 SMART 和文件系统健康状况"
         },
         "args": [
           {
@@ -77,7 +85,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect SMART and filesystem health"
+              "en": "Inspect SMART and filesystem health",
+              "zh-CN": "检查 SMART 和文件系统健康状况"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -87,7 +96,8 @@
       {
         "name": "storage-manager.check",
         "summary": {
-          "en": "Run an offline read-only filesystem check"
+          "en": "Run an offline read-only filesystem check",
+          "zh-CN": "运行离线只读文件系统检查"
         },
         "args": [
           {
@@ -100,7 +110,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Run an offline read-only filesystem check"
+              "en": "Run an offline read-only filesystem check",
+              "zh-CN": "运行离线只读文件系统检查"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -110,7 +121,8 @@
       {
         "name": "storage-manager.mount",
         "summary": {
-          "en": "Mount a filesystem through UDisks2"
+          "en": "Mount a filesystem through UDisks2",
+          "zh-CN": "通过 UDisks2 挂载文件系统"
         },
         "args": [
           {
@@ -123,7 +135,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Mount a filesystem through UDisks2"
+              "en": "Mount a filesystem through UDisks2",
+              "zh-CN": "通过 UDisks2 挂载文件系统"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -133,7 +146,8 @@
       {
         "name": "storage-manager.unmount",
         "summary": {
-          "en": "Unmount a filesystem through UDisks2"
+          "en": "Unmount a filesystem through UDisks2",
+          "zh-CN": "通过 UDisks2 卸载文件系统"
         },
         "args": [
           {
@@ -146,7 +160,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Unmount a filesystem through UDisks2"
+              "en": "Unmount a filesystem through UDisks2",
+              "zh-CN": "通过 UDisks2 卸载文件系统"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -156,7 +171,8 @@
       {
         "name": "storage-manager.eject",
         "summary": {
-          "en": "Safely eject or power off removable media"
+          "en": "Safely eject or power off removable media",
+          "zh-CN": "安全推出可移动介质或将其断电"
         },
         "args": [
           {
@@ -169,7 +185,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Safely eject or power off removable media"
+              "en": "Safely eject or power off removable media",
+              "zh-CN": "安全推出可移动介质或将其断电"
             },
             "recovery": "unknown",
             "target_arg": "device"

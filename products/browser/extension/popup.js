@@ -5,117 +5,24 @@ const MAX_RESULT_CHARS = 2000;
 const MAX_PAYLOAD_BYTES = 600 * 1024;
 const MAX_CONTEXT_TABS = 10;
 
-const ZH = navigator.language.toLowerCase().startsWith("zh");
-const T = ZH ? {
-  greeting: "有什么可以帮你？",
-  placeholder: "提问或下达任务，输入 @ 引用标签页",
-  history: "历史记录",
-  noHistory: "还没有对话。",
-  interrupted: "浏览器关闭或侧栏关闭时任务已中断，可打开后继续对话。",
-  running: "执行中",
-  failed: "需要处理",
-  scopeTab: "此标签页",
-  scopeGroup: "此分组",
-  scopeAll: "全部标签页",
-  scopeGroupNamed: (name) => `分组：${name}`,
-  newChat: "新对话",
-  back: "返回",
-  addTab: "引用标签页",
-  inputMode: (mode) => mode === "keyboard" ? "键盘" : "粘贴",
-  inputModeTitle: (mode) => `输入方式：${mode === "keyboard" ? "键盘" : "粘贴"}（点击切换）`,
-  inputModeSaveFailed: "无法保存输入方式。",
-  noPage: "没有可读取的网页",
-  accessPaused: "浏览器访问已暂停。",
-  suggestions: [
-    ["i-doc", "总结这个页面"],
-    ["i-list", "列出页面的要点"],
-    ["i-bulb", "用简单的话解释这个页面"],
-    ["i-translate", "把这个页面翻译成中文"],
-  ],
-  thinking: "思考中…",
-  stopped: "已停止。",
-  stepLimit: `已执行 ${MAX_STEPS} 步，自动停止。`,
-  stepCount: (n) => `已执行 ${n} 个操作`,
-  copy: "复制",
-  copied: "已复制",
-  retry: "重新生成",
-  remove: "移除",
-  delete: "删除",
-  send: "发送",
-  stop: "停止",
-  unavailable: "AI 服务不可用。",
-  private: "隐私窗口中不可用。",
-  steps: {
-    navigate_tab: (a) => `打开 ${host(a.url)}`,
-    open_tab: (a) => `在新标签页打开 ${host(a.url)}`,
-    switch_tab: () => "切换标签页",
-    close_tab: () => "关闭标签页",
-    click_element: (a, r) => `点击「${r?.text || a.target}」`,
-    fill_input: (a) => `输入「${a.value}」`,
-    scroll_page: () => "滚动页面",
-    press_key: (a) => `按下 ${a.key}`,
-    select_option: (a) => `选择「${a.option}」`,
-    go_back: () => "返回上一页",
-    wait: (a) => `等待 ${a.seconds} 秒`,
-    read_page: () => "读取页面",
-    group_tabs: (a) => `将 ${a.tab_ids?.length || 0} 个标签页分组`,
-    ungroup_tabs: (a) => `取消 ${a.tab_ids?.length || 0} 个标签页分组`,
-  },
-} : {
-  greeting: "How can I help?",
-  placeholder: "Ask or give a task, type @ to add tabs",
-  history: "History",
-  noHistory: "No conversations yet.",
-  interrupted: "Interrupted when the browser or panel closed. Open it to continue.",
-  running: "Running",
-  failed: "Needs attention",
-  scopeTab: "This tab",
-  scopeGroup: "This group",
-  scopeAll: "All tabs",
-  scopeGroupNamed: (name) => `Group: ${name}`,
-  newChat: "New chat",
-  back: "Back",
-  addTab: "Add tabs",
-  inputMode: (mode) => mode === "keyboard" ? "Keyboard" : "Paste",
-  inputModeTitle: (mode) => `Input mode: ${mode === "keyboard" ? "Keyboard" : "Paste"} (click to switch)`,
-  inputModeSaveFailed: "Could not save the input mode.",
-  noPage: "No readable page",
-  accessPaused: "Browser access is paused.",
-  suggestions: [
-    ["i-doc", "Summarize this page"],
-    ["i-list", "List the key points"],
-    ["i-bulb", "Explain this page simply"],
-    ["i-translate", "Translate this page to English"],
-  ],
-  thinking: "Thinking…",
-  stopped: "Stopped.",
-  stepLimit: `Stopped after ${MAX_STEPS} steps.`,
-  stepCount: (n) => `Used ${n} ${n === 1 ? "action" : "actions"}`,
-  copy: "Copy",
-  copied: "Copied",
-  retry: "Retry",
-  remove: "Remove",
-  delete: "Delete",
-  send: "Send",
-  stop: "Stop",
-  unavailable: "AI is unavailable.",
-  private: "Unavailable in private windows.",
-  steps: {
-    navigate_tab: (a) => `Open ${host(a.url)}`,
-    open_tab: (a) => `Open ${host(a.url)} in a new tab`,
-    switch_tab: () => "Switch tab",
-    close_tab: () => "Close tab",
-    click_element: (a, r) => `Click "${r?.text || a.target}"`,
-    fill_input: (a) => `Type "${a.value}"`,
-    scroll_page: () => "Scroll page",
-    press_key: (a) => `Press ${a.key}`,
-    select_option: (a) => `Select "${a.option}"`,
-    go_back: () => "Go back",
-    wait: (a) => `Wait ${a.seconds}s`,
-    read_page: () => "Read page",
-    group_tabs: (a) => `Group ${a.tab_ids?.length || 0} tabs`,
-    ungroup_tabs: (a) => `Ungroup ${a.tab_ids?.length || 0} tabs`,
-  },
+const localized = (name, ...values) => chrome.i18n.getMessage(name, values.map(String));
+const SUGGESTIONS = [
+  ["i-doc", "suggestSummary"],
+  ["i-list", "suggestKeyPoints"],
+  ["i-bulb", "suggestExplain"],
+  ["i-translate", "suggestTranslate"],
+];
+// What `$1` stands for in the `step_<tool>` messages.
+const STEP_VALUES = {
+  navigate_tab: (a) => host(a.url),
+  open_tab: (a) => host(a.url),
+  click_element: (a, r) => r?.text || a.target,
+  fill_input: (a) => a.value,
+  press_key: (a) => a.key,
+  select_option: (a) => a.option,
+  wait: (a) => a.seconds,
+  group_tabs: (a) => a.tab_ids?.length || 0,
+  ungroup_tabs: (a) => a.tab_ids?.length || 0,
 };
 
 const SYSTEM = [
@@ -192,6 +99,10 @@ function host(url) {
   try { return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).host; } catch (_) { return String(url); }
 }
 
+function stepLabel(name, args, result) {
+  return localized(`step_${name}`, STEP_VALUES[name]?.(args, result) ?? "") || name;
+}
+
 function status(text, error = false) {
   elements.status.textContent = text;
   elements.status.dataset.tone = error ? "error" : "";
@@ -212,7 +123,7 @@ function updateControls() {
   elements.back.hidden = !history;
   elements.history.hidden = history;
   elements["new-chat"].hidden = history;
-  elements.title.textContent = history ? T.history : currentConversation()?.title || T.newChat;
+  elements.title.textContent = history ? localized("history") : currentConversation()?.title || localized("newChat");
   elements["chat-view"].hidden = history;
   elements["history-view"].hidden = !history;
 }
@@ -342,7 +253,7 @@ function chip(item, onRemove) {
     const x = document.createElement("button");
     x.type = "button";
     x.textContent = "×";
-    x.title = T.remove;
+    x.title = localized("remove");
     x.addEventListener("click", onRemove);
     el.append(x);
   }
@@ -371,7 +282,8 @@ function renderMessage(message, index) {
     const actions = message.steps.filter((step) => step.state !== "note");
     const summary = document.createElement("summary");
     const label = document.createElement("span");
-    label.textContent = live ? actions.at(-1)?.label || T.thinking : T.stepCount(actions.length);
+    label.textContent = live ? actions.at(-1)?.label || localized("thinking")
+      : localized(actions.length === 1 ? "stepCountOne" : "stepCount", actions.length);
     summary.append(label, icon("i-chevron"));
     const list = document.createElement("div");
     list.className = "step-list";
@@ -387,7 +299,7 @@ function renderMessage(message, index) {
     row.append(steps);
   }
   if (message.text || live) {
-    const answer = markdown(message.text || (message.steps?.length ? "" : T.thinking));
+    const answer = markdown(message.text || (message.steps?.length ? "" : localized("thinking")));
     if (live) answer.classList.add("typing");
     row.append(answer);
   }
@@ -400,13 +312,13 @@ function renderMessage(message, index) {
   if (!live && message.text) {
     const tools = document.createElement("div");
     tools.className = "tools";
-    const copy = iconButton("i-copy", T.copy, async () => {
+    const copy = iconButton("i-copy", localized("copy"), async () => {
       await navigator.clipboard.writeText(message.text);
       copy.firstChild.firstChild.setAttribute("href", "#i-check");
-      copy.title = T.copied;
+      copy.title = localized("copied");
     });
     tools.append(copy);
-    if (index === messages.length - 1) tools.append(iconButton("i-retry", T.retry, regenerate));
+    if (index === messages.length - 1) tools.append(iconButton("i-retry", localized("retry"), regenerate));
     row.append(tools);
   }
   return row;
@@ -442,7 +354,7 @@ function renderHistory() {
   if (!conversations.length) {
     const empty = document.createElement("p");
     empty.className = "history-empty";
-    empty.textContent = T.noHistory;
+    empty.textContent = localized("noHistory");
     list.append(empty);
     return;
   }
@@ -456,11 +368,11 @@ function renderHistory() {
     const title = document.createElement("strong");
     title.textContent = item.title;
     const detail = document.createElement("small");
-    detail.textContent = item.state === "running" ? T.running : item.error
+    detail.textContent = item.state === "running" ? localized("running") : item.error
       || new Date(item.updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
     open.append(title, detail);
     open.addEventListener("click", () => openConversation(item.id));
-    const remove = iconButton("i-trash", T.delete, () => deleteConversation(item.id));
+    const remove = iconButton("i-trash", localized("delete"), () => deleteConversation(item.id));
     remove.disabled = Boolean(turn);
     row.append(open, remove);
     list.append(row);
@@ -532,14 +444,15 @@ let pageTitle = "";
 let loadedTabId;
 
 function updateScopeOptions() {
-  const options = [new Option(pageTitle || T.noPage, "tab")];
+  const options = [new Option(pageTitle || localized("noPage"), "tab")];
   if (Number.isInteger(activeGroupId) && activeGroupId >= 0) {
-    options.push(new Option(T.scopeGroup, `group:${activeGroupId}`));
+    options.push(new Option(localized("scopeGroup"), `group:${activeGroupId}`));
   }
-  options.push(new Option(T.scopeAll, "all"));
+  options.push(new Option(localized("scopeAll"), "all"));
   for (const group of groups) {
     if (group.id === activeGroupId) continue;
-    options.push(new Option(T.scopeGroupNamed(group.title || `${group.color} ${group.id}`), `group:${group.id}`));
+    const name = group.title || `${localized(`color_${group.color}`)} ${group.id}`;
+    options.push(new Option(localized("scopeGroupNamed", name), `group:${group.id}`));
   }
   elements.scope.replaceChildren(...options);
   if (!options.some((option) => option.value === scope)) scope = "tab";
@@ -639,7 +552,7 @@ function ask(prompt) {
     const port = chrome.runtime.connectNative(CHAT_HOST);
     turn.abort = () => {
       port.disconnect();
-      reject(new Error(T.stopped));
+      reject(new Error(localized("stopped")));
     };
     let text = "";
     port.onMessage.addListener(({ event, data }) => {
@@ -658,7 +571,7 @@ function ask(prompt) {
     });
     port.onDisconnect.addListener(() => {
       void chrome.runtime.lastError;
-      reject(new Error(turn?.stopping ? T.stopped : T.unavailable));
+      reject(new Error(localized(turn?.stopping ? "stopped" : "unavailable")));
     });
     port.postMessage(request(prompt));
   });
@@ -669,16 +582,15 @@ async function runTools(calls) {
   for (const call of calls) {
     if (turn.stopping) break;
     const args = call.input || {};
-    const label = T.steps[call.name] || (() => call.name);
-    const step = { label: label(args), state: "running" };
+    const step = { label: stepLabel(call.name, args), state: "running" };
     turn.message.steps.push(step);
     saveChat();
     if (view === "history") renderHistory();
     renderLast();
     try {
-      if (accessPaused) throw new Error(T.accessPaused);
+      if (accessPaused) throw new Error("Browser access is paused.");
       const result = await browser(call.name, args);
-      step.label = label(args, result);
+      step.label = stepLabel(call.name, args, result);
       step.state = "ok";
       results.push({ id: call.id, content: clip(JSON.stringify(result ?? {})) });
       if (call.name === "group_tabs" || call.name === "ungroup_tabs") await refreshPage();
@@ -701,7 +613,7 @@ async function run() {
     turn.message.text = data.text || "";
     if (!calls.length || turn.stopping) return;
     if (step >= MAX_STEPS) {
-      turn.message.error = T.stepLimit;
+      turn.message.error = localized("stepLimit", MAX_STEPS);
       return;
     }
     if (data.text) turn.message.steps.push({ label: data.text, state: "note" });
@@ -751,9 +663,9 @@ async function send(prompt, refs = mentions) {
   } catch (err) {
     if (!turn.stopping) message.error = err.message;
   }
-  if (turn.stopping && !message.error) message.error = T.stopped;
+  if (turn.stopping && !message.error) message.error = localized("stopped");
   conversation.state = turn.stopping ? "stopped" : message.error ? "error" : "done";
-  conversation.error = turn.stopping ? T.stopped : message.error || "";
+  conversation.error = turn.stopping ? localized("stopped") : message.error || "";
   saveChat();
   turn = undefined;
   status("");
@@ -864,7 +776,7 @@ elements.stop.addEventListener("click", () => {
   if (!turn) return;
   turn.stopping = true;
   turn.abort?.();
-  status(T.stopped);
+  status(localized("stopped"));
 });
 elements["new-chat"].addEventListener("click", newChat);
 elements.history.addEventListener("click", () => setView("history"));
@@ -885,7 +797,7 @@ elements["input-mode"].addEventListener("click", async () => {
     inputMode = next;
     renderInputMode();
   } catch {
-    status(T.inputModeSaveFailed, true);
+    status(localized("inputModeSaveFailed"), true);
   }
 });
 elements.scope.addEventListener("change", () => {
@@ -922,23 +834,26 @@ function setLabel(element, text) {
 
 function renderInputMode() {
   const mode = elements["input-mode"];
+  const name = localized(inputMode === "keyboard" ? "inputKeyboard" : "inputPaste");
   mode.querySelector("use").setAttribute("href", inputMode === "keyboard" ? "#i-keyboard" : "#i-paste");
-  mode.querySelector("span").textContent = T.inputMode(inputMode);
-  setLabel(mode, T.inputModeTitle(inputMode));
+  mode.querySelector("span").textContent = name;
+  setLabel(mode, localized("inputModeTitle", name));
 }
 
 async function initialize() {
-  elements.greeting.textContent = T.greeting;
-  elements.prompt.placeholder = T.placeholder;
-  setLabel(elements["new-chat"], T.newChat);
-  setLabel(elements.history, T.history);
-  setLabel(elements.back, T.back);
-  setLabel(elements["add-tab"], T.addTab);
+  document.documentElement.lang = chrome.i18n.getUILanguage();
+  elements.greeting.textContent = localized("greeting");
+  elements.prompt.placeholder = localized("placeholder");
+  setLabel(elements["new-chat"], localized("newChat"));
+  setLabel(elements.history, localized("history"));
+  setLabel(elements.back, localized("back"));
+  setLabel(elements["add-tab"], localized("addTab"));
   renderInputMode();
-  setLabel(elements.scope, ZH ? "对话范围" : "Conversation scope");
-  setLabel(elements.send, T.send);
-  setLabel(elements.stop, T.stop);
-  elements.suggestions.replaceChildren(...T.suggestions.map(([symbol, text]) => {
+  setLabel(elements.scope, localized("scope"));
+  setLabel(elements.send, localized("send"));
+  setLabel(elements.stop, localized("stop"));
+  elements.suggestions.replaceChildren(...SUGGESTIONS.map(([symbol, name]) => {
+    const text = localized(name);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.append(icon(symbol), text);
@@ -947,7 +862,7 @@ async function initialize() {
   }));
   const window = await chrome.windows.getCurrent();
   if (window.incognito) {
-    status(T.private, true);
+    status(localized("private"), true);
     return;
   }
   windowId = window.id;
@@ -963,9 +878,9 @@ async function initialize() {
   for (const item of conversations) {
     if (item.state === "running") {
       item.state = "error";
-      item.error = T.interrupted;
+      item.error = localized("interrupted");
       const pending = item.messages?.at(-1);
-      if (pending?.role === "assistant" && !pending.text) pending.error = T.interrupted;
+      if (pending?.role === "assistant" && !pending.text) pending.error = localized("interrupted");
       item.updatedAt = Date.now();
     }
   }
@@ -976,4 +891,4 @@ async function initialize() {
   elements.prompt.focus();
 }
 
-initialize().catch(() => status(T.unavailable, true));
+initialize().catch(() => status(localized("unavailable"), true));

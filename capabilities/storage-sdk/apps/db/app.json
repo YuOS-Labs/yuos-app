@@ -2,10 +2,12 @@
   "id": "db",
   "version": "0.1.0",
   "name": {
-    "en": "Database"
+    "en": "Database",
+    "zh-CN": "数据库"
   },
   "summary": {
-    "en": "SQLite database — create, query, and manage databases"
+    "en": "SQLite database — create, query, and manage databases",
+    "zh-CN": "SQLite 数据库：创建、查询和管理数据库"
   },
   "icon": "🗄️",
   "runtime": "python",
@@ -19,7 +21,8 @@
       {
         "name": "db.query",
         "summary": {
-          "en": "Run a SELECT query on a database"
+          "en": "Run a SELECT query on a database",
+          "zh-CN": "对数据库运行 SELECT 查询"
         },
         "args": [
           {
@@ -39,7 +42,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Run a SELECT query on a database"
+              "en": "Run a SELECT query on a database",
+              "zh-CN": "对数据库运行 SELECT 查询"
             },
             "recovery": "unknown",
             "target_arg": "database"
@@ -49,7 +53,8 @@
       {
         "name": "db.exec",
         "summary": {
-          "en": "Execute one SQL statement (CREATE, INSERT, UPDATE, DELETE)"
+          "en": "Execute one SQL statement (CREATE, INSERT, UPDATE, DELETE)",
+          "zh-CN": "执行一条 SQL 语句（CREATE、INSERT、UPDATE、DELETE）"
         },
         "args": [
           {
@@ -69,7 +74,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Execute one SQL statement (CREATE, INSERT, UPDATE, DELETE)"
+              "en": "Execute one SQL statement (CREATE, INSERT, UPDATE, DELETE)",
+              "zh-CN": "执行一条 SQL 语句（CREATE、INSERT、UPDATE、DELETE）"
             },
             "recovery": "unknown",
             "target_arg": "database"
@@ -79,7 +85,8 @@
       {
         "name": "db.tables",
         "summary": {
-          "en": "List tables in a database"
+          "en": "List tables in a database",
+          "zh-CN": "列出数据库中的表"
         },
         "args": [
           {
@@ -93,7 +100,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List tables in a database"
+              "en": "List tables in a database",
+              "zh-CN": "列出数据库中的表"
             },
             "recovery": "unknown",
             "target_arg": "database"
@@ -103,7 +111,8 @@
       {
         "name": "db.schema",
         "summary": {
-          "en": "Show schema of a table"
+          "en": "Show schema of a table",
+          "zh-CN": "显示表的结构"
         },
         "args": [
           {
@@ -123,7 +132,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show schema of a table"
+              "en": "Show schema of a table",
+              "zh-CN": "显示表的结构"
             },
             "recovery": "unknown",
             "target_arg": "database"
@@ -133,13 +143,15 @@
       {
         "name": "db.databases",
         "summary": {
-          "en": "List available databases"
+          "en": "List available databases",
+          "zh-CN": "列出可用的数据库"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List available databases"
+              "en": "List available databases",
+              "zh-CN": "列出可用的数据库"
             },
             "recovery": "unknown"
           }

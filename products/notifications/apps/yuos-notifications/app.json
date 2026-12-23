@@ -3,10 +3,12 @@
   "version": "0.2.0",
   "schema_version": 2,
   "name": {
-    "en": "Notifications"
+    "en": "Notifications",
+    "zh-CN": "通知"
   },
   "summary": {
-    "en": "Post durable owner-scoped notifications and dismiss this App's own records through the OS Notification Service."
+    "en": "Post durable owner-scoped notifications and dismiss this App's own records through the OS Notification Service.",
+    "zh-CN": "通过系统通知服务发布限于所有者范围的持久通知，并关闭此 App 自己的通知记录。"
   },
   "icon": "🔔",
   "runtime": "binary",
@@ -25,7 +27,8 @@
       {
         "name": "notify.post",
         "summary": {
-          "en": "Persist a notification, queue enabled delivery channels, and return its durable string id. Delivery is not user acknowledgement."
+          "en": "Persist a notification, queue enabled delivery channels, and return its durable string id. Delivery is not user acknowledgement.",
+          "zh-CN": "持久保存通知，将已启用的投递渠道加入队列，并返回其持久的字符串 ID。投递不等于用户已确认。"
         },
         "args": [
           {
@@ -33,7 +36,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Non-empty headline shown by the notification daemon."
+              "en": "Non-empty headline shown by the notification daemon.",
+              "zh-CN": "通知守护进程显示的标题，不能为空"
             }
           },
           {
@@ -42,7 +46,8 @@
             "required": false,
             "default": "",
             "label": {
-              "en": "Optional body text shown below the summary."
+              "en": "Optional body text shown below the summary.",
+              "zh-CN": "显示在标题下方的正文文本（可选）"
             }
           },
           {
@@ -51,7 +56,8 @@
             "required": false,
             "default": "Yu OS Agent",
             "label": {
-              "en": "Sender name shown in the popup; empty or omitted uses Yu OS Agent."
+              "en": "Sender name shown in the popup; empty or omitted uses Yu OS Agent.",
+              "zh-CN": "弹窗中显示的发送方名称；留空或省略时使用 Yu OS Agent。"
             }
           },
           {
@@ -60,7 +66,8 @@
             "required": false,
             "default": "com.yuos.Notifications",
             "label": {
-              "en": "Icon-theme name only (up to 128 ASCII letters, digits, dots, underscores or hyphens). Paths and URLs are unsupported."
+              "en": "Icon-theme name only (up to 128 ASCII letters, digits, dots, underscores or hyphens). Paths and URLs are unsupported.",
+              "zh-CN": "仅限图标主题中的名称（最多 128 个 ASCII 字母、数字、点、下划线或连字符）。不支持路径和网址。"
             }
           },
           {
@@ -69,7 +76,8 @@
             "required": false,
             "default": -1,
             "label": {
-              "en": "Popup timeout: -1 uses the desktop default, 0 never expires, positive values are milliseconds (at most 2147483647). Durable OS activity is retained."
+              "en": "Popup timeout: -1 uses the desktop default, 0 never expires, positive values are milliseconds (at most 2147483647). Durable OS activity is retained.",
+              "zh-CN": "弹窗超时：-1 使用桌面默认值，0 永不过期，正值为毫秒数（最大 2147483647）。系统的持久活动记录会保留。"
             }
           },
           {
@@ -78,7 +86,8 @@
             "required": false,
             "default": false,
             "label": {
-              "en": "Omit the desktop history copy. The authoritative OS activity record is still durably retained."
+              "en": "Omit the desktop history copy. The authoritative OS activity record is still durably retained.",
+              "zh-CN": "不保留桌面历史副本。系统的权威活动记录仍会持久保留。"
             }
           },
           {
@@ -86,7 +95,8 @@
             "kind": "text",
             "required": false,
             "label": {
-              "en": "Optional bounded replay key, scoped to this App and owner; repeated posts update one record within 15 minutes."
+              "en": "Optional bounded replay key, scoped to this App and owner; repeated posts update one record within 15 minutes.",
+              "zh-CN": "可选的去重键，长度有限，仅适用于此 App 和所有者；15 分钟内重复发布会更新同一条记录。"
             }
           }
         ],
@@ -94,7 +104,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Persist a notification, queue enabled delivery channels, and return its durable string id. Delivery is not user acknowledgement."
+              "en": "Persist a notification, queue enabled delivery channels, and return its durable string id. Delivery is not user acknowledgement.",
+              "zh-CN": "持久保存通知，将已启用的投递渠道加入队列，并返回其持久的字符串 ID。投递不等于用户已确认。"
             },
             "recovery": "unknown"
           }
@@ -103,7 +114,8 @@
       {
         "name": "notify.close",
         "summary": {
-          "en": "Dismiss this App's durable notification and close its desktop presentation."
+          "en": "Dismiss this App's durable notification and close its desktop presentation.",
+          "zh-CN": "关闭此 App 的持久通知，并关闭其桌面显示。"
         },
         "args": [
           {
@@ -111,7 +123,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Durable notif- string id returned by notify.post for this owner and App."
+              "en": "Durable notif- string id returned by notify.post for this owner and App.",
+              "zh-CN": "notify.post 为此所有者和 App 返回的持久 notif- 字符串 ID"
             }
           }
         ],
@@ -119,7 +132,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Dismiss this App's durable notification and close its desktop presentation."
+              "en": "Dismiss this App's durable notification and close its desktop presentation.",
+              "zh-CN": "关闭此 App 的持久通知，并关闭其桌面显示。"
             },
             "recovery": "unknown"
           }
@@ -128,7 +142,8 @@
       {
         "name": "notify.send",
         "summary": {
-          "en": "Send 1..4000 plain-text characters through the OS Notification Service. Returns a durable notif- ID and UTC timestamp. Urgent uses warning severity and respects DND; old JSON is untouched."
+          "en": "Send 1..4000 plain-text characters through the OS Notification Service. Returns a durable notif- ID and UTC timestamp. Urgent uses warning severity and respects DND; old JSON is untouched.",
+          "zh-CN": "通过系统通知服务发送 1..4000 个纯文本字符。返回持久的 notif- ID 和 UTC 时间戳。紧急通知使用警告级别，并遵循勿扰模式；不会改动旧的 JSON。"
         },
         "args": [
           {
@@ -149,7 +164,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Send 1..4000 plain-text characters through the OS Notification Service. Returns a durable notif- ID and UTC timestamp. Urgent uses warning severity and respects DND; old JSON is untouched."
+              "en": "Send 1..4000 plain-text characters through the OS Notification Service. Returns a durable notif- ID and UTC timestamp. Urgent uses warning severity and respects DND; old JSON is untouched.",
+              "zh-CN": "通过系统通知服务发送 1..4000 个纯文本字符。返回持久的 notif- ID 和 UTC 时间戳。紧急通知使用警告级别，并遵循勿扰模式；不会改动旧的 JSON。"
             },
             "recovery": "unknown"
           }
@@ -158,7 +174,8 @@
       {
         "name": "notify.list",
         "summary": {
-          "en": "List your notify-produced OS records, newest publication first, limit 1..100. Total counts all retained unexpired records in this scope. Rows include durable id, message, urgent, UTC timestamp, read and state. Historical JSON, native and other-App/task records are excluded; unavailable service is an error."
+          "en": "List your notify-produced OS records, newest publication first, limit 1..100. Total counts all retained unexpired records in this scope. Rows include durable id, message, urgent, UTC timestamp, read and state. Historical JSON, native and other-App/task records are excluded; unavailable service is an error.",
+          "zh-CN": "列出由 notify 产生的系统记录，最新发布的在前，数量限制为 1..100。总数统计此范围内所有已保留且未过期的记录。每行包括持久 ID、消息、是否紧急、UTC 时间戳、已读和状态。不包括历史 JSON、原生记录以及其他 App/任务的记录；服务不可用时会报错。"
         },
         "args": [
           {
@@ -173,7 +190,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List your notify-produced OS records, newest publication first, limit 1..100. Total counts all retained unexpired records in this scope. Rows include durable id, message, urgent, UTC timestamp, read and state. Historical JSON, native and other-App/task records are excluded; unavailable service is an error."
+              "en": "List your notify-produced OS records, newest publication first, limit 1..100. Total counts all retained unexpired records in this scope. Rows include durable id, message, urgent, UTC timestamp, read and state. Historical JSON, native and other-App/task records are excluded; unavailable service is an error.",
+              "zh-CN": "列出由 notify 产生的系统记录，最新发布的在前，数量限制为 1..100。总数统计此范围内所有已保留且未过期的记录。每行包括持久 ID、消息、是否紧急、UTC 时间戳、已读和状态。不包括历史 JSON、原生记录以及其他 App/任务的记录；服务不可用时会报错。"
             },
             "recovery": "unknown"
           }

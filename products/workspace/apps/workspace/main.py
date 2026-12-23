@@ -23,6 +23,7 @@ from yuos_sdk import ai, app_calls
 from yuos_sdk import workspaces as os_workspaces
 from yuos_sdk.app import data_dir, launch_app
 from yuos_sdk.gui import owner_home
+from yuos_sdk.i18n import localized
 
 
 _DB_PATH = data_dir() / "workspace.db"
@@ -158,7 +159,7 @@ def _id() -> str:
 def _space(space_id: str) -> dict:
     view = os_workspaces.get(space_id)
     if view["workspace"]["state"] != "active":
-        raise ValueError("Workspace not found")
+        raise ValueError(localized("Workspace not found"))
     return view
 
 
@@ -215,7 +216,7 @@ def _call(app_id: str, tool: str, arguments: dict) -> dict:
                 item.get("text", "") for item in result.get("content", [])
                 if item.get("type") == "text"
             )
-        raise ValueError(message or f"{app_id}.{tool} call failed")
+        raise ValueError(message or localized("{tool} call failed", tool=f"{app_id}.{tool}"))
     content = result.get("structuredContent")
     if content is None:
         content = result.get("structured_content")
@@ -245,7 +246,7 @@ def spaces() -> dict:
     global _INITIAL_SPACE
     found = _active()
     if not found:
-        os_workspaces.create("My Workspace")
+        os_workspaces.create(localized("My Workspace"))
         found = _active()
     out: dict = {"spaces": [
         {"id": w["id"], "name": w["name"], "created": w["created_at"]} for w in found
@@ -259,14 +260,14 @@ def spaces() -> dict:
 def space_save(name: str, id: str | None = None) -> dict:
     name = name.strip()
     if not name or len(name) > 80:
-        raise ValueError("Workspace name must be between 1 and 80 characters.")
+        raise ValueError(localized("Workspace name must be between 1 and 80 characters."))
     view = os_workspaces.update(id, name=name) if id else os_workspaces.create(name)
     return {"id": view["workspace"]["id"], "name": name}
 
 
 def space_archive(id: str) -> dict:
     if len(_active()) <= 1:
-        raise ValueError("At least one workspace is required.")
+        raise ValueError(localized("At least one workspace is required."))
     os_workspaces.archive(id)
     return {"archived": id}
 
@@ -514,7 +515,7 @@ def _app_notes(space: str, view: dict) -> list[dict]:
             "space": space,
             "kind": "note",
             "subtype": "note",
-            "title": note["title"] or "New Note",
+            "title": note["title"] or localized("New Note"),
             "body": note["snippet"],
             "tags": [],
             "updated": note["updated"],
@@ -751,7 +752,7 @@ def _describe(kind: str, ref: str) -> tuple[str, dict]:
         value = _call("yuos-files", "fs.stat", {"path": ref})
         is_dir = bool(value.get("is_dir") or value.get("directory"))
         if not value.get("is_file") and not is_dir:
-            raise ValueError("Select a valid file or folder.")
+            raise ValueError(localized("Select a valid file or folder."))
         meta = _probe_file_meta(ref, is_dir, value)
         return _basename(ref), meta
     if kind == "mail":
@@ -761,7 +762,7 @@ def _describe(kind: str, ref: str) -> tuple[str, dict]:
             key: message.get(key)
             for key in ("id", "subject", "from", "to", "date", "snippet", "has_attachments")
         }
-        return message.get("subject") or "Untitled email", meta
+        return message.get("subject") or localized("Untitled email"), meta
     if kind == "event":
         value = _call("calendar", "calendar.local_event", {"id": ref})
         event = value.get("event", value)
@@ -769,7 +770,7 @@ def _describe(kind: str, ref: str) -> tuple[str, dict]:
             key: event.get(key)
             for key in ("id", "title", "start", "end", "description", "location")
         }
-        return event.get("title") or "Untitled event", meta
+        return event.get("title") or localized("Untitled event"), meta
     raise ValueError("Kind must be file, mail, or event.")
 
 
@@ -821,7 +822,7 @@ def add(
 ) -> dict:
     ref = ref.strip()
     if not ref:
-        raise ValueError("Select an item to add.")
+        raise ValueError(localized("Select an item to add."))
     title, meta = _describe(kind, ref)
     labels = _tags(tags)
     if kind == "file":
@@ -831,7 +832,9 @@ def add(
 
 def _default_artifact_payload(kind: str, title: str, content: str) -> tuple[str, dict]:
     if kind == "doc":
-        body = content if content.strip() else f"# {title}\n\n## Objective\n\n- \n\n## Next steps\n\n- "
+        body = content if content.strip() else (
+            f"# {title}\n\n## {localized('Objective')}\n\n- \n\n## {localized('Next steps')}\n\n- "
+        )
         return body, {"format": "markdown"}
     if kind == "deck":
         if content.strip():
@@ -844,9 +847,24 @@ def _default_artifact_payload(kind: str, title: str, content: str) -> tuple[str,
             except json.JSONDecodeError:
                 pass
         slides = [
-            {"id": _id(), "layout": "cover", "title": title, "subtitle": "Project overview & key decisions", "bullets": []},
-            {"id": _id(), "layout": "bullets", "title": "Context & goals", "subtitle": "", "bullets": ["Core problem to solve", "Target milestone & timeline", "Success criteria"]},
-            {"id": _id(), "layout": "split", "title": "Execution plan", "subtitle": "Workstreams", "bullets": ["Phase 1 — Research & alignment", "Phase 2 — Build & review", "Phase 3 — Launch readiness"]},
+            {
+                "id": _id(), "layout": "cover", "title": title,
+                "subtitle": localized("Project overview & key decisions"), "bullets": [],
+            },
+            {
+                "id": _id(), "layout": "bullets", "title": localized("Context & goals"), "subtitle": "",
+                "bullets": [
+                    localized("Core problem to solve"), localized("Target milestone & timeline"),
+                    localized("Success criteria"),
+                ],
+            },
+            {
+                "id": _id(), "layout": "split", "title": localized("Execution plan"), "subtitle": localized("Workstreams"),
+                "bullets": [
+                    localized("Phase 1 — Research & alignment"), localized("Phase 2 — Build & review"),
+                    localized("Phase 3 — Launch readiness"),
+                ],
+            },
         ]
         return "", {"slides": slides, "theme": "cobalt"}
     if kind == "sheet":
@@ -858,11 +876,11 @@ def _default_artifact_payload(kind: str, title: str, content: str) -> tuple[str,
             except json.JSONDecodeError:
                 pass
         return "", {
-            "columns": ["Item", "Owner", "Status", "Budget"],
+            "columns": [localized("Item"), localized("Owner"), localized("Status"), localized("Budget")],
             "rows": [
-                ["Core specification", "Product", "In progress", "$0"],
-                ["Design & assets", "Design", "Planned", "$1,200"],
-                ["Launch review", "Ops", "Pending", "$0"],
+                [localized("Core specification"), localized("Product"), localized("In progress"), "$0"],
+                [localized("Design & assets"), localized("Design"), localized("Planned"), "$1,200"],
+                [localized("Launch review"), localized("Ops"), localized("Pending"), "$0"],
             ],
         }
     if kind == "widget":
@@ -876,9 +894,9 @@ def _default_artifact_payload(kind: str, title: str, content: str) -> tuple[str,
         return "", {
             "widget_type": "checklist",
             "entries": [
-                {"id": _id(), "text": "Align project scope", "done": True, "due": ""},
-                {"id": _id(), "text": "Prepare review draft", "done": False, "due": ""},
-                {"id": _id(), "text": "Send stakeholder update", "done": False, "due": ""},
+                {"id": _id(), "text": localized("Align project scope"), "done": True, "due": ""},
+                {"id": _id(), "text": localized("Prepare review draft"), "done": False, "due": ""},
+                {"id": _id(), "text": localized("Send stakeholder update"), "done": False, "due": ""},
             ],
         }
     raise ValueError("Unsupported artifact kind.")
@@ -896,9 +914,9 @@ def artifact_save(
         return saved
     title = title.strip()
     if not title or len(title) > 160:
-        raise ValueError("Title must be between 1 and 160 characters.")
+        raise ValueError(localized("Title must be between 1 and 160 characters."))
     if len(content.encode("utf-8")) > 512_000:
-        raise ValueError("Content exceeds maximum size.")
+        raise ValueError(localized("Content exceeds maximum size."))
     _space(space)
     labels = _tags(tags)
     now = _now()
@@ -909,7 +927,7 @@ def artifact_save(
                 "SELECT * FROM artifacts WHERE id = ? AND space = ?", (id, space)
             ).fetchone()
             if existing is None:
-                raise ValueError("Deliverable not found")
+                raise ValueError(localized("Deliverable not found"))
             meta = json.loads(existing["meta"])
             body = existing["body"]
             if content:
@@ -977,7 +995,7 @@ def _extract_pptx(data: bytes) -> list[dict]:
                 text = "".join(parts).strip()
                 if text:
                     lines.append(text)
-            title = lines[0] if lines else f"Slide {idx}"
+            title = lines[0] if lines else localized("Slide {n}", n=idx)
             slides.append({
                 "id": f"s-{idx}",
                 "layout": "cover" if idx == 1 else "bullets",
@@ -1012,7 +1030,7 @@ def _extract_xlsx(data: bytes) -> tuple[list[str], list[list[str]]]:
             if any(vals):
                 rows.append(vals)
     if not rows:
-        return ["Column 1"], []
+        return [localized("Column {n}", n=1)], []
     width = max(len(r) for r in rows)
     padded = [r + [""] * (width - len(r)) for r in rows]
     return padded[0], padded[1:]
@@ -1048,9 +1066,9 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
         content = _call("yuos-files", "fs.read", {"path": path, "limit": 256_000}).get("content", "")
         delim = "\t" if ext == "tsv" else ","
         parsed = list(csv.reader(io.StringIO(content), delimiter=delim))
-        columns = parsed[0] if parsed else ["Column 1"]
+        columns = parsed[0] if parsed else [localized("Column {n}", n=1)]
         width = max([len(columns), *(len(r) for r in parsed[1:])]) if parsed else 1
-        columns = columns + [f"Column {i+1}" for i in range(len(columns), width)]
+        columns = columns + [localized("Column {n}", n=i + 1) for i in range(len(columns), width)]
         rows = [r + [""] * (width - len(r)) for r in parsed[1:200]]
         return {
             "viewer": "sheet", "editable": True, "is_file": True, "delimiter": delim,
@@ -1064,7 +1082,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
             pass
         return {
             "viewer": "doc", "editable": False, "is_file": True,
-            "title": title, "path": path, "body": body or "(Open in WordCraft to view full document formatting.)",
+            "title": title, "path": path, "body": body or localized("(Open in WordCraft to view full document formatting.)"),
             "external_app": "wordcraft",
         }
     if ext == "pptx":
@@ -1085,7 +1103,7 @@ def _open_file_payload(path: str, is_dir: bool) -> dict:
             pass
         return {
             "viewer": "sheet", "editable": False, "is_file": True,
-            "title": title, "path": path, "columns": columns or ["Sheet 1"], "rows": rows,
+            "title": title, "path": path, "columns": columns or [localized("Sheet 1")], "rows": rows,
             "external_app": "gridcraft",
         }
     if ext in _TEXT_READABLE_EXTS:
@@ -1112,7 +1130,7 @@ def open_item(space: str, id: str) -> dict:
     if id.startswith("path:"):
         norm = posixpath.normpath(id[5:])
         if not _path_allowed_in_space(view, norm):
-            raise ValueError("Only paths shared with this Workspace can be opened here.")
+            raise ValueError(localized("Only paths shared with this Workspace can be opened here."))
         stat = _call("yuos-files", "fs.stat", {"path": norm})
         is_dir = bool(stat.get("is_dir") or stat.get("directory"))
         payload = _open_file_payload(norm, is_dir)
@@ -1169,7 +1187,7 @@ def open_item(space: str, id: str) -> dict:
                 "SELECT * FROM items WHERE id = ? AND space = ?", (id, space)
             ).fetchone()
             if item is None:
-                raise ValueError("Item not found")
+                raise ValueError(localized("Item not found"))
             meta = json.loads(item["meta"])
             item_kind = item["kind"]
             item_ref = item["ref"]
@@ -1203,11 +1221,11 @@ def open_item(space: str, id: str) -> dict:
 
 def save_file(space: str, path: str, content: str) -> dict:
     if len(content.encode("utf-8")) > 512_000:
-        raise ValueError("File content exceeds maximum size.")
+        raise ValueError(localized("File content exceeds maximum size."))
     view = _space(space)
     norm = posixpath.normpath(path)
     if not _path_allowed_in_space(view, norm):
-        raise ValueError("Only files shared with this Workspace can be saved here.")
+        raise ValueError(localized("Only files shared with this Workspace can be saved here."))
     _call("yuos-files", "fs.write", {"path": norm, "content": content})
     with _db() as connection:
         row = connection.execute(
@@ -1256,7 +1274,7 @@ def remove(space: str, id: str) -> dict:
                 ).rowcount
         connection.execute("DELETE FROM canvas_layout WHERE space = ? AND target_id = ?", (space, id))
     if not removed:
-        raise ValueError("Item not found")
+        raise ValueError(localized("Item not found"))
     return {"removed": id}
 
 
@@ -1267,7 +1285,7 @@ def tag(space: str, id: str, tags: str, color: str = "") -> dict:
     shared = next((entry for entry in view["tags"] if entry["id"] == id), None)
     obj_member = next((m for m in view.get("objects", []) if m["id"] == id), None)
     if any(note["id"] == id for note in view["notes"]) or (obj_member and _app_note_id(obj_member)):
-        raise ValueError("Shared notes are read-only here.")
+        raise ValueError(localized("Shared notes are read-only here."))
     with _db() as connection:
         _ensure_tag_colors(connection, space, labels, preferred=color or "")
         if shared:
@@ -1297,7 +1315,7 @@ def tag(space: str, id: str, tags: str, color: str = "") -> dict:
             )
             if cursor.rowcount:
                 return {"id": id, "tags": labels}
-        raise ValueError("Item or note not found")
+        raise ValueError(localized("Item or note not found"))
 
 
 def tag_color(space: str, tag: str, color: str) -> dict:
@@ -1350,7 +1368,7 @@ def section_save(
 ) -> dict:
     title = title.strip()
     if not title or len(title) > 80:
-        raise ValueError("Section title must be between 1 and 80 characters.")
+        raise ValueError(localized("Section title must be between 1 and 80 characters."))
     if color not in SECTION_COLORS:
         color = "blue"
     _space(space)
@@ -1364,7 +1382,7 @@ def section_save(
                 (title, color, x, y, w, h, id, space),
             )
             if cur.rowcount == 0:
-                raise ValueError("Section not found")
+                raise ValueError(localized("Section not found"))
         else:
             connection.execute(
                 "INSERT INTO sections(id, space, title, color, x, y, w, h, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -1382,7 +1400,7 @@ def section_delete(space: str, id: str) -> dict:
         )
         cur = connection.execute("DELETE FROM sections WHERE id = ? AND space = ?", (id, space))
         if cur.rowcount == 0:
-            raise ValueError("Section not found")
+            raise ValueError(localized("Section not found"))
     return {"deleted": id}
 
 
@@ -1439,9 +1457,9 @@ def candidates(kind: str, query: str = "", location: str = ".") -> dict:
 def note_save(space: str, title: str, body: str, id: str | None = None, tags: str = "") -> dict:
     title = title.strip()
     if not title or len(title) > 160:
-        raise ValueError("Note title must be between 1 and 160 characters.")
+        raise ValueError(localized("Note title must be between 1 and 160 characters."))
     if len(body.encode("utf-8")) > 256_000:
-        raise ValueError("Note content must not exceed 256 KB.")
+        raise ValueError(localized("Note content must not exceed 256 KB."))
     now = _now()
     _space(space)
     labels = _tags(tags)
@@ -1454,7 +1472,7 @@ def note_save(space: str, title: str, body: str, id: str | None = None, tags: st
                 (title, body, json.dumps(labels, ensure_ascii=False), now, id, space),
             )
             if cursor.rowcount == 0:
-                raise ValueError("Note not found")
+                raise ValueError(localized("Note not found"))
         else:
             connection.execute(
                 "INSERT INTO notes(id, space, title, body, tags, updated) VALUES (?, ?, ?, ?, ?, ?)",
@@ -1468,7 +1486,7 @@ def note_delete(id: str) -> dict:
         row = connection.execute("SELECT space FROM notes WHERE id = ?", (id,)).fetchone()
         cursor = connection.execute("DELETE FROM notes WHERE id = ?", (id,))
         if cursor.rowcount == 0:
-            raise ValueError("Note not found")
+            raise ValueError(localized("Note not found"))
         if row:
             connection.execute(
                 "DELETE FROM canvas_layout WHERE space = ? AND target_id = ?", (row["space"], id)
@@ -1479,7 +1497,7 @@ def note_delete(id: str) -> dict:
 def messages(chat: str) -> dict:
     with _db() as connection:
         if not connection.execute("SELECT 1 FROM chats WHERE id = ?", (chat,)).fetchone():
-            raise ValueError("Chat not found")
+            raise ValueError(localized("Chat not found"))
         rows = connection.execute(
             "SELECT role, content, created, proposals FROM messages WHERE chat=? ORDER BY rowid",
             (chat,),
@@ -1502,7 +1520,7 @@ def chat_delete(id: str) -> dict:
     with _db() as connection:
         cursor = connection.execute("DELETE FROM chats WHERE id = ?", (id,))
         if cursor.rowcount == 0:
-            raise ValueError("Chat not found")
+            raise ValueError(localized("Chat not found"))
         return {"deleted": id}
 
 
@@ -1588,7 +1606,7 @@ def ask(
 ) -> dict:
     prompt = prompt.strip()
     if not prompt or len(prompt.encode("utf-8")) > 16_000:
-        raise ValueError("Prompt must be between 1 byte and 16 KB.")
+        raise ValueError(localized("Prompt must be between 1 byte and 16 KB."))
     selected_ids = set(_tags(items))
     view = _space(space)
     with _db() as connection:
@@ -1597,7 +1615,7 @@ def ask(
                 "SELECT * FROM chats WHERE id=? AND space=?", (chat, space)
             ).fetchone()
             if chat_row is None:
-                raise ValueError("Chat does not belong to this workspace.")
+                raise ValueError(localized("Chat does not belong to this workspace."))
         else:
             chat = _id()
             connection.execute(
@@ -1702,13 +1720,13 @@ def execute_action(space: str, action: str, payload: str) -> dict:
         if not account:
             accounts = _call("yuos-mail", "email.accounts", {}).get("accounts", [])
             if not accounts:
-                raise ValueError("Configure an account in Yu Mail before saving drafts.")
+                raise ValueError(localized("Configure an account in Yu Mail before saving drafts."))
             account = accounts[0]["id"]
         to_addr = str(data.get("to", "")).strip()
         subject = str(data.get("subject", "")).strip()
         body = str(data.get("body", ""))
         if not to_addr or not subject:
-            raise ValueError("Recipient and subject are required.")
+            raise ValueError(localized("Recipient and subject are required."))
         args = {"account": account, "to": to_addr, "subject": subject, "body": body}
         if data.get("cc"):
             args["cc"] = str(data["cc"])
@@ -1718,7 +1736,7 @@ def execute_action(space: str, action: str, payload: str) -> dict:
         title = str(data.get("title", "")).strip()
         start = str(data.get("start", "")).strip()
         if not title or not start:
-            raise ValueError("Event title and start time are required.")
+            raise ValueError(localized("Event title and start time are required."))
         args = {
             "provider": "local",
             "title": title,
@@ -1736,12 +1754,12 @@ def execute_action(space: str, action: str, payload: str) -> dict:
                 "id": str(event_id), "title": title, "start": start,
                 "end": args.get("end", ""), "location": args["location"],
                 "description": args["description"],
-            }, ["Scheduled"])
+            }, [localized("Scheduled")])
         return {"action": action, "created": created}
     if action == "calendar_task":
         title = str(data.get("title", "")).strip()
         if not title:
-            raise ValueError("Task title is required.")
+            raise ValueError(localized("Task title is required."))
         args = {"title": title}
         if data.get("due"):
             args["due"] = str(data["due"])
@@ -1755,22 +1773,22 @@ def execute_action(space: str, action: str, payload: str) -> dict:
 def save_document(space: str, title: str, body: str, path: str) -> dict:
     title = title.strip()
     if not title or len(title) > 160:
-        raise ValueError("Document title must be between 1 and 160 characters.")
+        raise ValueError(localized("Document title must be between 1 and 160 characters."))
     if len(body.encode("utf-8")) > 256_000:
-        raise ValueError("Document content must not exceed 256 KB.")
+        raise ValueError(localized("Document content must not exceed 256 KB."))
     if not path.strip() or path.endswith("/"):
-        raise ValueError("Enter a full document path.")
+        raise ValueError(localized("Enter a full document path."))
     if path == "~" or path.startswith("~/"):
         home = owner_home()
         if not home:
-            raise ValueError("Couldn't resolve your home directory. Enter a full save path.")
+            raise ValueError(localized("Couldn't resolve your home directory. Enter a full save path."))
         path = home + path[1:]
     parent = path.rsplit("/", 1)[0] or "/"
     _call("yuos-files", "fs.mkdir", {"path": parent})
     result = _call("yuos-files", "fs.write", {"path": path, "content": body})
     path = result.get("path", path)
     item = _share_file(
-        space, path, title, ["AI Generated"],
+        space, path, title, [localized("AI Generated")],
         {"path": path, "size": len(body.encode("utf-8")), "preview": body[:320], "probed": True},
     )
     return {"path": path, "title": title, "item": item}

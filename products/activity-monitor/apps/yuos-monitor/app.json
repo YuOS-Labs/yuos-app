@@ -25,28 +25,28 @@
     "tools": [
       {
         "name": "monitor.summary",
-        "summary": { "en": "Read live CPU, memory, disk, network, energy, and GPU summary telemetry." },
+        "summary": { "en": "Read live CPU, memory, disk, network, energy, and GPU summary telemetry.", "zh-CN": "读取 CPU、内存、磁盘、网络、能耗和 GPU 的实时汇总数据。" },
         "args": [],
-        "effects": [{ "kind": "read", "label": { "en": "Read system activity summary" }, "recovery": "not_applicable" }]
+        "effects": [{ "kind": "read", "label": { "en": "Read system activity summary", "zh-CN": "读取系统活动摘要" }, "recovery": "not_applicable" }]
       },
       {
         "name": "monitor.processes",
-        "summary": { "en": "List running processes sorted by cpu, memory, disk_write, or pid, with optional name filter." },
+        "summary": { "en": "List running processes sorted by cpu, memory, disk_write, or pid, with optional name filter.", "zh-CN": "列出运行中的进程，按 cpu、memory、disk_write 或 pid 排序，可按名称过滤。" },
         "args": [
           { "name": "sort_by", "kind": "name", "required": false, "default": "cpu", "choices": ["cpu", "memory", "disk_write", "pid"] },
           { "name": "query", "kind": "text", "required": false },
           { "name": "limit", "kind": "integer", "required": false, "default": 25 }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "List running processes" }, "recovery": "not_applicable" }]
+        "effects": [{ "kind": "read", "label": { "en": "List running processes", "zh-CN": "列出运行中的进程" }, "recovery": "not_applicable" }]
       },
       {
         "name": "monitor.kill",
-        "summary": { "en": "Send a signal (term, kill, int, stop, cont, hup) to a process by PID." },
+        "summary": { "en": "Send a signal (term, kill, int, stop, cont, hup) to a process by PID.", "zh-CN": "按 PID 向进程发送信号（term、kill、int、stop、cont、hup）。" },
         "args": [
           { "name": "pid", "kind": "integer", "required": true },
           { "name": "signal", "kind": "name", "required": false, "default": "term", "choices": ["term", "kill", "int", "stop", "cont", "hup"] }
         ],
-        "effects": [{ "kind": "update", "label": { "en": "Signal a running process" }, "recovery": "unknown" }]
+        "effects": [{ "kind": "update", "label": { "en": "Signal a running process", "zh-CN": "向运行中的进程发送信号" }, "recovery": "unknown" }]
       }
     ]
   }

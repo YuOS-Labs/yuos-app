@@ -2,10 +2,12 @@
   "id": "container-manager",
   "version": "0.1.0",
   "name": {
-    "en": "Container Manager"
+    "en": "Container Manager",
+    "zh-CN": "容器管理器"
   },
   "summary": {
-    "en": "Inspect and control Docker, rootless/root Podman, and containerd workloads"
+    "en": "Inspect and control Docker, rootless/root Podman, and containerd workloads",
+    "zh-CN": "检查和控制 Docker、Podman（无 root/root）和 containerd 工作负载"
   },
   "icon": "📦",
   "runtime": "python",
@@ -19,13 +21,15 @@
       {
         "name": "container-manager.status",
         "summary": {
-          "en": "Inspect all container runtimes"
+          "en": "Inspect all container runtimes",
+          "zh-CN": "检查所有容器运行时"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect all container runtimes"
+              "en": "Inspect all container runtimes",
+              "zh-CN": "检查所有容器运行时"
             },
             "recovery": "unknown"
           }
@@ -34,7 +38,8 @@
       {
         "name": "container-manager.list",
         "summary": {
-          "en": "List containers"
+          "en": "List containers",
+          "zh-CN": "列出容器"
         },
         "args": [
           {
@@ -63,7 +68,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List containers"
+              "en": "List containers",
+              "zh-CN": "列出容器"
             },
             "recovery": "unknown"
           }
@@ -72,7 +78,8 @@
       {
         "name": "container-manager.inspect",
         "summary": {
-          "en": "Inspect a container"
+          "en": "Inspect a container",
+          "zh-CN": "检查容器"
         },
         "args": [
           {
@@ -106,7 +113,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect a container"
+              "en": "Inspect a container",
+              "zh-CN": "检查容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -116,7 +124,8 @@
       {
         "name": "container-manager.logs",
         "summary": {
-          "en": "Read container logs"
+          "en": "Read container logs",
+          "zh-CN": "读取容器日志"
         },
         "args": [
           {
@@ -158,7 +167,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read container logs"
+              "en": "Read container logs",
+              "zh-CN": "读取容器日志"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -168,7 +178,8 @@
       {
         "name": "container-manager.processes",
         "summary": {
-          "en": "List processes in a container"
+          "en": "List processes in a container",
+          "zh-CN": "列出容器中的进程"
         },
         "args": [
           {
@@ -202,7 +213,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List processes in a container"
+              "en": "List processes in a container",
+              "zh-CN": "列出容器中的进程"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -212,7 +224,8 @@
       {
         "name": "container-manager.stats",
         "summary": {
-          "en": "Read container resource statistics"
+          "en": "Read container resource statistics",
+          "zh-CN": "读取容器的资源统计信息"
         },
         "args": [
           {
@@ -246,7 +259,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read container resource statistics"
+              "en": "Read container resource statistics",
+              "zh-CN": "读取容器的资源统计信息"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -256,7 +270,8 @@
       {
         "name": "container-manager.namespaces",
         "summary": {
-          "en": "Inspect container namespaces and cgroups"
+          "en": "Inspect container namespaces and cgroups",
+          "zh-CN": "检查容器的命名空间和 cgroups"
         },
         "args": [
           {
@@ -290,7 +305,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect container namespaces and cgroups"
+              "en": "Inspect container namespaces and cgroups",
+              "zh-CN": "检查容器的命名空间和 cgroups"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -300,7 +316,8 @@
       {
         "name": "container-manager.start",
         "summary": {
-          "en": "Start a container"
+          "en": "Start a container",
+          "zh-CN": "启动容器"
         },
         "args": [
           {
@@ -334,7 +351,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Start a container"
+              "en": "Start a container",
+              "zh-CN": "启动容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -344,7 +362,8 @@
       {
         "name": "container-manager.stop",
         "summary": {
-          "en": "Stop a container"
+          "en": "Stop a container",
+          "zh-CN": "停止容器"
         },
         "args": [
           {
@@ -378,7 +397,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Stop a container"
+              "en": "Stop a container",
+              "zh-CN": "停止容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -388,7 +408,8 @@
       {
         "name": "container-manager.restart",
         "summary": {
-          "en": "Restart a container"
+          "en": "Restart a container",
+          "zh-CN": "重启容器"
         },
         "args": [
           {
@@ -422,7 +443,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restart a container"
+              "en": "Restart a container",
+              "zh-CN": "重启容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -432,7 +454,8 @@
       {
         "name": "container-manager.pause",
         "summary": {
-          "en": "Pause a container"
+          "en": "Pause a container",
+          "zh-CN": "暂停容器"
         },
         "args": [
           {
@@ -466,7 +489,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Pause a container"
+              "en": "Pause a container",
+              "zh-CN": "暂停容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -476,7 +500,8 @@
       {
         "name": "container-manager.unpause",
         "summary": {
-          "en": "Unpause a container"
+          "en": "Unpause a container",
+          "zh-CN": "取消暂停容器"
         },
         "args": [
           {
@@ -510,7 +535,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Unpause a container"
+              "en": "Unpause a container",
+              "zh-CN": "取消暂停容器"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -520,7 +546,8 @@
       {
         "name": "container-manager.kill",
         "summary": {
-          "en": "Signal a container"
+          "en": "Signal a container",
+          "zh-CN": "向容器发送信号"
         },
         "args": [
           {
@@ -567,7 +594,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Signal a container"
+              "en": "Signal a container",
+              "zh-CN": "向容器发送信号"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -577,7 +605,8 @@
       {
         "name": "container-manager.remove",
         "summary": {
-          "en": "Remove a stopped container"
+          "en": "Remove a stopped container",
+          "zh-CN": "移除已停止的容器"
         },
         "args": [
           {
@@ -620,7 +649,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Remove a stopped container"
+              "en": "Remove a stopped container",
+              "zh-CN": "移除已停止的容器"
             },
             "recovery": "unknown",
             "target_arg": "target"

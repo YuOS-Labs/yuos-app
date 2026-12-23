@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "LightCraft"
+    "en": "LightCraft",
+    "zh-CN": "LightCraft"
   },
   "summary": {
-    "en": "Develop and organize photos with non-destructive edits."
+    "en": "Develop and organize photos with non-destructive edits.",
+    "zh-CN": "以非破坏性方式编辑和整理照片。"
   },
   "runtime": "binary",
   "entry": "bin/lightcraft",
@@ -20,220 +22,220 @@
     "tools": [
       {
         "name": "command_list",
-        "summary": { "en": "List available LightCraft commands and their parameters." },
+        "summary": { "en": "List available LightCraft commands and their parameters.", "zh-CN": "列出可用的 LightCraft 命令及其参数。" },
         "args": [
-          { "name": "filter", "kind": "text", "label": { "en": "Filter by command id or label." } },
-          { "name": "enabled_only", "kind": "bool", "label": { "en": "Only list commands enabled now." } }
+          { "name": "filter", "kind": "text", "label": { "en": "Filter by command id or label.", "zh-CN": "按命令 ID 或标签过滤" } },
+          { "name": "enabled_only", "kind": "bool", "label": { "en": "Only list commands enabled now.", "zh-CN": "仅列出当前已启用的命令" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List LightCraft commands" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List LightCraft commands", "zh-CN": "列出 LightCraft 命令" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "command_run",
-        "summary": { "en": "Run a LightCraft command by id with JSON parameters." },
+        "summary": { "en": "Run a LightCraft command by id with JSON parameters.", "zh-CN": "按 ID 运行 LightCraft 命令，参数为 JSON。" },
         "args": [
-          { "name": "id", "kind": "text", "required": true, "label": { "en": "Command id from command_list." } },
-          { "name": "params", "kind": "json", "label": { "en": "Command parameters." } }
+          { "name": "id", "kind": "text", "required": true, "label": { "en": "Command id from command_list.", "zh-CN": "command_list 返回的命令 ID" } },
+          { "name": "params", "kind": "json", "label": { "en": "Command parameters.", "zh-CN": "命令参数" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Run a LightCraft command" }, "recovery": "unknown" }
+          { "kind": "update", "label": { "en": "Run a LightCraft command", "zh-CN": "运行 LightCraft 命令" }, "recovery": "unknown" }
         ]
       },
       {
         "name": "command_batch",
-        "summary": { "en": "Run several LightCraft commands in order." },
+        "summary": { "en": "Run several LightCraft commands in order.", "zh-CN": "按顺序运行多条 LightCraft 命令。" },
         "args": [
-          { "name": "steps", "kind": "json", "required": true, "label": { "en": "Array of command steps." } },
-          { "name": "stop_on_error", "kind": "bool", "label": { "en": "Stop at the first failing step." } }
+          { "name": "steps", "kind": "json", "required": true, "label": { "en": "Array of command steps.", "zh-CN": "命令步骤的数组" } },
+          { "name": "stop_on_error", "kind": "bool", "label": { "en": "Stop at the first failing step.", "zh-CN": "在第一个失败的步骤处停止" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Run a batch of LightCraft commands" }, "recovery": "unknown" }
+          { "kind": "update", "label": { "en": "Run a batch of LightCraft commands", "zh-CN": "批量运行 LightCraft 命令" }, "recovery": "unknown" }
         ]
       },
       {
         "name": "doc_inspect",
-        "summary": { "en": "Inspect the current photo library, selection and active photo." },
+        "summary": { "en": "Inspect the current photo library, selection and active photo.", "zh-CN": "检查当前的照片图库、所选照片和当前照片。" },
         "args": [],
         "effects": [
-          { "kind": "read", "label": { "en": "Inspect the LightCraft library" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Inspect the LightCraft library", "zh-CN": "检查 LightCraft 图库" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "render_preview",
-        "summary": { "en": "Render a photo preview without writing a file." },
+        "summary": { "en": "Render a photo preview without writing a file.", "zh-CN": "渲染照片预览，不写入文件。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
-          { "name": "max_side", "kind": "integer", "label": { "en": "Maximum image edge in pixels." } },
-          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Preview image format." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } },
+          { "name": "max_side", "kind": "integer", "label": { "en": "Maximum image edge in pixels.", "zh-CN": "图像的最大边长（像素）" } },
+          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Preview image format.", "zh-CN": "预览图像格式" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Render a photo preview" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Render a photo preview", "zh-CN": "渲染照片预览" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "import",
-        "summary": { "en": "Import photos or folders into the library." },
+        "summary": { "en": "Import photos or folders into the library.", "zh-CN": "将照片或文件夹导入图库。" },
         "args": [
-          { "name": "paths", "kind": "json", "required": true, "label": { "en": "Array of image files or folders." } },
-          { "name": "album", "kind": "integer", "label": { "en": "Album id to add the photos to." } },
-          { "name": "mode", "kind": "text", "choices": ["add", "copy", "move"], "label": { "en": "Import mode; move removes successfully imported originals." } },
-          { "name": "destination", "kind": "path", "label": { "en": "Destination folder for copy or move." } },
-          { "name": "backup", "kind": "path", "label": { "en": "Optional backup folder for copied or moved files." } },
-          { "name": "organize", "kind": "text", "label": { "en": "Folder organization pattern." } },
-          { "name": "onDeleted", "kind": "text", "choices": ["restore", "skip", "fresh"], "label": { "en": "How to handle files already in Recently Deleted." } },
-          { "name": "rename", "kind": "text", "label": { "en": "Imported file-name template." } }
+          { "name": "paths", "kind": "json", "required": true, "label": { "en": "Array of image files or folders.", "zh-CN": "图像文件或文件夹的数组" } },
+          { "name": "album", "kind": "integer", "label": { "en": "Album id to add the photos to.", "zh-CN": "要将照片添加到的相册的 ID" } },
+          { "name": "mode", "kind": "text", "choices": ["add", "copy", "move"], "label": { "en": "Import mode; move removes successfully imported originals.", "zh-CN": "导入模式；move 会移除已成功导入的原始文件。" } },
+          { "name": "destination", "kind": "path", "label": { "en": "Destination folder for copy or move.", "zh-CN": "copy 或 move 的目标文件夹" } },
+          { "name": "backup", "kind": "path", "label": { "en": "Optional backup folder for copied or moved files.", "zh-CN": "所复制或移动文件的备份文件夹（可选）" } },
+          { "name": "organize", "kind": "text", "label": { "en": "Folder organization pattern.", "zh-CN": "文件夹整理方式" } },
+          { "name": "onDeleted", "kind": "text", "choices": ["restore", "skip", "fresh"], "label": { "en": "How to handle files already in Recently Deleted.", "zh-CN": "如何处理已在“最近删除”中的文件" } },
+          { "name": "rename", "kind": "text", "label": { "en": "Imported file-name template.", "zh-CN": "导入文件的文件名模板" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Add photos to the LightCraft library" }, "recovery": "unknown" },
-          { "kind": "delete", "label": { "en": "Remove source photos when import mode is move" }, "recovery": "unknown" }
+          { "kind": "create", "label": { "en": "Add photos to the LightCraft library", "zh-CN": "将照片添加到 LightCraft 图库" }, "recovery": "unknown" },
+          { "kind": "delete", "label": { "en": "Remove source photos when import mode is move", "zh-CN": "导入模式为 move 时移除源照片" }, "recovery": "unknown" }
         ]
       },
       {
         "name": "query_photos",
-        "summary": { "en": "Find photos in the current library." },
+        "summary": { "en": "Find photos in the current library.", "zh-CN": "在当前图库中查找照片。" },
         "args": [
-          { "name": "filter", "kind": "json", "label": { "en": "Photo filter." } },
-          { "name": "sort", "kind": "json", "label": { "en": "Sort specification." } },
-          { "name": "offset", "kind": "integer", "label": { "en": "Number of results to skip." } },
-          { "name": "limit", "kind": "integer", "label": { "en": "Maximum number of results." } }
+          { "name": "filter", "kind": "json", "label": { "en": "Photo filter.", "zh-CN": "照片筛选条件" } },
+          { "name": "sort", "kind": "json", "label": { "en": "Sort specification.", "zh-CN": "排序规则" } },
+          { "name": "offset", "kind": "integer", "label": { "en": "Number of results to skip.", "zh-CN": "要跳过的结果数" } },
+          { "name": "limit", "kind": "integer", "label": { "en": "Maximum number of results.", "zh-CN": "最大结果数" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Query LightCraft photos" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Query LightCraft photos", "zh-CN": "查询 LightCraft 照片" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "select_photos",
-        "summary": { "en": "Select photos and set the active photo." },
+        "summary": { "en": "Select photos and set the active photo.", "zh-CN": "选择照片并设置当前照片。" },
         "args": [
-          { "name": "ids", "kind": "json", "required": true, "label": { "en": "Array of photo ids." } },
-          { "name": "active", "kind": "integer", "label": { "en": "Photo id to make active." } },
-          { "name": "mode", "kind": "text", "choices": ["replace", "add", "toggle", "range"], "label": { "en": "Selection update mode." } }
+          { "name": "ids", "kind": "json", "required": true, "label": { "en": "Array of photo ids.", "zh-CN": "照片 ID 的数组" } },
+          { "name": "active", "kind": "integer", "label": { "en": "Photo id to make active.", "zh-CN": "要设为当前照片的照片 ID" } },
+          { "name": "mode", "kind": "text", "choices": ["replace", "add", "toggle", "range"], "label": { "en": "Selection update mode.", "zh-CN": "所选内容的更新方式" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Change the selected photos" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Change the selected photos", "zh-CN": "更改选中哪些照片" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "list_controls",
-        "summary": { "en": "List photo-development controls and their current values." },
+        "summary": { "en": "List photo-development controls and their current values.", "zh-CN": "列出照片编辑控制项及其当前值。" },
         "args": [
-          { "name": "section", "kind": "text", "label": { "en": "Limit results to a control section." } }
+          { "name": "section", "kind": "text", "label": { "en": "Limit results to a control section.", "zh-CN": "将结果限定为某个控制项分组" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List photo-development controls" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List photo-development controls", "zh-CN": "列出照片编辑控制项" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "get_develop",
-        "summary": { "en": "Read the development settings for a photo." },
+        "summary": { "en": "Read the development settings for a photo.", "zh-CN": "读取照片的编辑设置。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Read photo-development settings" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Read photo-development settings", "zh-CN": "读取照片编辑设置" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "set_develop",
-        "summary": { "en": "Apply photo-development control values or settings." },
+        "summary": { "en": "Apply photo-development control values or settings.", "zh-CN": "应用照片编辑控制项的值或设置。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
-          { "name": "values", "kind": "json", "label": { "en": "Control id to numeric value mapping." } },
-          { "name": "settings", "kind": "json", "label": { "en": "Partial development settings object." } },
-          { "name": "label", "kind": "text", "label": { "en": "History label for settings changes." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } },
+          { "name": "values", "kind": "json", "label": { "en": "Control id to numeric value mapping.", "zh-CN": "控制项 ID 到数值的映射" } },
+          { "name": "settings", "kind": "json", "label": { "en": "Partial development settings object.", "zh-CN": "编辑设置对象（可只包含部分设置）" } },
+          { "name": "label", "kind": "text", "label": { "en": "History label for settings changes.", "zh-CN": "设置更改在历史记录中的标签" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Edit photo-development settings" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Edit photo-development settings", "zh-CN": "修改照片编辑设置" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "apply_preset",
-        "summary": { "en": "Apply a development preset to selected photos." },
+        "summary": { "en": "Apply a development preset to selected photos.", "zh-CN": "将编辑预设应用到所选照片。" },
         "args": [
-          { "name": "preset", "kind": "text", "required": true, "label": { "en": "Preset id." } },
-          { "name": "amount", "kind": "number", "label": { "en": "Preset strength from 0 to 200 percent." } },
-          { "name": "ids", "kind": "json", "label": { "en": "Photo ids; defaults to the current selection." } }
+          { "name": "preset", "kind": "text", "required": true, "label": { "en": "Preset id.", "zh-CN": "预设 ID" } },
+          { "name": "amount", "kind": "number", "label": { "en": "Preset strength from 0 to 200 percent.", "zh-CN": "预设强度（0% 到 200%）" } },
+          { "name": "ids", "kind": "json", "label": { "en": "Photo ids; defaults to the current selection.", "zh-CN": "照片 ID；默认为当前所选照片。" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Apply a photo-development preset" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Apply a photo-development preset", "zh-CN": "应用照片编辑预设" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "crop",
-        "summary": { "en": "Set or reset a photo crop and straighten angle." },
+        "summary": { "en": "Set or reset a photo crop and straighten angle.", "zh-CN": "设置或重置照片的裁剪和拉直角度。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
-          { "name": "rect", "kind": "json", "label": { "en": "Crop rectangle [x0,y0,x1,y1] in normalized coordinates." } },
-          { "name": "angle", "kind": "number", "label": { "en": "Straightening angle in degrees." } },
-          { "name": "reset", "kind": "bool", "label": { "en": "Reset the crop." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } },
+          { "name": "rect", "kind": "json", "label": { "en": "Crop rectangle [x0,y0,x1,y1] in normalized coordinates.", "zh-CN": "裁剪矩形 [x0,y0,x1,y1]，使用归一化坐标" } },
+          { "name": "angle", "kind": "number", "label": { "en": "Straightening angle in degrees.", "zh-CN": "拉直角度（度）" } },
+          { "name": "reset", "kind": "bool", "label": { "en": "Reset the crop.", "zh-CN": "重置裁剪" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Change the photo crop" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Change the photo crop", "zh-CN": "更改照片的裁剪" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "render_photo",
-        "summary": { "en": "Render a photo; optionally save the result to a path." },
+        "summary": { "en": "Render a photo; optionally save the result to a path.", "zh-CN": "渲染照片；可选择将结果保存到指定路径。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
-          { "name": "size", "kind": "integer", "label": { "en": "Maximum image edge in pixels." } },
-          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Rendered image format." } },
-          { "name": "path", "kind": "path", "label": { "en": "Optional output file path." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } },
+          { "name": "size", "kind": "integer", "label": { "en": "Maximum image edge in pixels.", "zh-CN": "图像的最大边长（像素）" } },
+          { "name": "format", "kind": "text", "choices": ["png", "jpeg"], "label": { "en": "Rendered image format.", "zh-CN": "渲染图像的格式" } },
+          { "name": "path", "kind": "path", "label": { "en": "Optional output file path.", "zh-CN": "输出文件路径（可选）" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Render or save a photo" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "create", "label": { "en": "Render or save a photo", "zh-CN": "渲染或保存照片" }, "recovery": "unknown", "target_arg": "path" }
         ]
       },
       {
         "name": "export",
-        "summary": { "en": "Export one or more developed photos to files." },
+        "summary": { "en": "Export one or more developed photos to files.", "zh-CN": "将一张或多张编辑后的照片导出为文件。" },
         "args": [
-          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo." } },
-          { "name": "ids", "kind": "json", "label": { "en": "Photo ids to export." } },
-          { "name": "path", "kind": "path", "label": { "en": "Output file path." } },
-          { "name": "dir", "kind": "path", "label": { "en": "Output directory for batch exports." } },
-          { "name": "preset", "kind": "text", "label": { "en": "Export preset id or name." } },
-          { "name": "background", "kind": "bool", "label": { "en": "Run export in the background when supported." } },
-          { "name": "resize", "kind": "json", "label": { "en": "Full resize options." } },
-          { "name": "destinationMode", "kind": "text", "choices": ["specificFolder", "sameAsOriginal"], "label": { "en": "Choose the export destination behavior." } },
-          { "name": "subfolder", "kind": "text", "label": { "en": "Optional subfolder inside the destination." } },
-          { "name": "conflict", "kind": "text", "choices": ["unique", "overwrite", "skip"], "label": { "en": "How to handle output name collisions." } },
-          { "name": "format", "kind": "text", "choices": ["jpeg", "png", "tiff", "psd", "webp", "avif", "jxl", "original", "dng", "rendereddng"], "label": { "en": "Export format." } },
-          { "name": "longEdge", "kind": "integer", "label": { "en": "Output long edge in pixels; zero keeps full size." } },
-          { "name": "shortEdge", "kind": "integer", "label": { "en": "Output short edge in pixels." } },
-          { "name": "width", "kind": "integer", "label": { "en": "Output width in pixels." } },
-          { "name": "height", "kind": "integer", "label": { "en": "Output height in pixels." } },
-          { "name": "fit", "kind": "text", "choices": ["dimensions", "widthHeight"], "label": { "en": "How width and height constrain the output." } },
-          { "name": "megapixels", "kind": "number", "label": { "en": "Output size in megapixels." } },
-          { "name": "percent", "kind": "number", "label": { "en": "Output size as a percentage of the original." } },
-          { "name": "dontEnlarge", "kind": "bool", "label": { "en": "Do not enlarge smaller photos." } },
-          { "name": "ppi", "kind": "integer", "label": { "en": "Print resolution in pixels per inch." } },
-          { "name": "quality", "kind": "integer", "label": { "en": "Lossy output quality from 1 to 100." } },
-          { "name": "jxlLossless", "kind": "bool", "label": { "en": "Use lossless JPEG XL encoding." } },
-          { "name": "jxlEffort", "kind": "text", "choices": ["fast", "normal"], "label": { "en": "JPEG XL encoder effort." } },
-          { "name": "jxlProgressive", "kind": "bool", "label": { "en": "Write progressive JPEG XL output." } },
-          { "name": "limitKb", "kind": "integer", "label": { "en": "Limit JPEG output size in kilobytes." } },
-          { "name": "sharpen", "kind": "text", "choices": ["none", "screen", "matte", "glossy"], "label": { "en": "Output sharpening target." } },
-          { "name": "sharpenAmount", "kind": "text", "choices": ["low", "standard", "high"], "label": { "en": "Output sharpening strength." } },
-          { "name": "naming", "kind": "text", "label": { "en": "Batch export file-name template." } },
-          { "name": "startNumber", "kind": "integer", "label": { "en": "First sequence number in file names." } },
-          { "name": "metadata", "kind": "text", "choices": ["all", "allExceptCamera", "copyright", "none"], "label": { "en": "Metadata to include." } },
-          { "name": "removeLocation", "kind": "bool", "label": { "en": "Remove location metadata." } },
-          { "name": "colorSpace", "kind": "text", "choices": ["srgb", "displayP3", "adobeRgb", "proPhoto", "rec2020"], "label": { "en": "Output color space." } },
-          { "name": "bitDepth", "kind": "integer", "label": { "en": "Output bit depth." } },
-          { "name": "hdr", "kind": "bool", "label": { "en": "Export in HDR when supported." } },
-          { "name": "hdrTransfer", "kind": "text", "choices": ["pq", "hlg"], "label": { "en": "HDR transfer curve." } },
-          { "name": "addToPhotos", "kind": "bool", "label": { "en": "Add the exported files to Apple Photos on macOS." } },
-          { "name": "photosAlbum", "kind": "text", "label": { "en": "Apple Photos album name." } },
-          { "name": "watermark", "kind": "json", "label": { "en": "Optional text or image watermark settings." } },
-          { "name": "tiffCompression", "kind": "text", "choices": ["none", "lzw", "zip"], "label": { "en": "TIFF compression." } },
-          { "name": "pngCompression", "kind": "text", "choices": ["none", "fast", "default", "best"], "label": { "en": "PNG compression." } },
-          { "name": "dngCompression", "kind": "text", "choices": ["lossless", "deflate", "uncompressed", "lossy"], "label": { "en": "DNG compression." } },
-          { "name": "rights", "kind": "json", "label": { "en": "Override rights metadata in exported files." } }
+          { "name": "id", "kind": "integer", "label": { "en": "Photo id; defaults to the active photo.", "zh-CN": "照片 ID；默认为当前照片。" } },
+          { "name": "ids", "kind": "json", "label": { "en": "Photo ids to export.", "zh-CN": "要导出的照片 ID" } },
+          { "name": "path", "kind": "path", "label": { "en": "Output file path.", "zh-CN": "输出文件路径" } },
+          { "name": "dir", "kind": "path", "label": { "en": "Output directory for batch exports.", "zh-CN": "批量导出的输出目录" } },
+          { "name": "preset", "kind": "text", "label": { "en": "Export preset id or name.", "zh-CN": "导出预设的 ID 或名称" } },
+          { "name": "background", "kind": "bool", "label": { "en": "Run export in the background when supported.", "zh-CN": "支持时在后台运行导出" } },
+          { "name": "resize", "kind": "json", "label": { "en": "Full resize options.", "zh-CN": "完整的调整大小选项" } },
+          { "name": "destinationMode", "kind": "text", "choices": ["specificFolder", "sameAsOriginal"], "label": { "en": "Choose the export destination behavior.", "zh-CN": "选择如何确定导出目标位置" } },
+          { "name": "subfolder", "kind": "text", "label": { "en": "Optional subfolder inside the destination.", "zh-CN": "目标位置内的子文件夹（可选）" } },
+          { "name": "conflict", "kind": "text", "choices": ["unique", "overwrite", "skip"], "label": { "en": "How to handle output name collisions.", "zh-CN": "输出文件重名时的处理方式" } },
+          { "name": "format", "kind": "text", "choices": ["jpeg", "png", "tiff", "psd", "webp", "avif", "jxl", "original", "dng", "rendereddng"], "label": { "en": "Export format.", "zh-CN": "导出格式" } },
+          { "name": "longEdge", "kind": "integer", "label": { "en": "Output long edge in pixels; zero keeps full size.", "zh-CN": "输出图像的长边（像素）；0 表示保持完整尺寸。" } },
+          { "name": "shortEdge", "kind": "integer", "label": { "en": "Output short edge in pixels.", "zh-CN": "输出图像的短边（像素）" } },
+          { "name": "width", "kind": "integer", "label": { "en": "Output width in pixels.", "zh-CN": "输出图像的宽度（像素）" } },
+          { "name": "height", "kind": "integer", "label": { "en": "Output height in pixels.", "zh-CN": "输出图像的高度（像素）" } },
+          { "name": "fit", "kind": "text", "choices": ["dimensions", "widthHeight"], "label": { "en": "How width and height constrain the output.", "zh-CN": "宽度和高度如何限制输出" } },
+          { "name": "megapixels", "kind": "number", "label": { "en": "Output size in megapixels.", "zh-CN": "输出大小（百万像素）" } },
+          { "name": "percent", "kind": "number", "label": { "en": "Output size as a percentage of the original.", "zh-CN": "输出大小占原图的百分比" } },
+          { "name": "dontEnlarge", "kind": "bool", "label": { "en": "Do not enlarge smaller photos.", "zh-CN": "不放大较小的照片" } },
+          { "name": "ppi", "kind": "integer", "label": { "en": "Print resolution in pixels per inch.", "zh-CN": "打印分辨率（像素/英寸）" } },
+          { "name": "quality", "kind": "integer", "label": { "en": "Lossy output quality from 1 to 100.", "zh-CN": "有损输出的品质（1 到 100）" } },
+          { "name": "jxlLossless", "kind": "bool", "label": { "en": "Use lossless JPEG XL encoding.", "zh-CN": "使用无损 JPEG XL 编码" } },
+          { "name": "jxlEffort", "kind": "text", "choices": ["fast", "normal"], "label": { "en": "JPEG XL encoder effort.", "zh-CN": "JPEG XL 编码器的压缩力度" } },
+          { "name": "jxlProgressive", "kind": "bool", "label": { "en": "Write progressive JPEG XL output.", "zh-CN": "写入渐进式 JPEG XL 输出" } },
+          { "name": "limitKb", "kind": "integer", "label": { "en": "Limit JPEG output size in kilobytes.", "zh-CN": "限制 JPEG 输出大小（KB）" } },
+          { "name": "sharpen", "kind": "text", "choices": ["none", "screen", "matte", "glossy"], "label": { "en": "Output sharpening target.", "zh-CN": "输出锐化目标" } },
+          { "name": "sharpenAmount", "kind": "text", "choices": ["low", "standard", "high"], "label": { "en": "Output sharpening strength.", "zh-CN": "输出锐化强度" } },
+          { "name": "naming", "kind": "text", "label": { "en": "Batch export file-name template.", "zh-CN": "批量导出的文件名模板" } },
+          { "name": "startNumber", "kind": "integer", "label": { "en": "First sequence number in file names.", "zh-CN": "文件名中的起始序号" } },
+          { "name": "metadata", "kind": "text", "choices": ["all", "allExceptCamera", "copyright", "none"], "label": { "en": "Metadata to include.", "zh-CN": "要包含的元数据" } },
+          { "name": "removeLocation", "kind": "bool", "label": { "en": "Remove location metadata.", "zh-CN": "移除位置元数据" } },
+          { "name": "colorSpace", "kind": "text", "choices": ["srgb", "displayP3", "adobeRgb", "proPhoto", "rec2020"], "label": { "en": "Output color space.", "zh-CN": "输出色彩空间" } },
+          { "name": "bitDepth", "kind": "integer", "label": { "en": "Output bit depth.", "zh-CN": "输出位深度" } },
+          { "name": "hdr", "kind": "bool", "label": { "en": "Export in HDR when supported.", "zh-CN": "支持时以 HDR 导出" } },
+          { "name": "hdrTransfer", "kind": "text", "choices": ["pq", "hlg"], "label": { "en": "HDR transfer curve.", "zh-CN": "HDR 传输曲线" } },
+          { "name": "addToPhotos", "kind": "bool", "label": { "en": "Add the exported files to Apple Photos on macOS.", "zh-CN": "在 macOS 上将导出的文件添加到 Apple 照片" } },
+          { "name": "photosAlbum", "kind": "text", "label": { "en": "Apple Photos album name.", "zh-CN": "Apple 照片的相册名称" } },
+          { "name": "watermark", "kind": "json", "label": { "en": "Optional text or image watermark settings.", "zh-CN": "文字或图像水印设置（可选）" } },
+          { "name": "tiffCompression", "kind": "text", "choices": ["none", "lzw", "zip"], "label": { "en": "TIFF compression.", "zh-CN": "TIFF 压缩" } },
+          { "name": "pngCompression", "kind": "text", "choices": ["none", "fast", "default", "best"], "label": { "en": "PNG compression.", "zh-CN": "PNG 压缩" } },
+          { "name": "dngCompression", "kind": "text", "choices": ["lossless", "deflate", "uncompressed", "lossy"], "label": { "en": "DNG compression.", "zh-CN": "DNG 压缩" } },
+          { "name": "rights", "kind": "json", "label": { "en": "Override rights metadata in exported files.", "zh-CN": "覆盖导出文件中的版权元数据" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Write exported photo files" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "create", "label": { "en": "Write exported photo files", "zh-CN": "写入导出的照片文件" }, "recovery": "unknown", "target_arg": "path" }
         ]
       }
     ]

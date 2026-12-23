@@ -7,7 +7,8 @@
     "zh-CN": "浏览器"
   },
   "summary": {
-    "en": "Helium desktop browser, attached tab automation, headless web reads, and web search"
+    "en": "Helium desktop browser, attached tab automation, headless web reads, and web search",
+    "zh-CN": "Helium 桌面浏览器、已连接标签页的自动化、无界面网页读取和网页搜索"
   },
   "icon": "🌐",
   "runtime": "python",
@@ -35,13 +36,15 @@
       {
         "name": "browser-attached.tabs.list",
         "summary": {
-          "en": "List open tabs with their ids, titles, URLs, and active state."
+          "en": "List open tabs with their ids, titles, URLs, and active state.",
+          "zh-CN": "列出打开的标签页，包括其 ID、标题、网址和活动状态。"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List open tabs with their ids, titles, URLs, and active state."
+              "en": "List open tabs with their ids, titles, URLs, and active state.",
+              "zh-CN": "列出打开的标签页，包括其 ID、标题、网址和活动状态。"
             },
             "recovery": "unknown"
           }
@@ -50,7 +53,8 @@
       {
         "name": "browser-attached.tabs.activate",
         "summary": {
-          "en": "Bring an open tab to the foreground."
+          "en": "Bring an open tab to the foreground.",
+          "zh-CN": "将打开的标签页置于前台。"
         },
         "args": [
           {
@@ -64,7 +68,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Bring an open tab to the foreground."
+              "en": "Bring an open tab to the foreground.",
+              "zh-CN": "将打开的标签页置于前台。"
             },
             "recovery": "unknown"
           }
@@ -73,7 +78,8 @@
       {
         "name": "browser-attached.tabs.open",
         "summary": {
-          "en": "Open a URL in a new tab in the running Helium window."
+          "en": "Open a URL in a new tab in the running Helium window.",
+          "zh-CN": "在正在运行的 Helium 窗口中，用新标签页打开网址。"
         },
         "args": [
           {
@@ -87,7 +93,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Open a URL in a new tab in the running Helium window."
+              "en": "Open a URL in a new tab in the running Helium window.",
+              "zh-CN": "在正在运行的 Helium 窗口中，用新标签页打开网址。"
             },
             "recovery": "unknown"
           }
@@ -96,7 +103,8 @@
       {
         "name": "browser-attached.nav.go",
         "summary": {
-          "en": "Navigate a tab to an HTTP or HTTPS URL."
+          "en": "Navigate a tab to an HTTP or HTTPS URL.",
+          "zh-CN": "将标签页导航到 HTTP 或 HTTPS 网址。"
         },
         "args": [
           {
@@ -116,7 +124,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Navigate a tab to an HTTP or HTTPS URL."
+              "en": "Navigate a tab to an HTTP or HTTPS URL.",
+              "zh-CN": "将标签页导航到 HTTP 或 HTTPS 网址。"
             },
             "recovery": "unknown"
           }
@@ -125,7 +134,8 @@
       {
         "name": "browser-attached.nav.follow",
         "summary": {
-          "en": "Follow one fresh same-origin link reference from a links snapshot in the active tab."
+          "en": "Follow one fresh same-origin link reference from a links snapshot in the active tab.",
+          "zh-CN": "在活动标签页中，跟随链接快照里一个未过期的同源链接引用。"
         },
         "args": [
           {
@@ -151,7 +161,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Navigate the active tab to the observed link."
+              "en": "Navigate the active tab to the observed link.",
+              "zh-CN": "将活动标签页导航到所观察到的链接。"
             },
             "recovery": "unknown"
           }
@@ -160,7 +171,8 @@
       {
         "name": "browser-attached.dom.query",
         "summary": {
-          "en": "Find page elements by CSS selector after binding the request to the tab's current URL."
+          "en": "Find page elements by CSS selector after binding the request to the tab's current URL.",
+          "zh-CN": "将请求绑定到标签页的当前网址后，按 CSS 选择器查找页面元素。"
         },
         "args": [
           {
@@ -186,7 +198,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Find page elements by CSS selector after binding the request to the tab's current URL."
+              "en": "Find page elements by CSS selector after binding the request to the tab's current URL.",
+              "zh-CN": "将请求绑定到标签页的当前网址后，按 CSS 选择器查找页面元素。"
             },
             "recovery": "unknown"
           }
@@ -195,7 +208,8 @@
       {
         "name": "browser-attached.dom.click",
         "summary": {
-          "en": "Click an element returned by dom.query on the declared page host."
+          "en": "Click an element returned by dom.query on the declared page host.",
+          "zh-CN": "在所声明的页面主机上点击 dom.query 返回的元素。"
         },
         "args": [
           {
@@ -221,7 +235,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Click an element returned by dom.query on the declared page host."
+              "en": "Click an element returned by dom.query on the declared page host.",
+              "zh-CN": "在所声明的页面主机上点击 dom.query 返回的元素。"
             },
             "recovery": "unknown"
           }
@@ -230,7 +245,8 @@
       {
         "name": "browser-attached.dom.fill",
         "summary": {
-          "en": "Fill a non-secret page field on the declared page host."
+          "en": "Fill a non-secret page field on the declared page host.",
+          "zh-CN": "在所声明的页面主机上填写非机密的页面字段。"
         },
         "args": [
           {
@@ -262,7 +278,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Fill a non-secret page field on the declared page host."
+              "en": "Fill a non-secret page field on the declared page host.",
+              "zh-CN": "在所声明的页面主机上填写非机密的页面字段。"
             },
             "recovery": "unknown"
           }
@@ -271,7 +288,8 @@
       {
         "name": "browser-attached.dom.press",
         "summary": {
-          "en": "Press a keyboard key (such as ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Enter, Escape, or a character) on the declared page host."
+          "en": "Press a keyboard key (such as ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Enter, Escape, or a character) on the declared page host.",
+          "zh-CN": "在所声明的页面主机上按下键盘按键（例如 ArrowUp、ArrowDown、ArrowLeft、ArrowRight、Enter、Escape 或某个字符）。"
         },
         "args": [
           {
@@ -303,7 +321,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Press a keyboard key on the declared page host."
+              "en": "Press a keyboard key on the declared page host.",
+              "zh-CN": "在所声明的页面主机上按下键盘按键。"
             },
             "recovery": "unknown"
           }
@@ -312,7 +331,8 @@
       {
         "name": "browser-attached.dom.fill_secret",
         "summary": {
-          "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval."
+          "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval.",
+          "zh-CN": "经明确批准后，在所声明的页面主机上填写密码、付款或一次性验证码（OTP）字段。"
         },
         "args": [
           {
@@ -344,7 +364,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval."
+              "en": "Fill a password, payment, or OTP field on the declared page host after explicit approval.",
+              "zh-CN": "经明确批准后，在所声明的页面主机上填写密码、付款或一次性验证码（OTP）字段。"
             },
             "recovery": "unknown"
           }
@@ -353,7 +374,8 @@
       {
         "name": "browser-attached.page.snapshot",
         "summary": {
-          "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host."
+          "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host.",
+          "zh-CN": "从所声明的页面主机返回有上限的辅助功能、文本或同源链接候选项。"
         },
         "args": [
           {
@@ -385,7 +407,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host."
+              "en": "Return bounded accessibility, text, or same-origin link candidates from the declared page host.",
+              "zh-CN": "从所声明的页面主机返回有上限的辅助功能、文本或同源链接候选项。"
             },
             "recovery": "unknown"
           }
@@ -394,7 +417,8 @@
       {
         "name": "browser-attached.page.screenshot",
         "summary": {
-          "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG."
+          "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG.",
+          "zh-CN": "截取所声明的页面主机上某个标签页的可见部分，并以原子方式新建 PNG。"
         },
         "args": [
           {
@@ -420,7 +444,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG."
+              "en": "Capture the visible portion of a tab on the declared page host and atomically create a new PNG.",
+              "zh-CN": "截取所声明的页面主机上某个标签页的可见部分，并以原子方式新建 PNG。"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -430,7 +455,8 @@
       {
         "name": "browser-attached.eval",
         "summary": {
-          "en": "Run JavaScript in the declared page host after admin approval."
+          "en": "Run JavaScript in the declared page host after admin approval.",
+          "zh-CN": "经管理员批准后，在所声明的页面主机中运行 JavaScript。"
         },
         "args": [
           {
@@ -456,7 +482,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Run JavaScript in the declared page host after admin approval."
+              "en": "Run JavaScript in the declared page host after admin approval.",
+              "zh-CN": "经管理员批准后，在所声明的页面主机中运行 JavaScript。"
             },
             "recovery": "unknown"
           }
@@ -465,7 +492,8 @@
       {
         "name": "web.read",
         "summary": {
-          "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+          "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)",
+          "zh-CN": "获取网址，返回 {url, title, text, links}（或原始 HTML / 任意 --eval 结果）"
         },
         "args": [
           {
@@ -516,7 +544,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)"
+              "en": "Fetch URL, return {url, title, text, links} (or raw HTML / arbitrary --eval result)",
+              "zh-CN": "获取网址，返回 {url, title, text, links}（或原始 HTML / 任意 --eval 结果）"
             },
             "recovery": "unknown"
           }
@@ -525,7 +554,8 @@
       {
         "name": "web.scrape",
         "summary": {
-          "en": "Fetch many URLs in parallel"
+          "en": "Fetch many URLs in parallel",
+          "zh-CN": "并行获取多个网址"
         },
         "args": [
           {
@@ -562,7 +592,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Fetch many URLs in parallel"
+              "en": "Fetch many URLs in parallel",
+              "zh-CN": "并行获取多个网址"
             },
             "recovery": "unknown"
           }
@@ -571,7 +602,8 @@
       {
         "name": "web.screenshot",
         "summary": {
-          "en": "Render a URL in Helium and save a PNG to a new file"
+          "en": "Render a URL in Helium and save a PNG to a new file",
+          "zh-CN": "在 Helium 中渲染网址，并将 PNG 保存到新文件"
         },
         "args": [
           {
@@ -613,7 +645,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Render a URL in Helium and save a PNG to a new file"
+              "en": "Render a URL in Helium and save a PNG to a new file",
+              "zh-CN": "在 Helium 中渲染网址，并将 PNG 保存到新文件"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -621,7 +654,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -630,7 +664,8 @@
       {
         "name": "web.submit",
         "summary": {
-          "en": "Submit form data (POST) via urllib"
+          "en": "Submit form data (POST) via urllib",
+          "zh-CN": "通过 urllib 提交表单数据（POST）"
         },
         "args": [
           {
@@ -660,7 +695,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Submit form data (POST) via urllib"
+              "en": "Submit form data (POST) via urllib",
+              "zh-CN": "通过 urllib 提交表单数据（POST）"
             },
             "recovery": "unknown"
           }
@@ -669,7 +705,8 @@
       {
         "name": "web.summarize",
         "summary": {
-          "en": "Fetch a URL and return a 3-line AI summary"
+          "en": "Fetch a URL and return a 3-line AI summary",
+          "zh-CN": "获取网址，并返回 3 行 AI 摘要"
         },
         "args": [
           {
@@ -682,14 +719,16 @@
           {
             "kind": "external",
             "label": {
-              "en": "Fetch a URL and return a 3-line AI summary"
+              "en": "Fetch a URL and return a 3-line AI summary",
+              "zh-CN": "获取网址，并返回 3 行 AI 摘要"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "Request SDK AI processing under existing consent and budget"
+              "en": "Request SDK AI processing under existing consent and budget",
+              "zh-CN": "在现有授权和额度下请求 SDK AI 处理"
             },
             "recovery": "unknown"
           }
@@ -698,7 +737,8 @@
       {
         "name": "search.web",
         "summary": {
-          "en": "Search the internet for current information, documentation, or news (defaults to Google with automatic fallback). Returns titles, direct URLs, and snippets."
+          "en": "Search the internet for current information, documentation, or news (defaults to Google with automatic fallback). Returns titles, direct URLs, and snippets.",
+          "zh-CN": "在互联网上搜索最新信息、文档或新闻（默认使用 Google，必要时自动改用其他引擎）。返回标题、直接网址和摘要片段。"
         },
         "args": [
           {
@@ -732,7 +772,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Search the web through the OS headless browser. Returns titles, URLs, and snippets."
+              "en": "Search the web through the OS headless browser. Returns titles, URLs, and snippets.",
+              "zh-CN": "通过系统无界面浏览器搜索网页。返回标题、网址和摘要片段。"
             },
             "recovery": "unknown"
           }
@@ -741,7 +782,8 @@
       {
         "name": "search.image",
         "summary": {
-          "en": "Search the internet for images (defaults to Google with automatic fallback). Returns titles, URLs, thumbnails, and dimensions."
+          "en": "Search the internet for images (defaults to Google with automatic fallback). Returns titles, URLs, thumbnails, and dimensions.",
+          "zh-CN": "在互联网上搜索图片（默认使用 Google，必要时自动改用其他引擎）。返回标题、网址、缩略图和尺寸。"
         },
         "args": [
           {
@@ -775,7 +817,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Search for images through the OS headless browser. Returns titles, URLs, thumbnails, and dimensions."
+              "en": "Search for images through the OS headless browser. Returns titles, URLs, thumbnails, and dimensions.",
+              "zh-CN": "通过系统无界面浏览器搜索图片。返回标题、网址、缩略图和尺寸。"
             },
             "recovery": "unknown"
           }

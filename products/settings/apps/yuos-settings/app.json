@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Settings"
+    "en": "Settings",
+    "zh-CN": "设置"
   },
   "summary": {
-    "en": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS."
+    "en": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
+    "zh-CN": "查找并打开“设置”页面，并通过系统管理限于所有者范围的 App 权限请求和撤销。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-settings",
@@ -33,14 +35,16 @@
       {
         "name": "settings.permissions_list",
         "summary": {
-          "en": "List installed verified Apps visible to this owner, with quarantine errors. Does not grant their permissions."
+          "en": "List installed verified Apps visible to this owner, with quarantine errors. Does not grant their permissions.",
+          "zh-CN": "列出此所有者可见的、已安装且经过验证的 App，以及隔离错误。不会授予这些 App 权限。"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List installed verified Apps visible to this owner, with quarantine errors. Does not grant their permissions."
+              "en": "List installed verified Apps visible to this owner, with quarantine errors. Does not grant their permissions.",
+              "zh-CN": "列出此所有者可见的、已安装且经过验证的 App，以及隔离错误。不会授予这些 App 权限。"
             },
             "recovery": "unknown"
           }
@@ -49,7 +53,8 @@
       {
         "name": "settings.permissions_show",
         "summary": {
-          "en": "Show declared permissions, owner/App enablement, current daemon grants, unsupported direct-resource permissions, and pending/recent changes."
+          "en": "Show declared permissions, owner/App enablement, current daemon grants, unsupported direct-resource permissions, and pending/recent changes.",
+          "zh-CN": "显示已声明的权限、所有者/App 启用状态、当前守护进程授权、不受支持的直接资源权限，以及待处理/最近的更改。"
         },
         "args": [
           {
@@ -57,7 +62,8 @@
             "kind": "name",
             "required": true,
             "label": {
-              "en": "Verified installed App id."
+              "en": "Verified installed App id.",
+              "zh-CN": "经过验证的已安装 App 的 ID"
             }
           }
         ],
@@ -65,7 +71,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show declared permissions, owner/App enablement, current daemon grants, unsupported direct-resource permissions, and pending/recent changes."
+              "en": "Show declared permissions, owner/App enablement, current daemon grants, unsupported direct-resource permissions, and pending/recent changes.",
+              "zh-CN": "显示已声明的权限、所有者/App 启用状态、当前守护进程授权、不受支持的直接资源权限，以及待处理/最近的更改。"
             },
             "recovery": "unknown",
             "target_arg": "app_id"
@@ -75,7 +82,8 @@
       {
         "name": "settings.permissions_request",
         "summary": {
-          "en": "Request restoration of a revoked, declared brokered permission. Returns pending, not granted. A human must use the OS approval gate or yu review; neither Settings GUI nor MCP can approve. Manifest/caller ceilings remain unchanged."
+          "en": "Request restoration of a revoked, declared brokered permission. Returns pending, not granted. A human must use the OS approval gate or yu review; neither Settings GUI nor MCP can approve. Manifest/caller ceilings remain unchanged.",
+          "zh-CN": "请求恢复一项已撤销、已声明且受代理的权限。返回的是“待处理”，而不是“已授予”。必须由人通过系统批准界面或 yu review 处理；“设置”界面和 MCP 都不能批准。清单/调用方的权限上限保持不变。"
         },
         "args": [
           {
@@ -83,7 +91,8 @@
             "kind": "name",
             "required": true,
             "label": {
-              "en": "Verified installed App id."
+              "en": "Verified installed App id.",
+              "zh-CN": "经过验证的已安装 App 的 ID"
             }
           },
           {
@@ -91,7 +100,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Exact permission_id returned by permissions_show."
+              "en": "Exact permission_id returned by permissions_show.",
+              "zh-CN": "permissions_show 返回的准确 permission_id"
             }
           },
           {
@@ -99,7 +109,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Why restoration is needed; not an approval."
+              "en": "Why restoration is needed; not an approval.",
+              "zh-CN": "需要恢复的理由；不是批准。"
             }
           }
         ],
@@ -107,7 +118,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Request restoration of a revoked, declared brokered permission. Returns pending, not granted. A human must use the OS approval gate or yu review; neither Settings GUI nor MCP can approve. Manifest/caller ceilings remain unchanged."
+              "en": "Request restoration of a revoked, declared brokered permission. Returns pending, not granted. A human must use the OS approval gate or yu review; neither Settings GUI nor MCP can approve. Manifest/caller ceilings remain unchanged.",
+              "zh-CN": "请求恢复一项已撤销、已声明且受代理的权限。返回的是“待处理”，而不是“已授予”。必须由人通过系统批准界面或 yu review 处理；“设置”界面和 MCP 都不能批准。清单/调用方的权限上限保持不变。"
             },
             "recovery": "unknown",
             "target_arg": "app_id"
@@ -117,7 +129,8 @@
       {
         "name": "settings.permissions_revoke",
         "summary": {
-          "en": "Revoke one declared brokered permission for this owner and target App. Invalidates that App's live daemon grants; restart/retry is required. Direct-resource permissions are rejected, never reported revoked."
+          "en": "Revoke one declared brokered permission for this owner and target App. Invalidates that App's live daemon grants; restart/retry is required. Direct-resource permissions are rejected, never reported revoked.",
+          "zh-CN": "为此所有者和目标 App 撤销一项已声明且受代理的权限。会使该 App 当前有效的守护进程授权失效；需要重启/重试。对直接资源权限的撤销请求会被拒绝，绝不会报告为已撤销。"
         },
         "args": [
           {
@@ -125,7 +138,8 @@
             "kind": "name",
             "required": true,
             "label": {
-              "en": "Verified installed App id."
+              "en": "Verified installed App id.",
+              "zh-CN": "经过验证的已安装 App 的 ID"
             }
           },
           {
@@ -133,7 +147,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Exact permission_id returned by permissions_show."
+              "en": "Exact permission_id returned by permissions_show.",
+              "zh-CN": "permissions_show 返回的准确 permission_id"
             }
           }
         ],
@@ -141,7 +156,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Revoke one declared brokered permission for this owner and target App. Invalidates that App's live daemon grants; restart/retry is required. Direct-resource permissions are rejected, never reported revoked."
+              "en": "Revoke one declared brokered permission for this owner and target App. Invalidates that App's live daemon grants; restart/retry is required. Direct-resource permissions are rejected, never reported revoked.",
+              "zh-CN": "为此所有者和目标 App 撤销一项已声明且受代理的权限。会使该 App 当前有效的守护进程授权失效；需要重启/重试。对直接资源权限的撤销请求会被拒绝，绝不会报告为已撤销。"
             },
             "recovery": "unknown",
             "target_arg": "app_id"
@@ -151,14 +167,16 @@
       {
         "name": "settings.list_pages",
         "summary": {
-          "en": "List every settings page this build exposes, including its id, label, and hint."
+          "en": "List every settings page this build exposes, including its id, label, and hint.",
+          "zh-CN": "列出此版本提供的每个设置页面，包括其 ID、标签和提示。"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List every settings page this build exposes, including its id, label, and hint."
+              "en": "List every settings page this build exposes, including its id, label, and hint.",
+              "zh-CN": "列出此版本提供的每个设置页面，包括其 ID、标签和提示。"
             },
             "recovery": "unknown"
           }
@@ -167,7 +185,8 @@
       {
         "name": "settings.search",
         "summary": {
-          "en": "Case-insensitively search settings page ids, labels, and hints."
+          "en": "Case-insensitively search settings page ids, labels, and hints.",
+          "zh-CN": "搜索设置页面的 ID、标签和提示，不区分大小写。"
         },
         "args": [
           {
@@ -175,7 +194,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Natural-language fragment to find."
+              "en": "Natural-language fragment to find.",
+              "zh-CN": "要查找的自然语言片段"
             }
           },
           {
@@ -184,7 +204,8 @@
             "required": false,
             "default": 5,
             "label": {
-              "en": "Maximum matches; values are clamped to 1 through 20."
+              "en": "Maximum matches; values are clamped to 1 through 20.",
+              "zh-CN": "最大匹配数；数值会限制在 1 到 20 之间。"
             }
           }
         ],
@@ -192,7 +213,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Case-insensitively search settings page ids, labels, and hints."
+              "en": "Case-insensitively search settings page ids, labels, and hints.",
+              "zh-CN": "搜索设置页面的 ID、标签和提示，不区分大小写。"
             },
             "recovery": "unknown"
           }
@@ -201,7 +223,8 @@
       {
         "name": "settings.open",
         "summary": {
-          "en": "Open Settings, optionally jumping directly to a page."
+          "en": "Open Settings, optionally jumping directly to a page.",
+          "zh-CN": "打开“设置”，可选择直接跳到某个页面。"
         },
         "args": [
           {
@@ -209,7 +232,8 @@
             "kind": "name",
             "required": false,
             "label": {
-              "en": "Page id such as wireless or appearance."
+              "en": "Page id such as wireless or appearance.",
+              "zh-CN": "页面 ID，例如 wireless 或 appearance"
             }
           }
         ],
@@ -217,7 +241,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Open Settings, optionally jumping directly to a page."
+              "en": "Open Settings, optionally jumping directly to a page.",
+              "zh-CN": "打开“设置”，可选择直接跳到某个页面。"
             },
             "recovery": "unknown"
           }
@@ -226,13 +251,15 @@
       {
         "name": "accessibility-manager.status",
         "summary": {
-          "en": "Inspect accessibility state"
+          "en": "Inspect accessibility state",
+          "zh-CN": "检查辅助功能状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect accessibility state"
+              "en": "Inspect accessibility state",
+              "zh-CN": "检查辅助功能状态"
             },
             "recovery": "unknown"
           }
@@ -241,7 +268,8 @@
       {
         "name": "accessibility-manager.screen-reader",
         "summary": {
-          "en": "Enable or disable screen reader"
+          "en": "Enable or disable screen reader",
+          "zh-CN": "启用或停用屏幕阅读器"
         },
         "args": [
           {
@@ -258,7 +286,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Enable or disable screen reader"
+              "en": "Enable or disable screen reader",
+              "zh-CN": "启用或停用屏幕阅读器"
             },
             "recovery": "unknown"
           }
@@ -267,7 +296,8 @@
       {
         "name": "accessibility-manager.magnifier",
         "summary": {
-          "en": "Enable or disable magnifier"
+          "en": "Enable or disable magnifier",
+          "zh-CN": "启用或停用放大镜"
         },
         "args": [
           {
@@ -284,7 +314,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Enable or disable magnifier"
+              "en": "Enable or disable magnifier",
+              "zh-CN": "启用或停用放大镜"
             },
             "recovery": "unknown"
           }
@@ -293,7 +324,8 @@
       {
         "name": "accessibility-manager.invert",
         "summary": {
-          "en": "Enable or disable color inversion"
+          "en": "Enable or disable color inversion",
+          "zh-CN": "启用或停用颜色反转"
         },
         "args": [
           {
@@ -310,7 +342,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Enable or disable color inversion"
+              "en": "Enable or disable color inversion",
+              "zh-CN": "启用或停用颜色反转"
             },
             "recovery": "unknown"
           }
@@ -319,7 +352,8 @@
       {
         "name": "accessibility-manager.filter",
         "summary": {
-          "en": "Set color-vision filter"
+          "en": "Set color-vision filter",
+          "zh-CN": "设置色觉滤镜"
         },
         "args": [
           {
@@ -339,7 +373,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set color-vision filter"
+              "en": "Set color-vision filter",
+              "zh-CN": "设置色觉滤镜"
             },
             "recovery": "unknown"
           }
@@ -348,14 +383,16 @@
       {
         "name": "audio-manager.widget_sound",
         "summary": {
-          "en": "Read default audio devices and volume for the desktop widget"
+          "en": "Read default audio devices and volume for the desktop widget",
+          "zh-CN": "读取默认音频设备和音量，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read default audio devices and volume for the desktop widget"
+              "en": "Read default audio devices and volume for the desktop widget",
+              "zh-CN": "读取默认音频设备和音量，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -364,13 +401,15 @@
       {
         "name": "audio-manager.status",
         "summary": {
-          "en": "Inspect PipeWire audio state"
+          "en": "Inspect PipeWire audio state",
+          "zh-CN": "检查 PipeWire 音频状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect PipeWire audio state"
+              "en": "Inspect PipeWire audio state",
+              "zh-CN": "检查 PipeWire 音频状态"
             },
             "recovery": "unknown"
           }
@@ -379,7 +418,8 @@
       {
         "name": "audio-manager.output-volume",
         "summary": {
-          "en": "Set output volume"
+          "en": "Set output volume",
+          "zh-CN": "设置输出音量"
         },
         "args": [
           {
@@ -392,7 +432,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set output volume"
+              "en": "Set output volume",
+              "zh-CN": "设置输出音量"
             },
             "recovery": "unknown"
           }
@@ -401,7 +442,8 @@
       {
         "name": "audio-manager.input-volume",
         "summary": {
-          "en": "Set microphone volume"
+          "en": "Set microphone volume",
+          "zh-CN": "设置麦克风音量"
         },
         "args": [
           {
@@ -414,7 +456,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set microphone volume"
+              "en": "Set microphone volume",
+              "zh-CN": "设置麦克风音量"
             },
             "recovery": "unknown"
           }
@@ -423,7 +466,8 @@
       {
         "name": "audio-manager.output-mute",
         "summary": {
-          "en": "Mute or unmute output"
+          "en": "Mute or unmute output",
+          "zh-CN": "将输出静音或取消静音"
         },
         "args": [
           {
@@ -441,7 +485,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Mute or unmute output"
+              "en": "Mute or unmute output",
+              "zh-CN": "将输出静音或取消静音"
             },
             "recovery": "unknown"
           }
@@ -450,7 +495,8 @@
       {
         "name": "audio-manager.input-mute",
         "summary": {
-          "en": "Mute or unmute microphone"
+          "en": "Mute or unmute microphone",
+          "zh-CN": "将麦克风静音或取消静音"
         },
         "args": [
           {
@@ -468,7 +514,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Mute or unmute microphone"
+              "en": "Mute or unmute microphone",
+              "zh-CN": "将麦克风静音或取消静音"
             },
             "recovery": "unknown"
           }
@@ -477,7 +524,8 @@
       {
         "name": "audio-manager.output-default",
         "summary": {
-          "en": "Set default output node"
+          "en": "Set default output node",
+          "zh-CN": "设置默认输出节点"
         },
         "args": [
           {
@@ -490,7 +538,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set default output node"
+              "en": "Set default output node",
+              "zh-CN": "设置默认输出节点"
             },
             "recovery": "unknown"
           }
@@ -499,7 +548,8 @@
       {
         "name": "audio-manager.input-default",
         "summary": {
-          "en": "Set default input node"
+          "en": "Set default input node",
+          "zh-CN": "设置默认输入节点"
         },
         "args": [
           {
@@ -512,7 +562,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set default input node"
+              "en": "Set default input node",
+              "zh-CN": "设置默认输入节点"
             },
             "recovery": "unknown"
           }
@@ -521,7 +572,8 @@
       {
         "name": "audio-manager.output-route",
         "summary": {
-          "en": "Set an output node route"
+          "en": "Set an output node route",
+          "zh-CN": "设置输出节点的路由"
         },
         "args": [
           {
@@ -539,7 +591,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set an output node route"
+              "en": "Set an output node route",
+              "zh-CN": "设置输出节点的路由"
             },
             "recovery": "unknown"
           }
@@ -548,7 +601,8 @@
       {
         "name": "audio-manager.input-route",
         "summary": {
-          "en": "Set an input node route"
+          "en": "Set an input node route",
+          "zh-CN": "设置输入节点的路由"
         },
         "args": [
           {
@@ -566,7 +620,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set an input node route"
+              "en": "Set an input node route",
+              "zh-CN": "设置输入节点的路由"
             },
             "recovery": "unknown"
           }
@@ -575,7 +630,8 @@
       {
         "name": "audio-manager.profile",
         "summary": {
-          "en": "Set an audio device profile"
+          "en": "Set an audio device profile",
+          "zh-CN": "设置音频设备的配置文件"
         },
         "args": [
           {
@@ -593,7 +649,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set an audio device profile"
+              "en": "Set an audio device profile",
+              "zh-CN": "设置音频设备的配置文件"
             },
             "recovery": "unknown"
           }
@@ -602,14 +659,16 @@
       {
         "name": "bluetooth-manager.widget_devices",
         "summary": {
-          "en": "Read paired Bluetooth devices for the desktop widget"
+          "en": "Read paired Bluetooth devices for the desktop widget",
+          "zh-CN": "读取已配对的蓝牙设备，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read paired Bluetooth devices for the desktop widget"
+              "en": "Read paired Bluetooth devices for the desktop widget",
+              "zh-CN": "读取已配对的蓝牙设备，供桌面小组件使用"
             },
             "recovery": "not_applicable"
           }
@@ -618,13 +677,15 @@
       {
         "name": "bluetooth-manager.status",
         "summary": {
-          "en": "List Bluetooth adapters and devices"
+          "en": "List Bluetooth adapters and devices",
+          "zh-CN": "列出蓝牙适配器和设备"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List Bluetooth adapters and devices"
+              "en": "List Bluetooth adapters and devices",
+              "zh-CN": "列出蓝牙适配器和设备"
             },
             "recovery": "unknown"
           }
@@ -633,7 +694,8 @@
       {
         "name": "bluetooth-manager.power",
         "summary": {
-          "en": "Power a Bluetooth adapter on or off"
+          "en": "Power a Bluetooth adapter on or off",
+          "zh-CN": "打开或关闭蓝牙适配器的电源"
         },
         "args": [
           {
@@ -655,7 +717,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Power a Bluetooth adapter on or off"
+              "en": "Power a Bluetooth adapter on or off",
+              "zh-CN": "打开或关闭蓝牙适配器的电源"
             },
             "recovery": "unknown"
           }
@@ -664,7 +727,8 @@
       {
         "name": "bluetooth-manager.scan",
         "summary": {
-          "en": "Scan for nearby Bluetooth devices"
+          "en": "Scan for nearby Bluetooth devices",
+          "zh-CN": "扫描附近的蓝牙设备"
         },
         "args": [
           {
@@ -683,7 +747,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Scan for nearby Bluetooth devices"
+              "en": "Scan for nearby Bluetooth devices",
+              "zh-CN": "扫描附近的蓝牙设备"
             },
             "recovery": "unknown"
           }
@@ -692,7 +757,8 @@
       {
         "name": "bluetooth-manager.pair",
         "summary": {
-          "en": "Pair a Bluetooth device"
+          "en": "Pair a Bluetooth device",
+          "zh-CN": "配对蓝牙设备"
         },
         "args": [
           {
@@ -710,7 +776,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Pair a Bluetooth device"
+              "en": "Pair a Bluetooth device",
+              "zh-CN": "配对蓝牙设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -720,7 +787,8 @@
       {
         "name": "bluetooth-manager.pair-status",
         "summary": {
-          "en": "Check a Bluetooth pairing session"
+          "en": "Check a Bluetooth pairing session",
+          "zh-CN": "检查蓝牙配对会话"
         },
         "args": [
           {
@@ -733,7 +801,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Check a Bluetooth pairing session"
+              "en": "Check a Bluetooth pairing session",
+              "zh-CN": "检查蓝牙配对会话"
             },
             "recovery": "unknown"
           }
@@ -742,7 +811,8 @@
       {
         "name": "bluetooth-manager.pair-respond",
         "summary": {
-          "en": "Respond to a Bluetooth pairing prompt"
+          "en": "Respond to a Bluetooth pairing prompt",
+          "zh-CN": "响应蓝牙配对提示"
         },
         "args": [
           {
@@ -760,7 +830,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Respond to a Bluetooth pairing prompt"
+              "en": "Respond to a Bluetooth pairing prompt",
+              "zh-CN": "响应蓝牙配对提示"
             },
             "recovery": "unknown"
           }
@@ -769,7 +840,8 @@
       {
         "name": "bluetooth-manager.pair-cancel",
         "summary": {
-          "en": "Cancel a Bluetooth pairing session"
+          "en": "Cancel a Bluetooth pairing session",
+          "zh-CN": "取消蓝牙配对会话"
         },
         "args": [
           {
@@ -782,7 +854,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Cancel a Bluetooth pairing session"
+              "en": "Cancel a Bluetooth pairing session",
+              "zh-CN": "取消蓝牙配对会话"
             },
             "recovery": "unknown"
           }
@@ -791,7 +864,8 @@
       {
         "name": "bluetooth-manager.connect",
         "summary": {
-          "en": "Connect a Bluetooth device"
+          "en": "Connect a Bluetooth device",
+          "zh-CN": "连接蓝牙设备"
         },
         "args": [
           {
@@ -809,7 +883,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Connect a Bluetooth device"
+              "en": "Connect a Bluetooth device",
+              "zh-CN": "连接蓝牙设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -819,7 +894,8 @@
       {
         "name": "bluetooth-manager.disconnect",
         "summary": {
-          "en": "Disconnect a Bluetooth device"
+          "en": "Disconnect a Bluetooth device",
+          "zh-CN": "断开蓝牙设备"
         },
         "args": [
           {
@@ -837,7 +913,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Disconnect a Bluetooth device"
+              "en": "Disconnect a Bluetooth device",
+              "zh-CN": "断开蓝牙设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -847,7 +924,8 @@
       {
         "name": "bluetooth-manager.trust",
         "summary": {
-          "en": "Trust a Bluetooth device"
+          "en": "Trust a Bluetooth device",
+          "zh-CN": "信任蓝牙设备"
         },
         "args": [
           {
@@ -865,7 +943,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Trust a Bluetooth device"
+              "en": "Trust a Bluetooth device",
+              "zh-CN": "信任蓝牙设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -875,7 +954,8 @@
       {
         "name": "bluetooth-manager.untrust",
         "summary": {
-          "en": "Remove trust from a Bluetooth device"
+          "en": "Remove trust from a Bluetooth device",
+          "zh-CN": "移除对蓝牙设备的信任"
         },
         "args": [
           {
@@ -893,7 +973,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Remove trust from a Bluetooth device"
+              "en": "Remove trust from a Bluetooth device",
+              "zh-CN": "移除对蓝牙设备的信任"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -903,7 +984,8 @@
       {
         "name": "bluetooth-manager.forget",
         "summary": {
-          "en": "Forget a Bluetooth device"
+          "en": "Forget a Bluetooth device",
+          "zh-CN": "忘记蓝牙设备"
         },
         "args": [
           {
@@ -921,7 +1003,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Forget a Bluetooth device"
+              "en": "Forget a Bluetooth device",
+              "zh-CN": "忘记蓝牙设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -931,13 +1014,15 @@
       {
         "name": "camera-manager.status",
         "summary": {
-          "en": "List PipeWire camera nodes"
+          "en": "List PipeWire camera nodes",
+          "zh-CN": "列出 PipeWire 摄像头节点"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List PipeWire camera nodes"
+              "en": "List PipeWire camera nodes",
+              "zh-CN": "列出 PipeWire 摄像头节点"
             },
             "recovery": "unknown"
           }
@@ -946,7 +1031,8 @@
       {
         "name": "camera-manager.capture",
         "summary": {
-          "en": "Capture one still image"
+          "en": "Capture one still image",
+          "zh-CN": "拍摄一张静态图像"
         },
         "args": [
           {
@@ -992,7 +1078,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Capture one still image"
+              "en": "Capture one still image",
+              "zh-CN": "拍摄一张静态图像"
             },
             "recovery": "unknown",
             "target_arg": "destination"
@@ -1002,13 +1089,15 @@
       {
         "name": "desktop-manager.list",
         "summary": {
-          "en": "List running desktop windows"
+          "en": "List running desktop windows",
+          "zh-CN": "列出运行中的桌面窗口"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List running desktop windows"
+              "en": "List running desktop windows",
+              "zh-CN": "列出运行中的桌面窗口"
             },
             "recovery": "unknown"
           }
@@ -1017,7 +1106,8 @@
       {
         "name": "desktop-manager.focus",
         "summary": {
-          "en": "Focus a desktop window"
+          "en": "Focus a desktop window",
+          "zh-CN": "聚焦桌面窗口"
         },
         "args": [
           {
@@ -1030,7 +1120,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Focus a desktop window"
+              "en": "Focus a desktop window",
+              "zh-CN": "聚焦桌面窗口"
             },
             "recovery": "unknown"
           }
@@ -1039,7 +1130,8 @@
       {
         "name": "desktop-manager.close",
         "summary": {
-          "en": "Close a desktop window"
+          "en": "Close a desktop window",
+          "zh-CN": "关闭桌面窗口"
         },
         "args": [
           {
@@ -1052,7 +1144,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Close a desktop window"
+              "en": "Close a desktop window",
+              "zh-CN": "关闭桌面窗口"
             },
             "recovery": "unknown"
           }
@@ -1061,7 +1154,8 @@
       {
         "name": "desktop-manager.restart",
         "summary": {
-          "en": "Restart a desktop application"
+          "en": "Restart a desktop application",
+          "zh-CN": "重启桌面 App"
         },
         "args": [
           {
@@ -1079,7 +1173,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Restart a desktop application"
+              "en": "Restart a desktop application",
+              "zh-CN": "重启桌面 App"
             },
             "recovery": "unknown",
             "target_arg": "app_id"
@@ -1089,13 +1184,15 @@
       {
         "name": "display-manager.status",
         "summary": {
-          "en": "Inspect displays and backlights"
+          "en": "Inspect displays and backlights",
+          "zh-CN": "检查显示器和背光"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect displays and backlights"
+              "en": "Inspect displays and backlights",
+              "zh-CN": "检查显示器和背光"
             },
             "recovery": "unknown"
           }
@@ -1104,7 +1201,8 @@
       {
         "name": "display-manager.enable",
         "summary": {
-          "en": "Enable an output"
+          "en": "Enable an output",
+          "zh-CN": "启用显示输出"
         },
         "args": [
           {
@@ -1117,7 +1215,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Enable an output"
+              "en": "Enable an output",
+              "zh-CN": "启用显示输出"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1127,7 +1226,8 @@
       {
         "name": "display-manager.disable",
         "summary": {
-          "en": "Disable an output"
+          "en": "Disable an output",
+          "zh-CN": "停用显示输出"
         },
         "args": [
           {
@@ -1140,7 +1240,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Disable an output"
+              "en": "Disable an output",
+              "zh-CN": "停用显示输出"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1150,7 +1251,8 @@
       {
         "name": "display-manager.mirror",
         "summary": {
-          "en": "Mirror one output from another"
+          "en": "Mirror one output from another",
+          "zh-CN": "让一个显示输出镜像另一个显示输出"
         },
         "args": [
           {
@@ -1168,7 +1270,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Mirror one output from another"
+              "en": "Mirror one output from another",
+              "zh-CN": "让一个显示输出镜像另一个显示输出"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1178,7 +1281,8 @@
       {
         "name": "display-manager.position",
         "summary": {
-          "en": "Position an output"
+          "en": "Position an output",
+          "zh-CN": "设置显示输出的位置"
         },
         "args": [
           {
@@ -1201,7 +1305,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Position an output"
+              "en": "Position an output",
+              "zh-CN": "设置显示输出的位置"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1211,7 +1316,8 @@
       {
         "name": "display-manager.mode",
         "summary": {
-          "en": "Set output mode and optional properties"
+          "en": "Set output mode and optional properties",
+          "zh-CN": "设置显示输出的模式和可选属性"
         },
         "args": [
           {
@@ -1285,7 +1391,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set output mode and optional properties"
+              "en": "Set output mode and optional properties",
+              "zh-CN": "设置显示输出的模式和可选属性"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1295,7 +1402,8 @@
       {
         "name": "display-manager.scale",
         "summary": {
-          "en": "Set output scale"
+          "en": "Set output scale",
+          "zh-CN": "设置显示输出的缩放"
         },
         "args": [
           {
@@ -1313,7 +1421,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set output scale"
+              "en": "Set output scale",
+              "zh-CN": "设置显示输出的缩放"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -1323,7 +1432,8 @@
       {
         "name": "display-manager.apply-layout",
         "summary": {
-          "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
+          "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file",
+          "zh-CN": "应用 Hyprland-Lua 显示器文件中的每一行 hl.monitor(...)"
         },
         "args": [
           {
@@ -1344,7 +1454,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file"
+              "en": "Apply every hl.monitor(...) line of a Hyprland-Lua monitor file",
+              "zh-CN": "应用 Hyprland-Lua 显示器文件中的每一行 hl.monitor(...)"
             },
             "recovery": "unknown",
             "target_arg": "source"
@@ -1354,7 +1465,8 @@
       {
         "name": "display-manager.brightness",
         "summary": {
-          "en": "Set a kernel backlight percentage"
+          "en": "Set a kernel backlight percentage",
+          "zh-CN": "设置内核背光百分比"
         },
         "args": [
           {
@@ -1372,7 +1484,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set a kernel backlight percentage"
+              "en": "Set a kernel backlight percentage",
+              "zh-CN": "设置内核背光百分比"
             },
             "recovery": "unknown"
           }
@@ -1381,7 +1494,8 @@
       {
         "name": "display-manager.restore",
         "summary": {
-          "en": "Restore a previous display state"
+          "en": "Restore a previous display state",
+          "zh-CN": "恢复之前的显示状态"
         },
         "args": [
           {
@@ -1402,7 +1516,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a previous display state"
+              "en": "Restore a previous display state",
+              "zh-CN": "恢复之前的显示状态"
             },
             "recovery": "unknown"
           }
@@ -1411,7 +1526,8 @@
       {
         "name": "location-manager.locate",
         "summary": {
-          "en": "Get current location (city, region, country, coordinates, timezone) for weather, rain, snow, temperature, or local queries. 获取当前位置、城市、天气、下雨、下雪、气温。"
+          "en": "Get current location (city, region, country, coordinates, timezone) for weather, rain, snow, temperature, or local queries. 获取当前位置、城市、天气、下雨、下雪、气温。",
+          "zh-CN": "获取当前位置（城市、地区、国家/地区、坐标、时区），用于查询天气、下雨、下雪、气温或本地信息。"
         },
         "args": [
           {
@@ -1432,7 +1548,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Request current location"
+              "en": "Request current location",
+              "zh-CN": "请求当前位置"
             },
             "recovery": "unknown"
           }
@@ -1441,7 +1558,8 @@
       {
         "name": "location-manager.timezone",
         "summary": {
-          "en": "Suggest the current timezone"
+          "en": "Suggest the current timezone",
+          "zh-CN": "建议当前时区"
         },
         "args": [
           {
@@ -1462,7 +1580,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Suggest the current timezone"
+              "en": "Suggest the current timezone",
+              "zh-CN": "建议当前时区"
             },
             "recovery": "unknown"
           }
@@ -1471,14 +1590,16 @@
       {
         "name": "network-manager.widget_status",
         "summary": {
-          "en": "Read active network connections for the desktop widget"
+          "en": "Read active network connections for the desktop widget",
+          "zh-CN": "读取活动的网络连接，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read active network connections for the desktop widget"
+              "en": "Read active network connections for the desktop widget",
+              "zh-CN": "读取活动的网络连接，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -1487,13 +1608,15 @@
       {
         "name": "network-manager.status",
         "summary": {
-          "en": "Inspect NetworkManager state"
+          "en": "Inspect NetworkManager state",
+          "zh-CN": "检查 NetworkManager 状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect NetworkManager state"
+              "en": "Inspect NetworkManager state",
+              "zh-CN": "检查 NetworkManager 状态"
             },
             "recovery": "unknown"
           }
@@ -1502,13 +1625,15 @@
       {
         "name": "network-manager.wifi-list",
         "summary": {
-          "en": "List nearby Wi-Fi networks"
+          "en": "List nearby Wi-Fi networks",
+          "zh-CN": "列出附近的 Wi-Fi 网络"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List nearby Wi-Fi networks"
+              "en": "List nearby Wi-Fi networks",
+              "zh-CN": "列出附近的 Wi-Fi 网络"
             },
             "recovery": "unknown"
           }
@@ -1517,13 +1642,15 @@
       {
         "name": "network-manager.connection-list",
         "summary": {
-          "en": "List NetworkManager connections"
+          "en": "List NetworkManager connections",
+          "zh-CN": "列出 NetworkManager 连接"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List NetworkManager connections"
+              "en": "List NetworkManager connections",
+              "zh-CN": "列出 NetworkManager 连接"
             },
             "recovery": "unknown"
           }
@@ -1532,13 +1659,15 @@
       {
         "name": "network-manager.vpn-list",
         "summary": {
-          "en": "List VPN profiles"
+          "en": "List VPN profiles",
+          "zh-CN": "列出 VPN 配置"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List VPN profiles"
+              "en": "List VPN profiles",
+              "zh-CN": "列出 VPN 配置"
             },
             "recovery": "unknown"
           }
@@ -1547,7 +1676,8 @@
       {
         "name": "network-manager.wifi-connect",
         "summary": {
-          "en": "Connect to Wi-Fi"
+          "en": "Connect to Wi-Fi",
+          "zh-CN": "连接 Wi-Fi"
         },
         "args": [
           {
@@ -1565,7 +1695,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Connect to Wi-Fi"
+              "en": "Connect to Wi-Fi",
+              "zh-CN": "连接 Wi-Fi"
             },
             "recovery": "unknown"
           }
@@ -1574,7 +1705,8 @@
       {
         "name": "network-manager.wifi-disconnect",
         "summary": {
-          "en": "Disconnect a Wi-Fi device"
+          "en": "Disconnect a Wi-Fi device",
+          "zh-CN": "断开 Wi-Fi 设备"
         },
         "args": [
           {
@@ -1587,7 +1719,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Disconnect a Wi-Fi device"
+              "en": "Disconnect a Wi-Fi device",
+              "zh-CN": "断开 Wi-Fi 设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -1597,7 +1730,8 @@
       {
         "name": "network-manager.wifi-forget",
         "summary": {
-          "en": "Forget a Wi-Fi connection"
+          "en": "Forget a Wi-Fi connection",
+          "zh-CN": "忘记 Wi-Fi 连接"
         },
         "args": [
           {
@@ -1610,7 +1744,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Forget a Wi-Fi connection"
+              "en": "Forget a Wi-Fi connection",
+              "zh-CN": "忘记 Wi-Fi 连接"
             },
             "recovery": "unknown"
           }
@@ -1619,7 +1754,8 @@
       {
         "name": "network-manager.wifi-toggle",
         "summary": {
-          "en": "Turn Wi-Fi on or off"
+          "en": "Turn Wi-Fi on or off",
+          "zh-CN": "打开或关闭 Wi-Fi"
         },
         "args": [
           {
@@ -1636,7 +1772,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Turn Wi-Fi on or off"
+              "en": "Turn Wi-Fi on or off",
+              "zh-CN": "打开或关闭 Wi-Fi"
             },
             "recovery": "unknown"
           }
@@ -1645,7 +1782,8 @@
       {
         "name": "network-manager.airplane",
         "summary": {
-          "en": "Turn airplane mode on or off"
+          "en": "Turn airplane mode on or off",
+          "zh-CN": "打开或关闭飞行模式"
         },
         "args": [
           {
@@ -1662,7 +1800,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Turn airplane mode on or off"
+              "en": "Turn airplane mode on or off",
+              "zh-CN": "打开或关闭飞行模式"
             },
             "recovery": "unknown"
           }
@@ -1671,7 +1810,8 @@
       {
         "name": "network-manager.vpn-up",
         "summary": {
-          "en": "Activate a VPN profile"
+          "en": "Activate a VPN profile",
+          "zh-CN": "启用 VPN 配置"
         },
         "args": [
           {
@@ -1684,7 +1824,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Activate a VPN profile"
+              "en": "Activate a VPN profile",
+              "zh-CN": "启用 VPN 配置"
             },
             "recovery": "unknown"
           }
@@ -1693,7 +1834,8 @@
       {
         "name": "network-manager.vpn-down",
         "summary": {
-          "en": "Deactivate a VPN profile"
+          "en": "Deactivate a VPN profile",
+          "zh-CN": "停用 VPN 配置"
         },
         "args": [
           {
@@ -1706,7 +1848,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Deactivate a VPN profile"
+              "en": "Deactivate a VPN profile",
+              "zh-CN": "停用 VPN 配置"
             },
             "recovery": "unknown"
           }
@@ -1715,14 +1858,16 @@
       {
         "name": "power-manager.widget_battery",
         "summary": {
-          "en": "Read battery charge for the desktop widget"
+          "en": "Read battery charge for the desktop widget",
+          "zh-CN": "读取电池电量，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read battery charge for the desktop widget"
+              "en": "Read battery charge for the desktop widget",
+              "zh-CN": "读取电池电量，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -1731,13 +1876,15 @@
       {
         "name": "power-manager.status",
         "summary": {
-          "en": "Inspect batteries and power capabilities"
+          "en": "Inspect batteries and power capabilities",
+          "zh-CN": "检查电池和电源功能"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect batteries and power capabilities"
+              "en": "Inspect batteries and power capabilities",
+              "zh-CN": "检查电池和电源功能"
             },
             "recovery": "unknown"
           }
@@ -1746,7 +1893,8 @@
       {
         "name": "power-manager.suspend",
         "summary": {
-          "en": "Suspend the computer"
+          "en": "Suspend the computer",
+          "zh-CN": "让电脑进入睡眠"
         },
         "args": [
           {
@@ -1763,7 +1911,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Suspend the computer"
+              "en": "Suspend the computer",
+              "zh-CN": "让电脑进入睡眠"
             },
             "recovery": "unknown"
           }
@@ -1772,7 +1921,8 @@
       {
         "name": "power-manager.hibernate",
         "summary": {
-          "en": "Hibernate the computer"
+          "en": "Hibernate the computer",
+          "zh-CN": "让电脑进入休眠"
         },
         "args": [
           {
@@ -1789,7 +1939,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Hibernate the computer"
+              "en": "Hibernate the computer",
+              "zh-CN": "让电脑进入休眠"
             },
             "recovery": "unknown"
           }
@@ -1798,7 +1949,8 @@
       {
         "name": "power-manager.hybrid-sleep",
         "summary": {
-          "en": "Enter hybrid sleep"
+          "en": "Enter hybrid sleep",
+          "zh-CN": "进入混合睡眠"
         },
         "args": [
           {
@@ -1815,7 +1967,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Enter hybrid sleep"
+              "en": "Enter hybrid sleep",
+              "zh-CN": "进入混合睡眠"
             },
             "recovery": "unknown"
           }
@@ -1824,7 +1977,8 @@
       {
         "name": "power-manager.suspend-then-hibernate",
         "summary": {
-          "en": "Suspend then hibernate"
+          "en": "Suspend then hibernate",
+          "zh-CN": "先睡眠，再休眠"
         },
         "args": [
           {
@@ -1841,7 +1995,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Suspend then hibernate"
+              "en": "Suspend then hibernate",
+              "zh-CN": "先睡眠，再休眠"
             },
             "recovery": "unknown"
           }
@@ -1850,7 +2005,8 @@
       {
         "name": "power-manager.reboot",
         "summary": {
-          "en": "Reboot the computer"
+          "en": "Reboot the computer",
+          "zh-CN": "重启电脑"
         },
         "args": [
           {
@@ -1867,7 +2023,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Reboot the computer"
+              "en": "Reboot the computer",
+              "zh-CN": "重启电脑"
             },
             "recovery": "unknown"
           }
@@ -1876,7 +2033,8 @@
       {
         "name": "power-manager.poweroff",
         "summary": {
-          "en": "Power off the computer"
+          "en": "Power off the computer",
+          "zh-CN": "将电脑关机"
         },
         "args": [
           {
@@ -1893,7 +2051,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Power off the computer"
+              "en": "Power off the computer",
+              "zh-CN": "将电脑关机"
             },
             "recovery": "unknown"
           }
@@ -1902,7 +2061,8 @@
       {
         "name": "power-manager.profile",
         "summary": {
-          "en": "Set the power profile (performance, balanced or power-saver)"
+          "en": "Set the power profile (performance, balanced or power-saver)",
+          "zh-CN": "设置电源模式（performance、balanced 或 power-saver）"
         },
         "args": [
           {
@@ -1920,7 +2080,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set the power profile (performance, balanced or power-saver)"
+              "en": "Set the power profile (performance, balanced or power-saver)",
+              "zh-CN": "设置电源模式（performance、balanced 或 power-saver）"
             },
             "recovery": "unknown"
           }
@@ -1929,13 +2090,15 @@
       {
         "name": "power-manager.lock",
         "summary": {
-          "en": "Lock the screen"
+          "en": "Lock the screen",
+          "zh-CN": "锁定屏幕"
         },
         "effects": [
           {
             "kind": "execute",
             "label": {
-              "en": "Lock the screen"
+              "en": "Lock the screen",
+              "zh-CN": "锁定屏幕"
             },
             "recovery": "unknown"
           }
@@ -1944,13 +2107,15 @@
       {
         "name": "printer-manager.status",
         "summary": {
-          "en": "List CUPS printers"
+          "en": "List CUPS printers",
+          "zh-CN": "列出 CUPS 打印机"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List CUPS printers"
+              "en": "List CUPS printers",
+              "zh-CN": "列出 CUPS 打印机"
             },
             "recovery": "unknown"
           }
@@ -1959,7 +2124,8 @@
       {
         "name": "printer-manager.capabilities",
         "summary": {
-          "en": "Inspect printer capabilities"
+          "en": "Inspect printer capabilities",
+          "zh-CN": "检查打印机功能"
         },
         "args": [
           {
@@ -1972,7 +2138,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect printer capabilities"
+              "en": "Inspect printer capabilities",
+              "zh-CN": "检查打印机功能"
             },
             "recovery": "unknown",
             "target_arg": "printer"
@@ -1982,7 +2149,8 @@
       {
         "name": "printer-manager.jobs",
         "summary": {
-          "en": "Inspect queued print jobs"
+          "en": "Inspect queued print jobs",
+          "zh-CN": "检查队列中的打印作业"
         },
         "args": [
           {
@@ -1995,7 +2163,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect queued print jobs"
+              "en": "Inspect queued print jobs",
+              "zh-CN": "检查队列中的打印作业"
             },
             "recovery": "unknown",
             "target_arg": "printer"
@@ -2005,7 +2174,8 @@
       {
         "name": "printer-manager.print",
         "summary": {
-          "en": "Print a file"
+          "en": "Print a file",
+          "zh-CN": "打印文件"
         },
         "args": [
           {
@@ -2053,7 +2223,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Print a file"
+              "en": "Print a file",
+              "zh-CN": "打印文件"
             },
             "recovery": "unknown",
             "target_arg": "source"
@@ -2063,7 +2234,8 @@
       {
         "name": "printer-manager.cancel",
         "summary": {
-          "en": "Cancel an owned print job"
+          "en": "Cancel an owned print job",
+          "zh-CN": "取消属于自己的打印作业"
         },
         "args": [
           {
@@ -2085,7 +2257,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Cancel an owned print job"
+              "en": "Cancel an owned print job",
+              "zh-CN": "取消属于自己的打印作业"
             },
             "recovery": "unknown"
           }
@@ -2094,13 +2267,15 @@
       {
         "name": "user-manager.status",
         "summary": {
-          "en": "List local users and groups"
+          "en": "List local users and groups",
+          "zh-CN": "列出本地用户和群组"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List local users and groups"
+              "en": "List local users and groups",
+              "zh-CN": "列出本地用户和群组"
             },
             "recovery": "unknown"
           }
@@ -2109,7 +2284,8 @@
       {
         "name": "user-manager.create-user",
         "summary": {
-          "en": "Create a regular local user"
+          "en": "Create a regular local user",
+          "zh-CN": "创建普通本地用户"
         },
         "args": [
           {
@@ -2140,7 +2316,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a regular local user"
+              "en": "Create a regular local user",
+              "zh-CN": "创建普通本地用户"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2150,7 +2327,8 @@
       {
         "name": "user-manager.delete-user",
         "summary": {
-          "en": "Delete a regular user account"
+          "en": "Delete a regular user account",
+          "zh-CN": "删除普通用户账户"
         },
         "args": [
           {
@@ -2176,7 +2354,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a regular user account"
+              "en": "Delete a regular user account",
+              "zh-CN": "删除普通用户账户"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2186,7 +2365,8 @@
       {
         "name": "user-manager.lock-user",
         "summary": {
-          "en": "Lock a user password"
+          "en": "Lock a user password",
+          "zh-CN": "锁定用户密码"
         },
         "args": [
           {
@@ -2199,7 +2379,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Lock a user password"
+              "en": "Lock a user password",
+              "zh-CN": "锁定用户密码"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2209,7 +2390,8 @@
       {
         "name": "user-manager.unlock-user",
         "summary": {
-          "en": "Unlock a user password"
+          "en": "Unlock a user password",
+          "zh-CN": "解锁用户密码"
         },
         "args": [
           {
@@ -2222,7 +2404,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Unlock a user password"
+              "en": "Unlock a user password",
+              "zh-CN": "解锁用户密码"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2232,7 +2415,8 @@
       {
         "name": "user-manager.set-shell",
         "summary": {
-          "en": "Set a user's login shell"
+          "en": "Set a user's login shell",
+          "zh-CN": "设置用户的登录 shell"
         },
         "args": [
           {
@@ -2250,7 +2434,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set a user's login shell"
+              "en": "Set a user's login shell",
+              "zh-CN": "设置用户的登录 shell"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2260,7 +2445,8 @@
       {
         "name": "user-manager.set-password",
         "summary": {
-          "en": "Set a user password from a credential"
+          "en": "Set a user password from a credential",
+          "zh-CN": "使用凭证设置用户密码"
         },
         "args": [
           {
@@ -2278,7 +2464,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set a user password from a credential"
+              "en": "Set a user password from a credential",
+              "zh-CN": "使用凭证设置用户密码"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2288,7 +2475,8 @@
       {
         "name": "user-manager.create-group",
         "summary": {
-          "en": "Create a regular group"
+          "en": "Create a regular group",
+          "zh-CN": "创建普通群组"
         },
         "args": [
           {
@@ -2301,7 +2489,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a regular group"
+              "en": "Create a regular group",
+              "zh-CN": "创建普通群组"
             },
             "recovery": "unknown",
             "target_arg": "group"
@@ -2311,7 +2500,8 @@
       {
         "name": "user-manager.delete-group",
         "summary": {
-          "en": "Delete a regular group"
+          "en": "Delete a regular group",
+          "zh-CN": "删除普通群组"
         },
         "args": [
           {
@@ -2332,7 +2522,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a regular group"
+              "en": "Delete a regular group",
+              "zh-CN": "删除普通群组"
             },
             "recovery": "unknown",
             "target_arg": "group"
@@ -2342,7 +2533,8 @@
       {
         "name": "user-manager.add-to-group",
         "summary": {
-          "en": "Add a user to a group"
+          "en": "Add a user to a group",
+          "zh-CN": "将用户加入群组"
         },
         "args": [
           {
@@ -2360,7 +2552,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Add a user to a group"
+              "en": "Add a user to a group",
+              "zh-CN": "将用户加入群组"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2370,7 +2563,8 @@
       {
         "name": "user-manager.remove-from-group",
         "summary": {
-          "en": "Remove a user from a group"
+          "en": "Remove a user from a group",
+          "zh-CN": "将用户移出群组"
         },
         "args": [
           {
@@ -2388,7 +2582,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Remove a user from a group"
+              "en": "Remove a user from a group",
+              "zh-CN": "将用户移出群组"
             },
             "recovery": "unknown",
             "target_arg": "user"
@@ -2398,7 +2593,8 @@
       {
         "name": "user-manager.restore",
         "summary": {
-          "en": "Restore an identity backup"
+          "en": "Restore an identity backup",
+          "zh-CN": "恢复身份备份"
         },
         "args": [
           {
@@ -2419,7 +2615,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore an identity backup"
+              "en": "Restore an identity backup",
+              "zh-CN": "恢复身份备份"
             },
             "recovery": "unknown"
           }
@@ -2428,13 +2625,15 @@
       {
         "name": "time-manager.status",
         "summary": {
-          "en": "Show the local time, time zone and network time sync"
+          "en": "Show the local time, time zone and network time sync",
+          "zh-CN": "显示本地时间、时区和网络时间同步状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show the local time, time zone and network time sync"
+              "en": "Show the local time, time zone and network time sync",
+              "zh-CN": "显示本地时间、时区和网络时间同步状态"
             },
             "recovery": "unknown"
           }
@@ -2443,7 +2642,8 @@
       {
         "name": "time-manager.timezone",
         "summary": {
-          "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+          "en": "Set the system time zone (IANA name such as Asia/Shanghai)",
+          "zh-CN": "设置系统时区（IANA 名称，例如 Asia/Shanghai）"
         },
         "args": [
           {
@@ -2456,7 +2656,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set the system time zone (IANA name such as Asia/Shanghai)"
+              "en": "Set the system time zone (IANA name such as Asia/Shanghai)",
+              "zh-CN": "设置系统时区（IANA 名称，例如 Asia/Shanghai）"
             },
             "recovery": "unknown"
           }
@@ -2465,7 +2666,8 @@
       {
         "name": "time-manager.ntp",
         "summary": {
-          "en": "Turn automatic network time on or off"
+          "en": "Turn automatic network time on or off",
+          "zh-CN": "打开或关闭自动网络时间"
         },
         "args": [
           {
@@ -2482,7 +2684,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Turn automatic network time on or off"
+              "en": "Turn automatic network time on or off",
+              "zh-CN": "打开或关闭自动网络时间"
             },
             "recovery": "unknown"
           }
@@ -2491,7 +2694,8 @@
       {
         "name": "ai-manager.status",
         "summary": {
-          "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+          "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)",
+          "zh-CN": "显示每种 AI 模态所配置的提供方和模型（文本对话、tts、stt、imagegen、embed、decision）"
         },
         "args": [
           {
@@ -2513,7 +2717,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)"
+              "en": "Show the configured provider and model of each AI modality (text chat, tts, stt, imagegen, embed, decision)",
+              "zh-CN": "显示每种 AI 模态所配置的提供方和模型（文本对话、tts、stt、imagegen、embed、decision）"
             },
             "recovery": "unknown"
           }
@@ -2522,7 +2727,8 @@
       {
         "name": "ai-manager.providers",
         "summary": {
-          "en": "List the providers and models available for one AI modality"
+          "en": "List the providers and models available for one AI modality",
+          "zh-CN": "列出某种 AI 模态可用的提供方和模型"
         },
         "args": [
           {
@@ -2543,7 +2749,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List the providers and models available for one AI modality"
+              "en": "List the providers and models available for one AI modality",
+              "zh-CN": "列出某种 AI 模态可用的提供方和模型"
             },
             "recovery": "unknown"
           }
@@ -2552,7 +2759,8 @@
       {
         "name": "ai-manager.models",
         "summary": {
-          "en": "List the models offered by a signed-in text provider"
+          "en": "List the models offered by a signed-in text provider",
+          "zh-CN": "列出已登录的文本提供方所提供的模型"
         },
         "args": [
           {
@@ -2583,7 +2791,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List the models offered by a signed-in text provider"
+              "en": "List the models offered by a signed-in text provider",
+              "zh-CN": "列出已登录的文本提供方所提供的模型"
             },
             "recovery": "unknown"
           }
@@ -2592,7 +2801,8 @@
       {
         "name": "ai-manager.set",
         "summary": {
-          "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+          "en": "Switch the provider and model of one AI modality; applies from the next Agent task",
+          "zh-CN": "切换某种 AI 模态的提供方和模型；从下一个 Agent 任务开始生效"
         },
         "args": [
           {
@@ -2648,7 +2858,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Switch the provider and model of one AI modality; applies from the next Agent task"
+              "en": "Switch the provider and model of one AI modality; applies from the next Agent task",
+              "zh-CN": "切换某种 AI 模态的提供方和模型；从下一个 Agent 任务开始生效"
             },
             "recovery": "unknown"
           }
@@ -2657,13 +2868,15 @@
       {
         "name": "appearance-manager.status",
         "summary": {
-          "en": "Show the light, dark or automatic appearance mode"
+          "en": "Show the light, dark or automatic appearance mode",
+          "zh-CN": "显示浅色、深色或自动外观模式"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show the light, dark or automatic appearance mode"
+              "en": "Show the light, dark or automatic appearance mode",
+              "zh-CN": "显示浅色、深色或自动外观模式"
             },
             "recovery": "unknown"
           }
@@ -2672,7 +2885,8 @@
       {
         "name": "appearance-manager.mode",
         "summary": {
-          "en": "Switch the appearance to light, dark or automatic"
+          "en": "Switch the appearance to light, dark or automatic",
+          "zh-CN": "将外观切换为浅色、深色或自动"
         },
         "args": [
           {
@@ -2690,7 +2904,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Switch the appearance to light, dark or automatic"
+              "en": "Switch the appearance to light, dark or automatic",
+              "zh-CN": "将外观切换为浅色、深色或自动"
             },
             "recovery": "unknown"
           }
@@ -2699,7 +2914,8 @@
       {
         "name": "appearance-manager.wallpaper",
         "summary": {
-          "en": "Set the desktop wallpaper from an image file"
+          "en": "Set the desktop wallpaper from an image file",
+          "zh-CN": "使用图片文件设置桌面壁纸"
         },
         "args": [
           {
@@ -2712,7 +2928,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Set the desktop wallpaper from an image file"
+              "en": "Set the desktop wallpaper from an image file",
+              "zh-CN": "使用图片文件设置桌面壁纸"
             },
             "recovery": "unknown"
           }
@@ -2721,13 +2938,15 @@
       {
         "name": "apps-manager.list",
         "summary": {
-          "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+          "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled",
+          "zh-CN": "列出已安装的 App（Debian 软件包、Yu OS App 和 Flatpak），以及每个 App 是否可以卸载"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled"
+              "en": "List installed apps (Debian packages, Yu OS Apps and Flatpak) and whether each can be uninstalled",
+              "zh-CN": "列出已安装的 App（Debian 软件包、Yu OS App 和 Flatpak），以及每个 App 是否可以卸载"
             },
             "recovery": "unknown"
           }
@@ -2736,7 +2955,8 @@
       {
         "name": "apps-manager.search",
         "summary": {
-          "en": "Search installable apps on Flathub and in the Debian archive"
+          "en": "Search installable apps on Flathub and in the Debian archive",
+          "zh-CN": "在 Flathub 和 Debian 软件仓库中搜索可安装的 App"
         },
         "args": [
           {
@@ -2755,7 +2975,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Search installable apps on Flathub and in the Debian archive"
+              "en": "Search installable apps on Flathub and in the Debian archive",
+              "zh-CN": "在 Flathub 和 Debian 软件仓库中搜索可安装的 App"
             },
             "recovery": "unknown"
           }
@@ -2764,7 +2985,8 @@
       {
         "name": "apps-manager.install",
         "summary": {
-          "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+          "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)",
+          "zh-CN": "从 Flathub（source 为 flatpak）安装 App，或安装 Debian 软件包（source 为 apt）"
         },
         "args": [
           {
@@ -2802,7 +3024,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)"
+              "en": "Install an app from Flathub (source flatpak) or a Debian package (source apt)",
+              "zh-CN": "从 Flathub（source 为 flatpak）安装 App，或安装 Debian 软件包（source 为 apt）"
             },
             "recovery": "unknown"
           }
@@ -2811,7 +3034,8 @@
       {
         "name": "apps-manager.uninstall",
         "summary": {
-          "en": "Uninstall an app; system packages and removals that would take other packages are refused"
+          "en": "Uninstall an app; system packages and removals that would take other packages are refused",
+          "zh-CN": "卸载 App；拒绝卸载系统软件包，也拒绝会连带移除其他软件包的卸载操作"
         },
         "args": [
           {
@@ -2843,7 +3067,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Uninstall an app; system packages and removals that would take other packages are refused"
+              "en": "Uninstall an app; system packages and removals that would take other packages are refused",
+              "zh-CN": "卸载 App；拒绝卸载系统软件包，也拒绝会连带移除其他软件包的卸载操作"
             },
             "recovery": "unknown"
           }
@@ -2854,7 +3079,8 @@
   "widgets": {
     "sound": {
       "label": {
-        "en": "Sound"
+        "en": "Sound",
+        "zh-CN": "声音"
       },
       "sizes": [
         "small"
@@ -2865,7 +3091,8 @@
       "actions": {
         "mute": {
           "label": {
-            "en": "Mute"
+            "en": "Mute",
+            "zh-CN": "静音"
           },
           "tool": "audio-manager.output-mute"
         }
@@ -2873,7 +3100,8 @@
     },
     "devices": {
       "label": {
-        "en": "Bluetooth"
+        "en": "Bluetooth",
+        "zh-CN": "蓝牙"
       },
       "sizes": [
         "small",
@@ -2885,7 +3113,8 @@
       "actions": {
         "power": {
           "label": {
-            "en": "Toggle Bluetooth"
+            "en": "Toggle Bluetooth",
+            "zh-CN": "打开或关闭蓝牙"
           },
           "tool": "bluetooth-manager.power"
         }
@@ -2893,7 +3122,8 @@
     },
     "status": {
       "label": {
-        "en": "Network"
+        "en": "Network",
+        "zh-CN": "网络"
       },
       "sizes": [
         "small",
@@ -2905,7 +3135,8 @@
       "actions": {
         "wifi": {
           "label": {
-            "en": "Toggle Wi-Fi"
+            "en": "Toggle Wi-Fi",
+            "zh-CN": "打开或关闭 Wi-Fi"
           },
           "tool": "network-manager.wifi-toggle"
         }
@@ -2913,7 +3144,8 @@
     },
     "battery": {
       "label": {
-        "en": "Battery"
+        "en": "Battery",
+        "zh-CN": "电池"
       },
       "sizes": [
         "small"
@@ -2924,7 +3156,8 @@
       "actions": {
         "sleep": {
           "label": {
-            "en": "Sleep"
+            "en": "Sleep",
+            "zh-CN": "睡眠"
           },
           "tool": "power-manager.suspend"
         }

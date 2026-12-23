@@ -1,0 +1,15 @@
+{
+  "Network": "网络",
+  "full": "已联网",
+  "limited": "无法访问互联网",
+  "portal": "需要登录网络",
+  "none": "未联网",
+  "unknown": "联网状态未知",
+  "Wi-Fi enabled": "Wi-Fi 已开启",
+  "Wi-Fi disabled": "Wi-Fi 已关闭",
+  "wifi": "Wi-Fi",
+  "ethernet": "以太网",
+  "bt": "蓝牙",
+  "gsm": "移动网络",
+  "bridge": "网桥"
+}

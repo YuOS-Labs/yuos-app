@@ -310,7 +310,7 @@ never imported/replayed or used as a failure fallback. Native settings and
 historical data remain in their existing locations.
 Headless acceptance does not establish interactive visual/full-image readiness.
 Capture preserves the independent ashpd/zbus/Tokio graph, original interactive
-portal experience, notifications, 72 locales and all icons/build inputs. It has
+portal experience, notifications and all icons/build inputs. It has
 no libcosmic renderer or file-chooser dependency to replace. Non-interactive
 CLI and MCP use the same typed OS service and private OS-owned PNG helper.
 The broker requires `desktop.capture:screen` separately from exact
@@ -389,7 +389,7 @@ calls and the runtime checks exact scopes before the typed launch service.
 The native UI service's catalog/history and per-App MCP data remain separate.
 
 Media Player preserves the full standalone native video/audio UI, renderer
-and optional dependency graph, thumbnailer and 72 locales. Its MPRIS backend
+and optional dependency graph and thumbnailer. Its MPRIS backend
 publishes the native UI's state and routes controls through the same UI event
 loop, including a working Stop/reset action. MCP holds no bus and no second
 playback cache. The fixed OS adapter verifies owner, installed native process

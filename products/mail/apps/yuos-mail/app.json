@@ -4,7 +4,7 @@
   "schema_version": 2,
   "name": {
     "en": "Email",
-    "zh-CN": "Email"
+    "zh-CN": "邮件"
   },
   "summary": {
     "en": "Read, search, compose, and organize email in the native Yu OS Email client.",
@@ -25,10 +25,12 @@
   "objects": {
     "mail-message": {
       "label": {
-        "en": "Yu Mail message"
+        "en": "Yu Mail message",
+        "zh-CN": "邮件"
       },
       "summary": {
-        "en": "A stable account/folder/RFC Message-ID reference."
+        "en": "A stable account/folder/RFC Message-ID reference.",
+        "zh-CN": "由账户/文件夹/RFC Message-ID 构成的稳定引用。"
       },
       "resolve": {
         "operation": "native_message",
@@ -37,10 +39,12 @@
     },
     "mail-draft": {
       "label": {
-        "en": "Yu Mail draft"
+        "en": "Yu Mail draft",
+        "zh-CN": "邮件草稿"
       },
       "summary": {
-        "en": "A saved Yu Mail draft whose resolution verifies current draft state and SHA-256 fingerprint."
+        "en": "A saved Yu Mail draft whose resolution verifies current draft state and SHA-256 fingerprint.",
+        "zh-CN": "已保存的邮件草稿，解析时会验证草稿的当前状态和 SHA-256 指纹。"
       },
       "resolve": {
         "operation": "native_draft",
@@ -49,10 +53,12 @@
     },
     "attachment-file": {
       "label": {
-        "en": "Downloaded Mail attachment"
+        "en": "Downloaded Mail attachment",
+        "zh-CN": "已下载的邮件附件"
       },
       "summary": {
-        "en": "Metadata for a downloaded file at an explicitly authorized absolute path; the path does not prove its mail origin."
+        "en": "Metadata for a downloaded file at an explicitly authorized absolute path; the path does not prove its mail origin.",
+        "zh-CN": "位于明确授权的绝对路径上的已下载文件的元数据；该路径不能证明文件来自邮件。"
       },
       "resolve": {
         "operation": "attachment_file",
@@ -70,7 +76,8 @@
   "widgets": {
     "unread": {
       "label": {
-        "en": "Unread mail"
+        "en": "Unread mail",
+        "zh-CN": "未读邮件"
       },
       "sizes": [
         "small",
@@ -82,7 +89,8 @@
       "actions": {
         "compose": {
           "label": {
-            "en": "Compose email"
+            "en": "Compose email",
+            "zh-CN": "写邮件"
           },
           "uri": "yuos-app://yuos-mail/compose"
         }
@@ -92,7 +100,8 @@
   "operations": {
     "accounts": {
       "label": {
-        "en": "List or configure Yu Mail accounts and sender identities"
+        "en": "List or configure Yu Mail accounts and sender identities",
+        "zh-CN": "列出或配置邮件账户和发件人身份"
       },
       "args": [
         {
@@ -149,14 +158,16 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read the owner's configured Yu Mail accounts."
+            "en": "Read the owner's configured Yu Mail accounts.",
+            "zh-CN": "读取所有者已配置的邮件账户。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "update",
           "label": {
-            "en": "Initialize the default mailbox or persist supplied account configuration."
+            "en": "Initialize the default mailbox or persist supplied account configuration.",
+            "zh-CN": "初始化默认邮箱，或保存所提供的账户配置。"
           },
           "recovery": "unknown"
         }
@@ -164,7 +175,8 @@
     },
     "folders": {
       "label": {
-        "en": "List folders in an explicitly selected Yu Mail account"
+        "en": "List folders in an explicitly selected Yu Mail account",
+        "zh-CN": "列出明确选定的邮件账户中的文件夹"
       },
       "args": [
         {
@@ -178,7 +190,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read folders in the selected mailbox."
+            "en": "Read folders in the selected mailbox.",
+            "zh-CN": "读取所选邮箱中的文件夹。"
           },
           "recovery": "unknown"
         }
@@ -186,7 +199,8 @@
     },
     "list": {
       "label": {
-        "en": "List messages from the selected Yu Mail inbox or folder"
+        "en": "List messages from the selected Yu Mail inbox or folder",
+        "zh-CN": "列出“邮件”中所选收件箱或文件夹里的邮件"
       },
       "args": [
         {
@@ -220,7 +234,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read message metadata in the selected mailbox."
+            "en": "Read message metadata in the selected mailbox.",
+            "zh-CN": "读取所选邮箱中的邮件元数据。"
           },
           "recovery": "unknown"
         }
@@ -228,7 +243,8 @@
     },
     "search": {
       "label": {
-        "en": "Search Yu Mail message text in one explicitly selected account"
+        "en": "Search Yu Mail message text in one explicitly selected account",
+        "zh-CN": "在一个明确选定的账户中搜索邮件文本"
       },
       "args": [
         {
@@ -261,7 +277,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Search message contents in the selected mailbox."
+            "en": "Search message contents in the selected mailbox.",
+            "zh-CN": "搜索所选邮箱中的邮件内容。"
           },
           "recovery": "unknown"
         }
@@ -269,7 +286,8 @@
     },
     "read": {
       "label": {
-        "en": "Read a stable Yu Mail message reference in its explicit account"
+        "en": "Read a stable Yu Mail message reference in its explicit account",
+        "zh-CN": "在明确指定的所属账户中读取稳定的邮件引用"
       },
       "args": [
         {
@@ -289,7 +307,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read the selected message and attachment metadata."
+            "en": "Read the selected message and attachment metadata.",
+            "zh-CN": "读取所选邮件，以及附件的元数据。"
           },
           "recovery": "unknown"
         }
@@ -297,7 +316,8 @@
     },
     "native_message": {
       "label": {
-        "en": "Resolve a stable Yu Mail message reference"
+        "en": "Resolve a stable Yu Mail message reference",
+        "zh-CN": "解析稳定的邮件引用"
       },
       "args": [
         {
@@ -311,7 +331,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Resolve the message in its referenced mailbox; the account is runtime-derived."
+            "en": "Resolve the message in its referenced mailbox; the account is runtime-derived.",
+            "zh-CN": "在所引用的邮箱中解析邮件；账户由运行时推导得出。"
           },
           "recovery": "unknown"
         }
@@ -319,7 +340,8 @@
     },
     "native_draft": {
       "label": {
-        "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint"
+        "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint",
+        "zh-CN": "读取已保存的邮件草稿及其 SHA-256 审核指纹"
       },
       "args": [
         {
@@ -333,7 +355,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived."
+            "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived.",
+            "zh-CN": "读取草稿的收件人、正文和附件指纹；邮箱由运行时推导得出。"
           },
           "recovery": "unknown"
         }
@@ -341,7 +364,8 @@
     },
     "send": {
       "label": {
-        "en": "Send mail through the explicitly selected Yu Mail account"
+        "en": "Send mail through the explicitly selected Yu Mail account",
+        "zh-CN": "通过明确选定的邮件账户发送邮件"
       },
       "args": [
         {
@@ -385,14 +409,16 @@
         {
           "kind": "create",
           "label": {
-            "en": "Submit a new message and record it in Sent."
+            "en": "Submit a new message and record it in Sent.",
+            "zh-CN": "提交新邮件，并将其记录到“已发送”。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May transmit the message through the account's configured mail server."
+            "en": "May transmit the message through the account's configured mail server.",
+            "zh-CN": "可能会通过该账户所配置的邮件服务器传输邮件。"
           },
           "recovery": "unknown"
         }
@@ -400,7 +426,8 @@
     },
     "draft_save": {
       "label": {
-        "en": "Save a Yu Mail draft without sending; replacing requires its source account"
+        "en": "Save a Yu Mail draft without sending; replacing requires its source account",
+        "zh-CN": "保存邮件草稿但不发送；替换草稿时需要其来源账户"
       },
       "args": [
         {
@@ -460,14 +487,16 @@
         {
           "kind": "create",
           "label": {
-            "en": "Save a draft in the selected account's Drafts folder."
+            "en": "Save a draft in the selected account's Drafts folder.",
+            "zh-CN": "将草稿保存到所选账户的“草稿”文件夹。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "delete",
           "label": {
-            "en": "When replacing, remove only the source draft after saving."
+            "en": "When replacing, remove only the source draft after saving.",
+            "zh-CN": "替换时，保存后仅移除来源草稿。"
           },
           "recovery": "unknown"
         }
@@ -475,7 +504,8 @@
     },
     "draft_send": {
       "label": {
-        "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation"
+        "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation",
+        "zh-CN": "使用明确指定的发件人账户并经确认，发送已审核的邮件草稿"
       },
       "args": [
         {
@@ -522,14 +552,16 @@
         {
           "kind": "external",
           "label": {
-            "en": "Submit the reviewed message through the selected sender account."
+            "en": "Submit the reviewed message through the selected sender account.",
+            "zh-CN": "通过所选的发件人账户提交已审核的邮件。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "delete",
           "label": {
-            "en": "Remove the unchanged source draft after sending."
+            "en": "Remove the unchanged source draft after sending.",
+            "zh-CN": "发送后移除未更改的来源草稿。"
           },
           "recovery": "unknown"
         }
@@ -537,7 +569,8 @@
     },
     "move": {
       "label": {
-        "en": "Move a message between folders or mark it read in the selected Yu Mail account"
+        "en": "Move a message between folders or mark it read in the selected Yu Mail account",
+        "zh-CN": "在所选邮件账户中，将邮件在文件夹之间移动，或标记为已读"
       },
       "args": [
         {
@@ -570,7 +603,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Move the message to the requested folder or mark it read."
+            "en": "Move the message to the requested folder or mark it read.",
+            "zh-CN": "将邮件移到所请求的文件夹，或标记为已读。"
           },
           "recovery": "unknown"
         }
@@ -578,7 +612,8 @@
     },
     "invite_respond": {
       "label": {
-        "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP"
+        "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
+        "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
       },
       "args": [
         {
@@ -615,7 +650,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Create, update, or remove the matching local Calendar event."
+            "en": "Create, update, or remove the matching local Calendar event.",
+            "zh-CN": "创建、更新或移除匹配的本地日历日程。"
           },
           "recovery": "unknown"
         }
@@ -623,7 +659,8 @@
     },
     "attachment_download": {
       "label": {
-        "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file"
+        "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file",
+        "zh-CN": "将邮件的 MIME 附件保存到明确授权的新文件"
       },
       "args": [
         {
@@ -662,14 +699,16 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read only the selected message's MIME attachment."
+            "en": "Read only the selected message's MIME attachment.",
+            "zh-CN": "仅读取所选邮件的 MIME 附件。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "create",
           "label": {
-            "en": "Persist the attachment without overwriting an existing file."
+            "en": "Persist the attachment without overwriting an existing file.",
+            "zh-CN": "保存附件，不覆盖现有文件。"
           },
           "recovery": "unknown"
         }
@@ -677,7 +716,8 @@
     },
     "attachment_file": {
       "label": {
-        "en": "Resolve metadata for an explicitly authorized downloaded attachment path"
+        "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
+        "zh-CN": "解析明确授权的已下载附件路径的元数据"
       },
       "args": [
         {
@@ -691,7 +731,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read file metadata; the path does not prove mail origin."
+            "en": "Read file metadata; the path does not prove mail origin.",
+            "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
           },
           "recovery": "unknown"
         }
@@ -699,7 +740,8 @@
     },
     "sync": {
       "label": {
-        "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model"
+        "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model",
+        "zh-CN": "同步收件箱新到的邮件并发布新邮件的引用，不调用模型"
       },
       "args": [
         {
@@ -720,28 +762,32 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read the selected mailbox's bounded arrival journal."
+            "en": "Read the selected mailbox's bounded arrival journal.",
+            "zh-CN": "读取所选邮箱有上限的来信日志。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "update",
           "label": {
-            "en": "Advance the private mailbox continuation after publication."
+            "en": "Advance the private mailbox continuation after publication.",
+            "zh-CN": "发布后，推进私有的邮箱续读位置。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "create",
           "label": {
-            "en": "Publish reported new-message references; first sync establishes a non-replaying baseline."
+            "en": "Publish reported new-message references; first sync establishes a non-replaying baseline.",
+            "zh-CN": "发布所报告的新邮件引用；首次同步建立基线，不重放已有邮件。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May synchronize new inbox messages from the account's configured mail server."
+            "en": "May synchronize new inbox messages from the account's configured mail server.",
+            "zh-CN": "可能会从该账户所配置的邮件服务器同步收件箱中的新邮件。"
           },
           "recovery": "unknown"
         }
@@ -749,7 +795,8 @@
     },
     "draft": {
       "label": {
-        "en": "Generate email reply text using SDK AI; does not save or send mail"
+        "en": "Generate email reply text using SDK AI; does not save or send mail",
+        "zh-CN": "使用 SDK AI 生成邮件回复文本；不保存也不发送邮件"
       },
       "args": [
         {
@@ -775,7 +822,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "May request AI-generated draft text; does not save or send it."
+            "en": "May request AI-generated draft text; does not save or send it.",
+            "zh-CN": "可能会请求 AI 生成草稿文本；不保存也不发送。"
           },
           "recovery": "unknown"
         }
@@ -790,14 +838,16 @@
       {
         "name": "email.widget_unread",
         "summary": {
-          "en": "Read unread inbox messages for the desktop widget"
+          "en": "Read unread inbox messages for the desktop widget",
+          "zh-CN": "读取收件箱中的未读邮件，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read unread inbox messages for the desktop widget"
+              "en": "Read unread inbox messages for the desktop widget",
+              "zh-CN": "读取收件箱中的未读邮件，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -806,7 +856,8 @@
       {
         "name": "email.accounts",
         "summary": {
-          "en": "List or configure Yu Mail accounts and sender identities"
+          "en": "List or configure Yu Mail accounts and sender identities",
+          "zh-CN": "列出或配置邮件账户和发件人身份"
         },
         "args": [
           {
@@ -856,14 +907,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the owner's configured Yu Mail accounts."
+              "en": "Read the owner's configured Yu Mail accounts.",
+              "zh-CN": "读取所有者已配置的邮件账户。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "update",
             "label": {
-              "en": "Initialize the default mailbox or persist supplied account configuration."
+              "en": "Initialize the default mailbox or persist supplied account configuration.",
+              "zh-CN": "初始化默认邮箱，或保存所提供的账户配置。"
             },
             "recovery": "unknown"
           }
@@ -877,7 +930,8 @@
       {
         "name": "email.folders",
         "summary": {
-          "en": "List folders in an explicitly selected Yu Mail account"
+          "en": "List folders in an explicitly selected Yu Mail account",
+          "zh-CN": "列出明确选定的邮件账户中的文件夹"
         },
         "args": [
           {
@@ -890,7 +944,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read folders in the selected mailbox."
+              "en": "Read folders in the selected mailbox.",
+              "zh-CN": "读取所选邮箱中的文件夹。"
             },
             "recovery": "unknown"
           }
@@ -899,7 +954,8 @@
       {
         "name": "email.list",
         "summary": {
-          "en": "List messages from the selected Yu Mail inbox or folder"
+          "en": "List messages from the selected Yu Mail inbox or folder",
+          "zh-CN": "列出“邮件”中所选收件箱或文件夹里的邮件"
         },
         "args": [
           {
@@ -929,7 +985,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read message metadata in the selected mailbox."
+              "en": "Read message metadata in the selected mailbox.",
+              "zh-CN": "读取所选邮箱中的邮件元数据。"
             },
             "recovery": "unknown"
           }
@@ -943,7 +1000,8 @@
       {
         "name": "email.search",
         "summary": {
-          "en": "Search Yu Mail message text in one explicitly selected account"
+          "en": "Search Yu Mail message text in one explicitly selected account",
+          "zh-CN": "在一个明确选定的账户中搜索邮件文本"
         },
         "args": [
           {
@@ -972,7 +1030,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Search message contents in the selected mailbox."
+              "en": "Search message contents in the selected mailbox.",
+              "zh-CN": "搜索所选邮箱中的邮件内容。"
             },
             "recovery": "unknown"
           }
@@ -986,7 +1045,8 @@
       {
         "name": "email.read",
         "summary": {
-          "en": "Read a stable Yu Mail message reference in its explicit account"
+          "en": "Read a stable Yu Mail message reference in its explicit account",
+          "zh-CN": "在明确指定的所属账户中读取稳定的邮件引用"
         },
         "args": [
           {
@@ -1004,7 +1064,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the selected message and attachment metadata."
+              "en": "Read the selected message and attachment metadata.",
+              "zh-CN": "读取所选邮件，以及附件的元数据。"
             },
             "recovery": "unknown"
           }
@@ -1013,7 +1074,8 @@
       {
         "name": "email.native_message",
         "summary": {
-          "en": "Resolve a stable Yu Mail message reference"
+          "en": "Resolve a stable Yu Mail message reference",
+          "zh-CN": "解析稳定的邮件引用"
         },
         "args": [
           {
@@ -1026,7 +1088,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Resolve the message in its referenced mailbox; the account is runtime-derived."
+              "en": "Resolve the message in its referenced mailbox; the account is runtime-derived.",
+              "zh-CN": "在所引用的邮箱中解析邮件；账户由运行时推导得出。"
             },
             "recovery": "unknown"
           }
@@ -1040,7 +1103,8 @@
       {
         "name": "email.native_draft",
         "summary": {
-          "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint"
+          "en": "Read a saved Yu Mail draft and its SHA-256 review fingerprint",
+          "zh-CN": "读取已保存的邮件草稿及其 SHA-256 审核指纹"
         },
         "args": [
           {
@@ -1053,7 +1117,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived."
+              "en": "Read draft recipients, body and attachment fingerprints; the mailbox is runtime-derived.",
+              "zh-CN": "读取草稿的收件人、正文和附件指纹；邮箱由运行时推导得出。"
             },
             "recovery": "unknown"
           }
@@ -1062,7 +1127,8 @@
       {
         "name": "email.send",
         "summary": {
-          "en": "Send mail through the explicitly selected Yu Mail account"
+          "en": "Send mail through the explicitly selected Yu Mail account",
+          "zh-CN": "通过明确选定的邮件账户发送邮件"
         },
         "args": [
           {
@@ -1100,14 +1166,16 @@
           {
             "kind": "create",
             "label": {
-              "en": "Submit a new message and record it in Sent."
+              "en": "Submit a new message and record it in Sent.",
+              "zh-CN": "提交新邮件，并将其记录到“已发送”。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May transmit the message through the account's configured mail server."
+              "en": "May transmit the message through the account's configured mail server.",
+              "zh-CN": "可能会通过该账户所配置的邮件服务器传输邮件。"
             },
             "recovery": "unknown"
           }
@@ -1116,7 +1184,8 @@
       {
         "name": "email.draft_save",
         "summary": {
-          "en": "Save a Yu Mail draft without sending; replacing requires its source account"
+          "en": "Save a Yu Mail draft without sending; replacing requires its source account",
+          "zh-CN": "保存邮件草稿但不发送；替换草稿时需要其来源账户"
         },
         "args": [
           {
@@ -1168,14 +1237,16 @@
           {
             "kind": "create",
             "label": {
-              "en": "Save a draft in the selected account's Drafts folder."
+              "en": "Save a draft in the selected account's Drafts folder.",
+              "zh-CN": "将草稿保存到所选账户的“草稿”文件夹。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "delete",
             "label": {
-              "en": "When replacing, remove only the source draft after saving."
+              "en": "When replacing, remove only the source draft after saving.",
+              "zh-CN": "替换时，保存后仅移除来源草稿。"
             },
             "recovery": "unknown"
           }
@@ -1189,7 +1260,8 @@
       {
         "name": "email.draft_send",
         "summary": {
-          "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation"
+          "en": "Send a reviewed Yu Mail draft using an explicit sender account and confirmation",
+          "zh-CN": "使用明确指定的发件人账户并经确认，发送已审核的邮件草稿"
         },
         "args": [
           {
@@ -1230,14 +1302,16 @@
           {
             "kind": "external",
             "label": {
-              "en": "Submit the reviewed message through the selected sender account."
+              "en": "Submit the reviewed message through the selected sender account.",
+              "zh-CN": "通过所选的发件人账户提交已审核的邮件。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "delete",
             "label": {
-              "en": "Remove the unchanged source draft after sending."
+              "en": "Remove the unchanged source draft after sending.",
+              "zh-CN": "发送后移除未更改的来源草稿。"
             },
             "recovery": "unknown"
           }
@@ -1246,7 +1320,8 @@
       {
         "name": "email.move",
         "summary": {
-          "en": "Move a message between folders or mark it read in the selected Yu Mail account"
+          "en": "Move a message between folders or mark it read in the selected Yu Mail account",
+          "zh-CN": "在所选邮件账户中，将邮件在文件夹之间移动，或标记为已读"
         },
         "args": [
           {
@@ -1275,7 +1350,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Move the message to the requested folder or mark it read."
+              "en": "Move the message to the requested folder or mark it read.",
+              "zh-CN": "将邮件移到所请求的文件夹，或标记为已读。"
             },
             "recovery": "unknown"
           }
@@ -1284,7 +1360,8 @@
       {
         "name": "email.invite_respond",
         "summary": {
-          "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP"
+          "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
+          "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
         },
         "args": [
           {
@@ -1317,7 +1394,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Create, update, or remove the matching local Calendar event."
+              "en": "Create, update, or remove the matching local Calendar event.",
+              "zh-CN": "创建、更新或移除匹配的本地日历日程。"
             },
             "recovery": "unknown"
           }
@@ -1326,7 +1404,8 @@
       {
         "name": "email.attachment_download",
         "summary": {
-          "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file"
+          "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file",
+          "zh-CN": "将邮件的 MIME 附件保存到明确授权的新文件"
         },
         "args": [
           {
@@ -1360,14 +1439,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read only the selected message's MIME attachment."
+              "en": "Read only the selected message's MIME attachment.",
+              "zh-CN": "仅读取所选邮件的 MIME 附件。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "create",
             "label": {
-              "en": "Persist the attachment without overwriting an existing file."
+              "en": "Persist the attachment without overwriting an existing file.",
+              "zh-CN": "保存附件，不覆盖现有文件。"
             },
             "recovery": "unknown"
           }
@@ -1376,7 +1457,8 @@
       {
         "name": "email.attachment_file",
         "summary": {
-          "en": "Resolve metadata for an explicitly authorized downloaded attachment path"
+          "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
+          "zh-CN": "解析明确授权的已下载附件路径的元数据"
         },
         "args": [
           {
@@ -1389,7 +1471,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read file metadata; the path does not prove mail origin."
+              "en": "Read file metadata; the path does not prove mail origin.",
+              "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
             },
             "recovery": "unknown"
           }
@@ -1398,7 +1481,8 @@
       {
         "name": "email.sync",
         "summary": {
-          "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model"
+          "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model",
+          "zh-CN": "同步收件箱新到的邮件并发布新邮件的引用，不调用模型"
         },
         "args": [
           {
@@ -1417,28 +1501,32 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the selected mailbox's bounded arrival journal."
+              "en": "Read the selected mailbox's bounded arrival journal.",
+              "zh-CN": "读取所选邮箱有上限的来信日志。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "update",
             "label": {
-              "en": "Advance the private mailbox continuation after publication."
+              "en": "Advance the private mailbox continuation after publication.",
+              "zh-CN": "发布后，推进私有的邮箱续读位置。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "create",
             "label": {
-              "en": "Publish reported new-message references; first sync establishes a non-replaying baseline."
+              "en": "Publish reported new-message references; first sync establishes a non-replaying baseline.",
+              "zh-CN": "发布所报告的新邮件引用；首次同步建立基线，不重放已有邮件。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May synchronize new inbox messages from the account's configured mail server."
+              "en": "May synchronize new inbox messages from the account's configured mail server.",
+              "zh-CN": "可能会从该账户所配置的邮件服务器同步收件箱中的新邮件。"
             },
             "recovery": "unknown"
           }
@@ -1447,7 +1535,8 @@
       {
         "name": "email.draft",
         "summary": {
-          "en": "Generate email reply text using SDK AI; does not save or send mail"
+          "en": "Generate email reply text using SDK AI; does not save or send mail",
+          "zh-CN": "使用 SDK AI 生成邮件回复文本；不保存也不发送邮件"
         },
         "args": [
           {
@@ -1471,7 +1560,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May request AI-generated draft text; does not save or send it."
+              "en": "May request AI-generated draft text; does not save or send it.",
+              "zh-CN": "可能会请求 AI 生成草稿文本；不保存也不发送。"
             },
             "recovery": "unknown"
           }
@@ -1480,7 +1570,8 @@
       {
         "name": "email.summarize",
         "summary": {
-          "en": "Summarize an email body into a one-line summary, key points, and action items"
+          "en": "Summarize an email body into a one-line summary, key points, and action items",
+          "zh-CN": "将邮件正文总结为一行摘要、要点和待办事项"
         },
         "args": [
           {
@@ -1515,7 +1606,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Summarize an email body into a one-line summary, key points, and action items"
+              "en": "Summarize an email body into a one-line summary, key points, and action items",
+              "zh-CN": "将邮件正文总结为一行摘要、要点和待办事项"
             },
             "recovery": "unknown"
           }
@@ -1524,7 +1616,8 @@
       {
         "name": "email.smart_reply",
         "summary": {
-          "en": "Generate three reply suggestions (formal / casual / short) for an email thread"
+          "en": "Generate three reply suggestions (formal / casual / short) for an email thread",
+          "zh-CN": "为邮件对话生成三条回复建议（正式 / 轻松 / 简短）"
         },
         "args": [
           {
@@ -1566,7 +1659,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Generate three reply suggestions (formal / casual / short) for an email thread"
+              "en": "Generate three reply suggestions (formal / casual / short) for an email thread",
+              "zh-CN": "为邮件对话生成三条回复建议（正式 / 轻松 / 简短）"
             },
             "recovery": "unknown"
           }
@@ -1575,7 +1669,8 @@
       {
         "name": "email.smart_compose",
         "summary": {
-          "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')"
+          "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')",
+          "zh-CN": "根据简短的意图（例如“礼貌地拒绝”）续写或完成草稿"
         },
         "args": [
           {
@@ -1629,7 +1724,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')"
+              "en": "Continue or complete a draft from a brief intent (e.g. 'decline politely')",
+              "zh-CN": "根据简短的意图（例如“礼貌地拒绝”）续写或完成草稿"
             },
             "recovery": "unknown"
           }
@@ -1638,7 +1734,8 @@
       {
         "name": "email.translate",
         "summary": {
-          "en": "Translate email text into a target language"
+          "en": "Translate email text into a target language",
+          "zh-CN": "将邮件文本翻译成目标语言"
         },
         "args": [
           {
@@ -1658,7 +1755,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Translate email text into a target language"
+              "en": "Translate email text into a target language",
+              "zh-CN": "将邮件文本翻译成目标语言"
             },
             "recovery": "unknown"
           }
@@ -1667,7 +1765,8 @@
       {
         "name": "email.triage",
         "summary": {
-          "en": "Classify an incoming email into a category and propose tags"
+          "en": "Classify an incoming email into a category and propose tags",
+          "zh-CN": "将收到的邮件归入某个类别，并建议标签"
         },
         "args": [
           {
@@ -1703,7 +1802,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Classify an incoming email into a category and propose tags"
+              "en": "Classify an incoming email into a category and propose tags",
+              "zh-CN": "将收到的邮件归入某个类别，并建议标签"
             },
             "recovery": "unknown"
           }
@@ -1712,7 +1812,8 @@
       {
         "name": "email.chat",
         "summary": {
-          "en": "Answer a question grounded in supplied email context"
+          "en": "Answer a question grounded in supplied email context",
+          "zh-CN": "根据所提供的邮件上下文回答问题"
         },
         "args": [
           {
@@ -1740,7 +1841,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Answer a question grounded in supplied email context"
+              "en": "Answer a question grounded in supplied email context",
+              "zh-CN": "根据所提供的邮件上下文回答问题"
             },
             "recovery": "unknown"
           }

@@ -2,10 +2,12 @@
   "id": "config-editor",
   "version": "0.1.0",
   "name": {
-    "en": "Safe Config Editor"
+    "en": "Safe Config Editor",
+    "zh-CN": "配置文件安全编辑器"
   },
   "summary": {
-    "en": "Validate, atomically replace, and restore supported system configuration files"
+    "en": "Validate, atomically replace, and restore supported system configuration files",
+    "zh-CN": "验证、以原子方式替换和恢复受支持的系统配置文件"
   },
   "icon": "📝",
   "runtime": "python",
@@ -21,7 +23,8 @@
       {
         "name": "config-editor.inspect",
         "summary": {
-          "en": "Inspect a supported system config"
+          "en": "Inspect a supported system config",
+          "zh-CN": "检查受支持的系统配置"
         },
         "args": [
           {
@@ -34,7 +37,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect a supported system config"
+              "en": "Inspect a supported system config",
+              "zh-CN": "检查受支持的系统配置"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -44,7 +48,8 @@
       {
         "name": "config-editor.validate",
         "summary": {
-          "en": "Validate staged config content"
+          "en": "Validate staged config content",
+          "zh-CN": "验证暂存的配置内容"
         },
         "args": [
           {
@@ -62,7 +67,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Validate staged config content"
+              "en": "Validate staged config content",
+              "zh-CN": "验证暂存的配置内容"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -72,7 +78,8 @@
       {
         "name": "config-editor.apply",
         "summary": {
-          "en": "Apply validated config content"
+          "en": "Apply validated config content",
+          "zh-CN": "应用已验证的配置内容"
         },
         "args": [
           {
@@ -98,7 +105,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Apply validated config content"
+              "en": "Apply validated config content",
+              "zh-CN": "应用已验证的配置内容"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -108,7 +116,8 @@
       {
         "name": "config-editor.restore",
         "summary": {
-          "en": "Restore a config backup"
+          "en": "Restore a config backup",
+          "zh-CN": "恢复配置备份"
         },
         "args": [
           {
@@ -134,7 +143,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a config backup"
+              "en": "Restore a config backup",
+              "zh-CN": "恢复配置备份"
             },
             "recovery": "unknown",
             "target_arg": "target"

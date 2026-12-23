@@ -4,6 +4,7 @@ import json
 import subprocess
 import time
 
+from yuos_sdk.i18n import localized
 
 
 def _run(*argv: str) -> str:
@@ -161,13 +162,14 @@ def widget_devices() -> dict:
     items = [
         {
             "title": (device.get("alias") or device.get("name") or device["address"])[:120],
-            "detail": "Connected" if device.get("connected") else "Not connected",
+            "detail": localized("Connected") if device.get("connected") else localized("Not connected"),
         }
         for device in devices[:12]
     ]
     snapshot = {
-        "title": "Bluetooth",
-        "detail": ("On" if adapter["powered"] else "Off") if adapter else "No adapter",
+        "title": localized("Bluetooth"),
+        "detail": (localized("On") if adapter["powered"] else localized("Off")) if adapter
+        else localized("No adapter"),
         "items": items,
         "refresh_seconds": 60,
     }

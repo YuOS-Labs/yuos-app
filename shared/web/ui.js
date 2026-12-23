@@ -1,5 +1,6 @@
 (function () {
   "use strict";
+  const { localized } = YuOsLocale;
   function node(tag, text, attributes) {
     const result = document.createElement(tag);
     if (text !== undefined && text !== null) result.textContent = String(text);
@@ -21,7 +22,7 @@
   }
   function table(target, items, columns, action) {
     if (!items.length) {
-      replace(target, [node("div", "No items to display.", { class: "empty" })]);
+      replace(target, [node("div", localized("No items to display."), { class: "empty" })]);
       return;
     }
     const element = node("table");
@@ -48,7 +49,7 @@
   }
   async function run(button, action, onResult, notice) {
     if (button) button.disabled = true;
-    if (notice) { notice.textContent = "Working..."; notice.classList.remove("error"); }
+    if (notice) { notice.textContent = localized("Working…"); notice.classList.remove("error"); }
     try {
       const result = await action();
       if (onResult) await onResult(result);
@@ -82,7 +83,7 @@
   function command(app, name, defaults, onResult, options) {
     options = options || {};
     const tool = YuOsApp.tool(app, name);
-    if (!tool) throw new Error(`This App entry does not declare ${name}.`);
+    if (!tool) throw new Error(localized("This App entry does not declare {name}.", { name }));
     const title = options.title || tool.name;
     const dialog = node("dialog", null, { "aria-label": title });
     dialog.append(node("h2", title));
@@ -92,7 +93,8 @@
     const inputs = [];
     for (const argument of tool.args || []) {
       const presentation = options.fields && options.fields[argument.name] || {};
-      const label = node("label", presentation.label || argument.name.replace(/[-_]/g, " "));
+      const { [YuOsLocale.language]: declared, en } = argument.label || {};
+      const label = node("label", presentation.label || declared || en || argument.name.replace(/[-_]/g, " "));
       const type = argument.kind;
       const complex = argument.repeatable || ["json", "object", "list", "array"].includes(type);
       const choices = presentation.choices || argument.choices;
@@ -102,7 +104,7 @@
         presentation.type === "textarea" || !presentation.type && (complex || type === "text") ? "textarea" : "input");
       input.name = argument.name;
       if (input.tagName === "SELECT") {
-        if (!argument.required) input.append(node("option", "Not specified", { value: "" }));
+        if (!argument.required) input.append(node("option", localized("Not specified"), { value: "" }));
         for (const choice of choices) input.append(node("option", choice, { value: choice }));
       } else if (input.tagName === "INPUT") input.type = presentation.type || (boolean ? "checkbox" :
         ["int", "integer", "number", "float"].includes(type) ? "number" :
@@ -126,8 +128,8 @@
     }
     const notice = node("p", "", { class: "notice", role: "status" });
     const actions = node("div", null, { class: "toolbar" });
-    const cancel = node("button", "Cancel", { type: "button" });
-    const execute = node("button", options.submitLabel || "Run", { type: "submit", class: "primary" });
+    const cancel = node("button", localized("Cancel"), { type: "button" });
+    const execute = node("button", options.submitLabel || localized("Run"), { type: "submit", class: "primary" });
     cancel.onclick = () => dialog.close();
     actions.append(cancel, execute);
     form.append(notice, actions);
@@ -142,7 +144,7 @@
               complex ? JSON.parse(input.value) : input.type === "number" ? Number(input.value) : input.value;
         }
       } catch (error) {
-        notice.textContent = error.message || "Check the entered values.";
+        notice.textContent = error.message || localized("Check the entered values.");
         notice.classList.add("error");
         return;
       }
@@ -170,12 +172,12 @@
   }
   function allTools(target, app, onResult, defaults) {
     const details = node("details", null, { class: "card" });
-    details.append(node("summary", "Additional App tools"));
+    details.append(node("summary", localized("Additional App tools")));
     const buttons = node("div", null, { class: "toolbar" });
     buttons.style.marginTop = "12px";
     actions(buttons, app, app.tools.map((tool) => ({ command: tool.name, label: tool.command })), onResult, defaults);
     if (!app.tools.length) buttons.append(node("p",
-      "This is a native-only entry. It does not declare an Agent-callable App service.", { class: "muted small" }));
+      localized("This is a native-only entry. It does not declare an Agent-callable App service."), { class: "muted small" }));
     details.append(buttons);
     target.append(details);
   }

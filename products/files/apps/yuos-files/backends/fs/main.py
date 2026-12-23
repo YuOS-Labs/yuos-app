@@ -11,6 +11,7 @@ import sys
 
 from yuos_sdk.atomic import atomic_write_bytes, atomic_write_json  # noqa: E402
 from yuos_sdk.env_scrub import scrub_env  # noqa: E402
+from yuos_sdk.i18n import localized  # noqa: E402
 from yuos_sdk.paths import safe_realpath  # noqa: E402
 from yuos_sdk.objects import format_reference  # noqa: E402
 from yuos_sdk import snapshot  # noqa: E402
@@ -441,14 +442,14 @@ def widget_recent() -> dict:
     root = _abs(WORKSPACE)
     files = recent(8)["files"]
     return {
-        "title": "Recent files",
-        "detail": "No files yet" if not files else f"{len(files)} recently modified",
+        "title": localized("Recent files"),
+        "detail": localized("{count} recently modified", count=len(files)) if files else localized("No files yet"),
         "items": [
             {
                 "title": os.path.basename(entry["path"])[:120],
                 "detail": " · ".join(
                     part for part in (
-                        time.strftime("%b %d %H:%M", time.localtime(entry["modified"])),
+                        time.strftime(localized("%b %d %H:%M"), time.localtime(entry["modified"])),
                         os.path.relpath(os.path.dirname(entry["path"]), root).lstrip("."),
                     ) if part
                 )[:240],

@@ -30,6 +30,8 @@ source group's `MODULE.md` before changing its boundary.
   Native preparation resolves only declared shared libraries and product-owned
   inputs; run `python3 tools/native_build.py <product> test` and
   `python3 tools/native_build.py <product> build` for native validation.
+- Give every text a person reads in English and Simplified Chinese; see
+  [App language](#app-language).
 - Preserve upstream licenses, source pins, executable modes and symlinks.
   Build native products on Linux/WSL's Linux filesystem.
 - Keep installed identities and permissions unchanged during repository moves.
@@ -89,3 +91,23 @@ defines the selected package/architecture matrix; release workflows build real
 Debian payloads and publish the separate signed App APT channel, never an OS
 checkout/build. Preserve one dpkg owner per shared library, the bounded OS
 ownership transfer, immutable versions and authenticated metadata freshness.
+
+## App language
+
+Apps come in English and Simplified Chinese (`zh-CN`), and only these two. As
+on macOS, the system decides which one an App shows: the language of the
+system, or the one the owner chose for this App in Settings › Region &
+language. An App has no language setting of its own and picks up a change when
+it is opened again. The English text in the source is the key and the fallback.
+
+| Text | Translation |
+| --- | --- |
+| `app.json` names, descriptions and purposes | `{"en": "…", "zh-CN": "…"}` in place |
+| Python | `yuos_sdk.i18n.localized("…")` and `locales/zh-CN.json` beside `app.json` |
+| Web page | `localized("…")` and `web/locales/zh-CN.json`; see [Released Web Apps](docs/web-apps.md) |
+| libcosmic App | Fluent files in `i18n/en/` and `i18n/zh-CN/`, chosen with `yuos_sdk::i18n::preferred_languages()` |
+| WordCraft, PdfCraft | `shared/craft-i18n/locales/zh-hans/` |
+| `.desktop` file | `Name[zh_CN]`, `Comment[zh_CN]`, `Keywords[zh_CN]` |
+
+Keep log lines, command-line output and everything else that only the Agent
+reads in English.

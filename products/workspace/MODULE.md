@@ -10,6 +10,7 @@ conversations, MCP tools, Web UI and desktop launcher.
 | `apps/workspace/server.py` | Authenticated MCP bindings |
 | `native/yuos-workspace/` | C++/Qt6WebEngine native Wayland desktop window (`yuos-workspace://` local scheme + `QWebChannel` pipe bridge, zero network sockets) and MCP entrypoint forwarder |
 | `web/` | Shared infinite project canvas, detail list view, multi-tab split workbench and scoped AI action drawer (used by both the native window and the Agent Web Studio tab) |
+| `web/locales/`, `apps/workspace/locales/` | Simplified Chinese for the page and its window, and for the service; see [App language](../../AGENTS.md#app-language) |
 | `package.json` | Native CMake build, payload declaration and Web UI staging |
 
 A Workspace and the files shared with it are OS data (`system.workspace.control`),

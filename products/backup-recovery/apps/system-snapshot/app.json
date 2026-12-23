@@ -2,10 +2,12 @@
   "id": "system-snapshot",
   "version": "0.1.0",
   "name": {
-    "en": "System Recovery"
+    "en": "System Recovery",
+    "zh-CN": "系统恢复"
   },
   "summary": {
-    "en": "Create and restore full-system recovery points using Snapper, Btrfs, or LVM"
+    "en": "Create and restore full-system recovery points using Snapper, Btrfs, or LVM",
+    "zh-CN": "使用 Snapper、Btrfs 或 LVM 创建和恢复整个系统的恢复点"
   },
   "icon": "🛟",
   "runtime": "python",
@@ -19,13 +21,15 @@
       {
         "name": "system-snapshot.status",
         "summary": {
-          "en": "Inspect snapshot support"
+          "en": "Inspect snapshot support",
+          "zh-CN": "检查快照支持情况"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect snapshot support"
+              "en": "Inspect snapshot support",
+              "zh-CN": "检查快照支持情况"
             },
             "recovery": "unknown"
           }
@@ -34,13 +38,15 @@
       {
         "name": "system-snapshot.list",
         "summary": {
-          "en": "List system recovery points"
+          "en": "List system recovery points",
+          "zh-CN": "列出系统恢复点"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List system recovery points"
+              "en": "List system recovery points",
+              "zh-CN": "列出系统恢复点"
             },
             "recovery": "unknown"
           }
@@ -49,7 +55,8 @@
       {
         "name": "system-snapshot.create",
         "summary": {
-          "en": "Create a system recovery point"
+          "en": "Create a system recovery point",
+          "zh-CN": "创建系统恢复点"
         },
         "args": [
           {
@@ -62,7 +69,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a system recovery point"
+              "en": "Create a system recovery point",
+              "zh-CN": "创建系统恢复点"
             },
             "recovery": "unknown"
           }
@@ -71,7 +79,8 @@
       {
         "name": "system-snapshot.delete",
         "summary": {
-          "en": "Delete a system recovery point"
+          "en": "Delete a system recovery point",
+          "zh-CN": "删除系统恢复点"
         },
         "args": [
           {
@@ -84,7 +93,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a system recovery point"
+              "en": "Delete a system recovery point",
+              "zh-CN": "删除系统恢复点"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -94,7 +104,8 @@
       {
         "name": "system-snapshot.rollback",
         "summary": {
-          "en": "Schedule a system rollback"
+          "en": "Schedule a system rollback",
+          "zh-CN": "安排系统回滚"
         },
         "args": [
           {
@@ -116,7 +127,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Schedule a system rollback"
+              "en": "Schedule a system rollback",
+              "zh-CN": "安排系统回滚"
             },
             "recovery": "unknown",
             "target_arg": "id"

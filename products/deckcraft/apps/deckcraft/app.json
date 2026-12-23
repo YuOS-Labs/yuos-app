@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "DeckCraft"
+    "en": "DeckCraft",
+    "zh-CN": "DeckCraft"
   },
   "summary": {
-    "en": "Create and present slide decks; open and save PowerPoint files."
+    "en": "Create and present slide decks; open and save PowerPoint files.",
+    "zh-CN": "制作和放映演示文稿；打开和保存 PowerPoint 文件。"
   },
   "runtime": "binary",
   "entry": "bin/deckcraft",
@@ -20,290 +22,290 @@
     "tools": [
       {
         "name": "list_commands",
-        "summary": { "en": "List DeckCraft commands (id, label, shortcut, parameter summary, enabled state)." },
+        "summary": { "en": "List DeckCraft commands (id, label, shortcut, parameter summary, enabled state).", "zh-CN": "列出 DeckCraft 命令（ID、标签、快捷键、参数摘要、启用状态）。" },
         "args": [
-          { "name": "filter", "kind": "text", "label": { "en": "Substring of command id or label." } }
+          { "name": "filter", "kind": "text", "label": { "en": "Substring of command id or label.", "zh-CN": "命令 ID 或标签中的子字符串" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List available DeckCraft commands" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List available DeckCraft commands", "zh-CN": "列出可用的 DeckCraft 命令" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "run_command",
-        "summary": { "en": "Run any DeckCraft command by id with JSON parameters." },
+        "summary": { "en": "Run any DeckCraft command by id with JSON parameters.", "zh-CN": "按 ID 运行任意 DeckCraft 命令，参数为 JSON。" },
         "args": [
-          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands." } },
-          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters." } }
+          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands.", "zh-CN": "list_commands 返回的命令 ID" } },
+          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters.", "zh-CN": "命令参数的 JSON 对象" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Run a command on the active presentation" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Run a command on the active presentation", "zh-CN": "对当前演示文稿运行命令" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "batch",
-        "summary": { "en": "Run multiple DeckCraft commands in order." },
+        "summary": { "en": "Run multiple DeckCraft commands in order.", "zh-CN": "按顺序运行多条 DeckCraft 命令。" },
         "args": [
-          { "name": "commands", "kind": "json", "required": true, "label": { "en": "Array of {command, params?} objects to run." } },
-          { "name": "keepGoing", "kind": "bool", "label": { "en": "Continue executing after errors." } }
+          { "name": "commands", "kind": "json", "required": true, "label": { "en": "Array of {command, params?} objects to run.", "zh-CN": "要运行的 {command, params?} 对象数组" } },
+          { "name": "keepGoing", "kind": "bool", "label": { "en": "Continue executing after errors.", "zh-CN": "出错后继续执行" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Run a batch of commands on the active presentation" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Run a batch of commands on the active presentation", "zh-CN": "对当前演示文稿批量运行命令" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "new_presentation",
-        "summary": { "en": "Start a new presentation with an optional theme." },
+        "summary": { "en": "Start a new presentation with an optional theme.", "zh-CN": "新建演示文稿，可选择主题。" },
         "args": [
-          { "name": "theme", "kind": "text", "label": { "en": "Theme name (DeckCraft, Harbor, Ember, Meadow, Nocturne, Paper, Coral Reef, Slate)." } },
-          { "name": "blank", "kind": "bool", "label": { "en": "Start with no initial slide." } }
+          { "name": "theme", "kind": "text", "label": { "en": "Theme name (DeckCraft, Harbor, Ember, Meadow, Nocturne, Paper, Coral Reef, Slate).", "zh-CN": "主题名称（DeckCraft、Harbor、Ember、Meadow、Nocturne、Paper、Coral Reef、Slate）" } },
+          { "name": "blank", "kind": "bool", "label": { "en": "Start with no initial slide.", "zh-CN": "新建时不含初始幻灯片" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Create a new in-memory presentation" }, "recovery": "reversible" }
+          { "kind": "create", "label": { "en": "Create a new in-memory presentation", "zh-CN": "在内存中新建演示文稿" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "open_presentation",
-        "summary": { "en": "Open a .deckcraft or .pptx presentation file by path." },
+        "summary": { "en": "Open a .deckcraft or .pptx presentation file by path.", "zh-CN": "按路径打开 .deckcraft 或 .pptx 演示文稿文件。" },
         "args": [
-          { "name": "path", "kind": "path", "required": true, "label": { "en": "Presentation file path." } }
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Presentation file path.", "zh-CN": "演示文稿文件路径" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Open a presentation file into DeckCraft" }, "recovery": "not_applicable", "target_arg": "path" }
+          { "kind": "read", "label": { "en": "Open a presentation file into DeckCraft", "zh-CN": "在 DeckCraft 中打开演示文稿文件" }, "recovery": "not_applicable", "target_arg": "path" }
         ]
       },
       {
         "name": "save_presentation",
-        "summary": { "en": "Save the active presentation as .deckcraft or .pptx." },
+        "summary": { "en": "Save the active presentation as .deckcraft or .pptx.", "zh-CN": "将当前演示文稿保存为 .deckcraft 或 .pptx。" },
         "args": [
-          { "name": "path", "kind": "path", "label": { "en": "Output file path (optional when already opened from a file)." } }
+          { "name": "path", "kind": "path", "label": { "en": "Output file path (optional when already opened from a file).", "zh-CN": "输出文件路径（如果是从文件打开的，则可省略）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Save the active presentation to disk" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "update", "label": { "en": "Save the active presentation to disk", "zh-CN": "将当前演示文稿保存到磁盘" }, "recovery": "unknown", "target_arg": "path" }
         ]
       },
       {
         "name": "export",
-        "summary": { "en": "Export slides to png, jpeg, pptx, deckcraft, outline, rtf, pdf, or gif." },
+        "summary": { "en": "Export slides to png, jpeg, pptx, deckcraft, outline, rtf, pdf, or gif.", "zh-CN": "将幻灯片导出为 png、jpeg、pptx、deckcraft、outline、rtf、pdf 或 gif。" },
         "args": [
-          { "name": "path", "kind": "path", "required": true, "label": { "en": "Output file path." } },
-          { "name": "format", "kind": "text", "choices": ["png", "jpeg", "pptx", "deckcraft", "outline", "rtf", "pdf", "gif"], "label": { "en": "Output format (defaults from extension)." } },
-          { "name": "slide", "kind": "integer", "label": { "en": "Slide index for single-image export." } },
-          { "name": "all", "kind": "bool", "label": { "en": "Export all slides as images." } },
-          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point for images (default 2)." } },
-          { "name": "layout", "kind": "text", "choices": ["slides", "notes", "handouts"], "label": { "en": "PDF page layout." } },
-          { "name": "perPage", "kind": "integer", "label": { "en": "PDF handouts slides per page (1, 2, 3, 4, 6, or 9)." } },
-          { "name": "dpi", "kind": "number", "label": { "en": "PDF raster resolution (36-600, default 200)." } },
-          { "name": "slides", "kind": "integer", "repeatable": true, "label": { "en": "Slide indices to export for PDF or GIF." } },
-          { "name": "includeHidden", "kind": "bool", "label": { "en": "Include hidden slides in PDF/GIF." } },
-          { "name": "textLayer", "kind": "bool", "default": true, "label": { "en": "Include invisible searchable text layer in PDF (default true)." } },
-          { "name": "frame", "kind": "bool", "default": true, "label": { "en": "Draw frame around slides in PDF notes/handouts (default true)." } },
-          { "name": "paper", "kind": "text", "choices": ["letter", "a4", "legal", "a3"], "label": { "en": "PDF notes/handouts paper size." } },
-          { "name": "orientation", "kind": "text", "choices": ["portrait", "landscape"], "label": { "en": "PDF notes/handouts page orientation." } },
-          { "name": "width", "kind": "json", "label": { "en": "GIF width in pixels (16-3840) or size name (small, medium, large, extraLarge)." } },
-          { "name": "secondsPerSlide", "kind": "number", "label": { "en": "GIF seconds per slide (default 5)." } },
-          { "name": "loop", "kind": "bool", "default": true, "label": { "en": "Loop animated GIF forever (default true)." } }
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Output file path.", "zh-CN": "输出文件路径" } },
+          { "name": "format", "kind": "text", "choices": ["png", "jpeg", "pptx", "deckcraft", "outline", "rtf", "pdf", "gif"], "label": { "en": "Output format (defaults from extension).", "zh-CN": "输出格式（默认根据扩展名确定）" } },
+          { "name": "slide", "kind": "integer", "label": { "en": "Slide index for single-image export.", "zh-CN": "导出单张图像时的幻灯片索引" } },
+          { "name": "all", "kind": "bool", "label": { "en": "Export all slides as images.", "zh-CN": "将所有幻灯片导出为图像" } },
+          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point for images (default 2).", "zh-CN": "图像的每磅像素数（默认 2）" } },
+          { "name": "layout", "kind": "text", "choices": ["slides", "notes", "handouts"], "label": { "en": "PDF page layout.", "zh-CN": "PDF 页面布局" } },
+          { "name": "perPage", "kind": "integer", "label": { "en": "PDF handouts slides per page (1, 2, 3, 4, 6, or 9).", "zh-CN": "PDF 讲义每页的幻灯片数（1、2、3、4、6 或 9）" } },
+          { "name": "dpi", "kind": "number", "label": { "en": "PDF raster resolution (36-600, default 200).", "zh-CN": "PDF 栅格分辨率（36-600，默认 200）" } },
+          { "name": "slides", "kind": "integer", "repeatable": true, "label": { "en": "Slide indices to export for PDF or GIF.", "zh-CN": "要导出为 PDF 或 GIF 的幻灯片索引" } },
+          { "name": "includeHidden", "kind": "bool", "label": { "en": "Include hidden slides in PDF/GIF.", "zh-CN": "在 PDF/GIF 中包含隐藏的幻灯片" } },
+          { "name": "textLayer", "kind": "bool", "default": true, "label": { "en": "Include invisible searchable text layer in PDF (default true).", "zh-CN": "在 PDF 中包含不可见的可搜索文本层（默认 true）" } },
+          { "name": "frame", "kind": "bool", "default": true, "label": { "en": "Draw frame around slides in PDF notes/handouts (default true).", "zh-CN": "在 PDF 备注/讲义中为幻灯片绘制边框（默认 true）" } },
+          { "name": "paper", "kind": "text", "choices": ["letter", "a4", "legal", "a3"], "label": { "en": "PDF notes/handouts paper size.", "zh-CN": "PDF 备注/讲义的纸张大小" } },
+          { "name": "orientation", "kind": "text", "choices": ["portrait", "landscape"], "label": { "en": "PDF notes/handouts page orientation.", "zh-CN": "PDF 备注/讲义的页面方向" } },
+          { "name": "width", "kind": "json", "label": { "en": "GIF width in pixels (16-3840) or size name (small, medium, large, extraLarge).", "zh-CN": "GIF 宽度（像素，16-3840）或尺寸名称（small、medium、large、extraLarge）" } },
+          { "name": "secondsPerSlide", "kind": "number", "label": { "en": "GIF seconds per slide (default 5).", "zh-CN": "GIF 中每张幻灯片的秒数（默认 5）" } },
+          { "name": "loop", "kind": "bool", "default": true, "label": { "en": "Loop animated GIF forever (default true).", "zh-CN": "无限循环播放 GIF 动画（默认 true）" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Export presentation slides to a file" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "create", "label": { "en": "Export presentation slides to a file", "zh-CN": "将演示文稿的幻灯片导出到文件" }, "recovery": "unknown", "target_arg": "path" }
         ]
       },
       {
         "name": "inspect_document",
-        "summary": { "en": "Inspect the presentation: slides, sections, theme, layouts, media, and selection." },
+        "summary": { "en": "Inspect the presentation: slides, sections, theme, layouts, media, and selection.", "zh-CN": "检查演示文稿：幻灯片、节、主题、版式、媒体和所选内容。" },
         "args": [],
         "effects": [
-          { "kind": "read", "label": { "en": "Inspect active presentation structure" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Inspect active presentation structure", "zh-CN": "检查当前演示文稿的结构" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "inspect_slide",
-        "summary": { "en": "Inspect one slide's shapes, text, fills, tables, charts, transitions, animations, and notes." },
+        "summary": { "en": "Inspect one slide's shapes, text, fills, tables, charts, transitions, animations, and notes.", "zh-CN": "检查一张幻灯片的形状、文本、填充、表格、图表、切换效果、动画和备注。" },
         "args": [
-          { "name": "index", "kind": "integer", "label": { "en": "Slide index (default: current slide)." } }
+          { "name": "index", "kind": "integer", "label": { "en": "Slide index (default: current slide).", "zh-CN": "幻灯片索引（默认为当前幻灯片）" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Inspect a slide in the active presentation" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Inspect a slide in the active presentation", "zh-CN": "检查当前演示文稿中的幻灯片" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "render_slide",
-        "summary": { "en": "Render a slide to a PNG image for visual inspection." },
+        "summary": { "en": "Render a slide to a PNG image for visual inspection.", "zh-CN": "将幻灯片渲染为 PNG 图像，以便直观检查。" },
         "args": [
-          { "name": "slide", "kind": "integer", "label": { "en": "Slide index (default: current slide)." } },
-          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point (default 1)." } },
-          { "name": "edit", "kind": "bool", "label": { "en": "Show placeholder prompts like the editor." } }
+          { "name": "slide", "kind": "integer", "label": { "en": "Slide index (default: current slide).", "zh-CN": "幻灯片索引（默认为当前幻灯片）" } },
+          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point (default 1).", "zh-CN": "每磅像素数（默认 1）" } },
+          { "name": "edit", "kind": "bool", "label": { "en": "Show placeholder prompts like the editor.", "zh-CN": "像编辑器一样显示占位符提示" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Render a slide to PNG" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Render a slide to PNG", "zh-CN": "将幻灯片渲染为 PNG" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "add_slide",
-        "summary": { "en": "Insert a slide after the current one with a layout and optional title/body text." },
+        "summary": { "en": "Insert a slide after the current one with a layout and optional title/body text.", "zh-CN": "在当前幻灯片之后插入一张幻灯片，使用指定版式，并可附带标题/正文文本。" },
         "args": [
-          { "name": "layout", "kind": "text", "label": { "en": "Layout name or kind (title, titleAndContent, blank, etc.)." } },
-          { "name": "title", "kind": "text", "label": { "en": "Slide title text." } },
-          { "name": "body", "kind": "text", "label": { "en": "Slide body text (one paragraph per line, leading tabs indent)." } }
+          { "name": "layout", "kind": "text", "label": { "en": "Layout name or kind (title, titleAndContent, blank, etc.).", "zh-CN": "版式名称或类型（title、titleAndContent、blank 等）" } },
+          { "name": "title", "kind": "text", "label": { "en": "Slide title text.", "zh-CN": "幻灯片标题文本" } },
+          { "name": "body", "kind": "text", "label": { "en": "Slide body text (one paragraph per line, leading tabs indent).", "zh-CN": "幻灯片正文文本（每行一段，行首制表符表示缩进）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Add a slide to the active presentation" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Add a slide to the active presentation", "zh-CN": "向当前演示文稿添加幻灯片" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "go_to_slide",
-        "summary": { "en": "Switch the active slide by index." },
+        "summary": { "en": "Switch the active slide by index.", "zh-CN": "按索引切换当前幻灯片。" },
         "args": [
-          { "name": "index", "kind": "integer", "required": true, "label": { "en": "Slide index." } }
+          { "name": "index", "kind": "integer", "required": true, "label": { "en": "Slide index.", "zh-CN": "幻灯片索引" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Change the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Change the current slide", "zh-CN": "切换当前幻灯片" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "add_shape",
-        "summary": { "en": "Insert a preset shape on the current slide at x,y with size w×h." },
+        "summary": { "en": "Insert a preset shape on the current slide at x,y with size w×h.", "zh-CN": "在当前幻灯片的 x,y 处插入大小为 w×h 的预设形状。" },
         "args": [
-          { "name": "preset", "kind": "text", "required": true, "label": { "en": "Preset name (rect, roundRect, ellipse, rightArrow, etc.)." } },
-          { "name": "x", "kind": "number", "required": true, "label": { "en": "Left position in points." } },
-          { "name": "y", "kind": "number", "required": true, "label": { "en": "Top position in points." } },
-          { "name": "w", "kind": "number", "required": true, "label": { "en": "Width in points." } },
-          { "name": "h", "kind": "number", "required": true, "label": { "en": "Height in points." } },
-          { "name": "text", "kind": "text", "label": { "en": "Optional text inside the shape." } },
-          { "name": "fill", "kind": "text", "label": { "en": "Fill color (#RRGGBB or accent1..6)." } },
-          { "name": "line", "kind": "text", "label": { "en": "Outline color or none." } }
+          { "name": "preset", "kind": "text", "required": true, "label": { "en": "Preset name (rect, roundRect, ellipse, rightArrow, etc.).", "zh-CN": "预设名称（rect、roundRect、ellipse、rightArrow 等）" } },
+          { "name": "x", "kind": "number", "required": true, "label": { "en": "Left position in points.", "zh-CN": "左侧位置（磅）" } },
+          { "name": "y", "kind": "number", "required": true, "label": { "en": "Top position in points.", "zh-CN": "顶部位置（磅）" } },
+          { "name": "w", "kind": "number", "required": true, "label": { "en": "Width in points.", "zh-CN": "宽度（磅）" } },
+          { "name": "h", "kind": "number", "required": true, "label": { "en": "Height in points.", "zh-CN": "高度（磅）" } },
+          { "name": "text", "kind": "text", "label": { "en": "Optional text inside the shape.", "zh-CN": "形状内的文本（可选）" } },
+          { "name": "fill", "kind": "text", "label": { "en": "Fill color (#RRGGBB or accent1..6).", "zh-CN": "填充颜色（#RRGGBB 或 accent1..6）" } },
+          { "name": "line", "kind": "text", "label": { "en": "Outline color or none.", "zh-CN": "轮廓颜色或 none" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Add a shape to the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Add a shape to the current slide", "zh-CN": "向当前幻灯片添加形状" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "add_text_box",
-        "summary": { "en": "Insert a text box on the current slide." },
+        "summary": { "en": "Insert a text box on the current slide.", "zh-CN": "在当前幻灯片上插入文本框。" },
         "args": [
-          { "name": "x", "kind": "number", "required": true, "label": { "en": "Left position in points." } },
-          { "name": "y", "kind": "number", "required": true, "label": { "en": "Top position in points." } },
-          { "name": "w", "kind": "number", "required": true, "label": { "en": "Width in points." } },
-          { "name": "h", "kind": "number", "label": { "en": "Optional height in points." } },
-          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text content (one paragraph per line)." } },
-          { "name": "size", "kind": "number", "label": { "en": "Font size in points." } },
-          { "name": "color", "kind": "text", "label": { "en": "Text color." } },
-          { "name": "align", "kind": "text", "label": { "en": "Text alignment: left, center, right, or justify." } }
+          { "name": "x", "kind": "number", "required": true, "label": { "en": "Left position in points.", "zh-CN": "左侧位置（磅）" } },
+          { "name": "y", "kind": "number", "required": true, "label": { "en": "Top position in points.", "zh-CN": "顶部位置（磅）" } },
+          { "name": "w", "kind": "number", "required": true, "label": { "en": "Width in points.", "zh-CN": "宽度（磅）" } },
+          { "name": "h", "kind": "number", "label": { "en": "Optional height in points.", "zh-CN": "高度（磅，可选）" } },
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text content (one paragraph per line).", "zh-CN": "文本内容（每行一段）" } },
+          { "name": "size", "kind": "number", "label": { "en": "Font size in points.", "zh-CN": "字号（磅）" } },
+          { "name": "color", "kind": "text", "label": { "en": "Text color.", "zh-CN": "文本颜色" } },
+          { "name": "align", "kind": "text", "label": { "en": "Text alignment: left, center, right, or justify.", "zh-CN": "文本对齐方式：left、center、right 或 justify" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Add a text box to the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Add a text box to the current slide", "zh-CN": "向当前幻灯片添加文本框" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "set_text",
-        "summary": { "en": "Replace a shape's text while keeping its first run's formatting." },
+        "summary": { "en": "Replace a shape's text while keeping its first run's formatting.", "zh-CN": "替换形状的文本，同时保留其第一个文本段的格式。" },
         "args": [
-          { "name": "id", "kind": "integer", "required": true, "label": { "en": "Shape id from inspect_slide." } },
-          { "name": "text", "kind": "text", "required": true, "label": { "en": "Replacement text." } }
+          { "name": "id", "kind": "integer", "required": true, "label": { "en": "Shape id from inspect_slide.", "zh-CN": "inspect_slide 返回的形状 ID" } },
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Replacement text.", "zh-CN": "用于替换的文本" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Replace text inside a shape" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Replace text inside a shape", "zh-CN": "替换形状内的文本" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "insert_picture",
-        "summary": { "en": "Insert a picture on the current slide from a file path or base64 data." },
+        "summary": { "en": "Insert a picture on the current slide from a file path or base64 data.", "zh-CN": "根据文件路径或 base64 数据，在当前幻灯片上插入图片。" },
         "args": [
-          { "name": "path", "kind": "path", "label": { "en": "Image file path." } },
-          { "name": "data", "kind": "text", "label": { "en": "Base64 image data (instead of path)." } },
-          { "name": "name", "kind": "text", "label": { "en": "File name when using base64 data." } },
-          { "name": "x", "kind": "number", "label": { "en": "Left position in points." } },
-          { "name": "y", "kind": "number", "label": { "en": "Top position in points." } },
-          { "name": "w", "kind": "number", "label": { "en": "Width in points." } },
-          { "name": "h", "kind": "number", "label": { "en": "Height in points." } }
+          { "name": "path", "kind": "path", "label": { "en": "Image file path.", "zh-CN": "图像文件路径" } },
+          { "name": "data", "kind": "text", "label": { "en": "Base64 image data (instead of path).", "zh-CN": "Base64 图像数据（代替路径）" } },
+          { "name": "name", "kind": "text", "label": { "en": "File name when using base64 data.", "zh-CN": "使用 base64 数据时的文件名" } },
+          { "name": "x", "kind": "number", "label": { "en": "Left position in points.", "zh-CN": "左侧位置（磅）" } },
+          { "name": "y", "kind": "number", "label": { "en": "Top position in points.", "zh-CN": "顶部位置（磅）" } },
+          { "name": "w", "kind": "number", "label": { "en": "Width in points.", "zh-CN": "宽度（磅）" } },
+          { "name": "h", "kind": "number", "label": { "en": "Height in points.", "zh-CN": "高度（磅）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert a picture onto the current slide" }, "recovery": "reversible", "target_arg": "path" }
+          { "kind": "update", "label": { "en": "Insert a picture onto the current slide", "zh-CN": "将图片插入当前幻灯片" }, "recovery": "reversible", "target_arg": "path" }
         ]
       },
       {
         "name": "insert_table",
-        "summary": { "en": "Insert a table on the current slide with optional 2D cell text." },
+        "summary": { "en": "Insert a table on the current slide with optional 2D cell text.", "zh-CN": "在当前幻灯片上插入表格，可附带二维单元格文本。" },
         "args": [
-          { "name": "rows", "kind": "integer", "required": true, "label": { "en": "Number of rows." } },
-          { "name": "cols", "kind": "integer", "required": true, "label": { "en": "Number of columns." } },
-          { "name": "data", "kind": "json", "label": { "en": "Optional 2D array of cell strings." } },
-          { "name": "x", "kind": "number", "label": { "en": "Left position in points." } },
-          { "name": "y", "kind": "number", "label": { "en": "Top position in points." } },
-          { "name": "w", "kind": "number", "label": { "en": "Width in points." } },
-          { "name": "h", "kind": "number", "label": { "en": "Height in points." } }
+          { "name": "rows", "kind": "integer", "required": true, "label": { "en": "Number of rows.", "zh-CN": "行数" } },
+          { "name": "cols", "kind": "integer", "required": true, "label": { "en": "Number of columns.", "zh-CN": "列数" } },
+          { "name": "data", "kind": "json", "label": { "en": "Optional 2D array of cell strings.", "zh-CN": "单元格字符串的二维数组（可选）" } },
+          { "name": "x", "kind": "number", "label": { "en": "Left position in points.", "zh-CN": "左侧位置（磅）" } },
+          { "name": "y", "kind": "number", "label": { "en": "Top position in points.", "zh-CN": "顶部位置（磅）" } },
+          { "name": "w", "kind": "number", "label": { "en": "Width in points.", "zh-CN": "宽度（磅）" } },
+          { "name": "h", "kind": "number", "label": { "en": "Height in points.", "zh-CN": "高度（磅）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert a table onto the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Insert a table onto the current slide", "zh-CN": "将表格插入当前幻灯片" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "insert_chart",
-        "summary": { "en": "Insert a chart on the current slide with categories and series." },
+        "summary": { "en": "Insert a chart on the current slide with categories and series.", "zh-CN": "在当前幻灯片上插入包含类别和系列的图表。" },
         "args": [
-          { "name": "type", "kind": "text", "label": { "en": "Chart type (column, bar, line, pie, etc.)." } },
-          { "name": "title", "kind": "text", "label": { "en": "Chart title." } },
-          { "name": "categories", "kind": "text", "repeatable": true, "label": { "en": "Category labels." } },
-          { "name": "series", "kind": "json", "label": { "en": "Array of {name?, values: number[]} series objects." } },
-          { "name": "x", "kind": "number", "label": { "en": "Left position in points." } },
-          { "name": "y", "kind": "number", "label": { "en": "Top position in points." } },
-          { "name": "w", "kind": "number", "label": { "en": "Width in points." } },
-          { "name": "h", "kind": "number", "label": { "en": "Height in points." } }
+          { "name": "type", "kind": "text", "label": { "en": "Chart type (column, bar, line, pie, etc.).", "zh-CN": "图表类型（column、bar、line、pie 等）" } },
+          { "name": "title", "kind": "text", "label": { "en": "Chart title.", "zh-CN": "图表标题" } },
+          { "name": "categories", "kind": "text", "repeatable": true, "label": { "en": "Category labels.", "zh-CN": "类别标签" } },
+          { "name": "series", "kind": "json", "label": { "en": "Array of {name?, values: number[]} series objects.", "zh-CN": "由 {name?, values: number[]} 系列对象组成的数组" } },
+          { "name": "x", "kind": "number", "label": { "en": "Left position in points.", "zh-CN": "左侧位置（磅）" } },
+          { "name": "y", "kind": "number", "label": { "en": "Top position in points.", "zh-CN": "顶部位置（磅）" } },
+          { "name": "w", "kind": "number", "label": { "en": "Width in points.", "zh-CN": "宽度（磅）" } },
+          { "name": "h", "kind": "number", "label": { "en": "Height in points.", "zh-CN": "高度（磅）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert a chart onto the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Insert a chart onto the current slide", "zh-CN": "将图表插入当前幻灯片" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "select",
-        "summary": { "en": "Select shapes on the current slide by id." },
+        "summary": { "en": "Select shapes on the current slide by id.", "zh-CN": "按 ID 选择当前幻灯片上的形状。" },
         "args": [
-          { "name": "ids", "kind": "integer", "repeatable": true, "required": true, "label": { "en": "Shape ids to select." } }
+          { "name": "ids", "kind": "integer", "repeatable": true, "required": true, "label": { "en": "Shape ids to select.", "zh-CN": "要选择的形状 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Select shapes on the current slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Select shapes on the current slide", "zh-CN": "选择当前幻灯片上的形状" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "pointer",
-        "summary": { "en": "Drive the active tool with pointer events in slide points." },
+        "summary": { "en": "Drive the active tool with pointer events in slide points.", "zh-CN": "使用指针事件操作当前工具，坐标为幻灯片上的磅值。" },
         "args": [
-          { "name": "events", "kind": "json", "required": true, "label": { "en": "Array of {kind, x, y, mods?} pointer events." } },
-          { "name": "mods", "kind": "json", "label": { "en": "Optional {shift?, alt?, cmd?} modifier keys." } }
+          { "name": "events", "kind": "json", "required": true, "label": { "en": "Array of {kind, x, y, mods?} pointer events.", "zh-CN": "由 {kind, x, y, mods?} 指针事件组成的数组" } },
+          { "name": "mods", "kind": "json", "label": { "en": "Optional {shift?, alt?, cmd?} modifier keys.", "zh-CN": "{shift?, alt?, cmd?} 修饰键（可选）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Send pointer events to the active slide tool" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Send pointer events to the active slide tool", "zh-CN": "向当前幻灯片工具发送指针事件" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "select_tool",
-        "summary": { "en": "Select the active pointer tool (select, textBox, shape, pen, highlighter, eraser)." },
+        "summary": { "en": "Select the active pointer tool (select, textBox, shape, pen, highlighter, eraser).", "zh-CN": "选择当前的指针工具（select、textBox、shape、pen、highlighter、eraser）。" },
         "args": [
-          { "name": "tool", "kind": "text", "required": true, "label": { "en": "Tool or preset name." } },
-          { "name": "preset", "kind": "text", "label": { "en": "Shape preset when tool is shape." } }
+          { "name": "tool", "kind": "text", "required": true, "label": { "en": "Tool or preset name.", "zh-CN": "工具或预设名称" } },
+          { "name": "preset", "kind": "text", "label": { "en": "Shape preset when tool is shape.", "zh-CN": "工具为 shape 时的形状预设" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Select the active DeckCraft tool" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Select the active DeckCraft tool", "zh-CN": "选择当前的 DeckCraft 工具" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "key",
-        "summary": { "en": "Press a key or keyboard shortcut on the active slide." },
+        "summary": { "en": "Press a key or keyboard shortcut on the active slide.", "zh-CN": "在当前幻灯片上按下某个按键或键盘快捷键。" },
         "args": [
-          { "name": "key", "kind": "text", "required": true, "label": { "en": "Key name or character." } },
-          { "name": "mods", "kind": "json", "label": { "en": "Optional {shift?, alt?, cmd?} modifier keys." } }
+          { "name": "key", "kind": "text", "required": true, "label": { "en": "Key name or character.", "zh-CN": "按键名称或字符" } },
+          { "name": "mods", "kind": "json", "label": { "en": "Optional {shift?, alt?, cmd?} modifier keys.", "zh-CN": "{shift?, alt?, cmd?} 修饰键（可选）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Send a key press to the active slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Send a key press to the active slide", "zh-CN": "向当前幻灯片发送按键" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "type_text",
-        "summary": { "en": "Type text into the shape currently being edited or selected." },
+        "summary": { "en": "Type text into the shape currently being edited or selected.", "zh-CN": "在正在编辑或选中的形状中键入文本。" },
         "args": [
-          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to type." } }
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to type.", "zh-CN": "要键入的文本" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Type text into the active slide" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Type text into the active slide", "zh-CN": "在当前幻灯片中键入文本" }, "recovery": "reversible" }
         ]
       }
     ]

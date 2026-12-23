@@ -17,15 +17,15 @@
   <header class="head">
     <span id="search-mode" class="lead"><svg class="i"><use href="#i-search"/></svg></span>
     <span id="mode-token" class="token" hidden></span>
-    <label id="query-field" class="query blank"><span id="qwrap" class="qwrap" data-value=""><input id="query" size="1" maxlength="512" autocomplete="off" spellcheck="false" data-t-placeholder="placeholder"></span><span id="completion" class="comp"></span></label>
+    <label id="query-field" class="query blank"><span id="qwrap" class="qwrap" data-value=""><input id="query" size="1" maxlength="512" autocomplete="off" spellcheck="false" placeholder="Search apps: name, category or keyword"></span><span id="completion" class="comp"></span></label>
     <span id="launch-head" hidden></span>
     <span class="sp"></span>
-    <button id="clear" class="clr" type="button" data-t-label="clear" hidden><svg class="i"><use href="#i-x"/></svg></button>
-    <button id="more" class="ib" type="button" aria-haspopup="menu" aria-expanded="false" data-t-label="options"><svg class="i"><use href="#i-more"/></svg></button>
+    <button id="clear" class="clr" type="button" aria-label="Clear search" hidden><svg class="i"><use href="#i-x"/></svg></button>
+    <button id="more" class="ib" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Options"><svg class="i"><use href="#i-more"/></svg></button>
   </header>
   <nav id="chips" class="chips">
-    <button id="all" class="chip" type="button"><svg class="i"><use href="#i-grid"/></svg><span data-t="all"></span><span id="all-count" class="n"></span></button>
-    <button id="recent" class="chip" type="button"><svg class="i"><use href="#i-clock"/></svg><span data-t="recent"></span></button>
+    <button id="all" class="chip" type="button"><svg class="i"><use href="#i-grid"/></svg><span>All Applications</span><span id="all-count" class="n"></span></button>
+    <button id="recent" class="chip" type="button"><svg class="i"><use href="#i-clock"/></svg><span>Recent Launches</span></button>
     <span id="categories" class="chips-cats"></span>
     <span id="limit-hint" class="lim"></span>
   </nav>
@@ -36,46 +36,47 @@
       <p id="description" class="desc"></p>
       <dl id="metadata" class="md"></dl>
       <div class="acts">
-        <button id="launch" class="btn pri" type="button"><svg class="i"><use href="#i-launch"/></svg><span data-t="launchDots"></span><kbd>↩</kbd></button>
-        <button id="running" class="btn" type="button" hidden><svg class="i"><use href="#i-pulse"/></svg><span data-t="check"></span><kbd>Ctrl P</kbd></button>
+        <button id="launch" class="btn pri" type="button"><svg class="i"><use href="#i-launch"/></svg><span>Launch…</span><kbd>↩</kbd></button>
+        <button id="running" class="btn" type="button" hidden><svg class="i"><use href="#i-pulse"/></svg><span>Check running processes</span><kbd>Ctrl P</kbd></button>
       </div>
       <div id="running-state" class="run"></div>
-      <p class="disc" data-t="disclaimer"></p>
+      <p class="disc">Selecting never launches. Launch sends the exact desktop AppID and optional file/URI targets to the OS desktop service, not another App's business or MCP interface. Permission and session checks remain authoritative.</p>
     </aside>
   </div>
   <form id="launch-form" class="form" hidden>
     <div class="fields">
-      <p class="lead-text" data-t="launchLead"></p>
-      <label class="fl" for="launch-app-id" data-t="appId"></label><input id="launch-app-id" class="fi" readonly>
-      <div id="uri-field"><label class="fl" for="launch-uri" data-t="uri"></label><textarea id="launch-uri" class="fi" data-t-placeholder="emptyTargets"></textarea></div>
-      <div id="path-field"><label class="fl" for="launch-path" data-t="path"></label><textarea id="launch-path" class="fi" data-t-placeholder="emptyTargets"></textarea></div>
-      <div id="extras-field"><label class="fl" for="launch-extras" data-t="extras"></label><textarea id="launch-extras" class="fi" data-t-placeholder="emptyTargets"></textarea></div>
-      <p class="warn"><svg class="i"><use href="#i-warn"/></svg><span data-t="retry"></span></p>
+      <p class="lead-text">Review this exact AppID and optional targets. Only absolute non-file URIs and existing authorized local files are supported; raw Exec arguments are not accepted.</p>
+      <label class="fl" for="launch-app-id">Desktop AppID</label><input id="launch-app-id" class="fi" readonly>
+      <div id="uri-field"><label class="fl" for="launch-uri">Optional absolute non-file URIs (one per line)</label><textarea id="launch-uri" class="fi" placeholder="Leave empty to launch the app only"></textarea></div>
+      <div id="path-field"><label class="fl" for="launch-path">Optional authorized absolute local files (one per line)</label><textarea id="launch-path" class="fi" placeholder="Leave empty to launch the app only"></textarea></div>
+      <div id="extras-field"><label class="fl" for="launch-extras">Optional ordered absolute local files / non-file URIs (one per line)</label><textarea id="launch-extras" class="fi" placeholder="Leave empty to launch the app only"></textarea></div>
+      <p class="warn"><svg class="i"><use href="#i-warn"/></svg><span>An unknown result must not be blindly retried — check recent launches or running state first.</span></p>
       <p id="launch-notice" class="note error"></p>
     </div>
     <div class="fbtns">
-      <button id="launch-cancel" class="btn" type="button"><span data-t="cancel"></span><kbd>esc</kbd></button>
-      <button id="launch-submit" class="btn pri" type="submit"><span data-t="launchVia"></span><kbd>Ctrl ↩</kbd></button>
+      <button id="launch-cancel" class="btn" type="button"><span>Cancel</span><kbd>esc</kbd></button>
+      <button id="launch-submit" class="btn pri" type="submit"><span>Launch through the OS</span><kbd>Ctrl ↩</kbd></button>
     </div>
   </form>
-  <div id="raw-panel" class="raw" hidden><div class="lbl" data-t="rawTitle"></div><div id="raw"></div></div>
+  <div id="raw-panel" class="raw" hidden><div class="lbl">Latest backend response</div><div id="raw"></div></div>
   <footer class="foot">
     <span id="status"></span>
     <span id="notice" class="note" role="status" aria-live="polite"></span>
     <span id="outcome" class="note" aria-live="polite"></span>
     <span id="keys" class="keys"></span>
-    <button id="raw-toggle" class="tg" type="button" aria-pressed="false"><svg class="i"><use href="#i-code"/></svg><span data-t="rawTitle"></span></button>
+    <button id="raw-toggle" class="tg" type="button" aria-pressed="false"><svg class="i"><use href="#i-code"/></svg><span>Latest backend response</span></button>
   </footer>
   <div id="menu" class="menu glass" role="menu" hidden>
-    <div class="mh" data-t="visibility"></div>
-    <button id="hidden" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span data-t="includeHidden"></span></button>
-    <button id="no-display" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span data-t="includeNoDisplay"></span></button>
-    <p class="mnote" data-t="visibilityNote"></p>
+    <div class="mh">All-app visibility options</div>
+    <button id="hidden" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span>Include hidden desktop entries</span></button>
+    <button id="no-display" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span>Include entries marked NoDisplay</span></button>
+    <p class="mnote">These options apply to All applications, not ranked search or recent history.</p>
     <div class="msep"></div>
-    <div class="mi"><span class="ck"></span><label for="limit" data-t="limit"></label><span class="step"><button id="limit-down" type="button" aria-label="−">−</button><input id="limit" type="number" min="1" max="50" step="1" value="10"><button id="limit-up" type="button" aria-label="+">+</button></span></div>
+    <div class="mi"><span class="ck"></span><label for="limit">Search limit</label><span class="step"><button id="limit-down" type="button" aria-label="Decrease">−</button><input id="limit" type="number" min="1" max="50" step="1" value="10"><button id="limit-up" type="button" aria-label="Increase">+</button></span></div>
     <div class="msep"></div>
-    <button id="raw-option" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span data-t="showRaw"></span></button>
+    <button id="raw-option" class="mi" type="button" role="menuitemcheckbox" aria-checked="false"><span class="ck"></span><span>Show backend response</span></button>
   </div>
 </section>
 </main>
+<script src="shared/i18n.js"></script>
 <script src="shared/client.js"></script><script src="shared/ui.js"></script><script src="app.js"></script></body></html>

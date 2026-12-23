@@ -3,164 +3,7 @@ YuOsApp.ready.then((app) => {
   const ui = YuOsUi;
   const $ = (selector) => document.querySelector(selector);
   const has = (name) => YuOsApp.tool(app, name);
-
-  const I18N = {
-    "zh-CN": {
-      brand: "Email",
-      write: "写信",
-      searchPlaceholder: "搜索邮件",
-      searchBtn: "搜索",
-      searchResults: "搜索结果",
-      addAccount: "添加账户",
-      unreadOnly: "仅未读",
-      selectTitle: "选择一封邮件阅读",
-      loadingAccounts: "正在加载账户…",
-      noAccounts: "还没有邮箱账户",
-      addAccountHint: "添加账户后即可查看邮件。",
-      accountsUnavailable: "无法加载邮箱账户",
-      mailbox: "邮箱",
-      folders: "邮件文件夹",
-      accounts: "邮箱账户",
-      language: "语言",
-      sync: "同步收件箱",
-      close: "关闭",
-      message: "邮件",
-      body: "正文",
-      intent: "写作意图",
-      style: "写作风格",
-      emptyInbox: "收件箱为空",
-      emptyFolder: "暂无邮件",
-      emptySearch: "未找到匹配的邮件",
-      inbox: "收件箱",
-      drafts: "草稿",
-      sent: "已发送",
-      archives: "归档",
-      trash: "废件箱",
-      reply: "回复",
-      fwd: "转发",
-      archive: "归档",
-      del: "删除",
-      summary: "摘要",
-      smartReply: "智能回复",
-      noSubject: "（无主题）",
-      unknownSender: "未知发件人",
-      saveAttachment: "另存附件",
-      savedDraft: "已保存草稿",
-      editDraft: "编辑草稿",
-      sendDraft: "确认发送",
-      send: "发送",
-      saveDraft: "存草稿",
-      aiPolish: "AI 助写",
-      to: "收件人",
-      cc: "抄送",
-      subject: "主题",
-      bodyPlaceholder: "输入邮件正文…",
-      intentPlaceholder: "输入写作意图，例如：礼貌确认周三上午参会",
-      styleFormal: "正式",
-      styleCasual: "自然",
-      styleShort: "简短",
-      generate: "生成",
-      addAccountTitle: "添加邮箱账户",
-      setupLead: "支持本地独立邮箱与标准 IMAP/SMTP 或 Himalaya 账户。",
-      emailAddress: "邮箱地址",
-      displayName: "显示名称",
-      acctType: "账户模式",
-      modeLocal: "本地邮箱（无外部服务器开箱即用）",
-      modeImap: "标准 IMAP / SMTP",
-      modeHimalaya: "Himalaya CLI 账户",
-      incomingServer: "收信服务器 (IMAP)",
-      outgoingServer: "发信服务器 (SMTP)",
-      acctUser: "登录用户名",
-      acctPass: "密码 / 应用专用口令",
-      cancel: "取消",
-      confirmSetup: "确认设置",
-      sentOk: "邮件已发送。",
-      draftSavedOk: "草稿已保存。",
-      syncedOk: "收件箱已同步。",
-      movedOk: "邮件已移动。",
-      accountAddedOk: "邮箱账户已保存。",
-      bytes: "字节",
-    },
-    en: {
-      brand: "Email",
-      write: "Write",
-      searchPlaceholder: "Search mail",
-      searchBtn: "Search",
-      searchResults: "Search results",
-      addAccount: "Add account",
-      unreadOnly: "Unread only",
-      selectTitle: "Select a message to read",
-      loadingAccounts: "Loading accounts…",
-      noAccounts: "No mail accounts",
-      addAccountHint: "Add an account to see your mail.",
-      accountsUnavailable: "Couldn’t load mail accounts",
-      mailbox: "Mailbox",
-      folders: "Mail folders",
-      accounts: "Mail accounts",
-      language: "Language",
-      sync: "Sync inbox",
-      close: "Close",
-      message: "Message",
-      body: "Message body",
-      intent: "Writing intent",
-      style: "Writing style",
-      emptyInbox: "Inbox is empty",
-      emptyFolder: "No messages yet",
-      emptySearch: "No matching messages",
-      inbox: "Inbox",
-      drafts: "Drafts",
-      sent: "Sent",
-      archives: "Archive",
-      trash: "Trash",
-      reply: "Reply",
-      fwd: "Forward",
-      archive: "Archive",
-      del: "Delete",
-      summary: "Summary",
-      smartReply: "Smart reply",
-      noSubject: "(No subject)",
-      unknownSender: "Unknown sender",
-      saveAttachment: "Save",
-      savedDraft: "Saved draft",
-      editDraft: "Edit draft",
-      sendDraft: "Confirm & send",
-      send: "Send",
-      saveDraft: "Save draft",
-      aiPolish: "AI compose",
-      to: "To",
-      cc: "Cc",
-      subject: "Subject",
-      bodyPlaceholder: "Write your message…",
-      intentPlaceholder: "Describe what to write, e.g. confirm Wednesday morning",
-      styleFormal: "Formal",
-      styleCasual: "Casual",
-      styleShort: "Short",
-      generate: "Generate",
-      addAccountTitle: "Add an email account",
-      setupLead: "Supports standalone local mailboxes, IMAP/SMTP, and Himalaya CLI.",
-      emailAddress: "Email address",
-      displayName: "Display name",
-      acctType: "Account mode",
-      modeLocal: "Local mailbox (ready offline)",
-      modeImap: "Standard IMAP / SMTP",
-      modeHimalaya: "Himalaya CLI account",
-      incomingServer: "Incoming server (IMAP)",
-      outgoingServer: "Outgoing server (SMTP)",
-      acctUser: "Username",
-      acctPass: "Password / App password",
-      cancel: "Cancel",
-      confirmSetup: "Confirm settings",
-      sentOk: "Message sent.",
-      draftSavedOk: "Draft saved.",
-      syncedOk: "Inbox synchronized.",
-      movedOk: "Message moved.",
-      accountAddedOk: "Account saved.",
-      bytes: "bytes",
-    },
-  };
-
-  let lang = (navigator.language || "").toLowerCase().startsWith("en") ? "en" : "zh-CN";
-  const t = (key) => (I18N[lang] || I18N["zh-CN"])[key] || key;
+  const { localized, language: locale } = YuOsApp;
 
   const accountsSelect = $("#accounts");
   const foldersRoot = $("#folders");
@@ -201,10 +44,11 @@ YuOsApp.ready.then((app) => {
   }
 
   function folderDisplayName(entry) {
-    if (!entry) return t("inbox");
+    if (!entry) return localized("Inbox");
     const uses = entry.special_use || [];
-    for (const key of ["inbox", "drafts", "sent", "archives", "trash"]) {
-      if (uses.includes(key)) return t(key);
+    const names = { inbox: localized("Inbox"), drafts: localized("Drafts"), sent: localized("Sent"), archives: localized("Archive"), trash: localized("Trash") };
+    for (const [use, name] of Object.entries(names)) {
+      if (uses.includes(use)) return name;
     }
     return entry.name || entry.id;
   }
@@ -226,13 +70,13 @@ YuOsApp.ready.then((app) => {
     const now = new Date();
     const sameDay = date.toDateString() === now.toDateString();
     return sameDay
-      ? date.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false })
-      : date.toLocaleDateString(lang, { month: "short", day: "numeric" });
+      ? date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", hour12: false })
+      : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
   }
 
   function parseSender(raw) {
     const text = (raw || "").trim();
-    if (!text) return { name: t("unknownSender"), addr: "" };
+    if (!text) return { name: localized("Unknown sender"), addr: "" };
     const match = text.match(/^(.*?)<([^>]+)>$/);
     if (match) {
       const name = match[1].trim().replace(/^"|"$/g, "");
@@ -245,37 +89,18 @@ YuOsApp.ready.then((app) => {
     return Array.isArray(value) ? value.join(", ") : value || "";
   }
 
-  function applyLanguage() {
-    document.documentElement.lang = lang;
-    document.title = t("brand");
-    $("#brand-title").textContent = t("brand");
-    $("#query").placeholder = t("searchPlaceholder");
-    $("#compose-body").placeholder = t("bodyPlaceholder");
-    $("#compose-ai-intent").placeholder = t("intentPlaceholder");
-    for (const [selector, label] of Object.entries({
-      "#query": "searchPlaceholder", ".folders": "folders", "#accounts": "accounts",
-      ".lang-switch": "language", "#sync-btn": "sync", ".read": "message",
-      "#compose-dialog": "write", "#compose-close": "close", "#account-close": "close",
-      "#compose-body": "body", "#compose-ai-intent": "intent", "#compose-ai-style": "style",
-    })) $(selector).setAttribute("aria-label", t(label));
-    $("#sync-btn").title = t("sync");
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      el.textContent = t(el.dataset.i18n);
-    });
-    document.querySelectorAll(".lang-switch [data-lang]").forEach((btn) => {
-      btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
-    });
+  function renderStart() {
     renderFolderButtons();
-    $("#folder-title").textContent = activeQuery ? t("searchResults") : folder ? folderDisplayName(folder) : t("mailbox");
+    $("#folder-title").textContent = activeQuery ? localized("Search results") : folder ? folderDisplayName(folder) : localized("Mailbox");
     renderReaderEmpty();
     if (selected) displayMessage(selected);
   }
 
   function renderReaderEmpty() {
-    const title = { loading: "loadingAccounts", empty: "noAccounts", unavailable: "accountsUnavailable", ready: "selectTitle" };
-    $("#reader-empty-title").textContent = t(title[accountState]);
+    const title = { loading: localized("Loading accounts…"), empty: localized("No mail accounts"), unavailable: localized("Couldn’t load mail accounts"), ready: localized("Select a message to read") };
+    $("#reader-empty-title").textContent = title[accountState];
     $("#reader-empty-sub").hidden = accountState !== "empty" || !has("accounts");
-    $("#reader-empty-sub").textContent = t("addAccountHint");
+    $("#reader-empty-sub").textContent = localized("Add an account to see your mail.");
   }
 
   function resetReader() {
@@ -345,10 +170,11 @@ YuOsApp.ready.then((app) => {
     const out = $("#ai-output");
     out.replaceChildren();
     const suggestions = result.suggestions || {};
+    const styles = { formal: localized("Formal"), casual: localized("Casual"), short: localized("Short") };
     const wrap = ui.node("div", null, { class: "ai-reply-chips" });
     for (const [styleKey, text] of Object.entries(suggestions)) {
       if (!text) continue;
-      const btn = ui.node("button", `${styleKey}: ${text}`, { type: "button", class: "btn subtle" });
+      const btn = ui.node("button", `${styles[styleKey] || styleKey}: ${text}`, { type: "button", class: "btn subtle" });
       btn.onclick = () => {
         const sender = parseSender(selected?.from);
         openCompose({
@@ -372,7 +198,7 @@ YuOsApp.ready.then((app) => {
         folder: targetFolder,
         "mark-read": true,
       });
-      setNotice(t("movedOk"));
+      setNotice(localized("Message moved."));
       resetReader();
       await refreshFoldersQuietly();
       await loadMessages();
@@ -393,7 +219,7 @@ YuOsApp.ready.then((app) => {
       if (req !== readGeneration || !res.draft) return;
       const draft = res.draft;
       $("#draft-fingerprint").textContent = draft.review;
-      const editBtn = actionBtn(t("editDraft"), "pen", "btn subtle");
+      const editBtn = actionBtn(localized("Edit draft"), "pen", "btn subtle");
       editBtn.onclick = () => openCompose({
         to: addresses(draft.message.to),
         cc: addresses(draft.message.cc),
@@ -403,7 +229,7 @@ YuOsApp.ready.then((app) => {
       actions.append(editBtn);
 
       if (has("draft_send")) {
-        const sendBtn = actionBtn(t("sendDraft"), "sent", "btn primary");
+        const sendBtn = actionBtn(localized("Confirm & send"), "sent", "btn primary");
         sendBtn.onclick = async () => {
           sendBtn.disabled = true;
           try {
@@ -415,7 +241,7 @@ YuOsApp.ready.then((app) => {
               confirm: true,
               "request-id": crypto.randomUUID(),
             });
-            setNotice(t("sentOk"));
+            setNotice(localized("Message sent."));
             resetReader();
             await refreshFoldersQuietly();
             await loadMessages();
@@ -439,47 +265,47 @@ YuOsApp.ready.then((app) => {
     $("#ai-panel").hidden = true;
 
     const sender = parseSender(value.from);
-    $("#subject").textContent = value.subject || t("noSubject");
+    $("#subject").textContent = value.subject || localized("(No subject)");
     $("#sender-name").textContent = sender.name;
     const recipLine = addresses(value.to);
     $("#sender-detail").textContent = [sender.addr, recipLine ? `→ ${recipLine}` : ""].filter(Boolean).join(" · ");
     $("#avatar").textContent = (sender.name.match(/[\p{L}\p{N}]/u)?.[0] || "?").toLocaleUpperCase();
-    $("#message-date").textContent = value.date ? new Date(value.date).toLocaleString(lang) : "";
+    $("#message-date").textContent = value.date ? new Date(value.date).toLocaleString(locale) : "";
     $("#message-body").textContent = value.body || "";
 
     const actions = $("#message-actions");
     actions.replaceChildren();
     if (!$("#compose-btn").disabled) {
-      const replyBtn = actionBtn(t("reply"), "reply");
+      const replyBtn = actionBtn(localized("Reply"), "reply");
       replyBtn.onclick = () => openCompose({
         to: sender.addr || value.from || "",
         subject: /^re:/i.test(value.subject || "") ? value.subject : `Re: ${value.subject || ""}`,
         body: `\n\n--- ${sender.name} ---\n${value.body || ""}`,
       });
-      const fwdBtn = actionBtn(t("fwd"), "fwd");
+      const fwdBtn = actionBtn(localized("Forward"), "fwd");
       fwdBtn.onclick = () => openCompose({
         to: "",
         subject: /^fwd:/i.test(value.subject || "") ? value.subject : `Fwd: ${value.subject || ""}`,
-        body: `\n\n--- Forwarded ---\n${value.body || ""}`,
+        body: `\n\n--- ${localized("Forwarded")} ---\n${value.body || ""}`,
       });
       actions.append(replyBtn, fwdBtn);
     }
 
     if (has("move")) {
       if (value.folder !== "Archive") {
-        const archBtn = actionBtn(t("archive"), "archive");
+        const archBtn = actionBtn(localized("Archive"), "archive");
         archBtn.onclick = () => { void moveSelected("Archive"); };
         actions.append(archBtn);
       }
       if (value.folder !== "Trash") {
-        const delBtn = actionBtn(t("del"), "trash");
+        const delBtn = actionBtn(localized("Delete"), "trash");
         delBtn.onclick = () => { void moveSelected("Trash"); };
         actions.append(delBtn);
       }
     }
 
     if (has("summarize") && value.body) {
-      const sumBtn = actionBtn(t("summary"), "ai");
+      const sumBtn = actionBtn(localized("Summary"), "ai");
       sumBtn.onclick = async () => {
         sumBtn.disabled = true;
         try {
@@ -487,7 +313,7 @@ YuOsApp.ready.then((app) => {
             body: value.body,
             subject: value.subject || "",
             sender: value.from || "",
-            lang: lang === "zh-CN" ? "zh" : "en",
+            lang: locale === "zh-CN" ? "zh" : "en",
           });
           renderAiSummary(res);
         } catch (error) {
@@ -500,7 +326,7 @@ YuOsApp.ready.then((app) => {
     }
 
     if (has("smart_reply") && value.body) {
-      const srBtn = actionBtn(t("smartReply"), "ai");
+      const srBtn = actionBtn(localized("Smart reply"), "ai");
       srBtn.onclick = async () => {
         srBtn.disabled = true;
         try {
@@ -508,7 +334,7 @@ YuOsApp.ready.then((app) => {
             thread: value.body,
             subject: value.subject || "",
             sender: value.from || "",
-            lang: lang === "zh-CN" ? "zh" : "en",
+            lang: locale === "zh-CN" ? "zh" : "en",
           });
           renderSmartReplies(res);
         } catch (error) {
@@ -524,23 +350,23 @@ YuOsApp.ready.then((app) => {
     attContainer.replaceChildren();
     for (const att of value.attachments || []) {
       const chip = ui.node("div", null, { class: "att" });
-      chip.append(svgIcon("clip"), ui.node("span", `${att.name} · ${att.size} ${t("bytes")}`));
+      chip.append(svgIcon("clip"), ui.node("span", `${att.name} · ${att.size} ${localized("bytes")}`));
       if (has("attachment_download")) {
-        const saveBtn = ui.node("button", t("saveAttachment"), { type: "button", class: "btn subtle" });
+        const saveBtn = ui.node("button", localized("Save"), { type: "button", class: "btn subtle" });
         saveBtn.onclick = () => ui.command(app, "attachment_download", {
           account: value.account || accountsSelect.value,
           id: value.id,
           attachment: att.id,
         }, (res) => {
-          setNotice(`${res.path} (${res.bytes} ${t("bytes")})`);
+          setNotice(`${res.path} (${res.bytes} ${localized("bytes")})`);
         }, {
-          title: `${t("saveAttachment")}: ${att.name}`,
-          submitLabel: t("saveAttachment"),
+          title: `${localized("Save")}: ${att.name}`,
+          submitLabel: localized("Save"),
           fields: {
             account: { hidden: true },
             id: { hidden: true },
             attachment: { hidden: true },
-            output: { label: "Path", type: "text", placeholder: `/tmp/${att.name}` },
+            output: { label: localized("Path"), type: "text", placeholder: `/tmp/${att.name}` },
           },
         });
         chip.append(saveBtn);
@@ -560,12 +386,12 @@ YuOsApp.ready.then((app) => {
     const items = ui.rows(result, ["messages"]);
     $("#message-count").textContent = items.length ? String(items.length) : "";
     if (!items.length) {
-      const emptyKey = activeQuery
-        ? "emptySearch"
+      const empty = activeQuery
+        ? localized("No matching messages")
         : folder?.special_use?.includes("inbox")
-          ? "emptyInbox"
-          : "emptyFolder";
-      messagesRoot.replaceChildren(ui.node("p", t(emptyKey), { class: "list-empty" }));
+          ? localized("Inbox is empty")
+          : localized("No messages yet");
+      messagesRoot.replaceChildren(ui.node("p", empty, { class: "list-empty" }));
       return;
     }
     const nodes = items.map((item) => {
@@ -580,7 +406,7 @@ YuOsApp.ready.then((app) => {
         ui.node("span", sender.name, { class: "s" }),
         ui.node("span", formatRowDate(item.date), { class: "d" }),
       );
-      const subj = ui.node("div", item.subject || t("noSubject"), { class: "t" });
+      const subj = ui.node("div", item.subject || localized("(No subject)"), { class: "t" });
       const prev = ui.node("div", null, { class: "p" });
       prev.append(ui.node("span", item.snippet || "", { class: "p-text" }));
       if (item.has_attachments) prev.append(svgIcon("clip"));
@@ -620,7 +446,7 @@ YuOsApp.ready.then((app) => {
     const command = activeQuery ? "search" : "list";
     if (!accountsSelect.value || !has(command) || (!activeQuery && !folder)) return;
     const req = ++generation;
-    $("#folder-title").textContent = activeQuery ? t("searchResults") : folderDisplayName(folder);
+    $("#folder-title").textContent = activeQuery ? localized("Search results") : folderDisplayName(folder);
     const args = { account: accountsSelect.value, "max-results": 50 };
     if (folder) args.folder = folder.id;
     if (activeQuery) args.query = activeQuery;
@@ -654,7 +480,7 @@ YuOsApp.ready.then((app) => {
     folderItems = [];
     activeQuery = "";
     $("#query").value = "";
-    $("#folder-title").textContent = t("mailbox");
+    $("#folder-title").textContent = localized("Mailbox");
     $("#message-count").textContent = "";
     $("#query").disabled = $("#search-btn").disabled = $("#unread-only").disabled = $("#sync-btn").disabled = true;
     messagesRoot.replaceChildren();
@@ -671,7 +497,7 @@ YuOsApp.ready.then((app) => {
         0,
       );
       if (folderItems.length) selectFolder(folderItems[inboxIdx]);
-      else messagesRoot.replaceChildren(ui.node("p", t("emptyFolder"), { class: "list-empty" }));
+      else messagesRoot.replaceChildren(ui.node("p", localized("No messages yet"), { class: "list-empty" }));
     } catch (error) {
       if (req === generation) setNotice(error.message, true);
     }
@@ -702,7 +528,7 @@ YuOsApp.ready.then((app) => {
     const subject = $("#compose-subject").value.trim();
     const body = $("#compose-body").value;
     if (!to || !subject || !body.trim()) {
-      noticeEl.textContent = lang === "zh-CN" ? "请填写收件人、主题与正文。" : "Please enter recipient, subject, and message body.";
+      noticeEl.textContent = localized("Please enter a recipient, subject, and message body.");
       noticeEl.classList.add("error");
       return;
     }
@@ -725,7 +551,7 @@ YuOsApp.ready.then((app) => {
       await YuOsApp.call(command, args);
       $("#compose-dialog").close();
       editingDraft = null;
-      setNotice(asDraft ? t("draftSavedOk") : t("sentOk"));
+      setNotice(asDraft ? localized("Draft saved.") : localized("Message sent."));
       await refreshFoldersQuietly();
       await loadMessages();
     } catch (error) {
@@ -769,14 +595,6 @@ YuOsApp.ready.then((app) => {
   }
 
   // Wire top-level controls
-  document.querySelectorAll(".lang-switch [data-lang]").forEach((btn) => {
-    btn.onclick = () => {
-      lang = btn.dataset.lang;
-      applyLanguage();
-      void loadMessages();
-    };
-  });
-
   accountsSelect.onchange = () => { void selectAccount(); };
   $("#unread-only").onchange = () => { void loadMessages(); };
   $("#search-btn").onclick = () => {
@@ -804,7 +622,7 @@ YuOsApp.ready.then((app) => {
     try {
       if (has("sync")) {
         await YuOsApp.call("sync", { account: accountsSelect.value });
-        setNotice(t("syncedOk"));
+        setNotice(localized("Inbox synchronized."));
       }
       await refreshFoldersQuietly();
       await loadMessages();
@@ -847,7 +665,7 @@ YuOsApp.ready.then((app) => {
           recipient: $("#compose-to").value.trim(),
           draft: $("#compose-body").value,
           style,
-          lang: lang === "zh-CN" ? "zh" : "en",
+          lang: locale === "zh-CN" ? "zh" : "en",
         });
         if (res.body) $("#compose-body").value = res.body;
         if (res.subject && !$("#compose-subject").value.trim()) {
@@ -899,7 +717,7 @@ YuOsApp.ready.then((app) => {
     try {
       const res = await YuOsApp.call("accounts", args);
       $("#account-dialog").close();
-      setNotice(t("accountAddedOk"));
+      setNotice(localized("Account saved."));
       await loadAccounts(res.account?.id || null);
     } catch (error) {
       noticeEl.textContent = error.message;
@@ -909,6 +727,6 @@ YuOsApp.ready.then((app) => {
     }
   };
 
-  applyLanguage();
+  renderStart();
   void loadAccounts();
 });

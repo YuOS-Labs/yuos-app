@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Yu OS Store"
+    "en": "Yu OS Store",
+    "zh-CN": "Yu OS 应用商店"
   },
   "summary": {
-    "en": "Search installed and available packages and open the native Yu OS Store."
+    "en": "Search installed and available packages and open the native Yu OS Store.",
+    "zh-CN": "搜索已安装和可用的软件包，并打开原生 Yu OS 应用商店。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-store",
@@ -31,7 +33,8 @@
       {
         "name": "store.search",
         "summary": {
-          "en": "Search the local apt package catalog for installable packages."
+          "en": "Search the local apt package catalog for installable packages.",
+          "zh-CN": "在本地 apt 软件包目录中搜索可安装的软件包。"
         },
         "args": [
           {
@@ -39,7 +42,8 @@
             "kind": "text",
             "required": true,
             "label": {
-              "en": "Package search query."
+              "en": "Package search query.",
+              "zh-CN": "软件包搜索内容"
             }
           },
           {
@@ -48,7 +52,8 @@
             "required": false,
             "default": 25,
             "label": {
-              "en": "Maximum results; values are clamped to 1 through 100."
+              "en": "Maximum results; values are clamped to 1 through 100.",
+              "zh-CN": "最大结果数；数值会限制在 1 到 100 之间。"
             }
           }
         ],
@@ -56,7 +61,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Search the local apt package catalog for installable packages."
+              "en": "Search the local apt package catalog for installable packages.",
+              "zh-CN": "在本地 apt 软件包目录中搜索可安装的软件包。"
             },
             "recovery": "unknown"
           }
@@ -65,14 +71,16 @@
       {
         "name": "store.installed",
         "summary": {
-          "en": "List packages that dpkg considers installed."
+          "en": "List packages that dpkg considers installed.",
+          "zh-CN": "列出 dpkg 认为已安装的软件包。"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List packages that dpkg considers installed."
+              "en": "List packages that dpkg considers installed.",
+              "zh-CN": "列出 dpkg 认为已安装的软件包。"
             },
             "recovery": "unknown"
           }
@@ -81,7 +89,8 @@
       {
         "name": "store.show",
         "summary": {
-          "en": "Show version, description, dependencies, and other metadata for one package."
+          "en": "Show version, description, dependencies, and other metadata for one package.",
+          "zh-CN": "显示一个软件包的版本、描述、依赖项和其他元数据。"
         },
         "args": [
           {
@@ -89,7 +98,8 @@
             "kind": "name",
             "required": true,
             "label": {
-              "en": "Package name."
+              "en": "Package name.",
+              "zh-CN": "软件包名称"
             }
           }
         ],
@@ -97,7 +107,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show version, description, dependencies, and other metadata for one package."
+              "en": "Show version, description, dependencies, and other metadata for one package.",
+              "zh-CN": "显示一个软件包的版本、描述、依赖项和其他元数据。"
             },
             "recovery": "unknown",
             "target_arg": "name"
@@ -107,7 +118,8 @@
       {
         "name": "store.open",
         "summary": {
-          "en": "Open the Yu OS Store, optionally focused on one package."
+          "en": "Open the Yu OS Store, optionally focused on one package.",
+          "zh-CN": "打开 Yu OS 应用商店，可选择定位到某个软件包。"
         },
         "args": [
           {
@@ -115,7 +127,8 @@
             "kind": "name",
             "required": false,
             "label": {
-              "en": "Optional package name to focus."
+              "en": "Optional package name to focus.",
+              "zh-CN": "要定位到的软件包名称（可选）"
             }
           }
         ],
@@ -123,7 +136,8 @@
           {
             "kind": "execute",
             "label": {
-              "en": "Open the Yu OS Store, optionally focused on one package."
+              "en": "Open the Yu OS Store, optionally focused on one package.",
+              "zh-CN": "打开 Yu OS 应用商店，可选择定位到某个软件包。"
             },
             "recovery": "unknown",
             "target_arg": "name"

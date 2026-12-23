@@ -2,10 +2,12 @@
   "id": "log",
   "version": "0.1.0",
   "name": {
-    "en": "Activity Log"
+    "en": "Activity Log",
+    "zh-CN": "活动日志"
   },
   "summary": {
-    "en": "System audit log — every command is recorded automatically"
+    "en": "System audit log — every command is recorded automatically",
+    "zh-CN": "系统审计日志：自动记录每条命令"
   },
   "icon": "📜",
   "runtime": "python",
@@ -19,7 +21,8 @@
       {
         "name": "log.read",
         "summary": {
-          "en": "Read recent log entries (filter by --app, --status)"
+          "en": "Read recent log entries (filter by --app, --status)",
+          "zh-CN": "读取最近的日志条目（可按 --app、--status 过滤）"
         },
         "args": [
           {
@@ -50,7 +53,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read recent log entries (filter by --app, --status)"
+              "en": "Read recent log entries (filter by --app, --status)",
+              "zh-CN": "读取最近的日志条目（可按 --app、--status 过滤）"
             },
             "recovery": "unknown"
           }
@@ -59,7 +63,8 @@
       {
         "name": "log.tail",
         "summary": {
-          "en": "Show last N log entries"
+          "en": "Show last N log entries",
+          "zh-CN": "显示最后 N 条日志条目"
         },
         "args": [
           {
@@ -74,7 +79,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show last N log entries"
+              "en": "Show last N log entries",
+              "zh-CN": "显示最后 N 条日志条目"
             },
             "recovery": "unknown"
           }
@@ -83,7 +89,8 @@
       {
         "name": "log.search",
         "summary": {
-          "en": "Search logs by keyword (filter by --app)"
+          "en": "Search logs by keyword (filter by --app)",
+          "zh-CN": "按关键词搜索日志（可按 --app 过滤）"
         },
         "args": [
           {
@@ -110,7 +117,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Search logs by keyword (filter by --app)"
+              "en": "Search logs by keyword (filter by --app)",
+              "zh-CN": "按关键词搜索日志（可按 --app 过滤）"
             },
             "recovery": "unknown"
           }
@@ -119,7 +127,8 @@
       {
         "name": "log.write",
         "summary": {
-          "en": "Write a manual log entry"
+          "en": "Write a manual log entry",
+          "zh-CN": "手动写入一条日志条目"
         },
         "args": [
           {
@@ -146,7 +155,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Write a manual log entry"
+              "en": "Write a manual log entry",
+              "zh-CN": "手动写入一条日志条目"
             },
             "recovery": "unknown"
           }

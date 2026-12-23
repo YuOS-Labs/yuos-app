@@ -2,10 +2,12 @@
   "id": "gateway-webhook",
   "version": "0.1.0",
   "name": {
-    "en": "Generic Webhook Gateway"
+    "en": "Generic Webhook Gateway",
+    "zh-CN": "通用 Webhook 网关"
   },
   "summary": {
-    "en": "Generic outbound webhook gateway. POSTs JSON or text to any configured URL with optional bearer, basic, API-key, or HMAC-SHA256 authentication."
+    "en": "Generic outbound webhook gateway. POSTs JSON or text to any configured URL with optional bearer, basic, API-key, or HMAC-SHA256 authentication.",
+    "zh-CN": "通用外发 Webhook 网关。将 JSON 或文本 POST 到任何已配置的网址，可选用 bearer、basic、API 密钥或 HMAC-SHA256 认证。"
   },
   "runtime": "python",
   "permissions": [
@@ -14,7 +16,8 @@
   "operations": {
     "send": {
       "label": {
-        "en": "Send a message through this gateway"
+        "en": "Send a message through this gateway",
+        "zh-CN": "通过此网关发送消息"
       },
       "args": [
         {
@@ -65,7 +68,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through this gateway"
+            "en": "Send a message through this gateway",
+            "zh-CN": "通过此网关发送消息"
           },
           "recovery": "unknown"
         }
@@ -73,14 +77,16 @@
     },
     "status": {
       "label": {
-        "en": "Show gateway configuration and status"
+        "en": "Show gateway configuration and status",
+        "zh-CN": "显示网关的配置和状态"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "Show gateway configuration and status"
+            "en": "Show gateway configuration and status",
+            "zh-CN": "显示网关的配置和状态"
           },
           "recovery": "unknown"
         }
@@ -96,7 +102,8 @@
       {
         "name": "gateway-webhook.send",
         "summary": {
-          "en": "Send a message through this gateway"
+          "en": "Send a message through this gateway",
+          "zh-CN": "通过此网关发送消息"
         },
         "args": [
           {
@@ -140,7 +147,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through this gateway"
+              "en": "Send a message through this gateway",
+              "zh-CN": "通过此网关发送消息"
             },
             "recovery": "unknown"
           }
@@ -149,13 +157,15 @@
       {
         "name": "gateway-webhook.status",
         "summary": {
-          "en": "Show gateway configuration and status"
+          "en": "Show gateway configuration and status",
+          "zh-CN": "显示网关的配置和状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show gateway configuration and status"
+              "en": "Show gateway configuration and status",
+              "zh-CN": "显示网关的配置和状态"
             },
             "recovery": "unknown"
           }

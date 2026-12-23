@@ -1,3 +1,4 @@
+#include <QAbstractButton>
 #include <QApplication>
 #include <QBuffer>
 #include <QByteArray>
@@ -7,10 +8,13 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QMainWindow>
+#include <QMessageBox>
 #include <QMimeDatabase>
 #include <QObject>
 #include <QProcess>
@@ -30,6 +34,32 @@
 #include <vector>
 
 namespace {
+
+// The language of the window and its text, from the page's own table.
+struct {
+    QString tag = "en";
+    QJsonObject strings;
+} language;
+
+// Picks the first of the user's languages that Workspace has.
+void loadLanguage(const QString &webDir) {
+    for (const QString &tag : QLocale::system().uiLanguages()) {
+        if (tag.startsWith("en")) {
+            return;
+        }
+        QFile file(webDir + "/locales/" + tag + ".json");
+        if (file.open(QIODevice::ReadOnly)) {
+            language.tag = tag;
+            language.strings = QJsonDocument::fromJson(file.readAll()).object();
+            return;
+        }
+    }
+}
+
+QString localized(const char *english) {
+    const QString text = QString::fromUtf8(english);
+    return language.strings.value(text).toString(text);
+}
 
 struct AppPaths {
     QString appDir;
@@ -176,7 +206,7 @@ QByteArray buildClientJs(const QString &manifestPath) {
                 "        if (!entry) return;\n"
                 "        pending.delete(id);\n"
                 "        if (!ok) {\n"
-                "          entry.reject(new Error(payload || 'Workspace call failed'));\n"
+                "          entry.reject(new Error(payload || YuOsLocale.localized('Workspace call failed')));\n"
                 "          return;\n"
                 "        }\n"
                 "        try { entry.resolve(JSON.parse(payload)); }\n"
@@ -196,8 +226,14 @@ QByteArray buildClientJs(const QString &manifestPath) {
                 "  function tool(app, name) {\n"
                 "    return (app && app.tools || tools).find(t => t.name === name || t.command === name) || null;\n"
                 "  }\n"
-                "  window.YuOsApp = Object.freeze({ ready, call, tool, unwrap: (v) => v });\n"
+                "  window.YuOsApp = Object.freeze({\n"
+                "    ready, call, tool, unwrap: (v) => v,\n"
+                "    localized: YuOsLocale.localized,\n"
+                "    get language() { return YuOsLocale.language; },\n"
+                "  });\n"
                 "})();\n");
+    shim.append("YuOsLocale.localize(\"" + language.tag.toUtf8() + "\", "
+                + QJsonDocument(language.strings).toJson(QJsonDocument::Compact) + ");\n");
     return shim;
 }
 
@@ -259,6 +295,35 @@ private:
     QMimeDatabase m_mimeDb;
 };
 
+// Shows the page's confirm() and prompt() with a title and buttons in its language.
+class WorkspacePage final : public QWebEnginePage {
+public:
+    using QWebEnginePage::QWebEnginePage;
+
+protected:
+    bool javaScriptConfirm(const QUrl &, const QString &message) override {
+        QMessageBox dialog(QMessageBox::Question, localized("Workspace"), message,
+                           QMessageBox::Ok | QMessageBox::Cancel, qobject_cast<QWidget *>(parent()));
+        dialog.button(QMessageBox::Ok)->setText(localized("OK"));
+        dialog.button(QMessageBox::Cancel)->setText(localized("Cancel"));
+        return dialog.exec() == QMessageBox::Ok;
+    }
+
+    bool javaScriptPrompt(const QUrl &, const QString &message, const QString &value, QString *result) override {
+        QInputDialog dialog(qobject_cast<QWidget *>(parent()));
+        dialog.setWindowTitle(localized("Workspace"));
+        dialog.setLabelText(message);
+        dialog.setTextValue(value);
+        dialog.setOkButtonText(localized("OK"));
+        dialog.setCancelButtonText(localized("Cancel"));
+        if (dialog.exec() != QDialog::Accepted) {
+            return false;
+        }
+        *result = dialog.textValue();
+        return true;
+    }
+};
+
 } // namespace
 
 class WorkspaceBridge final : public QObject {
@@ -303,7 +368,7 @@ public:
     Q_INVOKABLE void invoke(const QString &id, const QString &name, const QString &argsJson) {
         if (m_worker.state() != QProcess::Running) {
             const QString detail = QString::fromUtf8(m_stderr).trimmed();
-            emit settled(id, false, detail.isEmpty() ? "Workspace backend process is not running" : detail);
+            emit settled(id, false, detail.isEmpty() ? localized("Workspace backend process is not running") : detail);
             return;
         }
         QJsonObject envelope;
@@ -340,7 +405,7 @@ private slots:
                 const QByteArray resJson = QJsonDocument(obj.value("result").toObject()).toJson(QJsonDocument::Compact);
                 emit settled(id, true, QString::fromUtf8(resJson));
             } else {
-                emit settled(id, false, obj.value("error").toString("Workspace request failed"));
+                emit settled(id, false, obj.value("error").toString(localized("Workspace request failed")));
             }
         }
     }
@@ -413,11 +478,14 @@ int main(int argc, char *argv[]) {
     QWebEngineUrlScheme::registerScheme(scheme);
 
     QApplication app(qtArgc, filteredArgv.data());
+    const AppPaths paths = resolveAppPaths(QCoreApplication::applicationFilePath());
+    loadLanguage(paths.webDir);
+    // The web engine's own messages, such as the one for a required field, follow the default locale.
+    QLocale::setDefault(QLocale(language.tag));
     QCoreApplication::setApplicationName("Workspace");
-    QGuiApplication::setApplicationDisplayName("Workspace");
+    QGuiApplication::setApplicationDisplayName(localized("Workspace"));
     QGuiApplication::setDesktopFileName("com.yuos.Workspace");
 
-    const AppPaths paths = resolveAppPaths(QCoreApplication::applicationFilePath());
     const QString iconCandidate = paths.appDir + "/resources/usr/share/icons/hicolor/scalable/apps/com.yuos.Workspace.svg";
     if (QFileInfo::exists(iconCandidate)) {
         app.setWindowIcon(QIcon(iconCandidate));
@@ -442,12 +510,12 @@ int main(int argc, char *argv[]) {
     WorkspaceBridge bridge(paths, initialFiles);
 
     QMainWindow window;
-    window.setWindowTitle("Workspace");
+    window.setWindowTitle(localized("Workspace"));
     window.resize(1440, 900);
     window.setMinimumSize(860, 560);
 
     auto *view = new QWebEngineView(&window);
-    auto *page = new QWebEnginePage(profile, view);
+    auto *page = new WorkspacePage(profile, view);
     page->setBackgroundColor(QColor(0xf2, 0xf4, 0xf7));
     page->settings()->setAttribute(QWebEngineSettings::LocalContentCanAccessRemoteUrls, false);
     page->settings()->setAttribute(QWebEngineSettings::JavascriptCanAccessClipboard, true);

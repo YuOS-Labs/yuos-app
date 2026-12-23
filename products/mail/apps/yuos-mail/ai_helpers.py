@@ -22,6 +22,7 @@ import json
 import re
 
 from yuos_sdk import ai
+from yuos_sdk.i18n import localized
 
 
 # ---------------------------------------------------------------------------
@@ -124,13 +125,13 @@ def _ai_call(prompt: str, *, system: str, max_units: int) -> dict:
     except PermissionError as denied:
         return {"error": str(denied)}
     except ai.AiBudgetExceeded as exc:
-        return {"error": "Monthly AI budget exceeded", "detail": exc.payload}
+        return {"error": localized("Monthly AI budget exceeded"), "detail": exc.payload}
     except ai.AiSafetyViolation as exc:
-        return {"error": "safety violation", "detail": exc.payload}
+        return {"error": localized("safety violation"), "detail": exc.payload}
     except ai.AiDenied as exc:
-        return {"error": "AI call denied", "detail": exc.payload}
+        return {"error": localized("AI call denied"), "detail": exc.payload}
     except ai.AiUnavailable as exc:
-        return {"error": f"AI unavailable: {exc}"}
+        return {"error": localized("AI unavailable: {error}", error=exc)}
     except ai.AiError as exc:
         return {"error": str(exc)}
 

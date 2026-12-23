@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Screenshot"
+    "en": "Screenshot",
+    "zh-CN": "截图"
   },
   "summary": {
-    "en": "Capture the screen through xdg-desktop-portal and save a PNG."
+    "en": "Capture the screen through xdg-desktop-portal and save a PNG.",
+    "zh-CN": "通过 xdg-desktop-portal 截取屏幕，并保存为 PNG。"
   },
   "icon": "📸",
   "runtime": "binary",
@@ -27,7 +29,8 @@
       {
         "name": "screenshot.capture",
         "summary": {
-          "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only."
+          "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only.",
+          "zh-CN": "通过系统门户服务截取屏幕，只保存到 save_dir，并返回路径或取消结果。交互式选择和截取到剪贴板只能由人操作。"
         },
         "args": [
           {
@@ -39,7 +42,8 @@
               false
             ],
             "label": {
-              "en": "Must be false for MCP. Use the native UI for interactive region and clipboard selection."
+              "en": "Must be false for MCP. Use the native UI for interactive region and clipboard selection.",
+              "zh-CN": "通过 MCP 调用时必须为 false。如需交互式选择区域或使用剪贴板，请使用原生界面。"
             }
           },
           {
@@ -48,7 +52,8 @@
             "required": false,
             "default": true,
             "label": {
-              "en": "Render the portal dialog as modal."
+              "en": "Render the portal dialog as modal.",
+              "zh-CN": "以模态方式显示门户对话框"
             }
           },
           {
@@ -57,7 +62,8 @@
             "required": false,
             "default": "~/Pictures",
             "label": {
-              "en": "Existing directory for a non-interactive PNG. Defaults to the owner's Pictures directory."
+              "en": "Existing directory for a non-interactive PNG. Defaults to the owner's Pictures directory.",
+              "zh-CN": "用于保存非交互式 PNG 的现有目录。默认为所有者的“图片”目录。"
             }
           }
         ],
@@ -65,7 +71,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only."
+              "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only.",
+              "zh-CN": "通过系统门户服务截取屏幕，只保存到 save_dir，并返回路径或取消结果。交互式选择和截取到剪贴板只能由人操作。"
             },
             "recovery": "unknown"
           }

@@ -2,7 +2,7 @@
 Version=1.5
 Type=Application
 Name=Email
-Name[zh_CN]=Email
+Name[zh_CN]=邮件
 GenericName=Mail Client
 GenericName[zh_CN]=邮件客户端
 Comment=Send, receive, and manage email

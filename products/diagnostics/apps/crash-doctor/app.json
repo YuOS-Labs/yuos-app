@@ -2,10 +2,12 @@
   "id": "crash-doctor",
   "version": "0.1.0",
   "name": {
-    "en": "Crash Doctor"
+    "en": "Crash Doctor",
+    "zh-CN": "崩溃诊断"
   },
   "summary": {
-    "en": "Correlate coredumps, OOM kills, segmentation faults, journals, and backtraces"
+    "en": "Correlate coredumps, OOM kills, segmentation faults, journals, and backtraces",
+    "zh-CN": "关联分析核心转储、OOM 终止、段错误、系统日志和回溯"
   },
   "icon": "💥",
   "runtime": "python",
@@ -19,7 +21,8 @@
       {
         "name": "crash-doctor.recent",
         "summary": {
-          "en": "List recent system coredumps"
+          "en": "List recent system coredumps",
+          "zh-CN": "列出最近的系统核心转储"
         },
         "args": [
           {
@@ -41,7 +44,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List recent system coredumps"
+              "en": "List recent system coredumps",
+              "zh-CN": "列出最近的系统核心转储"
             },
             "recovery": "unknown"
           }
@@ -50,7 +54,8 @@
       {
         "name": "crash-doctor.diagnose",
         "summary": {
-          "en": "Diagnose recent crashes"
+          "en": "Diagnose recent crashes",
+          "zh-CN": "诊断最近的崩溃"
         },
         "args": [
           {
@@ -72,7 +77,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Diagnose recent crashes"
+              "en": "Diagnose recent crashes",
+              "zh-CN": "诊断最近的崩溃"
             },
             "recovery": "unknown"
           }
@@ -81,7 +87,8 @@
       {
         "name": "crash-doctor.backtrace",
         "summary": {
-          "en": "Inspect a coredump backtrace"
+          "en": "Inspect a coredump backtrace",
+          "zh-CN": "检查核心转储的回溯"
         },
         "args": [
           {
@@ -95,7 +102,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect a coredump backtrace"
+              "en": "Inspect a coredump backtrace",
+              "zh-CN": "检查核心转储的回溯"
             },
             "recovery": "unknown",
             "target_arg": "id"

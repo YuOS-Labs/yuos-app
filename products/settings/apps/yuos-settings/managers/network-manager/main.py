@@ -3,6 +3,7 @@
 import subprocess
 
 from yuos_sdk.credentials import load_credential
+from yuos_sdk.i18n import localized
 
 
 CONNECTION_FIELDS = "NAME,UUID,TYPE,DEVICE,ACTIVE,STATE"
@@ -122,6 +123,7 @@ def deactivate_vpn(profile: str) -> dict:
 
 
 def widget_status() -> dict:
+    # NetworkManager's own words, such as "ethernet" and "full", are also keys in locales/zh-CN.json.
     current = status()
     signal = {
         network["ssid"]: network["signal"]
@@ -133,7 +135,7 @@ def widget_status() -> dict:
             "title": device["connection"][:120],
             "detail": " · ".join(
                 value for value in (
-                    device["type"], device["device"],
+                    localized(device["type"]), device["device"],
                     f"{signal[device['connection']]}%" if device["connection"] in signal else "",
                 ) if value
             ),
@@ -142,8 +144,8 @@ def widget_status() -> dict:
         if device["connection"] and device["type"] != "loopback"
     ][:12]
     return {
-        "title": "Network",
-        "detail": f"{current['connectivity']} · Wi-Fi {current['wifi']}",
+        "title": localized("Network"),
+        "detail": f"{localized(current['connectivity'])} · {localized('Wi-Fi ' + current['wifi'])}",
         "items": items,
         "actions": [{"id": "wifi", "arguments": {"state": "off" if current["wifi"] == "enabled" else "on"}}],
         "refresh_seconds": 60,

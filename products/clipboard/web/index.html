@@ -22,106 +22,107 @@
 </svg>
 <div class="clipboard-shell">
   <aside class="sidebar" aria-label="Clipboard workspace">
-    <div class="brand"><svg class="icon"><use href="#icon-clipboard"/></svg> <span data-zh="剪贴板">Clipboard</span></div>
+    <div class="brand"><svg class="icon"><use href="#icon-clipboard"/></svg> <span>Clipboard</span></div>
     <nav id="selection-nav" aria-label="Selection" hidden>
-      <h2 data-zh="选区">Selection</h2>
-      <button type="button" id="nav-clipboard" aria-current="true"><svg class="icon"><use href="#icon-clipboard"/></svg> <span data-zh="剪贴板选区">Clipboard selection</span></button>
-      <button type="button" id="nav-primary"><svg class="icon"><use href="#icon-selection"/></svg> <span data-zh="主选区">Primary selection</span> <small data-zh="需开启">opt-in</small></button>
+      <h2>Selection</h2>
+      <button type="button" id="nav-clipboard" aria-current="true"><svg class="icon"><use href="#icon-clipboard"/></svg> <span>Clipboard selection</span></button>
+      <button type="button" id="nav-primary"><svg class="icon"><use href="#icon-selection"/></svg> <span>Primary selection</span> <small>opt-in</small></button>
     </nav>
     <div id="history-nav" hidden>
-      <h2 data-zh="历史">History</h2>
-      <div class="sidebar-current" aria-current="page"><svg class="icon"><use href="#icon-history"/></svg> <span data-zh="CopyQ 历史">CopyQ history</span></div>
+      <h2>History</h2>
+      <div class="sidebar-current" aria-current="page"><svg class="icon"><use href="#icon-history"/></svg> <span>CopyQ history</span></div>
     </div>
     <p class="app-label" data-app-label></p>
   </aside>
   <main>
     <header class="window-toolbar">
-      <h1 id="title" data-zh="剪贴板">Clipboard</h1>
+      <h1 id="title">Clipboard</h1>
       <div id="selection-actions" class="toolbar" hidden>
-        <button id="status" type="button"><svg class="icon"><use href="#icon-info"/></svg><span data-zh="检查状态">Inspect status</span></button>
-        <button id="load-types" type="button"><svg class="icon"><use href="#icon-selection"/></svg><span data-zh="载入格式">Load formats</span></button>
-        <button id="read" class="primary" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span data-zh="读取内容">Read content</span></button>
+        <button id="status" type="button"><svg class="icon"><use href="#icon-info"/></svg><span>Inspect status</span></button>
+        <button id="load-types" type="button"><svg class="icon"><use href="#icon-selection"/></svg><span>Load formats</span></button>
+        <button id="read" class="primary" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span>Read content</span></button>
       </div>
       <div id="history-actions" class="toolbar" hidden>
-        <button id="history-load" type="button"><svg class="icon"><use href="#icon-load"/></svg><span data-zh="载入历史">Load history</span></button>
-        <button id="history-hide" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span data-zh="隐藏预览">Hide previews</span></button>
-        <button id="history-refresh" type="button"><svg class="icon"><use href="#icon-refresh"/></svg><span data-zh="刷新">Refresh</span></button>
-        <button id="history-clear" class="danger" type="button"><svg class="icon"><use href="#icon-delete"/></svg><span data-zh="清空历史…">Clear history...</span></button>
+        <button id="history-load" type="button"><svg class="icon"><use href="#icon-load"/></svg><span>Load history</span></button>
+        <button id="history-hide" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span>Hide previews</span></button>
+        <button id="history-refresh" type="button"><svg class="icon"><use href="#icon-refresh"/></svg><span>Refresh</span></button>
+        <button id="history-clear" class="danger" type="button"><svg class="icon"><use href="#icon-delete"/></svg><span>Clear history…</span></button>
       </div>
     </header>
     <p id="notice" class="notice" role="status" aria-live="polite"></p>
     <div id="selection-workspace" class="selection-grid" hidden>
       <section>
-        <h2 data-zh="选区">Selection</h2>
+        <h2>Selection</h2>
         <fieldset class="selection-switch">
-          <legend class="sr-only" data-zh="选区">Selection</legend>
-          <label><input type="radio" name="selection" id="selection-clipboard" value="clipboard" checked><span data-zh="剪贴板选区">Clipboard selection</span></label>
-          <label><input type="radio" name="selection" id="selection-primary" value="primary"><span data-zh="主选区">Primary selection</span></label>
+          <legend class="sr-only">Selection</legend>
+          <label><input type="radio" name="selection" id="selection-clipboard" value="clipboard" checked><span>Clipboard selection</span></label>
+          <label><input type="radio" name="selection" id="selection-primary" value="primary"><span>Primary selection</span></label>
         </fieldset>
-        <label class="field"><span data-zh="MIME 类型">MIME type</span><input id="mime" placeholder="Optional · e.g. text/plain" data-zh-placeholder="可选 · 例如 text/plain" maxlength="255" autocomplete="off"></label>
+        <label class="field"><span>MIME type</span><input id="mime" placeholder="Optional · e.g. text/plain" maxlength="255" autocomplete="off"></label>
       </section>
       <section>
-        <h2 data-zh="格式">Formats</h2>
-        <div id="types" class="toolbar formats"><p class="muted" data-zh="尚未载入格式。选择格式不会读取内容。">Formats are not loaded. Choosing a format does not read it.</p></div>
+        <h2>Formats</h2>
+        <div id="types" class="toolbar formats"><p class="muted">Formats are not loaded. Choosing a format does not read it.</p></div>
       </section>
       <section class="preview full-width">
         <div class="section-heading">
-          <h2><svg class="icon"><use href="#icon-lock"/></svg> <span data-zh="私密内容预览">Private content preview</span></h2>
-          <button id="hide-content" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span data-zh="隐藏本地预览">Hide local preview</span></button>
+          <h2><svg class="icon"><use href="#icon-lock"/></svg> <span>Private content preview</span></h2>
+          <button id="hide-content" type="button"><svg class="icon"><use href="#icon-hide"/></svg><span>Hide local preview</span></button>
         </div>
-        <p id="content-label" class="muted" data-zh="预览仅显示纯文本。隐藏预览不会清除系统选区。">Preview is plain text. Hiding it does not clear the system selection.</p>
-        <pre id="content" data-zh="未显示选区内容。">No selection content is displayed.</pre>
+        <p id="content-label" class="muted">Preview is plain text. Hiding it does not clear the system selection.</p>
+        <pre id="content">No selection content is displayed.</pre>
       </section>
       <section>
-        <h2 data-zh="用源文件替换">Replace from source file</h2>
+        <h2>Replace from source file</h2>
         <form id="write-form">
-          <label class="field"><span data-zh="源文件">Source file</span><input id="source" required placeholder="/home/user/clip.txt" autocomplete="off"></label>
-          <button type="submit" data-zh="检查写入…">Review write...</button>
+          <label class="field"><span>Source file</span><input id="source" required placeholder="/home/user/clip.txt" autocomplete="off"></label>
+          <button type="submit">Review write…</button>
         </form>
-        <p class="muted" data-zh="需要选区写入和该源文件的读取权限。">Requires selection write and read access to the exact source file.</p>
+        <p class="muted">Requires selection write and read access to the exact source file.</p>
       </section>
       <section>
-        <h2 data-zh="清除选区">Clear selection</h2>
-        <p class="muted" data-zh="只清除所选 Wayland 选区，不影响 CopyQ 历史。">Clears only the selected Wayland selection, not CopyQ history.</p>
-        <button id="clear" class="danger" type="button"><svg class="icon"><use href="#icon-delete"/></svg><span data-zh="清除选区…">Clear selection...</span></button>
+        <h2>Clear selection</h2>
+        <p class="muted">Clears only the selected Wayland selection, not CopyQ history.</p>
+        <button id="clear" class="danger" type="button"><svg class="icon"><use href="#icon-delete"/></svg><span>Clear selection…</span></button>
       </section>
       <section>
-        <h2 id="result-title" data-zh="剪贴板凭据">Clipboard evidence</h2>
-        <div id="result"><p class="muted" data-zh="尚未发起服务请求。">No service request has been made.</p></div>
+        <h2 id="result-title">Clipboard evidence</h2>
+        <div id="result"><p class="muted">No service request has been made.</p></div>
       </section>
       <section>
-        <h2 data-zh="权限">Permissions</h2>
-        <p class="privacy"><svg class="icon"><use href="#icon-lock"/></svg><span data-zh="读取和写入分别授权。在选择「读取内容」之前不会读取任何内容。主选区需要主动选择。">Reading and writing are authorized independently. Nothing is read until you choose Read content. Primary selection is opt-in.</span></p>
+        <h2>Permissions</h2>
+        <p class="privacy"><svg class="icon"><use href="#icon-lock"/></svg><span>Reading and writing are authorized independently. Nothing is read until you choose Read content. Primary selection is opt-in.</span></p>
       </section>
     </div>
     <div id="native-history" class="history-grid" hidden>
       <section class="history-list" aria-label="CopyQ history items">
-        <p id="history-state" class="list-caption" role="status" data-zh="最近 20 条文本预览 · 每条最多 180 字">20 most recent text previews · up to 180 characters</p>
+        <p id="history-state" class="list-caption" role="status">20 most recent text previews · up to 180 characters</p>
         <div id="history-items" class="history-items">
-          <p class="list-message" data-zh="尚未载入。请选择「载入历史」查看预览。">History has not been loaded. Choose Load history to view previews.</p>
+          <p class="list-message">History has not been loaded. Choose Load history to view previews.</p>
         </div>
-        <p class="privacy history-privacy"><svg class="icon"><use href="#icon-lock"/></svg><span data-zh="历史由现有的 CopyQ 服务提供，Yu OS 不会另行启动收集器。">History is provided by the existing CopyQ service. Yu OS does not start another collector.</span></p>
+        <p class="privacy history-privacy"><svg class="icon"><use href="#icon-lock"/></svg><span>History is provided by the existing CopyQ service. Yu OS does not start another collector.</span></p>
       </section>
       <aside class="history-details" aria-labelledby="preview-title">
-        <h2 id="preview-title" data-zh="所选预览">Selected preview</h2>
-        <pre id="history-preview" data-zh="未选择历史条目。">No history item selected.</pre>
+        <h2 id="preview-title">Selected preview</h2>
+        <pre id="history-preview">No history item selected.</pre>
         <dl class="detail-grid">
-          <dt data-zh="复制时间">Copied</dt><dd id="history-time" data-zh="未报告复制时间。">Copy time not reported.</dd>
-          <dt data-zh="标识">Identity</dt><dd><code id="history-identity"></code></dd>
+          <dt>Copied</dt><dd id="history-time">Copy time not reported.</dd>
+          <dt>Identity</dt><dd><code id="history-identity"></code></dd>
         </dl>
         <div class="toolbar">
-          <button id="history-restore" class="primary" type="button" disabled><svg class="icon"><use href="#icon-restore"/></svg><span data-zh="恢复到剪贴板…">Restore to clipboard...</span></button>
-          <button id="history-remove" class="danger" type="button" disabled><svg class="icon"><use href="#icon-delete"/></svg><span data-zh="删除此条…">Delete item...</span></button>
+          <button id="history-restore" class="primary" type="button" disabled><svg class="icon"><use href="#icon-restore"/></svg><span>Restore to clipboard…</span></button>
+          <button id="history-remove" class="danger" type="button" disabled><svg class="icon"><use href="#icon-delete"/></svg><span>Delete item…</span></button>
         </div>
-        <p class="privacy"><svg class="icon"><use href="#icon-info"/></svg><span data-zh="这是快照，可能已过期。操作前请先刷新。">This is a snapshot and can become stale. Refresh before acting.</span></p>
+        <p class="privacy"><svg class="icon"><use href="#icon-info"/></svg><span>This is a snapshot and can become stale. Refresh before acting.</span></p>
         <section class="history-response">
-          <h2 data-zh="操作响应">History action response</h2>
-          <div id="history-result"><p class="muted" data-zh="尚未请求历史操作。">No history action has been requested.</p></div>
+          <h2>History action response</h2>
+          <div id="history-result"><p class="muted">No history action has been requested.</p></div>
         </section>
       </aside>
     </div>
   </main>
 </div>
+<script src="shared/i18n.js"></script>
 <script src="shared/client.js"></script>
 <script src="shared/ui.js"></script>
 <script src="app.js"></script>

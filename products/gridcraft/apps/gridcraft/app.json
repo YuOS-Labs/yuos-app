@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "GridCraft"
+    "en": "GridCraft",
+    "zh-CN": "GridCraft"
   },
   "summary": {
-    "en": "Calculate, analyse and chart data in workbooks; open and save Excel files."
+    "en": "Calculate, analyse and chart data in workbooks; open and save Excel files.",
+    "zh-CN": "在工作簿中计算、分析数据并制作图表；打开和保存 Excel 文件。"
   },
   "runtime": "binary",
   "entry": "bin/gridcraft",
@@ -20,277 +22,277 @@
     "tools": [
       {
         "name": "execute_command",
-        "summary": { "en": "Run any GridCraft command by id with JSON params." },
+        "summary": { "en": "Run any GridCraft command by id with JSON params.", "zh-CN": "按 ID 运行任意 GridCraft 命令，参数为 JSON。" },
         "args": [
-          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands." } },
-          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows (default: active window)." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows (default: active window)." } }
+          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands.", "zh-CN": "list_commands 返回的命令 ID" } },
+          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters.", "zh-CN": "命令参数的 JSON 对象" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows (default: active window).", "zh-CN": "list_windows 返回的窗口 ID（默认为活动窗口）" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows (default: active window).", "zh-CN": "list_windows 返回的工作簿 ID（默认为活动窗口）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Execute a command on an open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Execute a command on an open workbook", "zh-CN": "对已打开的工作簿执行命令" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "list_windows",
-        "summary": { "en": "List open GridCraft windows and workbooks." },
+        "summary": { "en": "List open GridCraft windows and workbooks.", "zh-CN": "列出已打开的 GridCraft 窗口和工作簿。" },
         "args": [],
         "effects": [
-          { "kind": "read", "label": { "en": "List open workbooks and windows" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List open workbooks and windows", "zh-CN": "列出已打开的工作簿和窗口" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "list_commands",
-        "summary": { "en": "List available GridCraft commands and their parameters." },
+        "summary": { "en": "List available GridCraft commands and their parameters.", "zh-CN": "列出可用的 GridCraft 命令及其参数。" },
         "args": [
-          { "name": "search", "kind": "text", "label": { "en": "Case-insensitive filter against id, label, or ribbon path." } }
+          { "name": "search", "kind": "text", "label": { "en": "Case-insensitive filter against id, label, or ribbon path.", "zh-CN": "按 ID、标签或功能区路径过滤（不区分大小写）" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List available GridCraft commands" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List available GridCraft commands", "zh-CN": "列出可用的 GridCraft 命令" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "inspect_workbook",
-        "summary": { "en": "Summarize the active workbook: sheets, used ranges, tables, charts, names, and selection." },
+        "summary": { "en": "Summarize the active workbook: sheets, used ranges, tables, charts, names, and selection.", "zh-CN": "概述活动工作簿：工作表、已用区域、表格、图表、名称和所选内容。" },
         "args": [
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Inspect open workbook structure" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Inspect open workbook structure", "zh-CN": "检查已打开工作簿的结构" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "read_range",
-        "summary": { "en": "Read cell values, formulas, or formatted text from a range as a 2D array." },
+        "summary": { "en": "Read cell values, formulas, or formatted text from a range as a 2D array.", "zh-CN": "以二维数组形式读取区域中的单元格值、公式或格式化文本。" },
         "args": [
-          { "name": "range", "kind": "text", "label": { "en": "A1-style range, e.g. A1:D10 or Sheet2!A1:C3." } },
-          { "name": "sheet", "kind": "text", "label": { "en": "Sheet name (default: active sheet)." } },
-          { "name": "formulas", "kind": "bool", "label": { "en": "Return formula strings instead of computed values." } },
-          { "name": "formatted", "kind": "bool", "label": { "en": "Return formatted display strings." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "label": { "en": "A1-style range, e.g. A1:D10 or Sheet2!A1:C3.", "zh-CN": "A1 样式的区域，例如 A1:D10 或 Sheet2!A1:C3" } },
+          { "name": "sheet", "kind": "text", "label": { "en": "Sheet name (default: active sheet).", "zh-CN": "工作表名称（默认为活动工作表）" } },
+          { "name": "formulas", "kind": "bool", "label": { "en": "Return formula strings instead of computed values.", "zh-CN": "返回公式字符串，而不是计算结果" } },
+          { "name": "formatted", "kind": "bool", "label": { "en": "Return formatted display strings.", "zh-CN": "返回格式化后的显示字符串" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Read cell range from the open workbook" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Read cell range from the open workbook", "zh-CN": "从已打开的工作簿读取单元格区域" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "write_range",
-        "summary": { "en": "Write a 2D array of values or formulas starting at the top-left cell of range." },
+        "summary": { "en": "Write a 2D array of values or formulas starting at the top-left cell of range.", "zh-CN": "从区域左上角的单元格开始，写入由值或公式组成的二维数组。" },
         "args": [
-          { "name": "range", "kind": "text", "required": true, "label": { "en": "Top-left cell or range, e.g. A1 or Sheet2!B3." } },
-          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cell values (strings, numbers, booleans, or null)." } },
-          { "name": "parse", "kind": "bool", "default": true, "label": { "en": "Parse typed strings like dates and percentages (default true)." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Top-left cell or range, e.g. A1 or Sheet2!B3.", "zh-CN": "左上角单元格或区域，例如 A1 或 Sheet2!B3" } },
+          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cell values (strings, numbers, booleans, or null).", "zh-CN": "按行排列的单元格值二维数组（字符串、数字、布尔值或 null）" } },
+          { "name": "parse", "kind": "bool", "default": true, "label": { "en": "Parse typed strings like dates and percentages (default true).", "zh-CN": "像键入时一样解析日期、百分比等字符串（默认 true）" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Write values to a range in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Write values to a range in the open workbook", "zh-CN": "将值写入已打开工作簿中的区域" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "set_cell",
-        "summary": { "en": "Set one cell value or formula and recalculate dependent cells." },
+        "summary": { "en": "Set one cell value or formula and recalculate dependent cells.", "zh-CN": "设置一个单元格的值或公式，并重新计算从属单元格。" },
         "args": [
-          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3." } },
-          { "name": "input", "kind": "json", "required": true, "label": { "en": "Cell input: string, number, boolean, or =formula." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3.", "zh-CN": "单元格引用，例如 B7 或 Sheet2!C3" } },
+          { "name": "input", "kind": "json", "required": true, "label": { "en": "Cell input: string, number, boolean, or =formula.", "zh-CN": "单元格输入内容：字符串、数字、布尔值或 =公式" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Update a cell in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Update a cell in the open workbook", "zh-CN": "更新已打开工作簿中的单元格" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "get_cell",
-        "summary": { "en": "Read full details of one cell: computed value, formula, display text, and style." },
+        "summary": { "en": "Read full details of one cell: computed value, formula, display text, and style.", "zh-CN": "读取一个单元格的完整详情：计算结果、公式、显示文本和样式。" },
         "args": [
-          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "cell", "kind": "text", "required": true, "label": { "en": "Cell reference, e.g. B7 or Sheet2!C3.", "zh-CN": "单元格引用，例如 B7 或 Sheet2!C3" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Read cell details from the open workbook" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Read cell details from the open workbook", "zh-CN": "从已打开的工作簿读取单元格详情" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "evaluate_formula",
-        "summary": { "en": "Evaluate a formula against the active sheet without modifying any cell." },
+        "summary": { "en": "Evaluate a formula against the active sheet without modifying any cell.", "zh-CN": "基于活动工作表计算公式，不修改任何单元格。" },
         "args": [
-          { "name": "formula", "kind": "text", "required": true, "label": { "en": "Formula text, with or without leading =." } },
-          { "name": "cell", "kind": "text", "label": { "en": "Cell position for relative references (default: active cell)." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "formula", "kind": "text", "required": true, "label": { "en": "Formula text, with or without leading =.", "zh-CN": "公式文本，开头的 = 可有可无" } },
+          { "name": "cell", "kind": "text", "label": { "en": "Cell position for relative references (default: active cell).", "zh-CN": "相对引用所依据的单元格位置（默认为活动单元格）" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Evaluate a formula without changing cells" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Evaluate a formula without changing cells", "zh-CN": "计算公式，不更改单元格" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "select",
-        "summary": { "en": "Set the current cell or range selection in the workbook." },
+        "summary": { "en": "Set the current cell or range selection in the workbook.", "zh-CN": "设置工作簿中当前选择的单元格或区域。" },
         "args": [
-          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range (multiple areas separated by commas)." } },
-          { "name": "active", "kind": "text", "label": { "en": "Active cell inside the selection." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range (multiple areas separated by commas).", "zh-CN": "A1 样式的区域（多个区域用英文逗号分隔）" } },
+          { "name": "active", "kind": "text", "label": { "en": "Active cell inside the selection.", "zh-CN": "所选区域内的活动单元格" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Change workbook selection" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Change workbook selection", "zh-CN": "更改工作簿中的所选区域" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "format_range",
-        "summary": { "en": "Apply font, color, number format, alignment, wrapping, and border formatting to a range." },
+        "summary": { "en": "Apply font, color, number format, alignment, wrapping, and border formatting to a range.", "zh-CN": "对区域应用字体、颜色、数字格式、对齐、自动换行和边框格式。" },
         "args": [
-          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range to format." } },
-          { "name": "bold", "kind": "json", "label": { "en": "Optional boolean: turn bold on or off." } },
-          { "name": "italic", "kind": "json", "label": { "en": "Optional boolean: turn italic on or off." } },
-          { "name": "underline", "kind": "json", "label": { "en": "Optional boolean: turn underline on or off." } },
-          { "name": "fontName", "kind": "text", "label": { "en": "Font family name, e.g. Calibri." } },
-          { "name": "fontSize", "kind": "number", "label": { "en": "Font size in points (1-409)." } },
-          { "name": "fontColor", "kind": "text", "label": { "en": "Text color #RRGGBB or auto." } },
-          { "name": "fillColor", "kind": "text", "label": { "en": "Background fill color #RRGGBB or none." } },
-          { "name": "numberFormat", "kind": "text", "label": { "en": "Number format name or format code." } },
-          { "name": "horizontalAlign", "kind": "text", "choices": ["left", "center", "right", "justify"], "label": { "en": "Horizontal alignment." } },
-          { "name": "wrapText", "kind": "json", "label": { "en": "Optional boolean: turn text wrapping on or off." } },
-          { "name": "borders", "kind": "json", "label": { "en": "Border preset string or {preset, style?, color?} object." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "A1-style range to format.", "zh-CN": "要设置格式的 A1 样式区域" } },
+          { "name": "bold", "kind": "json", "label": { "en": "Optional boolean: turn bold on or off.", "zh-CN": "可选布尔值：打开或关闭粗体" } },
+          { "name": "italic", "kind": "json", "label": { "en": "Optional boolean: turn italic on or off.", "zh-CN": "可选布尔值：打开或关闭斜体" } },
+          { "name": "underline", "kind": "json", "label": { "en": "Optional boolean: turn underline on or off.", "zh-CN": "可选布尔值：打开或关闭下划线" } },
+          { "name": "fontName", "kind": "text", "label": { "en": "Font family name, e.g. Calibri.", "zh-CN": "字体名称，例如 Calibri" } },
+          { "name": "fontSize", "kind": "number", "label": { "en": "Font size in points (1-409).", "zh-CN": "字号（磅，1-409）" } },
+          { "name": "fontColor", "kind": "text", "label": { "en": "Text color #RRGGBB or auto.", "zh-CN": "文本颜色：#RRGGBB 或 auto" } },
+          { "name": "fillColor", "kind": "text", "label": { "en": "Background fill color #RRGGBB or none.", "zh-CN": "背景填充颜色：#RRGGBB 或 none" } },
+          { "name": "numberFormat", "kind": "text", "label": { "en": "Number format name or format code.", "zh-CN": "数字格式名称或格式代码" } },
+          { "name": "horizontalAlign", "kind": "text", "choices": ["left", "center", "right", "justify"], "label": { "en": "Horizontal alignment.", "zh-CN": "水平对齐方式" } },
+          { "name": "wrapText", "kind": "json", "label": { "en": "Optional boolean: turn text wrapping on or off.", "zh-CN": "可选布尔值：打开或关闭自动换行" } },
+          { "name": "borders", "kind": "json", "label": { "en": "Border preset string or {preset, style?, color?} object.", "zh-CN": "边框预设字符串或 {preset, style?, color?} 对象" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Format a cell range in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Format a cell range in the open workbook", "zh-CN": "设置已打开工作簿中单元格区域的格式" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "insert_chart",
-        "summary": { "en": "Insert a chart from a source data range." },
+        "summary": { "en": "Insert a chart from a source data range.", "zh-CN": "根据源数据区域插入图表。" },
         "args": [
-          { "name": "range", "kind": "text", "required": true, "label": { "en": "Source data range including headers, e.g. A1:C6." } },
-          { "name": "type", "kind": "text", "required": true, "choices": ["column", "bar", "line", "pie", "doughnut", "area", "scatter", "bubble", "radar", "combo", "histogram", "waterfall", "funnel", "treemap", "sunburst", "boxWhisker", "stock"], "label": { "en": "Chart type." } },
-          { "name": "subtype", "kind": "text", "choices": ["clustered", "stacked", "stacked100", "markers", "stacked100Markers"], "label": { "en": "Optional chart subtype." } },
-          { "name": "title", "kind": "text", "label": { "en": "Chart title." } },
-          { "name": "at", "kind": "text", "label": { "en": "Top-left anchor cell." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Source data range including headers, e.g. A1:C6.", "zh-CN": "包含标题的源数据区域，例如 A1:C6" } },
+          { "name": "type", "kind": "text", "required": true, "choices": ["column", "bar", "line", "pie", "doughnut", "area", "scatter", "bubble", "radar", "combo", "histogram", "waterfall", "funnel", "treemap", "sunburst", "boxWhisker", "stock"], "label": { "en": "Chart type.", "zh-CN": "图表类型" } },
+          { "name": "subtype", "kind": "text", "choices": ["clustered", "stacked", "stacked100", "markers", "stacked100Markers"], "label": { "en": "Optional chart subtype.", "zh-CN": "图表子类型（可选）" } },
+          { "name": "title", "kind": "text", "label": { "en": "Chart title.", "zh-CN": "图表标题" } },
+          { "name": "at", "kind": "text", "label": { "en": "Top-left anchor cell.", "zh-CN": "左上角的锚定单元格" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert a chart into the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Insert a chart into the open workbook", "zh-CN": "在已打开的工作簿中插入图表" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "create_table",
-        "summary": { "en": "Format a range as a structured Excel table." },
+        "summary": { "en": "Format a range as a structured Excel table.", "zh-CN": "将区域格式化为结构化的 Excel 表格。" },
         "args": [
-          { "name": "range", "kind": "text", "required": true, "label": { "en": "Range including the header row." } },
-          { "name": "style", "kind": "text", "label": { "en": "Table style name, e.g. TableStyleMedium2." } },
-          { "name": "header", "kind": "bool", "default": true, "label": { "en": "First row holds headers (default true)." } },
-          { "name": "name", "kind": "text", "label": { "en": "Table name." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "required": true, "label": { "en": "Range including the header row.", "zh-CN": "包含标题行的区域" } },
+          { "name": "style", "kind": "text", "label": { "en": "Table style name, e.g. TableStyleMedium2.", "zh-CN": "表格样式名称，例如 TableStyleMedium2" } },
+          { "name": "header", "kind": "bool", "default": true, "label": { "en": "First row holds headers (default true).", "zh-CN": "第一行包含标题（默认 true）" } },
+          { "name": "name", "kind": "text", "label": { "en": "Table name.", "zh-CN": "表格名称" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Create a table in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Create a table in the open workbook", "zh-CN": "在已打开的工作簿中创建表格" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "sort_range",
-        "summary": { "en": "Sort a range by one or more columns." },
+        "summary": { "en": "Sort a range by one or more columns.", "zh-CN": "按一列或多列对区域排序。" },
         "args": [
-          { "name": "range", "kind": "text", "label": { "en": "A1-style range to sort (default: current region)." } },
-          { "name": "keys", "kind": "json", "required": true, "label": { "en": "Array of column letters or {column, order: asc|desc} sort keys." } },
-          { "name": "header", "kind": "json", "label": { "en": "Optional boolean: whether first row is a header." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "range", "kind": "text", "label": { "en": "A1-style range to sort (default: current region).", "zh-CN": "要排序的 A1 样式区域（默认为当前区域）" } },
+          { "name": "keys", "kind": "json", "required": true, "label": { "en": "Array of column letters or {column, order: asc|desc} sort keys.", "zh-CN": "由列字母或 {column, order: asc|desc} 排序键组成的数组" } },
+          { "name": "header", "kind": "json", "label": { "en": "Optional boolean: whether first row is a header.", "zh-CN": "可选布尔值：第一行是否为标题" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Sort a range in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Sort a range in the open workbook", "zh-CN": "对已打开工作簿中的区域排序" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "filter",
-        "summary": { "en": "Filter rows by column values, custom criteria, top/bottom N, or clear a filter." },
+        "summary": { "en": "Filter rows by column values, custom criteria, top/bottom N, or clear a filter.", "zh-CN": "按列值、自定义条件或前/后 N 项筛选行，或清除筛选。" },
         "args": [
-          { "name": "column", "kind": "text", "required": true, "label": { "en": "Column letter, e.g. C." } },
-          { "name": "range", "kind": "text", "label": { "en": "Data range to filter (default: current region)." } },
-          { "name": "values", "kind": "json", "label": { "en": "Array of values to keep." } },
-          { "name": "custom", "kind": "json", "label": { "en": "Custom filter object: {op, value, op2?, value2?, and?}." } },
-          { "name": "top", "kind": "json", "label": { "en": "Top/bottom N object: {count, bottom?, percent?}." } },
-          { "name": "blanks", "kind": "json", "label": { "en": "Optional boolean: also keep blank cells." } },
-          { "name": "clear", "kind": "json", "label": { "en": "Optional boolean: clear this column's filter." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "column", "kind": "text", "required": true, "label": { "en": "Column letter, e.g. C.", "zh-CN": "列字母，例如 C" } },
+          { "name": "range", "kind": "text", "label": { "en": "Data range to filter (default: current region).", "zh-CN": "要筛选的数据区域（默认为当前区域）" } },
+          { "name": "values", "kind": "json", "label": { "en": "Array of values to keep.", "zh-CN": "要保留的值的数组" } },
+          { "name": "custom", "kind": "json", "label": { "en": "Custom filter object: {op, value, op2?, value2?, and?}.", "zh-CN": "自定义筛选对象：{op, value, op2?, value2?, and?}" } },
+          { "name": "top", "kind": "json", "label": { "en": "Top/bottom N object: {count, bottom?, percent?}.", "zh-CN": "前/后 N 项对象：{count, bottom?, percent?}" } },
+          { "name": "blanks", "kind": "json", "label": { "en": "Optional boolean: also keep blank cells.", "zh-CN": "可选布尔值：同时保留空白单元格" } },
+          { "name": "clear", "kind": "json", "label": { "en": "Optional boolean: clear this column's filter.", "zh-CN": "可选布尔值：清除此列的筛选" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Filter rows in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Filter rows in the open workbook", "zh-CN": "筛选已打开工作簿中的行" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "open_workbook",
-        "summary": { "en": "Open a workbook file (.xlsx, .xlsm, .xls, .xlsb, .ods, .csv, .tsv, .txt, .json)." },
+        "summary": { "en": "Open a workbook file (.xlsx, .xlsm, .xls, .xlsb, .ods, .csv, .tsv, .txt, .json).", "zh-CN": "打开工作簿文件（.xlsx、.xlsm、.xls、.xlsb、.ods、.csv、.tsv、.txt、.json）。" },
         "args": [
-          { "name": "path", "kind": "path", "required": true, "label": { "en": "Workbook file path to open." } }
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Workbook file path to open.", "zh-CN": "要打开的工作簿文件路径" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Open a workbook file into GridCraft" }, "recovery": "not_applicable", "target_arg": "path" }
+          { "kind": "read", "label": { "en": "Open a workbook file into GridCraft", "zh-CN": "在 GridCraft 中打开工作簿文件" }, "recovery": "not_applicable", "target_arg": "path" }
         ]
       },
       {
         "name": "save_workbook",
-        "summary": { "en": "Save the active workbook (.xlsx, .csv, .tsv, .json, .html)." },
+        "summary": { "en": "Save the active workbook (.xlsx, .csv, .tsv, .json, .html).", "zh-CN": "保存活动工作簿（.xlsx、.csv、.tsv、.json、.html）。" },
         "args": [
-          { "name": "path", "kind": "path", "label": { "en": "Destination file path; omit to save in place." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "path", "kind": "path", "label": { "en": "Destination file path; omit to save in place.", "zh-CN": "目标文件路径；省略则保存到原位置。" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Save the open workbook to disk" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "update", "label": { "en": "Save the open workbook to disk", "zh-CN": "将已打开的工作簿保存到磁盘" }, "recovery": "unknown", "target_arg": "path" }
         ]
       },
       {
         "name": "new_workbook",
-        "summary": { "en": "Create a new blank or sample workbook (budget, sales, or grades)." },
+        "summary": { "en": "Create a new blank or sample workbook (budget, sales, or grades).", "zh-CN": "新建空白或示例工作簿（budget、sales 或 grades）。" },
         "args": [
-          { "name": "sample", "kind": "text", "choices": ["budget", "sales", "grades"], "label": { "en": "Optional sample workbook name." } }
+          { "name": "sample", "kind": "text", "choices": ["budget", "sales", "grades"], "label": { "en": "Optional sample workbook name.", "zh-CN": "示例工作簿名称（可选）" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Create a new in-memory workbook" }, "recovery": "reversible" }
+          { "kind": "create", "label": { "en": "Create a new in-memory workbook", "zh-CN": "在内存中新建工作簿" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "undo",
-        "summary": { "en": "Undo the last change(s) to the active workbook." },
+        "summary": { "en": "Undo the last change(s) to the active workbook.", "zh-CN": "撤销对活动工作簿的最近一次或多次更改。" },
         "args": [
-          { "name": "steps", "kind": "integer", "label": { "en": "Number of undo steps (default 1)." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "steps", "kind": "integer", "label": { "en": "Number of undo steps (default 1).", "zh-CN": "撤销步数（默认 1）" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Undo edits in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Undo edits in the open workbook", "zh-CN": "撤销已打开工作簿中的编辑" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "redo",
-        "summary": { "en": "Redo the last undone change(s) to the active workbook." },
+        "summary": { "en": "Redo the last undone change(s) to the active workbook.", "zh-CN": "重做对活动工作簿最近撤销的一次或多次更改。" },
         "args": [
-          { "name": "steps", "kind": "integer", "label": { "en": "Number of redo steps (default 1)." } },
-          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows." } }
+          { "name": "steps", "kind": "integer", "label": { "en": "Number of redo steps (default 1).", "zh-CN": "重做步数（默认 1）" } },
+          { "name": "window", "kind": "integer", "label": { "en": "Window id from list_windows.", "zh-CN": "list_windows 返回的窗口 ID" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Workbook id from list_windows.", "zh-CN": "list_windows 返回的工作簿 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Redo edits in the open workbook" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Redo edits in the open workbook", "zh-CN": "重做已打开工作簿中的编辑" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "list_functions",
-        "summary": { "en": "List supported worksheet functions, signatures, and descriptions." },
+        "summary": { "en": "List supported worksheet functions, signatures, and descriptions.", "zh-CN": "列出支持的工作表函数、签名和说明。" },
         "args": [
-          { "name": "search", "kind": "text", "label": { "en": "Substring filter on function name or description." } },
-          { "name": "category", "kind": "text", "label": { "en": "Category filter, e.g. Math & Trig." } }
+          { "name": "search", "kind": "text", "label": { "en": "Substring filter on function name or description.", "zh-CN": "按函数名称或说明中的子字符串过滤" } },
+          { "name": "category", "kind": "text", "label": { "en": "Category filter, e.g. Math & Trig.", "zh-CN": "按类别过滤，例如 Math & Trig" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List supported worksheet functions" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List supported worksheet functions", "zh-CN": "列出支持的工作表函数" }, "recovery": "not_applicable" }
         ]
       }
     ]

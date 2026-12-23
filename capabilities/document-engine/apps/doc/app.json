@@ -2,10 +2,12 @@
   "id": "doc",
   "version": "0.1.0",
   "name": {
-    "en": "Documents"
+    "en": "Documents",
+    "zh-CN": "文档"
   },
   "summary": {
-    "en": "Universal document reader — any format in, structured text out"
+    "en": "Universal document reader — any format in, structured text out",
+    "zh-CN": "通用文档阅读器：输入任意格式，输出结构化文本"
   },
   "icon": "📄",
   "runtime": "python",
@@ -22,7 +24,8 @@
   "operations": {
     "read": {
       "label": {
-        "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)"
+        "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)",
+        "zh-CN": "读取文档内容（PDF、DOCX、XLSX、PPTX、CSV 等）"
       },
       "args": [
         {
@@ -35,7 +38,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)"
+            "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)",
+            "zh-CN": "读取文档内容（PDF、DOCX、XLSX、PPTX、CSV 等）"
           },
           "recovery": "unknown",
           "target_arg": "path"
@@ -44,7 +48,8 @@
     },
     "info": {
       "label": {
-        "en": "Get document metadata without reading full content"
+        "en": "Get document metadata without reading full content",
+        "zh-CN": "获取文档元数据，不读取完整内容"
       },
       "args": [
         {
@@ -57,7 +62,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Get document metadata without reading full content"
+            "en": "Get document metadata without reading full content",
+            "zh-CN": "获取文档元数据，不读取完整内容"
           },
           "recovery": "unknown",
           "target_arg": "path"
@@ -66,7 +72,8 @@
     },
     "convert": {
       "label": {
-        "en": "Convert document to another format"
+        "en": "Convert document to another format",
+        "zh-CN": "将文档转换为其他格式"
       },
       "args": [
         {
@@ -85,7 +92,8 @@
         {
           "kind": "create",
           "label": {
-            "en": "Convert document to another format"
+            "en": "Convert document to another format",
+            "zh-CN": "将文档转换为其他格式"
           },
           "recovery": "unknown"
         }
@@ -93,7 +101,8 @@
     },
     "summarize": {
       "label": {
-        "en": "Summarize a document into 5 short bullet lines via the AI gate"
+        "en": "Summarize a document into 5 short bullet lines via the AI gate",
+        "zh-CN": "通过 AI 关口将文档总结为 5 行简短要点"
       },
       "stdin": true,
       "args": [
@@ -114,7 +123,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Summarize a document into 5 short bullet lines via the AI gate"
+            "en": "Summarize a document into 5 short bullet lines via the AI gate",
+            "zh-CN": "通过 AI 关口将文档总结为 5 行简短要点"
           },
           "recovery": "unknown"
         }
@@ -122,7 +132,8 @@
     },
     "explain": {
       "label": {
-        "en": "Explain the supplied content in plain prose via the AI gate"
+        "en": "Explain the supplied content in plain prose via the AI gate",
+        "zh-CN": "通过 AI 关口用通俗的文字解释所提供的内容"
       },
       "stdin": true,
       "args": [
@@ -143,7 +154,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Explain the supplied content in plain prose via the AI gate"
+            "en": "Explain the supplied content in plain prose via the AI gate",
+            "zh-CN": "通过 AI 关口用通俗的文字解释所提供的内容"
           },
           "recovery": "unknown"
         }
@@ -151,7 +163,8 @@
     },
     "rewrite": {
       "label": {
-        "en": "Rewrite the supplied content following an instruction"
+        "en": "Rewrite the supplied content following an instruction",
+        "zh-CN": "按照要求改写所提供的内容"
       },
       "stdin": true,
       "args": [
@@ -178,7 +191,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Rewrite the supplied content following an instruction"
+            "en": "Rewrite the supplied content following an instruction",
+            "zh-CN": "按照要求改写所提供的内容"
           },
           "recovery": "unknown"
         }
@@ -202,7 +216,8 @@
       {
         "name": "doc.read",
         "summary": {
-          "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)"
+          "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)",
+          "zh-CN": "读取文档内容（PDF、DOCX、XLSX、PPTX、CSV 等）"
         },
         "args": [
           {
@@ -215,7 +230,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)"
+              "en": "Read document content (PDF, DOCX, XLSX, PPTX, CSV, etc.)",
+              "zh-CN": "读取文档内容（PDF、DOCX、XLSX、PPTX、CSV 等）"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -225,7 +241,8 @@
       {
         "name": "doc.info",
         "summary": {
-          "en": "Get document metadata without reading full content"
+          "en": "Get document metadata without reading full content",
+          "zh-CN": "获取文档元数据，不读取完整内容"
         },
         "args": [
           {
@@ -238,7 +255,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Get document metadata without reading full content"
+              "en": "Get document metadata without reading full content",
+              "zh-CN": "获取文档元数据，不读取完整内容"
             },
             "recovery": "unknown",
             "target_arg": "path"
@@ -248,7 +266,8 @@
       {
         "name": "doc.convert",
         "summary": {
-          "en": "Convert document to another format"
+          "en": "Convert document to another format",
+          "zh-CN": "将文档转换为其他格式"
         },
         "args": [
           {
@@ -266,7 +285,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Convert document to another format"
+              "en": "Convert document to another format",
+              "zh-CN": "将文档转换为其他格式"
             },
             "recovery": "unknown"
           }
@@ -275,7 +295,8 @@
       {
         "name": "doc.summarize",
         "summary": {
-          "en": "Summarize a document into 5 short bullet lines via the AI gate"
+          "en": "Summarize a document into 5 short bullet lines via the AI gate",
+          "zh-CN": "通过 AI 关口将文档总结为 5 行简短要点"
         },
         "args": [
           {
@@ -294,7 +315,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Summarize a document into 5 short bullet lines via the AI gate"
+              "en": "Summarize a document into 5 short bullet lines via the AI gate",
+              "zh-CN": "通过 AI 关口将文档总结为 5 行简短要点"
             },
             "recovery": "unknown"
           }
@@ -303,7 +325,8 @@
       {
         "name": "doc.explain",
         "summary": {
-          "en": "Explain the supplied content in plain prose via the AI gate"
+          "en": "Explain the supplied content in plain prose via the AI gate",
+          "zh-CN": "通过 AI 关口用通俗的文字解释所提供的内容"
         },
         "args": [
           {
@@ -322,7 +345,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Explain the supplied content in plain prose via the AI gate"
+              "en": "Explain the supplied content in plain prose via the AI gate",
+              "zh-CN": "通过 AI 关口用通俗的文字解释所提供的内容"
             },
             "recovery": "unknown"
           }
@@ -331,7 +355,8 @@
       {
         "name": "doc.rewrite",
         "summary": {
-          "en": "Rewrite the supplied content following an instruction"
+          "en": "Rewrite the supplied content following an instruction",
+          "zh-CN": "按照要求改写所提供的内容"
         },
         "args": [
           {
@@ -355,7 +380,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Rewrite the supplied content following an instruction"
+              "en": "Rewrite the supplied content following an instruction",
+              "zh-CN": "按照要求改写所提供的内容"
             },
             "recovery": "unknown"
           }

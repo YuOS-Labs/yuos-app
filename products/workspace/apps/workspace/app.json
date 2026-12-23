@@ -3,11 +3,11 @@
   "version": "0.1.0",
   "name": {
     "en": "Workspace",
-    "zh-CN": "Workspace"
+    "zh-CN": "工作区"
   },
   "summary": {
     "en": "Project canvas for files, deliverables, mail, events and scoped AI actions.",
-    "zh-CN": "Project canvas for files, deliverables, mail, events and scoped AI actions."
+    "zh-CN": "面向项目的工作台，汇集文件、交付成果、邮件、日程和限定范围的 AI 操作。"
   },
   "icon": "▦",
   "runtime": "binary",
@@ -52,7 +52,7 @@
   "schema_version": 2,
   "widgets": {
     "recent": {
-      "label": {"en": "Recent workspace items"},
+      "label": {"en": "Recent workspace items", "zh-CN": "最近的工作区项目"},
       "sizes": ["medium", "large"],
       "provider": "workspace.widget_recent",
       "desktop_id": "com.yuos.Workspace"
@@ -65,40 +65,40 @@
     "tools": [
       {
         "name": "workspace.widget_recent",
-        "summary": {"en": "Read recently added workspace items for the desktop widget"},
+        "summary": {"en": "Read recently added workspace items for the desktop widget", "zh-CN": "读取最近添加的工作区项目，供桌面小组件使用"},
         "args": [],
-        "effects": [{"kind": "read", "label": {"en": "Read recently added workspace items."}, "recovery": "not_applicable"}]
+        "effects": [{"kind": "read", "label": {"en": "Read recently added workspace items.", "zh-CN": "读取最近添加的工作区项目。"}, "recovery": "not_applicable"}]
       },
       {
         "name": "workspace.spaces",
-        "summary": {"en": "List the owner's active Workspaces."},
+        "summary": {"en": "List the owner's active Workspaces.", "zh-CN": "列出所有者使用中的工作区。"},
         "args": [],
-        "effects": [{"kind": "read", "label": {"en": "Read the owner's Workspaces."}, "recovery": "not_applicable"}]
+        "effects": [{"kind": "read", "label": {"en": "Read the owner's Workspaces.", "zh-CN": "读取所有者的工作区。"}, "recovery": "not_applicable"}]
       },
       {
         "name": "workspace.space_save",
-        "summary": {"en": "Create or rename a Workspace."},
+        "summary": {"en": "Create or rename a Workspace.", "zh-CN": "创建或重命名工作区。"},
         "args": [
           {"name": "name", "kind": "text", "required": true},
           {"name": "id", "kind": "name", "required": false}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Create or rename a Workspace."}, "recovery": "unknown"}]
+        "effects": [{"kind": "update", "label": {"en": "Create or rename a Workspace.", "zh-CN": "创建或重命名工作区。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.space_archive",
-        "summary": {"en": "Archive a Workspace; its shared files stay in the OS and it can be restored."},
+        "summary": {"en": "Archive a Workspace; its shared files stay in the OS and it can be restored.", "zh-CN": "归档工作区；其共享文件会保留在系统中，工作区可以恢复。"},
         "args": [{"name": "id", "kind": "name", "required": true}],
-        "effects": [{"kind": "update", "label": {"en": "Archive the selected Workspace."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "update", "label": {"en": "Archive the selected Workspace.", "zh-CN": "归档所选工作区。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.overview",
-        "summary": {"en": "Read the canvas items, deliverables, sections, layout, notes, conversations and tags in a Workspace."},
+        "summary": {"en": "Read the canvas items, deliverables, sections, layout, notes, conversations and tags in a Workspace.", "zh-CN": "读取工作区中的画布项目、交付成果、分区、布局、备忘录、对话和标签。"},
         "args": [{"name": "space", "kind": "name", "required": true}],
-        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace project state."}, "recovery": "not_applicable", "target_arg": "space"}]
+        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace project state.", "zh-CN": "读取所选工作区的项目状态。"}, "recovery": "not_applicable", "target_arg": "space"}]
       },
       {
         "name": "workspace.add",
-        "summary": {"en": "Share a file or folder with the Workspace, or save an email or local calendar event in it."},
+        "summary": {"en": "Share a file or folder with the Workspace, or save an email or local calendar event in it.", "zh-CN": "将文件或文件夹共享到工作区，或将邮件或本地日历日程保存到其中。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "kind", "kind": "name", "required": true, "choices": ["file", "mail", "event"]},
@@ -108,13 +108,13 @@
           {"name": "y", "kind": "integer", "required": false}
         ],
         "effects": [
-          {"kind": "read", "label": {"en": "Resolve the selected source item through its owning App."}, "recovery": "unknown"},
-          {"kind": "create", "label": {"en": "Share the path with the Workspace, or save the reference and tags."}, "recovery": "unknown"}
+          {"kind": "read", "label": {"en": "Resolve the selected source item through its owning App.", "zh-CN": "通过所属 App 解析所选的来源项目。"}, "recovery": "unknown"},
+          {"kind": "create", "label": {"en": "Share the path with the Workspace, or save the reference and tags.", "zh-CN": "将路径共享到工作区，或保存引用和标签。"}, "recovery": "unknown"}
         ]
       },
       {
         "name": "workspace.artifact_save",
-        "summary": {"en": "Create or update a document, slide deck, spreadsheet, project widget or note on the canvas."},
+        "summary": {"en": "Create or update a document, slide deck, spreadsheet, project widget or note on the canvas.", "zh-CN": "在画布上创建或更新文档、幻灯片、电子表格、项目小组件或备忘录。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "kind", "kind": "name", "required": true, "choices": ["doc", "deck", "sheet", "widget", "note"]},
@@ -125,75 +125,75 @@
           {"name": "x", "kind": "integer", "required": false},
           {"name": "y", "kind": "integer", "required": false}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Save a project deliverable or widget in the selected Workspace."}, "recovery": "unknown"}]
+        "effects": [{"kind": "update", "label": {"en": "Save a project deliverable or widget in the selected Workspace.", "zh-CN": "将项目交付成果或小组件保存到所选工作区。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.open_item",
-        "summary": {"en": "Open a Workspace item, file, folder, email, event or deliverable for in-canvas reading and editing."},
+        "summary": {"en": "Open a Workspace item, file, folder, email, event or deliverable for in-canvas reading and editing.", "zh-CN": "打开工作区中的项目、文件、文件夹、邮件、日程或交付成果，以便在画布中阅读和编辑。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "id", "kind": "name", "required": true}
         ],
-        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace item through its owning App."}, "recovery": "not_applicable", "target_arg": "id"}]
+        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace item through its owning App.", "zh-CN": "通过所属 App 读取所选的工作区项目。"}, "recovery": "not_applicable", "target_arg": "id"}]
       },
       {
         "name": "workspace.save_file",
-        "summary": {"en": "Save edits made in the Workspace editor back to a shared file in this Workspace."},
+        "summary": {"en": "Save edits made in the Workspace editor back to a shared file in this Workspace.", "zh-CN": "将在工作区编辑器中所做的编辑保存回此工作区中的共享文件。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "path", "kind": "path", "required": true},
           {"name": "content", "kind": "text", "required": true}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Write updated text content to the shared file."}, "recovery": "unknown", "target_arg": "path"}]
+        "effects": [{"kind": "update", "label": {"en": "Write updated text content to the shared file.", "zh-CN": "将更新后的文本内容写入共享文件。"}, "recovery": "unknown", "target_arg": "path"}]
       },
       {
         "name": "workspace.launch_external",
-        "summary": {"en": "Open a native Yu OS desktop application for deeper editing or source inspection."},
+        "summary": {"en": "Open a native Yu OS desktop application for deeper editing or source inspection.", "zh-CN": "打开原生 Yu OS 桌面 App，以便进一步编辑或检查来源。"},
         "args": [
           {"name": "target", "kind": "name", "required": true, "choices": ["files", "mail", "calendar", "wordcraft", "deckcraft", "gridcraft", "editor"]},
           {"name": "path", "kind": "text", "required": false, "default": ""}
         ],
-        "effects": [{"kind": "execute", "label": {"en": "Launch the selected desktop application."}, "recovery": "unknown"}]
+        "effects": [{"kind": "execute", "label": {"en": "Launch the selected desktop application.", "zh-CN": "启动所选的桌面 App。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.remove",
-        "summary": {"en": "Remove a shared path, saved reference, deliverable or note from a Workspace without deleting source files."},
+        "summary": {"en": "Remove a shared path, saved reference, deliverable or note from a Workspace without deleting source files.", "zh-CN": "从工作区中移除共享路径、已保存的引用、交付成果或备忘录，不删除源文件。"},
         "args": [{"name": "space", "kind": "name", "required": true}, {"name": "id", "kind": "name", "required": true}],
-        "effects": [{"kind": "delete", "label": {"en": "Remove a Workspace item; external source files remain intact."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "delete", "label": {"en": "Remove a Workspace item; external source files remain intact.", "zh-CN": "移除工作区项目；外部源文件保持不变。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.tag",
-        "summary": {"en": "Replace the user-defined tags on a Workspace item, deliverable or note."},
+        "summary": {"en": "Replace the user-defined tags on a Workspace item, deliverable or note.", "zh-CN": "替换工作区项目、交付成果或备忘录上由用户定义的标签。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "id", "kind": "name", "required": true},
           {"name": "tags", "kind": "text", "required": true},
           {"name": "color", "kind": "name", "required": false}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Update tags on a Workspace item or note."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "update", "label": {"en": "Update tags on a Workspace item or note.", "zh-CN": "更新工作区项目或备忘录上的标签。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.tag_color",
-        "summary": {"en": "Set the display color for a tag in a Workspace."},
+        "summary": {"en": "Set the display color for a tag in a Workspace.", "zh-CN": "设置工作区中某个标签的显示颜色。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "tag", "kind": "text", "required": true},
           {"name": "color", "kind": "name", "required": true, "choices": ["blue", "green", "amber", "red", "purple", "pink", "teal", "slate"]}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Update the color of a Workspace tag."}, "recovery": "unknown"}]
+        "effects": [{"kind": "update", "label": {"en": "Update the color of a Workspace tag.", "zh-CN": "更新工作区标签的颜色。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.layout_save",
-        "summary": {"en": "Save canvas coordinates, dimensions, section assignment and AI-readability flags for cards."},
+        "summary": {"en": "Save canvas coordinates, dimensions, section assignment and AI-readability flags for cards.", "zh-CN": "保存卡片的画布坐标、尺寸、所属分区和 AI 可读标记。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "updates", "kind": "text", "required": true}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Save canvas layout state for the selected Workspace."}, "recovery": "unknown", "target_arg": "space"}]
+        "effects": [{"kind": "update", "label": {"en": "Save canvas layout state for the selected Workspace.", "zh-CN": "保存所选工作区的画布布局状态。"}, "recovery": "unknown", "target_arg": "space"}]
       },
       {
         "name": "workspace.section_save",
-        "summary": {"en": "Create or update a visual section frame on the Workspace canvas."},
+        "summary": {"en": "Create or update a visual section frame on the Workspace canvas.", "zh-CN": "在工作区画布上创建或更新可视分区框。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "title", "kind": "text", "required": true},
@@ -204,30 +204,30 @@
           {"name": "h", "kind": "integer", "required": false, "default": 380},
           {"name": "id", "kind": "name", "required": false}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Create or update a canvas section frame."}, "recovery": "unknown"}]
+        "effects": [{"kind": "update", "label": {"en": "Create or update a canvas section frame.", "zh-CN": "创建或更新画布分区框。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.section_delete",
-        "summary": {"en": "Remove a visual section frame from the canvas while keeping cards inside."},
+        "summary": {"en": "Remove a visual section frame from the canvas while keeping cards inside.", "zh-CN": "从画布中移除可视分区框，保留其中的卡片。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "id", "kind": "name", "required": true}
         ],
-        "effects": [{"kind": "delete", "label": {"en": "Delete the selected canvas section frame."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "delete", "label": {"en": "Delete the selected canvas section frame.", "zh-CN": "删除所选的画布分区框。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.candidates",
-        "summary": {"en": "Browse available files, folders, emails or local calendar events to add."},
+        "summary": {"en": "Browse available files, folders, emails or local calendar events to add.", "zh-CN": "浏览可添加的文件、文件夹、邮件或本地日历日程。"},
         "args": [
           {"name": "kind", "kind": "name", "required": true, "choices": ["file", "mail", "event"]},
           {"name": "query", "kind": "text", "required": false, "default": ""},
           {"name": "location", "kind": "path", "required": false, "default": "."}
         ],
-        "effects": [{"kind": "read", "label": {"en": "List candidate items through their owning App."}, "recovery": "unknown"}]
+        "effects": [{"kind": "read", "label": {"en": "List candidate items through their owning App.", "zh-CN": "通过所属 App 列出候选项目。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.note_save",
-        "summary": {"en": "Create or update a note in a Workspace."},
+        "summary": {"en": "Create or update a note in a Workspace.", "zh-CN": "在工作区中创建或更新备忘录。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "title", "kind": "text", "required": true},
@@ -235,29 +235,29 @@
           {"name": "id", "kind": "name", "required": false},
           {"name": "tags", "kind": "text", "required": false, "default": ""}
         ],
-        "effects": [{"kind": "update", "label": {"en": "Save a note and its tags in the selected Workspace."}, "recovery": "unknown"}]
+        "effects": [{"kind": "update", "label": {"en": "Save a note and its tags in the selected Workspace.", "zh-CN": "将备忘录及其标签保存到所选工作区。"}, "recovery": "unknown"}]
       },
       {
         "name": "workspace.note_delete",
-        "summary": {"en": "Delete a Workspace note."},
+        "summary": {"en": "Delete a Workspace note.", "zh-CN": "删除工作区备忘录。"},
         "args": [{"name": "id", "kind": "name", "required": true}],
-        "effects": [{"kind": "delete", "label": {"en": "Delete the selected Workspace note."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "delete", "label": {"en": "Delete the selected Workspace note.", "zh-CN": "删除所选的工作区备忘录。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.messages",
-        "summary": {"en": "Read messages in a Workspace conversation."},
+        "summary": {"en": "Read messages in a Workspace conversation.", "zh-CN": "读取工作区对话中的消息。"},
         "args": [{"name": "chat", "kind": "name", "required": true}],
-        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace conversation."}, "recovery": "not_applicable", "target_arg": "chat"}]
+        "effects": [{"kind": "read", "label": {"en": "Read the selected Workspace conversation.", "zh-CN": "读取所选的工作区对话。"}, "recovery": "not_applicable", "target_arg": "chat"}]
       },
       {
         "name": "workspace.chat_delete",
-        "summary": {"en": "Delete a Workspace conversation and its messages."},
+        "summary": {"en": "Delete a Workspace conversation and its messages.", "zh-CN": "删除工作区对话及其消息。"},
         "args": [{"name": "id", "kind": "name", "required": true}],
-        "effects": [{"kind": "delete", "label": {"en": "Delete the selected conversation and its messages."}, "recovery": "unknown", "target_arg": "id"}]
+        "effects": [{"kind": "delete", "label": {"en": "Delete the selected conversation and its messages.", "zh-CN": "删除所选对话及其消息。"}, "recovery": "unknown", "target_arg": "id"}]
       },
       {
         "name": "workspace.ask",
-        "summary": {"en": "Ask the project assistant to analyze sources, draft deliverables or propose follow-up actions."},
+        "summary": {"en": "Ask the project assistant to analyze sources, draft deliverables or propose follow-up actions.", "zh-CN": "让项目助手分析来源、起草交付成果或建议后续操作。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "prompt", "kind": "text", "required": true},
@@ -266,26 +266,26 @@
           {"name": "mode", "kind": "name", "required": false, "default": "auto", "choices": ["auto", "doc", "deck", "sheet", "checklist", "email", "schedule"]}
         ],
         "effects": [
-          {"kind": "read", "label": {"en": "Read AI-enabled Workspace context and conversation history."}, "recovery": "unknown"},
-          {"kind": "external", "label": {"en": "Send the prompt and allowed context to the configured AI service."}, "recovery": "unknown"},
-          {"kind": "create", "label": {"en": "Save the user prompt, AI reply and structured proposals in the conversation."}, "recovery": "unknown"}
+          {"kind": "read", "label": {"en": "Read AI-enabled Workspace context and conversation history.", "zh-CN": "读取已对 AI 开放的工作区上下文和对话历史。"}, "recovery": "unknown"},
+          {"kind": "external", "label": {"en": "Send the prompt and allowed context to the configured AI service.", "zh-CN": "将提示词和允许的上下文发送到所配置的 AI 服务。"}, "recovery": "unknown"},
+          {"kind": "create", "label": {"en": "Save the user prompt, AI reply and structured proposals in the conversation.", "zh-CN": "将用户提示词、AI 回复和结构化建议保存到对话中。"}, "recovery": "unknown"}
         ]
       },
       {
         "name": "workspace.execute_action",
-        "summary": {"en": "Execute an owner-confirmed derivative action such as saving a Yu Mail draft or adding a Calendar event or task."},
+        "summary": {"en": "Execute an owner-confirmed derivative action such as saving a Yu Mail draft or adding a Calendar event or task.", "zh-CN": "执行经所有者确认的衍生操作，例如保存邮件草稿，或添加日历日程或任务。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "action", "kind": "name", "required": true, "choices": ["email_draft", "calendar_event", "calendar_task"]},
           {"name": "payload", "kind": "text", "required": true}
         ],
         "effects": [
-          {"kind": "create", "label": {"en": "Create the confirmed draft, calendar event or task in its owning App."}, "recovery": "unknown"}
+          {"kind": "create", "label": {"en": "Create the confirmed draft, calendar event or task in its owning App.", "zh-CN": "在所属 App 中创建已确认的草稿、日历日程或任务。"}, "recovery": "unknown"}
         ]
       },
       {
         "name": "workspace.save_document",
-        "summary": {"en": "Save explicit document text through the Files App and share it with the Workspace."},
+        "summary": {"en": "Save explicit document text through the Files App and share it with the Workspace.", "zh-CN": "通过“文件”App 保存明确提供的文档文本，并将其共享到工作区。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "title", "kind": "text", "required": true},
@@ -293,8 +293,8 @@
           {"name": "path", "kind": "path", "required": true}
         ],
         "effects": [
-          {"kind": "create", "label": {"en": "Create the destination folder through the Files App."}, "recovery": "unknown"},
-          {"kind": "update", "label": {"en": "Write the requested document through the Files App."}, "recovery": "unknown", "target_arg": "path"}
+          {"kind": "create", "label": {"en": "Create the destination folder through the Files App.", "zh-CN": "通过“文件”App 创建目标文件夹。"}, "recovery": "unknown"},
+          {"kind": "update", "label": {"en": "Write the requested document through the Files App.", "zh-CN": "通过“文件”App 写入所请求的文档。"}, "recovery": "unknown", "target_arg": "path"}
         ]
       }
     ]

@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 
+from yuos_sdk.i18n import localized
 
 
 def _run(argv: list[str]) -> str:
@@ -75,11 +76,15 @@ def widget_volumes() -> dict:
         usage = shutil.disk_usage(mountpoint)
         items.append({
             "title": (device.get("label") or mountpoint)[:120],
-            "detail": f"{usage.free / 2**30:.0f} GiB free of {usage.total / 2**30:.0f} GiB · {device['path']}",
+            "detail": localized(
+                "{free} GiB free of {total} GiB · {device}",
+                free=f"{usage.free / 2**30:.0f}", total=f"{usage.total / 2**30:.0f}", device=device["path"],
+            ),
         })
     return {
-        "title": "Storage",
-        "detail": f"{len(volumes)} mounted volumes",
+        "title": localized("Storage"),
+        "detail": localized("1 mounted volume") if len(volumes) == 1
+        else localized("{count} mounted volumes", count=len(volumes)),
         "items": items,
         "refresh_seconds": 120,
     }

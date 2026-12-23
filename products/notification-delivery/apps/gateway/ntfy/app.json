@@ -2,10 +2,12 @@
   "id": "gateway-ntfy",
   "version": "0.1.0",
   "name": {
-    "en": "ntfy Gateway"
+    "en": "ntfy Gateway",
+    "zh-CN": "ntfy 网关"
   },
   "summary": {
-    "en": "ntfy.sh push-notification gateway. POSTs plain-text bodies to a configured server and topic with optional authentication and ntfy headers."
+    "en": "ntfy.sh push-notification gateway. POSTs plain-text bodies to a configured server and topic with optional authentication and ntfy headers.",
+    "zh-CN": "ntfy.sh 推送通知网关。将纯文本正文 POST 到已配置的服务器和主题，可选用认证和 ntfy 标头。"
   },
   "runtime": "python",
   "permissions": [
@@ -14,7 +16,8 @@
   "operations": {
     "send": {
       "label": {
-        "en": "Send a message through this gateway"
+        "en": "Send a message through this gateway",
+        "zh-CN": "通过此网关发送消息"
       },
       "args": [
         {
@@ -83,7 +86,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through this gateway"
+            "en": "Send a message through this gateway",
+            "zh-CN": "通过此网关发送消息"
           },
           "recovery": "unknown"
         }
@@ -91,7 +95,8 @@
     },
     "status": {
       "label": {
-        "en": "Show gateway configuration and status"
+        "en": "Show gateway configuration and status",
+        "zh-CN": "显示网关的配置和状态"
       },
       "args": [
         {
@@ -105,7 +110,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Show gateway configuration and status"
+            "en": "Show gateway configuration and status",
+            "zh-CN": "显示网关的配置和状态"
           },
           "recovery": "unknown"
         }
@@ -121,7 +127,8 @@
       {
         "name": "gateway-ntfy.send",
         "summary": {
-          "en": "Send a message through this gateway"
+          "en": "Send a message through this gateway",
+          "zh-CN": "通过此网关发送消息"
         },
         "args": [
           {
@@ -180,7 +187,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through this gateway"
+              "en": "Send a message through this gateway",
+              "zh-CN": "通过此网关发送消息"
             },
             "recovery": "unknown"
           }
@@ -189,7 +197,8 @@
       {
         "name": "gateway-ntfy.status",
         "summary": {
-          "en": "Show gateway configuration and status"
+          "en": "Show gateway configuration and status",
+          "zh-CN": "显示网关的配置和状态"
         },
         "args": [
           {
@@ -202,7 +211,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show gateway configuration and status"
+              "en": "Show gateway configuration and status",
+              "zh-CN": "显示网关的配置和状态"
             },
             "recovery": "unknown"
           }

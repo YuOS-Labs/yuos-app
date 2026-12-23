@@ -23,28 +23,28 @@
 <div class="cal-app" id="app">
 <aside class="side">
 <button id="calendars-toggle" class="text calendars-toggle" type="button" aria-controls="calendar-sources" aria-expanded="false">
-<svg aria-hidden="true"><use href="#i-down"/></svg><span data-text="calendars"></span></button>
+<svg aria-hidden="true"><use href="#i-down"/></svg><span>Calendars</span></button>
 <div id="calendar-sources">
 <div class="mini"><div class="mini-head"><span id="mini-title"></span>
-<button id="mini-previous" class="icon" data-label="previous"><svg><use href="#i-left"/></svg></button>
-<button id="mini-next" class="icon" data-label="next"><svg><use href="#i-right"/></svg></button></div>
+<button id="mini-previous" class="icon" aria-label="Previous month" title="Previous month"><svg><use href="#i-left"/></svg></button>
+<button id="mini-next" class="icon" aria-label="Next month" title="Next month"><svg><use href="#i-right"/></svg></button></div>
 <div id="mini" class="mini-grid"></div></div>
-<div id="calendar-sources-label" class="section" data-text="calendars"></div>
+<div id="calendar-sources-label" class="section">Calendars</div>
 <div id="providers" class="providers" role="radiogroup" aria-labelledby="calendar-sources-label"></div>
 <select id="provider" hidden><option value="local">Local calendar</option><option value="google">Google</option><option value="outlook">Outlook</option></select>
 </div>
 </aside>
 <main class="main">
 <div class="bar"><div class="month-nav"><h1 id="month" class="title"></h1>
-<button id="previous" class="icon" data-label="previous"><svg><use href="#i-left"/></svg></button>
-<button id="today" class="text bordered" data-text="today"></button>
-<button id="next" class="icon" data-label="next"><svg><use href="#i-right"/></svg></button></div>
+<button id="previous" class="icon" aria-label="Previous month" title="Previous month"><svg><use href="#i-left"/></svg></button>
+<button id="today" class="text bordered">Today</button>
+<button id="next" class="icon" aria-label="Next month" title="Next month"><svg><use href="#i-right"/></svg></button></div>
 <p id="app-label" class="app-label" data-app-label hidden></p>
 <div class="bar-actions">
-<button id="refresh" class="icon" data-label="refresh"><svg><use href="#i-refresh"/></svg></button>
-<button id="invite" class="text" hidden><svg><use href="#i-invite"/></svg><span data-text="invite"></span></button>
-<button id="create" class="text primary"><svg><use href="#i-plus"/></svg><span data-text="newEvent"></span></button>
-<div class="menu-anchor"><button id="more-button" class="icon" data-label="moreTools" aria-controls="more" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+<button id="refresh" class="icon" aria-label="Refresh" title="Refresh"><svg><use href="#i-refresh"/></svg></button>
+<button id="invite" class="text" hidden><svg><use href="#i-invite"/></svg><span>Invite</span></button>
+<button id="create" class="text primary"><svg><use href="#i-plus"/></svg><span>New Event</span></button>
+<div class="menu-anchor"><button id="more-button" class="icon" aria-label="More App tools" title="More App tools" aria-controls="more" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
 <div id="more" class="menu" role="menu" aria-labelledby="more-button" hidden></div></div></div></div>
 <div id="weekdays" class="weekdays"></div>
 <div id="calendar" class="calendar"></div>
@@ -60,5 +60,6 @@
 <div id="event-actions" class="event-actions" hidden></div>
 </aside>
 </div>
+<script src="shared/i18n.js"></script>
 <script src="shared/client.js"></script><script src="shared/ui.js"></script><script src="app.js"></script>
 </body></html>

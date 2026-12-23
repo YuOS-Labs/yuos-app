@@ -2,10 +2,12 @@
   "id": "gateway-slack",
   "version": "0.2.0",
   "name": {
-    "en": "Slack Gateway"
+    "en": "Slack Gateway",
+    "zh-CN": "Slack 网关"
   },
   "summary": {
-    "en": "Slack outbound client and authenticated owner-bound Activity channel through the OS service."
+    "en": "Slack outbound client and authenticated owner-bound Activity channel through the OS service.",
+    "zh-CN": "Slack 外发客户端，以及通过系统服务提供的、经过认证并与所有者绑定的活动渠道。"
   },
   "runtime": "python",
   "permissions": [
@@ -15,7 +17,8 @@
   "operations": {
     "send": {
       "label": {
-        "en": "Send a message through this gateway"
+        "en": "Send a message through this gateway",
+        "zh-CN": "通过此网关发送消息"
       },
       "args": [
         {
@@ -33,7 +36,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through this gateway"
+            "en": "Send a message through this gateway",
+            "zh-CN": "通过此网关发送消息"
           },
           "recovery": "unknown",
           "target_arg": "channel_id"
@@ -42,14 +46,16 @@
     },
     "status": {
       "label": {
-        "en": "Show status for the OS-managed Slack channel"
+        "en": "Show status for the OS-managed Slack channel",
+        "zh-CN": "显示由系统管理的 Slack 渠道的状态"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "Show status for the OS-managed Slack channel"
+            "en": "Show status for the OS-managed Slack channel",
+            "zh-CN": "显示由系统管理的 Slack 渠道的状态"
           },
           "recovery": "unknown"
         }
@@ -57,14 +63,16 @@
     },
     "start": {
       "label": {
-        "en": "Start the OS-managed Slack channel"
+        "en": "Start the OS-managed Slack channel",
+        "zh-CN": "启动由系统管理的 Slack 渠道"
       },
       "args": [],
       "effects": [
         {
           "kind": "update",
           "label": {
-            "en": "Start the OS-managed Slack channel"
+            "en": "Start the OS-managed Slack channel",
+            "zh-CN": "启动由系统管理的 Slack 渠道"
           },
           "recovery": "unknown"
         }
@@ -72,14 +80,16 @@
     },
     "stop": {
       "label": {
-        "en": "Stop the OS-managed Slack channel"
+        "en": "Stop the OS-managed Slack channel",
+        "zh-CN": "停止由系统管理的 Slack 渠道"
       },
       "args": [],
       "effects": [
         {
           "kind": "update",
           "label": {
-            "en": "Stop the OS-managed Slack channel"
+            "en": "Stop the OS-managed Slack channel",
+            "zh-CN": "停止由系统管理的 Slack 渠道"
           },
           "recovery": "unknown"
         }
@@ -87,7 +97,8 @@
     },
     "reply": {
       "label": {
-        "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+        "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+        "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
       },
       "args": [
         {
@@ -114,7 +125,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+            "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+            "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
           },
           "recovery": "unknown",
           "target_arg": "event_id"
@@ -131,7 +143,8 @@
       {
         "name": "gateway-slack.send",
         "summary": {
-          "en": "Send a message through this gateway"
+          "en": "Send a message through this gateway",
+          "zh-CN": "通过此网关发送消息"
         },
         "args": [
           {
@@ -149,7 +162,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through this gateway"
+              "en": "Send a message through this gateway",
+              "zh-CN": "通过此网关发送消息"
             },
             "recovery": "unknown",
             "target_arg": "channel_id"
@@ -159,13 +173,15 @@
       {
         "name": "gateway-slack.status",
         "summary": {
-          "en": "Show status for the OS-managed Slack channel"
+          "en": "Show status for the OS-managed Slack channel",
+          "zh-CN": "显示由系统管理的 Slack 渠道的状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show status for the OS-managed Slack channel"
+              "en": "Show status for the OS-managed Slack channel",
+              "zh-CN": "显示由系统管理的 Slack 渠道的状态"
             },
             "recovery": "unknown"
           }
@@ -174,13 +190,15 @@
       {
         "name": "gateway-slack.start",
         "summary": {
-          "en": "Start the OS-managed Slack channel"
+          "en": "Start the OS-managed Slack channel",
+          "zh-CN": "启动由系统管理的 Slack 渠道"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Start the OS-managed Slack channel"
+              "en": "Start the OS-managed Slack channel",
+              "zh-CN": "启动由系统管理的 Slack 渠道"
             },
             "recovery": "unknown"
           }
@@ -189,13 +207,15 @@
       {
         "name": "gateway-slack.stop",
         "summary": {
-          "en": "Stop the OS-managed Slack channel"
+          "en": "Stop the OS-managed Slack channel",
+          "zh-CN": "停止由系统管理的 Slack 渠道"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Stop the OS-managed Slack channel"
+              "en": "Stop the OS-managed Slack channel",
+              "zh-CN": "停止由系统管理的 Slack 渠道"
             },
             "recovery": "unknown"
           }
@@ -204,7 +224,8 @@
       {
         "name": "gateway-slack.reply",
         "summary": {
-          "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+          "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+          "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
         },
         "args": [
           {
@@ -231,7 +252,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+              "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+              "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
             },
             "recovery": "unknown",
             "target_arg": "event_id"

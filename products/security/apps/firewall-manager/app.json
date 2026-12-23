@@ -2,10 +2,12 @@
   "id": "firewall-manager",
   "version": "0.1.0",
   "name": {
-    "en": "Firewall Manager"
+    "en": "Firewall Manager",
+    "zh-CN": "防火墙管理器"
   },
   "summary": {
-    "en": "Manage scoped nftables allow/drop rules with durable rollback"
+    "en": "Manage scoped nftables allow/drop rules with durable rollback",
+    "zh-CN": "管理限定范围的 nftables 允许/丢弃规则，并支持持久回滚"
   },
   "icon": "🧱",
   "runtime": "python",
@@ -21,13 +23,15 @@
       {
         "name": "firewall-manager.status",
         "summary": {
-          "en": "Inspect managed firewall state"
+          "en": "Inspect managed firewall state",
+          "zh-CN": "检查受管理的防火墙状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect managed firewall state"
+              "en": "Inspect managed firewall state",
+              "zh-CN": "检查受管理的防火墙状态"
             },
             "recovery": "unknown"
           }
@@ -36,7 +40,8 @@
       {
         "name": "firewall-manager.add",
         "summary": {
-          "en": "Add a scoped firewall rule"
+          "en": "Add a scoped firewall rule",
+          "zh-CN": "添加限定范围的防火墙规则"
         },
         "args": [
           {
@@ -88,7 +93,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Add a scoped firewall rule"
+              "en": "Add a scoped firewall rule",
+              "zh-CN": "添加限定范围的防火墙规则"
             },
             "recovery": "unknown"
           }
@@ -97,7 +103,8 @@
       {
         "name": "firewall-manager.delete",
         "summary": {
-          "en": "Delete a managed rule"
+          "en": "Delete a managed rule",
+          "zh-CN": "删除一条受管理的规则"
         },
         "args": [
           {
@@ -110,7 +117,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a managed rule"
+              "en": "Delete a managed rule",
+              "zh-CN": "删除一条受管理的规则"
             },
             "recovery": "unknown",
             "target_arg": "rule_id"
@@ -120,7 +128,8 @@
       {
         "name": "firewall-manager.clear",
         "summary": {
-          "en": "Clear all managed rules"
+          "en": "Clear all managed rules",
+          "zh-CN": "清除所有受管理的规则"
         },
         "args": [
           {
@@ -136,7 +145,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Clear all managed rules"
+              "en": "Clear all managed rules",
+              "zh-CN": "清除所有受管理的规则"
             },
             "recovery": "unknown"
           }
@@ -145,7 +155,8 @@
       {
         "name": "firewall-manager.restore",
         "summary": {
-          "en": "Restore a managed firewall backup"
+          "en": "Restore a managed firewall backup",
+          "zh-CN": "恢复受管理的防火墙备份"
         },
         "args": [
           {
@@ -166,7 +177,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a managed firewall backup"
+              "en": "Restore a managed firewall backup",
+              "zh-CN": "恢复受管理的防火墙备份"
             },
             "recovery": "unknown"
           }

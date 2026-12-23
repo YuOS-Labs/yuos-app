@@ -1,0 +1,8 @@
+{
+  "System status": "系统状态",
+  "Memory {memory}% · Disk {disk}%": "内存 {memory}% · 磁盘 {disk}%",
+  "CPU load": "CPU 负载",
+  "Memory": "内存",
+  "Disk /": "磁盘 /",
+  "Temperature": "温度"
+}

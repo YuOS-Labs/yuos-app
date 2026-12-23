@@ -2,10 +2,12 @@
   "id": "summarize",
   "version": "0.1.0",
   "name": {
-    "en": "Summarize"
+    "en": "Summarize",
+    "zh-CN": "摘要"
   },
   "summary": {
-    "en": "Summarize a block of text using a language model."
+    "en": "Summarize a block of text using a language model.",
+    "zh-CN": "使用语言模型总结一段文本。"
   },
   "icon": "📝",
   "runtime": "python",
@@ -27,7 +29,8 @@
       {
         "name": "summarize.run",
         "summary": {
-          "en": "Summarize explicitly provided text into three short lines."
+          "en": "Summarize explicitly provided text into three short lines.",
+          "zh-CN": "将明确提供的文本总结为三行短句。"
         },
         "args": [
           {
@@ -40,7 +43,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Summarize explicitly provided text into three short lines."
+              "en": "Summarize explicitly provided text into three short lines.",
+              "zh-CN": "将明确提供的文本总结为三行短句。"
             },
             "recovery": "unknown"
           }

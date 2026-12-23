@@ -2,10 +2,12 @@
   "id": "gateway-homeassistant",
   "version": "0.1.0",
   "name": {
-    "en": "Home Assistant Gateway"
+    "en": "Home Assistant Gateway",
+    "zh-CN": "Home Assistant 网关"
   },
   "summary": {
-    "en": "Home Assistant gateway. Calls REST service endpoints using a long-lived access token."
+    "en": "Home Assistant gateway. Calls REST service endpoints using a long-lived access token.",
+    "zh-CN": "Home Assistant 网关。使用长期访问令牌调用 REST 服务端点。"
   },
   "runtime": "python",
   "permissions": [
@@ -14,7 +16,8 @@
   "operations": {
     "send": {
       "label": {
-        "en": "Send a message through this gateway"
+        "en": "Send a message through this gateway",
+        "zh-CN": "通过此网关发送消息"
       },
       "args": [
         {
@@ -38,7 +41,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through this gateway"
+            "en": "Send a message through this gateway",
+            "zh-CN": "通过此网关发送消息"
           },
           "recovery": "unknown",
           "target_arg": "service"
@@ -47,14 +51,16 @@
     },
     "status": {
       "label": {
-        "en": "Show gateway configuration and status"
+        "en": "Show gateway configuration and status",
+        "zh-CN": "显示网关的配置和状态"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "Show gateway configuration and status"
+            "en": "Show gateway configuration and status",
+            "zh-CN": "显示网关的配置和状态"
           },
           "recovery": "unknown"
         }
@@ -62,7 +68,8 @@
     },
     "call": {
       "label": {
-        "en": "Call a Home Assistant service with a raw payload"
+        "en": "Call a Home Assistant service with a raw payload",
+        "zh-CN": "使用原始载荷调用 Home Assistant 服务"
       },
       "args": [
         {
@@ -80,7 +87,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Call a Home Assistant service with a raw payload"
+            "en": "Call a Home Assistant service with a raw payload",
+            "zh-CN": "使用原始载荷调用 Home Assistant 服务"
           },
           "recovery": "unknown",
           "target_arg": "service"
@@ -97,7 +105,8 @@
       {
         "name": "gateway-homeassistant.send",
         "summary": {
-          "en": "Send a message through this gateway"
+          "en": "Send a message through this gateway",
+          "zh-CN": "通过此网关发送消息"
         },
         "args": [
           {
@@ -120,7 +129,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through this gateway"
+              "en": "Send a message through this gateway",
+              "zh-CN": "通过此网关发送消息"
             },
             "recovery": "unknown",
             "target_arg": "service"
@@ -130,13 +140,15 @@
       {
         "name": "gateway-homeassistant.status",
         "summary": {
-          "en": "Show gateway configuration and status"
+          "en": "Show gateway configuration and status",
+          "zh-CN": "显示网关的配置和状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show gateway configuration and status"
+              "en": "Show gateway configuration and status",
+              "zh-CN": "显示网关的配置和状态"
             },
             "recovery": "unknown"
           }
@@ -145,7 +157,8 @@
       {
         "name": "gateway-homeassistant.call",
         "summary": {
-          "en": "Call a Home Assistant service with a raw payload"
+          "en": "Call a Home Assistant service with a raw payload",
+          "zh-CN": "使用原始载荷调用 Home Assistant 服务"
         },
         "args": [
           {
@@ -163,7 +176,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Call a Home Assistant service with a raw payload"
+              "en": "Call a Home Assistant service with a raw payload",
+              "zh-CN": "使用原始载荷调用 Home Assistant 服务"
             },
             "recovery": "unknown",
             "target_arg": "service"

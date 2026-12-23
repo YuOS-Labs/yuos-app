@@ -6,6 +6,7 @@ import os
 import platform
 import subprocess
 
+from yuos_sdk.i18n import localized
 
 
 def _run(argv: list[str]) -> str:
@@ -109,15 +110,19 @@ def widget_status() -> dict:
     disk = shutil.disk_usage("/")
     temperatures = [sensor["celsius"] for sensor in _thermal()]
     items = [
-        {"title": "CPU load", "detail": " / ".join(f"{load:.2f}" for load in os.getloadavg())},
-        {"title": "Memory", "detail": f"{(total - available) / 1048576:.1f} / {total / 1048576:.1f} GiB"},
-        {"title": "Disk /", "detail": f"{disk.used / 2**30:.0f} / {disk.total / 2**30:.0f} GiB"},
+        {"title": localized("CPU load"), "detail": " / ".join(f"{load:.2f}" for load in os.getloadavg())},
+        {"title": localized("Memory"), "detail": f"{(total - available) / 1048576:.1f} / {total / 1048576:.1f} GiB"},
+        {"title": localized("Disk /"), "detail": f"{disk.used / 2**30:.0f} / {disk.total / 2**30:.0f} GiB"},
     ]
     if temperatures:
-        items.append({"title": "Temperature", "detail": f"{max(temperatures):.0f} °C"})
+        items.append({"title": localized("Temperature"), "detail": f"{max(temperatures):.0f} °C"})
     return {
-        "title": "System status",
-        "detail": f"Memory {round((total - available) * 100 / total)}% · Disk {round(disk.used * 100 / disk.total)}%",
+        "title": localized("System status"),
+        "detail": localized(
+            "Memory {memory}% · Disk {disk}%",
+            memory=round((total - available) * 100 / total),
+            disk=round(disk.used * 100 / disk.total),
+        ),
         "items": items,
         "refresh_seconds": 30,
     }

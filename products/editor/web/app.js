@@ -1,5 +1,6 @@
 YuOsApp.ready.then((app) => {
   "use strict";
+  const { localized } = YuOsApp;
   const ui = YuOsUi;
   const $ = (selector) => document.querySelector(selector);
   const editor = $("#editor");
@@ -23,7 +24,7 @@ YuOsApp.ready.then((app) => {
   }
   function call(command, args) {
     const tool = YuOsApp.tool(app, command);
-    if (!tool) throw new Error(`This entry does not declare ${command}.`);
+    if (!tool) throw new Error(localized("This entry does not declare {command}.", { command }));
     return YuOsApp.call(tool.name, args);
   }
   function matches() {
@@ -31,11 +32,11 @@ YuOsApp.ready.then((app) => {
     return find ? editor.value.split(find).length - 1 : 0;
   }
   function update() {
-    $("#bound-path").textContent = boundPath || "Untitled buffer";
-    $("#state").textContent = uncertain ? "Save outcome unknown - check disk" : conflict ? "Saved file changed" :
-      dirty() ? "Unsaved edits" : boundPath ? "No local unsaved edits" : "New buffer";
-    $("#counts").textContent = `${editor.value.length} characters - ${editor.value.split("\n").length} lines`;
-    $("#matches").textContent = $("#find").value ? `${matches()} matches` : "";
+    $("#bound-path").textContent = boundPath || localized("Untitled buffer");
+    $("#state").textContent = uncertain ? localized("Save outcome unknown - check disk") : conflict ? localized("Saved file changed") :
+      dirty() ? localized("Unsaved edits") : boundPath ? localized("No local unsaved edits") : localized("New buffer");
+    $("#counts").textContent = localized("{value} characters - {count} lines", { value: editor.value.length, count: editor.value.split("\n").length });
+    $("#matches").textContent = $("#find").value ? localized("{matches} matches", { matches: matches() }) : "";
     $("#save").disabled = busy || !boundPath || uncertain || conflict || !has("write");
     $("#save-as").disabled = busy || uncertain || !has("write");
     $("#reload").disabled = busy || !boundPath || !has("read");
@@ -44,8 +45,8 @@ YuOsApp.ready.then((app) => {
     $("#accept-proposal").disabled = busy || !proposal || proposal.documentId !== documentId ||
       proposal.revision !== revision || proposal.path !== boundPath || uncertain || conflict;
     $("#proposal-state").textContent = !proposal ? "" : proposal.revision !== revision || proposal.documentId !== documentId ?
-      "The buffer changed after this proposal was requested. Discard it and request a new proposal." :
-      "Accepting changes only this buffer. A separate reviewed save is still required.";
+      localized("The buffer changed after this proposal was requested. Discard it and request a new proposal.") :
+      localized("Accepting changes only this buffer. A separate reviewed save is still required.");
     $("#replace-next").disabled = busy || !matches();
     $("#replace-all").disabled = busy || !matches();
   }
@@ -63,11 +64,11 @@ YuOsApp.ready.then((app) => {
     if (busy) return;
     if (!dirty()) { action(); return; }
     const dialog = ui.node("dialog");
-    dialog.append(ui.node("h2", "Discard unsaved buffer changes?"),
-      ui.node("p", "This only discards the Web buffer. It does not change any saved file."));
+    dialog.append(ui.node("h2", localized("Discard unsaved buffer changes?")),
+      ui.node("p", localized("This only discards the Web buffer. It does not change any saved file.")));
     const buttons = ui.node("div", null, { class: "toolbar" });
-    const cancel = ui.node("button", "Keep editing", { type: "button" });
-    const discard = ui.node("button", "Discard buffer changes", { type: "button", class: "danger" });
+    const cancel = ui.node("button", localized("Keep editing"), { type: "button" });
+    const discard = ui.node("button", localized("Discard buffer changes"), { type: "button", class: "danger" });
     cancel.onclick = () => dialog.close();
     discard.onclick = () => { dialog.close(); action(); };
     buttons.append(cancel, discard);
@@ -80,7 +81,7 @@ YuOsApp.ready.then((app) => {
     const id = documentId;
     void perform(() => call("read", { path }), (value) => {
       if (id !== documentId) return;
-      if (!value || typeof value.content !== "string") throw new Error("No UTF-8 file content was returned.");
+      if (!value || typeof value.content !== "string") throw new Error(localized("No UTF-8 file content was returned."));
       boundPath = typeof value.path === "string" ? value.path : path;
       $("#path").value = boundPath;
       baseline = value.content;
@@ -93,7 +94,7 @@ YuOsApp.ready.then((app) => {
       proposal = null;
       $("#proposal").hidden = true;
       $("#analysis").textContent = "";
-      $("#outcome").textContent = "File loaded into the buffer.";
+      $("#outcome").textContent = localized("File loaded into the buffer.");
     });
   }
   function saveDialog(saveAs) {
@@ -104,7 +105,7 @@ YuOsApp.ready.then((app) => {
     ui.command(app, "write", { path: saveAs ? "" : path, content: snapshot }, (value) => {
       checked(value);
       if (id !== documentId) return;
-      if (value.written !== true) throw new Error("The write was not confirmed. Check the saved file before another write.");
+      if (value.written !== true) throw new Error(localized("The write was not confirmed. Check the saved file before another write."));
       const target = targetPath;
       boundPath = target;
       $("#path").value = target;
@@ -112,21 +113,21 @@ YuOsApp.ready.then((app) => {
       uncertain = false;
       conflict = false;
       pendingSave = null;
-      $("#outcome").textContent = `Backend confirmed a write to ${target}.`;
+      $("#outcome").textContent = localized("Backend confirmed a write to {target}.", { target });
       update();
     }, {
-      title: saveAs ? "Create or overwrite a file" : "Review complete file replacement",
-      submitLabel: saveAs ? "Create / overwrite file" : "Save complete replacement",
-      description: "Writes the entire buffer, including an empty document. Existing contents at the exact path are replaced. There is no atomic compare-and-save contract; external changes can race this write. A timeout is not permission to retry.",
-      fields: { path: { label: "Exact authorized destination", readOnly: !saveAs, type: "text" },
-        content: { label: "Complete contents to save", type: "textarea", readOnly: true, rows: 10, allowEmpty: true, includeEmpty: true } },
+      title: saveAs ? localized("Create or overwrite a file") : localized("Review complete file replacement"),
+      submitLabel: saveAs ? localized("Create / overwrite file") : localized("Save complete replacement"),
+      description: localized("Writes the entire buffer, including an empty document. Existing contents at the exact path are replaced. There is no atomic compare-and-save contract; external changes can race this write. A timeout is not permission to retry."),
+      fields: { path: { label: localized("Exact authorized destination"), readOnly: !saveAs, type: "text" },
+        content: { label: localized("Complete contents to save"), type: "textarea", readOnly: true, rows: 10, allowEmpty: true, includeEmpty: true } },
     });
     const form = document.querySelector("dialog form");
     form.addEventListener("submit", () => {
       uncertain = true;
       targetPath = form.querySelector('[name="path"]').value;
       pendingSave = { path: targetPath, content: snapshot, documentId: id };
-      $("#outcome").textContent = `Save requested to ${pendingSave.path}. If unconfirmed, check that exact destination before another write.`;
+      $("#outcome").textContent = localized("Save requested to {path}. If unconfirmed, check that exact destination before another write.", { path: pendingSave.path });
       update();
     });
   }
@@ -136,10 +137,10 @@ YuOsApp.ready.then((app) => {
     const id = documentId;
     void perform(() => call("read", { path }), (value) => {
       if (id !== documentId) return;
-      if (typeof value.content !== "string") throw new Error("Cannot compare the current saved file.");
+      if (typeof value.content !== "string") throw new Error(localized("Cannot compare the current saved file."));
       if (value.content !== baseline) {
         conflict = true;
-        $("#outcome").textContent = "The saved file differs from the last read. Your buffer is preserved. Reload explicitly or Save as a different file.";
+        $("#outcome").textContent = localized("The saved file differs from the last read. Your buffer is preserved. Reload explicitly or Save as a different file.");
         return;
       }
       saveDialog(false);
@@ -150,10 +151,10 @@ YuOsApp.ready.then((app) => {
     if (!find) return;
     let index = editor.value.indexOf(find, editor.selectionEnd);
     if (index < 0) index = editor.value.indexOf(find);
-    if (index < 0) { $("#matches").textContent = "No matches"; return; }
+    if (index < 0) { $("#matches").textContent = localized("No matches"); return; }
     editor.focus();
     editor.setSelectionRange(index, index + find.length);
-    $("#matches").textContent = `${matches()} matches - selected at character ${index + 1}`;
+    $("#matches").textContent = localized("{matches} matches - selected at character {value}", { matches: matches(), value: index + 1 });
   }
   function edited() { revision++; update(); }
   editor.oninput = edited;
@@ -177,7 +178,7 @@ YuOsApp.ready.then((app) => {
     revision++;
     $("#proposal").hidden = true;
     $("#analysis").textContent = "";
-    $("#outcome").textContent = "New unsaved buffer. Use Save as to choose a destination.";
+    $("#outcome").textContent = localized("New unsaved buffer. Use Save as to choose a destination.");
     update();
   });
   $("#reload").onclick = () => discardThen(() => readFile(boundPath));
@@ -189,10 +190,10 @@ YuOsApp.ready.then((app) => {
     const path = pending ? pending.path : boundPath;
     void perform(() => call("read", { path }), (value) => {
       if (id !== documentId) return;
-      if (typeof value.content !== "string") throw new Error("No saved-file text was returned.");
+      if (typeof value.content !== "string") throw new Error(localized("No saved-file text was returned."));
       if (pending && pending.path !== boundPath) {
         if (value.content !== pending.content) {
-          $("#outcome").textContent = `The requested destination ${path} does not match the attempted save. The save remains unconfirmed; your buffer is preserved.`;
+          $("#outcome").textContent = localized("The requested destination {path} does not match the attempted save. The save remains unconfirmed; your buffer is preserved.", { path });
           return;
         }
         boundPath = typeof value.path === "string" ? value.path : path;
@@ -201,7 +202,7 @@ YuOsApp.ready.then((app) => {
         uncertain = false;
         conflict = false;
         pendingSave = null;
-        $("#outcome").textContent = `The requested destination ${boundPath} now matches the attempted save.`;
+        $("#outcome").textContent = localized("The requested destination {boundPath} now matches the attempted save.", { boundPath });
         return;
       }
       if (value.content === editor.value) {
@@ -209,17 +210,17 @@ YuOsApp.ready.then((app) => {
         uncertain = false;
         conflict = false;
         pendingSave = null;
-        $("#outcome").textContent = "The saved file matches this buffer at the time of this read.";
+        $("#outcome").textContent = localized("The saved file matches this buffer at the time of this read.");
       } else if (value.content === baseline) {
         uncertain = false;
         conflict = false;
         pendingSave = null;
-        $("#outcome").textContent = "The saved file still matches the previous baseline; your edits remain unsaved.";
+        $("#outcome").textContent = localized("The saved file still matches the previous baseline; your edits remain unsaved.");
       } else {
         conflict = true;
         uncertain = false;
         pendingSave = null;
-        $("#outcome").textContent = "The saved file differs from both the buffer and its baseline. Nothing was overwritten.";
+        $("#outcome").textContent = localized("The saved file differs from both the buffer and its baseline. Nothing was overwritten.");
       }
     });
   };
@@ -237,9 +238,9 @@ YuOsApp.ready.then((app) => {
     const count = matches();
     editor.value = editor.value.split($("#find").value).join($("#replacement").value);
     edited();
-    $("#outcome").textContent = `${count} replacements in the buffer only. Review before saving.`;
+    $("#outcome").textContent = localized("{count} replacements in the buffer only. Review before saving.", { count });
   };
-  for (const [command, label] of [["summarize", "Summarize saved file"], ["explain", "Explain saved file"], ["rewrite", "Propose a rewrite"]]) {
+  for (const [command, label] of [["summarize", localized("Summarize saved file")], ["explain", localized("Explain saved file")], ["rewrite", localized("Propose a rewrite")]]) {
     if (!has(command)) continue;
     const button = ui.node("button", label, { type: "button" });
     button.onclick = () => {
@@ -249,18 +250,18 @@ YuOsApp.ready.then((app) => {
         checked(value);
         if (source.documentId !== documentId || source.revision !== revision || source.path !== boundPath) return;
         const text = command === "summarize" ? value.summary : value.text;
-        if (typeof text !== "string") throw new Error("The AI service returned no document text.");
+        if (typeof text !== "string") throw new Error(localized("The AI service returned no document text."));
         if (command === "rewrite") {
           proposal = { ...source, text };
           $("#proposal-text").value = text;
           $("#proposal").hidden = false;
         } else $("#analysis").textContent = text;
-        $("#outcome").textContent = "AI response received for the saved file. No file was written.";
+        $("#outcome").textContent = localized("AI response received for the saved file. No file was written.");
         update();
       }, {
-        title: label, submitLabel: "Request AI assistance",
-        description: "Reads this saved file again through the SDK AI gate. It does not receive unsaved buffer content, and may use your App AI budget. Rewrite returns a proposal only.",
-        fields: { path: { readOnly: true }, instruction: { label: "Rewrite instructions", rows: 5 } },
+        title: label, submitLabel: localized("Request AI assistance"),
+        description: localized("Reads this saved file again through the SDK AI gate. It does not receive unsaved buffer content, and may use your App AI budget. Rewrite returns a proposal only."),
+        fields: { path: { readOnly: true }, instruction: { label: localized("Rewrite instructions"), rows: 5 } },
       });
     };
     $("#ai-actions").append(button);
@@ -272,16 +273,16 @@ YuOsApp.ready.then((app) => {
     revision++;
     proposal = null;
     $("#proposal").hidden = true;
-    $("#outcome").textContent = "Proposal copied to the unsaved buffer. Review and save separately.";
+    $("#outcome").textContent = localized("Proposal copied to the unsaved buffer. Review and save separately.");
     update();
   };
   $("#discard-proposal").onclick = () => { proposal = null; $("#proposal").hidden = true; update(); };
   $("#desktop").hidden = !has("open");
   $("#desktop").onclick = () => ui.command(app, "open", boundPath ? { path: boundPath } : {}, (value) => {
     checked(value);
-    $("#outcome").textContent = value.opened === true ? "Native editor activation reported. This Web buffer is not transferred." : "Native activation was not confirmed.";
-  }, { title: "Open the native editor", submitLabel: "Open native window",
-    description: "Explicitly activates this product's native editor through the OS. Unsaved Web content is not shared or saved.",
+    $("#outcome").textContent = value.opened === true ? localized("Native editor activation reported. This Web buffer is not transferred.") : localized("Native activation was not confirmed.");
+  }, { title: localized("Open the native editor"), submitLabel: localized("Open native window"),
+    description: localized("Explicitly activates this product's native editor through the OS. Unsaved Web content is not shared or saved."),
     fields: { path: { type: "text" } } });
   update();
 });

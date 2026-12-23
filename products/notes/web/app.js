@@ -1,26 +1,8 @@
-(function () {
+YuOsApp.ready.then(() => {
   "use strict";
 
-  const ZH = {
-    "Notes": "备忘录", "All Notes": "所有备忘录", "Recently Deleted": "最近删除", "Folders": "文件夹",
-    "New Folder": "新建文件夹", "Search": "搜索", "No Notes": "没有备忘录", "No Results": "没有结果",
-    "New Note": "新备忘录", "Pinned": "置顶", "Today": "今天", "Yesterday": "昨天",
-    "Previous 7 Days": "过去 7 天", "Previous 30 Days": "过去 30 天", "Sidebar": "边栏", "Back": "返回",
-    "Format": "格式", "Checklist": "清单", "Table": "表格", "Photo": "图片", "Link": "链接", "More": "更多",
-    "Minimize": "最小化", "Maximize": "最大化", "Close": "关闭",
-    "Title": "标题", "Heading": "小标题", "Subheading": "副标题", "Body": "正文", "Monospaced": "等宽",
-    "Bulleted List": "项目符号列表", "Numbered List": "编号列表", "Block Quote": "引用",
-    "Bold": "粗体", "Italic": "斜体", "Underline": "下划线", "Strikethrough": "删除线",
-    "Add Row": "添加行", "Add Column": "添加列", "Delete Row": "删除行", "Delete Column": "删除列", "Delete Table": "删除表格",
-    "New Workspace": "新建 Workspace", "Pin Note": "置顶", "Unpin Note": "取消置顶", "Move to": "移到",
-    "Open in New Window": "在新窗口中打开", "Delete": "删除", "Recover": "恢复", "Delete Permanently": "永久删除",
-    "Rename": "重新命名", "Cancel": "取消", "Paste a link": "粘贴链接", "Remove Link": "移除链接",
-    "This note will be deleted permanently.": "此备忘录将被永久删除。",
-    "This note was also edited elsewhere. Both versions are kept.": "此备忘录也在别处被编辑，两个版本都已保留。",
-  };
-  const zh = navigator.language.toLowerCase().startsWith("zh");
-  const t = (text) => (zh && ZH[text]) || text;
-  const count = (n) => (zh ? `${n} 个备忘录` : `${n} ${n === 1 ? "note" : "notes"}`);
+  const { localized, language: locale } = YuOsApp;
+  const count = (n) => localized(n === 1 ? "{n} note" : "{n} notes", { n });
 
   const api = window.YuOsApp;
   const call = (name, args = {}) => api.call(`yuos-notes.${name}`, args);
@@ -87,10 +69,10 @@
   }
 
   function placeName() {
-    if (place.kind === "trash") return t("Recently Deleted");
+    if (place.kind === "trash") return localized("Recently Deleted");
     if (place.kind === "space") return spaces.find((space) => space.id === place.id)?.name ?? "";
-    if (place.kind === "folder") return library.folders.find((folder) => folder.id === place.id)?.name ?? t("Notes");
-    return t("All Notes");
+    if (place.kind === "folder") return library.folders.find((folder) => folder.id === place.id)?.name ?? localized("Notes");
+    return localized("All Notes");
   }
 
   /** Puts a changed note into the library without waiting for the next refresh. */
@@ -143,7 +125,8 @@
     openLink: (href) => (native ? native.open(href) : window.open(href, "_blank", "noopener")),
     loadImage: async (id) => `data:image/jpeg;base64,${(await call("image", { id })).data}`,
     saveImage: async (picture) => (await call("image_add", picture)).id,
-    fail,
+    // A DOMException is the web engine's own English text for a file it can't read as an image.
+    fail: (error) => (error instanceof DOMException ? toast(localized("This image can't be opened.")) : fail(error)),
   });
 
   /** Writes the open note; saves run one after another so revisions stay in order. */
@@ -158,7 +141,7 @@
       const { note, conflict } = await call("update", { id: target.id, content, revision: target.revision });
       Object.assign(target, { id: note.id, revision: note.revision });
       merge(note);
-      if (conflict) toast(t("This note was also edited elsewhere. Both versions are kept."));
+      if (conflict) toast(localized("This note was also edited elsewhere. Both versions are kept."));
     }).catch((error) => {
       target.dirty = true;
       fail(error);
@@ -219,7 +202,7 @@
   }
 
   async function remove(note) {
-    if (note.deleted && !(await ask(t("This note will be deleted permanently."), t("Delete")))) return;
+    if (note.deleted && !(await ask(localized("This note will be deleted permanently."), localized("Delete")))) return;
     const rows = shown();
     const next = rows[rows.findIndex((row) => row.id === note.id) + 1] ?? rows[rows.length - 2];
     await save();
@@ -240,25 +223,25 @@
   const day = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
   function group(note) {
-    if (note.pinned) return t("Pinned");
+    if (note.pinned) return localized("Pinned");
     const date = new Date(note.updated);
     const now = new Date();
     const days = Math.round((day(now) - day(date)) / 864e5);
-    if (days <= 0) return t("Today");
-    if (days === 1) return t("Yesterday");
-    if (days <= 7) return t("Previous 7 Days");
-    if (days <= 30) return t("Previous 30 Days");
-    if (date.getFullYear() === now.getFullYear()) return date.toLocaleDateString(navigator.language, { month: "long" });
-    return String(date.getFullYear()) + (zh ? "年" : "");
+    if (days <= 0) return localized("Today");
+    if (days === 1) return localized("Yesterday");
+    if (days <= 7) return localized("Previous 7 Days");
+    if (days <= 30) return localized("Previous 30 Days");
+    if (date.getFullYear() === now.getFullYear()) return date.toLocaleDateString(locale, { month: "long" });
+    return localized("{year}", { year: date.getFullYear() });
   }
 
   function when(value) {
     const date = new Date(value);
     const days = Math.round((day(new Date()) - day(date)) / 864e5);
-    if (days <= 0) return date.toLocaleTimeString(navigator.language, { hour: "numeric", minute: "2-digit" });
-    if (days === 1) return t("Yesterday");
-    if (days <= 7) return date.toLocaleDateString(navigator.language, { weekday: "long" });
-    return date.toLocaleDateString(navigator.language, { year: "2-digit", month: "numeric", day: "numeric" });
+    if (days <= 0) return date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+    if (days === 1) return localized("Yesterday");
+    if (days <= 7) return date.toLocaleDateString(locale, { weekday: "long" });
+    return date.toLocaleDateString(locale, { year: "2-digit", month: "numeric", day: "numeric" });
   }
 
   function marked(text) {
@@ -292,7 +275,7 @@
       },
     },
     h("div", {},
-      h("b", {}, ...marked(note.title || t("New Note"))),
+      h("b", {}, ...marked(note.title || localized("New Note"))),
       h("p", {}, h("time", {}, when(note.deleted || note.updated)), ...marked(note.snippet)),
       everywhere && folder && h("p", {}, icon("folder"), folder)),
     note.image && thumb(note.image));
@@ -309,7 +292,7 @@
       if (next !== heading) content.push(h("h2", {}, (heading = next)));
       content.push(row(note));
     }
-    if (!notes.length) content.push(h("div", { class: "none" }, results ? t("No Results") : t("No Notes")));
+    if (!notes.length) content.push(h("div", { class: "none" }, results ? localized("No Results") : localized("No Notes")));
     rows.replaceChildren(...content);
     rows.scrollTop = top;
   }
@@ -343,12 +326,12 @@
     });
     const deleted = library.notes.length - notes.length;
     $("#places").replaceChildren(
-      placeButton("all", "", t("All Notes"), "notes", notes.length),
-      h("h2", {}, t("Folders")),
-      folder("", t("Notes")),
+      placeButton("all", "", localized("All Notes"), "notes", notes.length),
+      h("h2", {}, localized("Folders")),
+      folder("", localized("Notes")),
       ...library.folders.map(({ id, name }) => folder(id, name)),
-      ...(deleted ? [placeButton("trash", "", t("Recently Deleted"), "trash", deleted)] : []),
-      ...(spaces.length ? [h("h2", {}, "Workspaces")] : []),
+      ...(deleted ? [placeButton("trash", "", localized("Recently Deleted"), "trash", deleted)] : []),
+      ...(spaces.length ? [h("h2", {}, localized("Workspaces"))] : []),
       ...spaces.map((space) => placeButton(
         "space", space.id, space.name, "space", notes.filter((note) => space.notes.includes(note.id)).length,
         { drop: (note) => link(note, space.id, true) },
@@ -360,14 +343,14 @@
     const note = open && library.notes.find((other) => other.id === open.id);
     drawPlaces();
     drawRows();
-    $("#where").replaceChildren(h("b", {}, results ? t("Search") : placeName()), h("small", {}, count(shown().length)));
+    $("#where").replaceChildren(h("b", {}, results ? localized("Search") : placeName()), h("small", {}, count(shown().length)));
     if (!note) return;
     const linked = spacesOf(note.id);
     $("#space").classList.toggle("on", linked.length > 0);
     $("#space span").textContent = linked.map((space) => space.name).join(", ");
     $("#stamp").textContent = new Date(note.updated)
-      .toLocaleString(navigator.language, { dateStyle: "long", timeStyle: "short" });
-    document.title = note.title || t("New Note");
+      .toLocaleString(locale, { dateStyle: "long", timeStyle: "short" });
+    document.title = note.title || localized("New Note");
   }
 
   async function go(next) {
@@ -435,35 +418,35 @@
     const plain = !format.list;
     menu(anchor, "formats",
       h("div", { class: "marks" },
-        mark("bold", t("Bold"), h("strong", {}, "B")), mark("italic", t("Italic"), h("em", {}, "I")),
-        mark("underline", t("Underline"), h("u", {}, "U")), mark("strike", t("Strikethrough"), h("s", {}, "S"))),
-      style("title", t("Title"), format.block === "title"),
-      style("heading", t("Heading"), format.block === "heading"),
-      style("subheading", t("Subheading"), format.block === "subheading"),
-      style("body", t("Body"), plain && format.block === "body"),
-      style("mono", t("Monospaced"), format.block === "mono"),
-      style("quote", t("Block Quote"), format.block === "quote"),
+        mark("bold", localized("Bold"), h("strong", {}, "B")), mark("italic", localized("Italic"), h("em", {}, "I")),
+        mark("underline", localized("Underline"), h("u", {}, "U")), mark("strike", localized("Strikethrough"), h("s", {}, "S"))),
+      style("title", localized("Title"), format.block === "title"),
+      style("heading", localized("Heading"), format.block === "heading"),
+      style("subheading", localized("Subheading"), format.block === "subheading"),
+      style("body", localized("Body"), plain && format.block === "body"),
+      style("mono", localized("Monospaced"), format.block === "mono"),
+      style("quote", localized("Block Quote"), format.block === "quote"),
       h("hr"),
-      style("bullet", t("Bulleted List"), format.list === "bullet"),
-      style("ordered", t("Numbered List"), format.list === "ordered"));
+      style("bullet", localized("Bulleted List"), format.list === "bullet"),
+      style("ordered", localized("Numbered List"), format.list === "ordered"));
     $('[data-do="format"]').classList.add("on");
   }
 
   function tableMenu(anchor) {
     menu(anchor, "",
-      entry(t("Add Row"), () => editor.exec("rowAdd")), entry(t("Add Column"), () => editor.exec("columnAdd")),
+      entry(localized("Add Row"), () => editor.exec("rowAdd")), entry(localized("Add Column"), () => editor.exec("columnAdd")),
       h("hr"),
-      entry(t("Delete Row"), () => editor.exec("rowDelete")), entry(t("Delete Column"), () => editor.exec("columnDelete")),
-      entry(t("Delete Table"), () => editor.exec("tableDelete"), { className: "danger" }));
+      entry(localized("Delete Row"), () => editor.exec("rowDelete")), entry(localized("Delete Column"), () => editor.exec("columnDelete")),
+      entry(localized("Delete Table"), () => editor.exec("tableDelete"), { className: "danger" }));
   }
 
   function linkMenu(anchor) {
     const box = menu(anchor, "",
-      field(t("Paste a link"), "link", (value, input) => {
+      field(localized("Paste a link"), "link", (value, input) => {
         input.closest(".menu").hidePopover();
         editor.exec("link", /^[a-z][a-z+.-]*:/i.test(value) ? value : `https://${value}`);
       }),
-      format.link && entry(t("Remove Link"), () => editor.exec("link"), { symbol: "close" }));
+      format.link && entry(localized("Remove Link"), () => editor.exec("link"), { symbol: "close" }));
     box.querySelector("input").focus();
   }
 
@@ -473,7 +456,7 @@
       list.replaceChildren(...items());
     }, { symbol: "space", on: space.notes.includes(id), stay: true }));
     const list = h("div", {}, ...items());
-    menu(anchor, "", list, spaces.length > 0 && h("hr"), field(t("New Workspace"), "plus", async (name) => {
+    menu(anchor, "", list, spaces.length > 0 && h("hr"), field(localized("New Workspace"), "plus", async (name) => {
       const { workspace } = await call("workspace_create", { name });
       spaces = [...spaces, workspace].sort((a, b) => a.name.localeCompare(b.name));
       await link(id, workspace.id, true);
@@ -483,7 +466,7 @@
 
   function moveMenu(anchor, note) {
     const folder = (id, name) => entry(name, () => change(note.id, { folder: id }), { symbol: "folder", on: note.folder === id });
-    menu(anchor, "", folder("", t("Notes")), ...library.folders.map(({ id, name }) => folder(id, name)));
+    menu(anchor, "", folder("", localized("Notes")), ...library.folders.map(({ id, name }) => folder(id, name)));
   }
 
   function noteMenu(anchor, note) {
@@ -492,28 +475,28 @@
     const again = anchor instanceof Event ? new MouseEvent("click", anchor) : anchor;
     if (note.deleted) {
       menu(anchor, "",
-        entry(t("Recover"), async () => {
+        entry(localized("Recover"), async () => {
           await call("restore", { id: note.id });
           await refresh();
         }, { symbol: "back" }),
-        entry(t("Delete Permanently"), () => remove(note), { symbol: "trash", className: "danger" }));
+        entry(localized("Delete Permanently"), () => remove(note), { symbol: "trash", className: "danger" }));
       return;
     }
     menu(anchor, "",
-      entry(note.pinned ? t("Unpin Note") : t("Pin Note"), () => change(note.id, { pinned: !note.pinned }), { symbol: "pin" }),
-      library.folders.length > 0 && entry(t("Move to"), () => moveMenu(again, note), { symbol: "folder" }),
-      entry("Workspace", () => spaceMenu(again, note.id), { symbol: "space" }),
-      native && !solo && entry(t("Open in New Window"), () => native.note(note.id), { symbol: "window" }),
+      entry(note.pinned ? localized("Unpin Note") : localized("Pin Note"), () => change(note.id, { pinned: !note.pinned }), { symbol: "pin" }),
+      library.folders.length > 0 && entry(localized("Move to"), () => moveMenu(again, note), { symbol: "folder" }),
+      entry(localized("Workspace"), () => spaceMenu(again, note.id), { symbol: "space" }),
+      native && !solo && entry(localized("Open in New Window"), () => native.note(note.id), { symbol: "window" }),
       h("hr"),
-      entry(t("Delete"), () => remove(note), { symbol: "trash", className: "danger" }));
+      entry(localized("Delete"), () => remove(note), { symbol: "trash", className: "danger" }));
   }
 
   function folderMenu(event, folder) {
     event.preventDefault();
     const button = event.currentTarget;
     menu(event, "",
-      entry(t("Rename"), () => nameFolder(button, folder), { symbol: "compose" }),
-      entry(t("Delete"), async () => {
+      entry(localized("Rename"), () => nameFolder(button, folder), { symbol: "compose" }),
+      entry(localized("Delete"), async () => {
         await save();
         await call("folder_delete", { id: folder.id });
         await refresh();
@@ -522,7 +505,7 @@
 
   /** Types a folder's name in place: over its row, or in a new one. */
   function nameFolder(button, folder) {
-    const input = h("input", { value: folder?.name ?? t("New Folder"), spellcheck: "false" });
+    const input = h("input", { value: folder?.name ?? localized("New Folder"), spellcheck: "false" });
     const line = h("div", { class: "place" }, icon("folder"), input);
     if (button) button.replaceWith(line);
     else $("#places h2").after(line);
@@ -551,7 +534,7 @@
   function ask(question, action) {
     return new Promise((resolve) => {
       const dialog = h("dialog", { class: "ask" }, h("p", {}, question), h("div", {},
-        h("button", { onclick: () => dialog.close() }, t("Cancel")),
+        h("button", { onclick: () => dialog.close() }, localized("Cancel")),
         h("button", { class: "danger", onclick: () => dialog.close("yes") }, action)));
       dialog.addEventListener("close", () => {
         dialog.remove();
@@ -609,17 +592,18 @@
     close: () => save().then(() => native.act("close")),
   };
   const labels = {
-    new: "New Note", folder: "New Folder", side: "Sidebar", back: "Back", format: "Format", check: "Checklist",
-    table: "Table", image: "Photo", link: "Link", more: "More", minimize: "Minimize", maximize: "Maximize", close: "Close",
+    new: localized("New Note"), folder: localized("New Folder"), side: localized("Sidebar"), back: localized("Back"), format: localized("Format"), check: localized("Checklist"),
+    table: localized("Table"), image: localized("Photo"), link: localized("Link"), more: localized("More"), minimize: localized("Minimize"), maximize: localized("Maximize"),
+    close: localized("Close"), space: localized("Workspace"),
   };
   document.querySelectorAll("[data-do]").forEach((button) => {
-    const label = button.dataset.do === "space" ? "Workspace" : t(labels[button.dataset.do]);
+    const label = labels[button.dataset.do];
     button.title = label;
     button.setAttribute("aria-label", label);
     button.addEventListener("mousedown", (event) => event.preventDefault());
     button.addEventListener("click", attempt(() => actions[button.dataset.do](button)));
   });
-  $("#search input").placeholder = t("Search");
+  $("#search input").placeholder = localized("Search");
   $("#file").addEventListener("change", (event) => {
     editor.addImages([...event.target.files]);
     event.target.value = "";
@@ -664,7 +648,7 @@
 
   // ---- Start ------------------------------------------------------------
 
-  api.ready.then(attempt(async () => {
+  attempt(async () => {
     app.classList.toggle("solo", !!solo);
     app.classList.add("empty");
     refreshSpaces().catch(() => {});
@@ -674,5 +658,5 @@
     setInterval(() => document.hidden || refresh().catch(() => {}), native ? 1500 : 5000);
     window.addEventListener("focus", () => refreshSpaces().catch(() => {}));
     window.addEventListener("pagehide", save);
-  }));
-}());
+  })();
+});

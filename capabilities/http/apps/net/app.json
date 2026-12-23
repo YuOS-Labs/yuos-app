@@ -2,10 +2,12 @@
   "id": "net",
   "version": "0.1.0",
   "name": {
-    "en": "Network"
+    "en": "Network",
+    "zh-CN": "网络"
   },
   "summary": {
-    "en": "HTTP client for API calls"
+    "en": "HTTP client for API calls",
+    "zh-CN": "用于 API 调用的 HTTP 客户端"
   },
   "icon": "🌐",
   "runtime": "python",
@@ -28,7 +30,8 @@
       {
         "name": "net.fetch",
         "summary": {
-          "en": "Make HTTP request (GET/POST/PUT/DELETE)"
+          "en": "Make HTTP request (GET/POST/PUT/DELETE)",
+          "zh-CN": "发送 HTTP 请求（GET/POST/PUT/DELETE）"
         },
         "args": [
           {
@@ -75,7 +78,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Make HTTP request (GET/POST/PUT/DELETE)"
+              "en": "Make HTTP request (GET/POST/PUT/DELETE)",
+              "zh-CN": "发送 HTTP 请求（GET/POST/PUT/DELETE）"
             },
             "recovery": "unknown"
           }
@@ -84,7 +88,8 @@
       {
         "name": "net.download",
         "summary": {
-          "en": "Download file from URL"
+          "en": "Download file from URL",
+          "zh-CN": "从网址下载文件"
         },
         "args": [
           {
@@ -104,7 +109,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Download file from URL"
+              "en": "Download file from URL",
+              "zh-CN": "从网址下载文件"
             },
             "recovery": "unknown",
             "target_arg": "output"
@@ -112,7 +118,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }

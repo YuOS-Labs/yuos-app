@@ -4,77 +4,15 @@ YuOsApp.ready.then((app) => {
   const $ = (selector) => document.querySelector(selector);
   const has = (command) => Boolean(YuOsApp.tool(app, command));
   const native = app.id === "yuos-launcher";
-  const lang = /^zh\b/i.test(navigator.language || "") ? "zh" : "en";
-  const MAIN_CATEGORIES = ["AudioVideo", "Audio", "Video", "Development", "Education", "Game", "Graphics",
-    "Network", "Office", "Science", "Settings", "System", "Utility"];
-  const T = {
-    en: {
-      title: "Launcher", placeholder: "Search apps: name, category or keyword", all: "All Applications",
-      recent: "Recent Launches", options: "Options", clear: "Clear search", visibility: "All-app visibility options",
-      includeHidden: "Include hidden desktop entries", includeNoDisplay: "Include entries marked NoDisplay",
-      visibilityNote: "These options apply to All applications, not ranked search or recent history.",
-      limit: "Search limit", showRaw: "Show backend response", rawTitle: "Latest backend response",
-      limitHint: (n) => `Up to ${n} results`, status: (count, chosen) => `${chosen} of ${count} selected`,
-      count: (n) => String(n), recentRow: "Recently used", other: "Other", launchDots: "Launch…",
-      check: "Check running processes", info: "Info", select: "Select", escape: "Clear",
-      disclaimer: "Selecting never launches. Launch sends the exact desktop AppID and optional file/URI targets to the OS desktop service, not another App's business or MCP interface. Permission and session checks remain authoritative.",
-      launchLead: "Review this exact AppID and optional targets. Only absolute non-file URIs and existing authorized local files are supported; raw Exec arguments are not accepted.",
-      appId: "Desktop AppID", uri: "Optional absolute non-file URIs (one per line)",
-      path: "Optional authorized absolute local files (one per line)",
-      extras: "Optional ordered absolute local files / non-file URIs (one per line)",
-      emptyTargets: "Leave empty to launch the app only",
-      retry: "An unknown result must not be blindly retried — check recent launches or running state first.",
-      cancel: "Cancel", launchVia: "Launch through the OS", launchWord: "Launch", withWord: "with",
-      targets: "optional targets", run: "Run", genericName: "Generic name", categoriesLabel: "Categories",
-      keywords: "Keywords", visibilityLabel: "Visibility", terminal: "Terminal entry", lastLaunch: "Last launch",
-      recentCount: "Recent count", hiddenValue: "Hidden", notReported: "Not reported by recent history",
-      visible: "Visible", yes: "Yes", no: "No", noDescription: "No description provided.",
-      recentDescription: "Recent launch record. The backend verifies that the AppID is still installed when launching.",
-      selectApp: "Select an application", loading: "Loading applications...",
-      listed: (n) => `Listed ${n} installed applications.`, matched: (n) => `${n} search matches.`,
-      recentListed: (n) => `${n} recent launches by this entry.`,
-      emptyList: "No applications match this request.", emptyRecent: "No recent launches in this entry's own journal.",
-      loadFailed: "Could not load applications. See the service error below; no empty catalog is inferred.",
-      noList: "The backend returned no application list.",
-      running: (pids) => `Observed matching PIDs: ${pids}. Process-name observation is not an application lifetime guarantee.`,
-      notRunning: "No matching process was observed.", noObservation: "No process observation was returned.",
-      launched: (name, at) => `OS reported launch of ${name}${at ? ` at ${at}` : ""}.`,
-      unconfirmed: "The launch outcome was not confirmed. Check recent history or running state before trying again.",
-      working: "Working...", times: (n) => `${n}×`,
-      categories: { AudioVideo: "Audio & Video" },
-    },
-    zh: {
-      title: "启动器", placeholder: "搜索应用：名称、类别或关键词", all: "所有应用", recent: "最近启动",
-      options: "选项", clear: "清除搜索", visibility: "显示选项", includeHidden: "包含隐藏条目",
-      includeNoDisplay: "包含 NoDisplay 条目", visibilityNote: "仅作用于“所有应用”，不影响搜索和最近启动。",
-      limit: "搜索上限", showRaw: "显示后端响应", rawTitle: "最新后端响应",
-      limitHint: (n) => `最多 ${n} 个结果`, status: (count, chosen) => `${count} 个条目，已选择 ${chosen} 个`,
-      count: (n) => `${n} 个`, recentRow: "最近使用", other: "其他", launchDots: "启动…",
-      check: "检查运行进程", info: "简介", select: "选择", escape: "清除",
-      disclaimer: "选中不会启动。启动只把确切的桌面 AppID 和可选的文件/URI 目标交给系统桌面服务，不会调用其他应用的业务或 MCP 接口；权限和会话检查仍以系统为准。",
-      launchLead: "核对确切的 AppID 和可选目标。仅支持绝对的非文件 URI 和已授权的现有本地文件；不接受原始 Exec 参数。",
-      appId: "桌面 AppID", uri: "可选：绝对的非文件 URI（每行一个）", path: "可选：已授权的本地文件绝对路径（每行一个）",
-      extras: "可选：按顺序的本地文件绝对路径 / 非文件 URI（每行一个）", emptyTargets: "留空表示仅启动应用",
-      retry: "结果未知时不要盲目重试，请先查看最近启动或运行状态。", cancel: "取消", launchVia: "通过系统启动",
-      launchWord: "启动", withWord: "并打开", targets: "可选目标", run: "运行", genericName: "通用名称",
-      categoriesLabel: "类别", keywords: "关键词", visibilityLabel: "可见性", terminal: "终端条目",
-      lastLaunch: "上次启动", recentCount: "启动次数", hiddenValue: "隐藏", notReported: "最近历史未报告",
-      visible: "可见", yes: "是", no: "否", noDescription: "未提供说明。",
-      recentDescription: "最近启动记录。启动时后端会核实该 AppID 仍已安装。", selectApp: "选择一个应用",
-      loading: "正在加载应用…", listed: (n) => `已列出 ${n} 个已安装应用。`, matched: (n) => `找到 ${n} 个匹配项。`,
-      recentListed: (n) => `此入口有 ${n} 条最近启动记录。`, emptyList: "没有符合此请求的应用。",
-      emptyRecent: "此入口自己的记录中没有最近启动。", loadFailed: "无法加载应用。请查看底栏中的服务错误；不会推断为空目录。",
-      noList: "后端未返回应用列表。",
-      running: (pids) => `观察到匹配的 PID：${pids}。进程名观察不代表应用生命周期保证。`,
-      notRunning: "未观察到匹配的进程。", noObservation: "未返回进程观察结果。",
-      launched: (name, at) => `系统已报告${at ? `于 ${at} ` : ""}启动 ${name}。`,
-      unconfirmed: "启动结果未确认。请先查看最近启动或运行状态，再决定是否重试。", working: "正在处理…",
-      times: (n) => `${n} 次`,
-      categories: { AudioVideo: "影音", Audio: "音频", Video: "视频", Development: "开发", Education: "教育",
-        Game: "游戏", Graphics: "图形", Network: "网络", Office: "办公", Science: "科学", Settings: "设置",
-        System: "系统", Utility: "工具" },
-    },
-  }[lang];
+  const { localized, language: locale } = YuOsApp;
+  const CATEGORY_LABELS = {
+    AudioVideo: localized("Audio & Video"), Audio: localized("Audio"), Video: localized("Video"),
+    Development: localized("Development"), Education: localized("Education"), Game: localized("Games"),
+    Graphics: localized("Graphics"), Network: localized("Network"), Office: localized("Office"),
+    Science: localized("Science"), Settings: localized("Settings"), System: localized("System"),
+    Utility: localized("Utilities"),
+  };
+  const MAIN_CATEGORIES = Object.keys(CATEGORY_LABELS);
   const state = {
     mode: "list", explicit: false, entries: [], total: null, recentRow: [], filter: "", focus: 0, pinned: null,
     info: false, launching: null, raw: false, menu: false, hidden: false, noDisplay: false, loading: false,
@@ -84,16 +22,9 @@ YuOsApp.ready.then((app) => {
   let selection = 0;
   let searchTimer = 0;
 
-  document.documentElement.lang = lang;
-  document.title = T.title;
-  $("#panel").setAttribute("aria-label", typeof app.name === "string" ? app.name : app.id);
-  for (const element of document.querySelectorAll("[data-t]")) element.textContent = T[element.dataset.t];
-  for (const element of document.querySelectorAll("[data-t-placeholder]")) element.placeholder = T[element.dataset.tPlaceholder];
-  for (const element of document.querySelectorAll("[data-t-label]")) element.setAttribute("aria-label", T[element.dataset.tLabel]);
-
   function call(command, args = {}) {
     const tool = YuOsApp.tool(app, command);
-    if (!tool) throw new Error(`This entry does not declare ${command}.`);
+    if (!tool) throw new Error(localized("This entry does not declare {command}.", { command }));
     return YuOsApp.call(tool.name, args);
   }
   function checked(value) {
@@ -110,7 +41,7 @@ YuOsApp.ready.then((app) => {
   function when(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value) :
-      date.toLocaleString(lang === "zh" ? "zh-CN" : undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      date.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   }
   function svg(name) {
     const ns = "http://www.w3.org/2000/svg";
@@ -159,15 +90,15 @@ YuOsApp.ready.then((app) => {
     return MAIN_CATEGORIES.find((name) => tokens.includes(name)) || "";
   }
   function categoryLabel(key) {
-    return key ? T.categories[key] || key : T.other;
+    return CATEGORY_LABELS[key] || localized("Other");
   }
   function isSplit() {
     return state.mode !== "list" || state.info;
   }
   function groups() {
     const entries = state.filter ? state.entries.filter((entry) => categoryOf(entry) === state.filter) : state.entries;
-    if (state.mode === "recent") return [{ title: T.recent, entries }];
-    if (!isSplit()) return [{ title: T.all, entries }];
+    if (state.mode === "recent") return [{ title: localized("Recent Launches"), entries }];
+    if (!isSplit()) return [{ title: localized("All Applications"), entries }];
     const grouped = new Map();
     for (const entry of entries) {
       const key = categoryOf(entry);
@@ -189,7 +120,7 @@ YuOsApp.ready.then((app) => {
     const sub = ui.node("div", null, { class: "sub" });
     sub.append(ui.node("span", entry.app_id, { class: "mono" }));
     const category = categoryOf(entry);
-    for (const part of [category ? categoryLabel(category) : "", entry.terminal ? T.terminal : ""]) {
+    for (const part of [category ? categoryLabel(category) : "", entry.terminal ? localized("Terminal entry") : ""]) {
       if (part) sub.append(document.createTextNode(` · ${part}`));
     }
     text.append(ui.node("div", entry.name || entry.app_id, { class: "nm" }), sub);
@@ -197,7 +128,7 @@ YuOsApp.ready.then((app) => {
     if (state.mode === "recent") {
       const right = ui.node("div", null, { class: "rt" });
       right.append(ui.node("div", entry.last_launched_at ? when(entry.last_launched_at) : ""),
-        ui.node("div", entry.count === undefined ? "" : T.times(entry.count)));
+        ui.node("div", entry.count === undefined ? "" : localized("{n}×", { n: entry.count })));
       button.append(right);
     }
     button.onclick = () => focusAt(position);
@@ -214,11 +145,11 @@ YuOsApp.ready.then((app) => {
   function renderResults() {
     const target = $("#results");
     const split = isSplit();
-    if (state.loading && !state.entries.length) return ui.replace(target, [empty("search", T.loading)]);
-    if (state.error) return ui.replace(target, [empty("warn", T.loadFailed)]);
+    if (state.loading && !state.entries.length) return ui.replace(target, [empty("search", localized("Loading applications…"))]);
+    if (state.error) return ui.replace(target, [empty("warn", localized("Could not load applications. See the service error below; no empty catalog is inferred."))]);
     const nodes = [];
     if (!split && state.recentRow.length && !state.filter) {
-      nodes.push(ui.node("div", T.recentRow, { class: "sec" }));
+      nodes.push(ui.node("div", localized("Recently used"), { class: "sec" }));
       const recentGrid = ui.node("div", null, { class: "grid" });
       for (const record of state.recentRow) recentGrid.append(tile(record, { "data-pin": record.app_id }, () => pin(record)));
       nodes.push(recentGrid);
@@ -226,7 +157,7 @@ YuOsApp.ready.then((app) => {
     let position = 0;
     for (const group of groups()) {
       if (!group.entries.length) continue;
-      nodes.push(ui.node("div", `${group.title} · ${T.count(group.entries.length)}`, { class: "sec" }));
+      nodes.push(ui.node("div", `${group.title} · ${localized("{n}", { n: group.entries.length })}`, { class: "sec" }));
       const container = ui.node("div", null, split ? {} : { class: "grid", id: "main-grid" });
       for (const entry of group.entries) {
         const index = position++;
@@ -234,7 +165,7 @@ YuOsApp.ready.then((app) => {
       }
       nodes.push(container);
     }
-    if (!position) nodes.push(empty("search", state.mode === "recent" ? T.emptyRecent : T.emptyList));
+    if (!position) nodes.push(empty("search", state.mode === "recent" ? localized("No recent launches in this entry's own journal.") : localized("No applications match this request.")));
     ui.replace(target, nodes);
     markSelection();
   }
@@ -255,16 +186,16 @@ YuOsApp.ready.then((app) => {
     const entry = selected();
     const recent = Boolean(entry) && !("categories" in entry);
     $("#preview-icon").replaceChildren(...(entry ? [glyph(entry, 56)] : []));
-    $("#selected-name").textContent = entry ? entry.name || entry.app_id : T.selectApp;
+    $("#selected-name").textContent = entry ? entry.name || entry.app_id : localized("Select an application");
     $("#selected-id").textContent = entry ? entry.app_id : "";
-    $("#description").textContent = entry ? entry.comment || (recent ? T.recentDescription : T.noDescription) : "";
+    $("#description").textContent = entry ? entry.comment || (recent ? localized("Recent launch record. The backend verifies that the AppID is still installed when launching.") : localized("No description provided.")) : "";
     const metadata = [];
     if (entry) {
       for (const [label, value] of [
-        [T.genericName, entry.generic_name], [T.categoriesLabel, entry.categories], [T.keywords, entry.keywords],
-        [T.visibilityLabel, entry.hidden ? T.hiddenValue : entry.no_display ? "NoDisplay" : recent ? T.notReported : T.visible],
-        [T.terminal, entry.terminal === undefined ? "" : entry.terminal ? T.yes : T.no],
-        [T.lastLaunch, entry.last_launched_at ? when(entry.last_launched_at) : ""], [T.recentCount, entry.count],
+        [localized("Generic name"), entry.generic_name], [localized("Categories"), entry.categories], [localized("Keywords"), entry.keywords],
+        [localized("Visibility"), entry.hidden ? localized("Hidden") : entry.no_display ? "NoDisplay" : recent ? localized("Not reported by recent history") : localized("Visible")],
+        [localized("Terminal entry"), entry.terminal === undefined ? "" : entry.terminal ? localized("Yes") : localized("No")],
+        [localized("Last launch"), entry.last_launched_at ? when(entry.last_launched_at) : ""], [localized("Recent count"), entry.count],
       ]) {
         if (value === undefined || value === null || value === "") continue;
         metadata.push(ui.node("dt", label), ui.node("dd", value));
@@ -280,11 +211,11 @@ YuOsApp.ready.then((app) => {
   }
   function renderFooter() {
     const launch = state.launching;
-    $("#status").textContent = launch ? "" : T.status(visible().length, selected() ? 1 : 0);
+    $("#status").textContent = launch ? "" : localized("{chosen} of {count} selected", { count: visible().length, chosen: selected() ? 1 : 0 });
     note($("#notice"), state.notice && state.notice.text, state.notice && state.notice.error ? "error" : "");
     note($("#outcome"), state.outcome && state.outcome.text, state.outcome ? state.outcome.ok ? "ok" : "error" : "");
-    const keys = launch ? [] : [kb("↑↓", T.select), kb("↩", T.launchDots), kb("esc", T.escape)];
-    if (!launch && state.mode === "list") keys.push(kb("Ctrl I", T.info));
+    const keys = launch ? [] : [kb("↑↓", localized("Select")), kb("↩", localized("Launch…")), kb("esc", localized("Clear"))];
+    if (!launch && state.mode === "list") keys.push(kb("Ctrl I", localized("Info")));
     ui.replace($("#keys"), keys);
     $("#raw-panel").hidden = !state.raw;
     $("#raw-toggle").setAttribute("aria-pressed", String(state.raw));
@@ -292,11 +223,11 @@ YuOsApp.ready.then((app) => {
   function renderHead() {
     const launch = state.launching;
     const query = $("#query").value;
-    const token = !launch && !query && state.explicit ? state.mode === "recent" ? T.recent : T.all : "";
+    const token = !launch && !query && state.explicit ? state.mode === "recent" ? localized("Recent Launches") : localized("All Applications") : "";
     $("#qwrap").dataset.value = query;
     $("#query-field").classList.toggle("blank", !query);
     $("#query-field").hidden = Boolean(launch);
-    $("#query").placeholder = token ? "" : T.placeholder;
+    $("#query").placeholder = token ? "" : localized("Search apps: name, category or keyword");
     $("#mode-token").hidden = !token;
     $("#mode-token").textContent = token;
     $("#search-mode").replaceChildren(launch ? glyph(launch, 26) :
@@ -309,9 +240,9 @@ YuOsApp.ready.then((app) => {
     const head = $("#launch-head");
     head.hidden = !launch;
     head.replaceChildren(...(launch ? [
-      ui.node("span", T.launchWord), ui.node("span", launch.name || launch.app_id, { class: "token blue" }),
-      ui.node("span", T.withWord), ui.node("span", T.targets, { class: "token ghost" }),
-      ui.node("span", `— ${T.run}`, { class: "run-lbl" }),
+      ui.node("span", localized("Launch")), ui.node("span", launch.name || launch.app_id, { class: "token blue" }),
+      ui.node("span", localized("with")), ui.node("span", localized("optional targets"), { class: "token ghost" }),
+      ui.node("span", `— ${localized("Run")}`, { class: "run-lbl" }),
     ] : []));
   }
   function renderChips() {
@@ -321,7 +252,7 @@ YuOsApp.ready.then((app) => {
     $("#all").disabled = !has("list");
     $("#recent").disabled = !has("recent");
     $("#all-count").textContent = state.total === null ? "" : String(state.total);
-    $("#limit-hint").textContent = state.mode === "find" ? T.limitHint(limit()) : "";
+    $("#limit-hint").textContent = state.mode === "find" ? localized(limit() === 1 ? "Up to {n} result" : "Up to {n} results", { n: limit() }) : "";
     const counts = new Map();
     for (const entry of state.entries) {
       const key = categoryOf(entry);
@@ -400,7 +331,7 @@ YuOsApp.ready.then((app) => {
     const version = ++generation;
     if (mode !== "find" || state.mode !== "find") state.entries = [];
     Object.assign(state, { mode, explicit: Boolean(explicit), filter: "", focus: 0, pinned: null, loading: true, error: false,
-      notice: { text: T.loading } });
+      notice: { text: localized("Loading applications…") } });
     changedSelection();
     render();
     const args = {};
@@ -414,11 +345,11 @@ YuOsApp.ready.then((app) => {
       const value = checked(await call(mode, args));
       if (version !== generation) return;
       const entries = mode === "recent" ? value.recent : mode === "find" ? value.matches : value.apps;
-      if (!Array.isArray(entries)) throw new Error(T.noList);
+      if (!Array.isArray(entries)) throw new Error(localized("The backend returned no application list."));
       state.entries = entries;
       if (mode === "list") state.total = entries.length;
       const count = entries.length;
-      state.notice = { text: mode === "recent" ? T.recentListed(count) : mode === "find" ? T.matched(count) : T.listed(count) };
+      state.notice = { text: mode === "recent" ? localized(count === 1 ? "{n} recent launch by this entry." : "{n} recent launches by this entry.", { n: count }) : mode === "find" ? localized(count === 1 ? "{n} search match." : "{n} search matches.", { n: count }) : localized(count === 1 ? "Listed {n} installed application." : "Listed {n} installed applications.", { n: count }) };
     } catch (error) {
       if (version !== generation) return;
       state.entries = [];
@@ -473,12 +404,12 @@ YuOsApp.ready.then((app) => {
     }
     state.submitting = true;
     $("#launch-submit").disabled = true;
-    note($("#launch-notice"), T.working);
+    note($("#launch-notice"), localized("Working…"));
     call("open", args).then(checked).then((value) => {
       state.submitting = false;
       state.outcome = value.launched === true && value.app_id === target.app_id ?
-        { ok: true, text: T.launched(value.name || target.name || target.app_id, value.launched_at ? when(value.launched_at) : "") } :
-        { ok: false, text: T.unconfirmed };
+        { ok: true, text: localized(value.launched_at ? "OS reported launch of {name} at {at}." : "OS reported launch of {name}.", { name: value.name || target.name || target.app_id, at: when(value.launched_at) }) } :
+        { ok: false, text: localized("The launch outcome was not confirmed. Check recent history or running state before trying again.") };
       state.launching = null;
       render();
       loadRecentRow();
@@ -500,8 +431,8 @@ YuOsApp.ready.then((app) => {
     $("#running").disabled = true;
     call("is-running", { app_id: id }).then(checked).then((value) => {
       if (version !== selection || value.app_id !== id) return;
-      if (!Array.isArray(value.pids)) throw new Error(T.noObservation);
-      state.running = value.running ? { ok: true, text: T.running(value.pids.join(", ")) } : { ok: false, text: T.notRunning };
+      if (!Array.isArray(value.pids)) throw new Error(localized("No process observation was returned."));
+      state.running = value.running ? { ok: true, text: localized("Observed matching PIDs: {pids}. Process-name observation is not an application lifetime guarantee.", { pids: value.pids.join(", ") }) } : { ok: false, text: localized("No matching process was observed.") };
     }).catch((error) => {
       if (version === selection) state.notice = { text: errorText(error), error: true };
     }).finally(() => {

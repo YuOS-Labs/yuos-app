@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Calendar"
+    "en": "Calendar",
+    "zh-CN": "日历"
   },
   "summary": {
-    "en": "Calendar and tasks with optional Google, Outlook and CalDAV sync"
+    "en": "Calendar and tasks with optional Google, Outlook and CalDAV sync",
+    "zh-CN": "日历和任务，可选择与 Google、Outlook 和 CalDAV 同步"
   },
   "icon": "📅",
   "runtime": "binary",
@@ -21,10 +23,12 @@
   "objects": {
     "local-event": {
       "label": {
-        "en": "Local calendar event"
+        "en": "Local calendar event",
+        "zh-CN": "本地日历日程"
       },
       "summary": {
-        "en": "An event in the owner's local Calendar data partition."
+        "en": "An event in the owner's local Calendar data partition.",
+        "zh-CN": "所有者本地日历数据分区中的日程。"
       },
       "resolve": {
         "operation": "local_event",
@@ -33,10 +37,12 @@
     },
     "google-event": {
       "label": {
-        "en": "Google Calendar event"
+        "en": "Google Calendar event",
+        "zh-CN": "Google 日历日程"
       },
       "summary": {
-        "en": "An event in the owner's authorized Google primary calendar."
+        "en": "An event in the owner's authorized Google primary calendar.",
+        "zh-CN": "所有者已授权的 Google 主日历中的日程。"
       },
       "resolve": {
         "operation": "google_event",
@@ -45,10 +51,12 @@
     },
     "outlook-event": {
       "label": {
-        "en": "Outlook Calendar event"
+        "en": "Outlook Calendar event",
+        "zh-CN": "Outlook 日历日程"
       },
       "summary": {
-        "en": "An event in the owner's authorized Outlook calendar."
+        "en": "An event in the owner's authorized Outlook calendar.",
+        "zh-CN": "所有者已授权的 Outlook 日历中的日程。"
       },
       "resolve": {
         "operation": "outlook_event",
@@ -57,10 +65,12 @@
     },
     "task": {
       "label": {
-        "en": "Task"
+        "en": "Task",
+        "zh-CN": "任务"
       },
       "summary": {
-        "en": "A task in the owner's local Calendar data partition."
+        "en": "A task in the owner's local Calendar data partition.",
+        "zh-CN": "所有者本地日历数据分区中的任务。"
       },
       "resolve": {
         "operation": "task",
@@ -71,7 +81,8 @@
   "widgets": {
     "today": {
       "label": {
-        "en": "Today's agenda"
+        "en": "Today's agenda",
+        "zh-CN": "今日日程"
       },
       "sizes": [
         "small",
@@ -83,7 +94,8 @@
       "actions": {
         "new-event": {
           "label": {
-            "en": "New event"
+            "en": "New event",
+            "zh-CN": "新建日程"
           },
           "uri": "yuos-app://calendar/new-event"
         }
@@ -91,7 +103,8 @@
     },
     "tasks": {
       "label": {
-        "en": "Today's tasks"
+        "en": "Today's tasks",
+        "zh-CN": "今日任务"
       },
       "sizes": [
         "small",
@@ -103,7 +116,8 @@
       "actions": {
         "new-task": {
           "label": {
-            "en": "New task"
+            "en": "New task",
+            "zh-CN": "新建任务"
           },
           "uri": "yuos-app://calendar/new-task"
         }
@@ -113,7 +127,8 @@
   "operations": {
     "invite": {
       "label": {
-        "en": "Create a provider meeting and explicitly request attendee invitations"
+        "en": "Create a provider meeting and explicitly request attendee invitations",
+        "zh-CN": "在提供方创建会议，并明确请求向参与者发送邀请"
       },
       "args": [
         {
@@ -176,14 +191,16 @@
         {
           "kind": "create",
           "label": {
-            "en": "Create a provider meeting and explicitly request attendee invitations"
+            "en": "Create a provider meeting and explicitly request attendee invitations",
+            "zh-CN": "在提供方创建会议，并明确请求向参与者发送邀请"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -191,7 +208,8 @@
     },
     "respond": {
       "label": {
-        "en": "Explicitly respond to a meeting as the authorized calendar owner"
+        "en": "Explicitly respond to a meeting as the authorized calendar owner",
+        "zh-CN": "以已获授权的日历所有者身份明确回复会议"
       },
       "args": [
         {
@@ -241,7 +259,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Explicitly respond to a meeting as the authorized calendar owner"
+            "en": "Explicitly respond to a meeting as the authorized calendar owner",
+            "zh-CN": "以已获授权的日历所有者身份明确回复会议"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -249,7 +268,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -257,7 +277,8 @@
     },
     "local_event": {
       "label": {
-        "en": "Read a local Calendar event by its ID"
+        "en": "Read a local Calendar event by its ID",
+        "zh-CN": "按 ID 读取本地日历日程"
       },
       "args": [
         {
@@ -271,7 +292,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read a local Calendar event by its ID"
+            "en": "Read a local Calendar event by its ID",
+            "zh-CN": "按 ID 读取本地日历日程"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -280,7 +302,8 @@
     },
     "google_event": {
       "label": {
-        "en": "Read a Google Calendar event by its ID"
+        "en": "Read a Google Calendar event by its ID",
+        "zh-CN": "按 ID 读取 Google 日历日程"
       },
       "args": [
         {
@@ -294,7 +317,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read a Google Calendar event by its ID"
+            "en": "Read a Google Calendar event by its ID",
+            "zh-CN": "按 ID 读取 Google 日历日程"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -302,7 +326,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -310,7 +335,8 @@
     },
     "outlook_event": {
       "label": {
-        "en": "Read an Outlook Calendar event by its ID"
+        "en": "Read an Outlook Calendar event by its ID",
+        "zh-CN": "按 ID 读取 Outlook 日历日程"
       },
       "args": [
         {
@@ -324,7 +350,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read an Outlook Calendar event by its ID"
+            "en": "Read an Outlook Calendar event by its ID",
+            "zh-CN": "按 ID 读取 Outlook 日历日程"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -332,7 +359,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -340,7 +368,8 @@
     },
     "list": {
       "label": {
-        "en": "List events in a time range (--from, --to, --provider local|google|outlook)"
+        "en": "List events in a time range (--from, --to, --provider local|google|outlook)",
+        "zh-CN": "列出某个时间范围内的日程（--from、--to、--provider local|google|outlook）"
       },
       "args": [
         {
@@ -371,14 +400,16 @@
         {
           "kind": "read",
           "label": {
-            "en": "List events in a time range (--from, --to, --provider local|google|outlook)"
+            "en": "List events in a time range (--from, --to, --provider local|google|outlook)",
+            "zh-CN": "列出某个时间范围内的日程（--from、--to、--provider local|google|outlook）"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -386,7 +417,8 @@
     },
     "create": {
       "label": {
-        "en": "Create an event (--title, --start, --end, --description, --provider)"
+        "en": "Create an event (--title, --start, --end, --description, --provider)",
+        "zh-CN": "创建日程（--title、--start、--end、--description、--provider）"
       },
       "args": [
         {
@@ -437,14 +469,16 @@
         {
           "kind": "create",
           "label": {
-            "en": "Create an event (--title, --start, --end, --description, --provider)"
+            "en": "Create an event (--title, --start, --end, --description, --provider)",
+            "zh-CN": "创建日程（--title、--start、--end、--description、--provider）"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -452,7 +486,8 @@
     },
     "update": {
       "label": {
-        "en": "Update an event (--id, --title, --start, --end, --description, --provider)"
+        "en": "Update an event (--id, --title, --start, --end, --description, --provider)",
+        "zh-CN": "更新日程（--id、--title、--start、--end、--description、--provider）"
       },
       "args": [
         {
@@ -507,14 +542,16 @@
         {
           "kind": "update",
           "label": {
-            "en": "Update an event (--id, --title, --start, --end, --description, --provider)"
+            "en": "Update an event (--id, --title, --start, --end, --description, --provider)",
+            "zh-CN": "更新日程（--id、--title、--start、--end、--description、--provider）"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -522,7 +559,8 @@
     },
     "delete": {
       "label": {
-        "en": "Delete an event (--id, --provider)"
+        "en": "Delete an event (--id, --provider)",
+        "zh-CN": "删除日程（--id、--provider）"
       },
       "args": [
         {
@@ -547,14 +585,16 @@
         {
           "kind": "delete",
           "label": {
-            "en": "Delete an event (--id, --provider)"
+            "en": "Delete an event (--id, --provider)",
+            "zh-CN": "删除日程（--id、--provider）"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -562,7 +602,8 @@
     },
     "today": {
       "label": {
-        "en": "Show today's events (shortcut for list --from today --to tomorrow)"
+        "en": "Show today's events (shortcut for list --from today --to tomorrow)",
+        "zh-CN": "显示今天的日程（list --from today --to tomorrow 的快捷方式）"
       },
       "args": [
         {
@@ -581,14 +622,16 @@
         {
           "kind": "read",
           "label": {
-            "en": "Show today's events (shortcut for list --from today --to tomorrow)"
+            "en": "Show today's events (shortcut for list --from today --to tomorrow)",
+            "zh-CN": "显示今天的日程（list --from today --to tomorrow 的快捷方式）"
           },
           "recovery": "unknown"
         },
         {
           "kind": "external",
           "label": {
-            "en": "May contact the explicitly selected remote provider"
+            "en": "May contact the explicitly selected remote provider",
+            "zh-CN": "可能会联系明确选定的远程提供方"
           },
           "recovery": "unknown"
         }
@@ -596,14 +639,16 @@
     },
     "lists": {
       "label": {
-        "en": "List the local calendars that hold tasks"
+        "en": "List the local calendars that hold tasks",
+        "zh-CN": "列出存放任务的本地日历"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "List the local calendars that hold tasks"
+            "en": "List the local calendars that hold tasks",
+            "zh-CN": "列出存放任务的本地日历"
           },
           "recovery": "unknown"
         }
@@ -611,7 +656,8 @@
     },
     "tasks": {
       "label": {
-        "en": "List tasks in a view (--view all|today|favorites|completed|trash)"
+        "en": "List tasks in a view (--view all|today|favorites|completed|trash)",
+        "zh-CN": "列出某个视图中的任务（--view all|today|favorites|completed|trash）"
       },
       "args": [
         {
@@ -641,7 +687,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "List tasks in a view"
+            "en": "List tasks in a view",
+            "zh-CN": "列出某个视图中的任务"
           },
           "recovery": "unknown"
         }
@@ -649,7 +696,8 @@
     },
     "task": {
       "label": {
-        "en": "Read a task by its ID"
+        "en": "Read a task by its ID",
+        "zh-CN": "按 ID 读取任务"
       },
       "args": [
         {
@@ -663,7 +711,8 @@
         {
           "kind": "read",
           "label": {
-            "en": "Read a task by its ID"
+            "en": "Read a task by its ID",
+            "zh-CN": "按 ID 读取任务"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -672,7 +721,8 @@
     },
     "task_create": {
       "label": {
-        "en": "Create a task"
+        "en": "Create a task",
+        "zh-CN": "创建任务"
       },
       "args": [
         {
@@ -690,7 +740,8 @@
           "name": "due",
           "kind": "text",
           "label": {
-            "en": "Date (YYYY-MM-DD) or ISO date-time."
+            "en": "Date (YYYY-MM-DD) or ISO date-time.",
+            "zh-CN": "日期（YYYY-MM-DD）或 ISO 日期时间"
           },
           "binding": "flag"
         },
@@ -713,7 +764,8 @@
           "name": "today",
           "kind": "bool",
           "label": {
-            "en": "Show in My Day."
+            "en": "Show in My Day.",
+            "zh-CN": "在“我的一天”中显示"
           },
           "binding": "flag"
         },
@@ -721,7 +773,8 @@
           "name": "tags",
           "kind": "text",
           "label": {
-            "en": "Comma-separated tags."
+            "en": "Comma-separated tags.",
+            "zh-CN": "标签，用英文逗号分隔"
           },
           "binding": "flag"
         },
@@ -729,7 +782,8 @@
           "name": "reminders",
           "kind": "text",
           "label": {
-            "en": "Comma-separated minutes before the due time."
+            "en": "Comma-separated minutes before the due time.",
+            "zh-CN": "截止时间前的分钟数，用英文逗号分隔"
           },
           "binding": "flag"
         },
@@ -737,7 +791,8 @@
           "name": "parent",
           "kind": "name",
           "label": {
-            "en": "Parent task ID for a sub-task."
+            "en": "Parent task ID for a sub-task.",
+            "zh-CN": "子任务所属的父任务 ID"
           },
           "binding": "flag"
         },
@@ -751,7 +806,8 @@
         {
           "kind": "create",
           "label": {
-            "en": "Create a task in the local Calendar"
+            "en": "Create a task in the local Calendar",
+            "zh-CN": "在本地日历中创建任务"
           },
           "recovery": "unknown"
         }
@@ -759,7 +815,8 @@
     },
     "task_update": {
       "label": {
-        "en": "Update a task"
+        "en": "Update a task",
+        "zh-CN": "更新任务"
       },
       "args": [
         {
@@ -782,7 +839,8 @@
           "name": "due",
           "kind": "text",
           "label": {
-            "en": "Date (YYYY-MM-DD) or ISO date-time."
+            "en": "Date (YYYY-MM-DD) or ISO date-time.",
+            "zh-CN": "日期（YYYY-MM-DD）或 ISO 日期时间"
           },
           "binding": "flag"
         },
@@ -805,7 +863,8 @@
           "name": "today",
           "kind": "bool",
           "label": {
-            "en": "Show in My Day."
+            "en": "Show in My Day.",
+            "zh-CN": "在“我的一天”中显示"
           },
           "binding": "flag"
         },
@@ -813,7 +872,8 @@
           "name": "tags",
           "kind": "text",
           "label": {
-            "en": "Comma-separated tags."
+            "en": "Comma-separated tags.",
+            "zh-CN": "标签，用英文逗号分隔"
           },
           "binding": "flag"
         },
@@ -821,7 +881,8 @@
           "name": "reminders",
           "kind": "text",
           "label": {
-            "en": "Comma-separated minutes before the due time."
+            "en": "Comma-separated minutes before the due time.",
+            "zh-CN": "截止时间前的分钟数，用英文逗号分隔"
           },
           "binding": "flag"
         },
@@ -829,7 +890,8 @@
           "name": "parent",
           "kind": "name",
           "label": {
-            "en": "Parent task ID for a sub-task."
+            "en": "Parent task ID for a sub-task.",
+            "zh-CN": "子任务所属的父任务 ID"
           },
           "binding": "flag"
         },
@@ -848,7 +910,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Update a task"
+            "en": "Update a task",
+            "zh-CN": "更新任务"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -857,7 +920,8 @@
     },
     "task_complete": {
       "label": {
-        "en": "Mark a task completed or not completed"
+        "en": "Mark a task completed or not completed",
+        "zh-CN": "将任务标记为已完成或未完成"
       },
       "args": [
         {
@@ -876,7 +940,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Mark a task completed or not completed"
+            "en": "Mark a task completed or not completed",
+            "zh-CN": "将任务标记为已完成或未完成"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -885,7 +950,8 @@
     },
     "task_delete": {
       "label": {
-        "en": "Move a task and its sub-tasks to the trash, or delete a trashed task permanently"
+        "en": "Move a task and its sub-tasks to the trash, or delete a trashed task permanently",
+        "zh-CN": "将任务及其子任务移到废纸篓，或永久删除废纸篓中的任务"
       },
       "args": [
         {
@@ -904,7 +970,8 @@
         {
           "kind": "delete",
           "label": {
-            "en": "Move a task to the trash or delete a trashed task permanently"
+            "en": "Move a task to the trash or delete a trashed task permanently",
+            "zh-CN": "将任务移到废纸篓，或永久删除废纸篓中的任务"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -913,7 +980,8 @@
     },
     "task_restore": {
       "label": {
-        "en": "Restore a task and its sub-tasks from the trash"
+        "en": "Restore a task and its sub-tasks from the trash",
+        "zh-CN": "从废纸篓恢复任务及其子任务"
       },
       "args": [
         {
@@ -927,7 +995,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Restore a task from the trash"
+            "en": "Restore a task from the trash",
+            "zh-CN": "从废纸篓恢复任务"
           },
           "recovery": "unknown",
           "target_arg": "id"
@@ -943,14 +1012,16 @@
       {
         "name": "calendar.widget_tasks",
         "summary": {
-          "en": "Read today's and overdue tasks for the desktop widget"
+          "en": "Read today's and overdue tasks for the desktop widget",
+          "zh-CN": "读取今天和已逾期的任务，供桌面小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read today's and overdue tasks for the desktop widget"
+              "en": "Read today's and overdue tasks for the desktop widget",
+              "zh-CN": "读取今天和已逾期的任务，供桌面小组件使用"
             },
             "recovery": "unknown"
           }
@@ -959,14 +1030,16 @@
       {
         "name": "calendar.widget_agenda",
         "summary": {
-          "en": "Read today's local events for the desktop Calendar widget"
+          "en": "Read today's local events for the desktop Calendar widget",
+          "zh-CN": "读取今天的本地日程，供桌面“日历”小组件使用"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read today's local calendar events"
+              "en": "Read today's local calendar events",
+              "zh-CN": "读取今天的本地日历日程"
             },
             "recovery": "unknown"
           }
@@ -975,7 +1048,8 @@
       {
         "name": "calendar.import_invite",
         "summary": {
-          "en": "Apply an Email-confirmed invitation response or cancellation to the local calendar without sending RSVP"
+          "en": "Apply an Email-confirmed invitation response or cancellation to the local calendar without sending RSVP",
+          "zh-CN": "将经“邮件”确认的邀请回复或取消应用到本地日历，不发送 RSVP"
         },
         "args": [
           {
@@ -997,21 +1071,24 @@
           {
             "kind": "create",
             "label": {
-              "en": "Record an invitation receipt and create an accepted or tentative local event"
+              "en": "Record an invitation receipt and create an accepted or tentative local event",
+              "zh-CN": "记录邀请回执，并创建已接受或暂定的本地日程"
             },
             "recovery": "unknown"
           },
           {
             "kind": "update",
             "label": {
-              "en": "Apply a newer revision to the same imported invitation"
+              "en": "Apply a newer revision to the same imported invitation",
+              "zh-CN": "对同一个已导入的邀请应用较新的修订版本"
             },
             "recovery": "unknown"
           },
           {
             "kind": "delete",
             "label": {
-              "en": "Remove the matching imported event when declining or cancelling"
+              "en": "Remove the matching imported event when declining or cancelling",
+              "zh-CN": "拒绝或取消时，移除匹配的已导入日程"
             },
             "recovery": "unknown"
           }
@@ -1029,7 +1106,8 @@
       {
         "name": "calendar.invite",
         "summary": {
-          "en": "Create a provider meeting and explicitly request attendee invitations"
+          "en": "Create a provider meeting and explicitly request attendee invitations",
+          "zh-CN": "在提供方创建会议，并明确请求向参与者发送邀请"
         },
         "args": [
           {
@@ -1084,14 +1162,16 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a provider meeting and explicitly request attendee invitations"
+              "en": "Create a provider meeting and explicitly request attendee invitations",
+              "zh-CN": "在提供方创建会议，并明确请求向参与者发送邀请"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1100,7 +1180,8 @@
       {
         "name": "calendar.respond",
         "summary": {
-          "en": "Explicitly respond to a meeting as the authorized calendar owner"
+          "en": "Explicitly respond to a meeting as the authorized calendar owner",
+          "zh-CN": "以已获授权的日历所有者身份明确回复会议"
         },
         "args": [
           {
@@ -1145,7 +1226,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Explicitly respond to a meeting as the authorized calendar owner"
+              "en": "Explicitly respond to a meeting as the authorized calendar owner",
+              "zh-CN": "以已获授权的日历所有者身份明确回复会议"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1153,7 +1235,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1162,7 +1245,8 @@
       {
         "name": "calendar.local_event",
         "summary": {
-          "en": "Read a local Calendar event by its ID"
+          "en": "Read a local Calendar event by its ID",
+          "zh-CN": "按 ID 读取本地日历日程"
         },
         "args": [
           {
@@ -1175,7 +1259,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a local Calendar event by its ID"
+              "en": "Read a local Calendar event by its ID",
+              "zh-CN": "按 ID 读取本地日历日程"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1190,7 +1275,8 @@
       {
         "name": "calendar.google_event",
         "summary": {
-          "en": "Read a Google Calendar event by its ID"
+          "en": "Read a Google Calendar event by its ID",
+          "zh-CN": "按 ID 读取 Google 日历日程"
         },
         "args": [
           {
@@ -1203,7 +1289,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a Google Calendar event by its ID"
+              "en": "Read a Google Calendar event by its ID",
+              "zh-CN": "按 ID 读取 Google 日历日程"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1211,7 +1298,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1220,7 +1308,8 @@
       {
         "name": "calendar.outlook_event",
         "summary": {
-          "en": "Read an Outlook Calendar event by its ID"
+          "en": "Read an Outlook Calendar event by its ID",
+          "zh-CN": "按 ID 读取 Outlook 日历日程"
         },
         "args": [
           {
@@ -1233,7 +1322,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read an Outlook Calendar event by its ID"
+              "en": "Read an Outlook Calendar event by its ID",
+              "zh-CN": "按 ID 读取 Outlook 日历日程"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1241,7 +1331,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1250,7 +1341,8 @@
       {
         "name": "calendar.list",
         "summary": {
-          "en": "List events in a time range (--from, --to, --provider local|google|outlook)"
+          "en": "List events in a time range (--from, --to, --provider local|google|outlook)",
+          "zh-CN": "列出某个时间范围内的日程（--from、--to、--provider local|google|outlook）"
         },
         "args": [
           {
@@ -1278,14 +1370,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "List events in a time range (--from, --to, --provider local|google|outlook)"
+              "en": "List events in a time range (--from, --to, --provider local|google|outlook)",
+              "zh-CN": "列出某个时间范围内的日程（--from、--to、--provider local|google|outlook）"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1299,7 +1393,8 @@
       {
         "name": "calendar.create",
         "summary": {
-          "en": "Create an event (--title, --start, --end, --description, --provider)"
+          "en": "Create an event (--title, --start, --end, --description, --provider)",
+          "zh-CN": "创建日程（--title、--start、--end、--description、--provider）"
         },
         "args": [
           {
@@ -1344,14 +1439,16 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create an event (--title, --start, --end, --description, --provider)"
+              "en": "Create an event (--title, --start, --end, --description, --provider)",
+              "zh-CN": "创建日程（--title、--start、--end、--description、--provider）"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1365,7 +1462,8 @@
       {
         "name": "calendar.update",
         "summary": {
-          "en": "Update an event (--id, --title, --start, --end, --description, --provider)"
+          "en": "Update an event (--id, --title, --start, --end, --description, --provider)",
+          "zh-CN": "更新日程（--id、--title、--start、--end、--description、--provider）"
         },
         "args": [
           {
@@ -1413,14 +1511,16 @@
           {
             "kind": "update",
             "label": {
-              "en": "Update an event (--id, --title, --start, --end, --description, --provider)"
+              "en": "Update an event (--id, --title, --start, --end, --description, --provider)",
+              "zh-CN": "更新日程（--id、--title、--start、--end、--description、--provider）"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1429,7 +1529,8 @@
       {
         "name": "calendar.delete",
         "summary": {
-          "en": "Delete an event (--id, --provider)"
+          "en": "Delete an event (--id, --provider)",
+          "zh-CN": "删除日程（--id、--provider）"
         },
         "args": [
           {
@@ -1452,14 +1553,16 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete an event (--id, --provider)"
+              "en": "Delete an event (--id, --provider)",
+              "zh-CN": "删除日程（--id、--provider）"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1468,7 +1571,8 @@
       {
         "name": "calendar.today",
         "summary": {
-          "en": "Show today's events (shortcut for list --from today --to tomorrow)"
+          "en": "Show today's events (shortcut for list --from today --to tomorrow)",
+          "zh-CN": "显示今天的日程（list --from today --to tomorrow 的快捷方式）"
         },
         "args": [
           {
@@ -1486,14 +1590,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "Show today's events (shortcut for list --from today --to tomorrow)"
+              "en": "Show today's events (shortcut for list --from today --to tomorrow)",
+              "zh-CN": "显示今天的日程（list --from today --to tomorrow 的快捷方式）"
             },
             "recovery": "unknown"
           },
           {
             "kind": "external",
             "label": {
-              "en": "May contact the explicitly selected remote provider"
+              "en": "May contact the explicitly selected remote provider",
+              "zh-CN": "可能会联系明确选定的远程提供方"
             },
             "recovery": "unknown"
           }
@@ -1502,14 +1608,16 @@
       {
         "name": "calendar.lists",
         "summary": {
-          "en": "List the local calendars that hold tasks"
+          "en": "List the local calendars that hold tasks",
+          "zh-CN": "列出存放任务的本地日历"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "List the local calendars that hold tasks"
+              "en": "List the local calendars that hold tasks",
+              "zh-CN": "列出存放任务的本地日历"
             },
             "recovery": "unknown"
           }
@@ -1518,7 +1626,8 @@
       {
         "name": "calendar.tasks",
         "summary": {
-          "en": "List tasks in a view (--view all|today|favorites|completed|trash)"
+          "en": "List tasks in a view (--view all|today|favorites|completed|trash)",
+          "zh-CN": "列出某个视图中的任务（--view all|today|favorites|completed|trash）"
         },
         "args": [
           {
@@ -1545,7 +1654,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List tasks in a view"
+              "en": "List tasks in a view",
+              "zh-CN": "列出某个视图中的任务"
             },
             "recovery": "unknown"
           }
@@ -1559,7 +1669,8 @@
       {
         "name": "calendar.task",
         "summary": {
-          "en": "Read a task by its ID"
+          "en": "Read a task by its ID",
+          "zh-CN": "按 ID 读取任务"
         },
         "args": [
           {
@@ -1572,7 +1683,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a task by its ID"
+              "en": "Read a task by its ID",
+              "zh-CN": "按 ID 读取任务"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1582,7 +1694,8 @@
       {
         "name": "calendar.task_create",
         "summary": {
-          "en": "Create a task"
+          "en": "Create a task",
+          "zh-CN": "创建任务"
         },
         "args": [
           {
@@ -1598,7 +1711,8 @@
             "name": "due",
             "kind": "text",
             "label": {
-              "en": "Date (YYYY-MM-DD) or ISO date-time."
+              "en": "Date (YYYY-MM-DD) or ISO date-time.",
+              "zh-CN": "日期（YYYY-MM-DD）或 ISO 日期时间"
             }
           },
           {
@@ -1618,28 +1732,32 @@
             "name": "today",
             "kind": "bool",
             "label": {
-              "en": "Show in My Day."
+              "en": "Show in My Day.",
+              "zh-CN": "在“我的一天”中显示"
             }
           },
           {
             "name": "tags",
             "kind": "text",
             "label": {
-              "en": "Comma-separated tags."
+              "en": "Comma-separated tags.",
+              "zh-CN": "标签，用英文逗号分隔"
             }
           },
           {
             "name": "reminders",
             "kind": "text",
             "label": {
-              "en": "Comma-separated minutes before the due time."
+              "en": "Comma-separated minutes before the due time.",
+              "zh-CN": "截止时间前的分钟数，用英文逗号分隔"
             }
           },
           {
             "name": "parent",
             "kind": "name",
             "label": {
-              "en": "Parent task ID for a sub-task."
+              "en": "Parent task ID for a sub-task.",
+              "zh-CN": "子任务所属的父任务 ID"
             }
           },
           {
@@ -1651,7 +1769,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a task in the local Calendar"
+              "en": "Create a task in the local Calendar",
+              "zh-CN": "在本地日历中创建任务"
             },
             "recovery": "unknown"
           }
@@ -1665,7 +1784,8 @@
       {
         "name": "calendar.task_update",
         "summary": {
-          "en": "Update a task"
+          "en": "Update a task",
+          "zh-CN": "更新任务"
         },
         "args": [
           {
@@ -1685,7 +1805,8 @@
             "name": "due",
             "kind": "text",
             "label": {
-              "en": "Date (YYYY-MM-DD) or ISO date-time."
+              "en": "Date (YYYY-MM-DD) or ISO date-time.",
+              "zh-CN": "日期（YYYY-MM-DD）或 ISO 日期时间"
             }
           },
           {
@@ -1705,28 +1826,32 @@
             "name": "today",
             "kind": "bool",
             "label": {
-              "en": "Show in My Day."
+              "en": "Show in My Day.",
+              "zh-CN": "在“我的一天”中显示"
             }
           },
           {
             "name": "tags",
             "kind": "text",
             "label": {
-              "en": "Comma-separated tags."
+              "en": "Comma-separated tags.",
+              "zh-CN": "标签，用英文逗号分隔"
             }
           },
           {
             "name": "reminders",
             "kind": "text",
             "label": {
-              "en": "Comma-separated minutes before the due time."
+              "en": "Comma-separated minutes before the due time.",
+              "zh-CN": "截止时间前的分钟数，用英文逗号分隔"
             }
           },
           {
             "name": "parent",
             "kind": "name",
             "label": {
-              "en": "Parent task ID for a sub-task."
+              "en": "Parent task ID for a sub-task.",
+              "zh-CN": "子任务所属的父任务 ID"
             }
           },
           {
@@ -1742,7 +1867,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Update a task"
+              "en": "Update a task",
+              "zh-CN": "更新任务"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1752,7 +1878,8 @@
       {
         "name": "calendar.task_complete",
         "summary": {
-          "en": "Mark a task completed or not completed"
+          "en": "Mark a task completed or not completed",
+          "zh-CN": "将任务标记为已完成或未完成"
         },
         "args": [
           {
@@ -1769,7 +1896,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Mark a task completed or not completed"
+              "en": "Mark a task completed or not completed",
+              "zh-CN": "将任务标记为已完成或未完成"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1779,7 +1907,8 @@
       {
         "name": "calendar.task_delete",
         "summary": {
-          "en": "Move a task and its sub-tasks to the trash, or delete a trashed task permanently"
+          "en": "Move a task and its sub-tasks to the trash, or delete a trashed task permanently",
+          "zh-CN": "将任务及其子任务移到废纸篓，或永久删除废纸篓中的任务"
         },
         "args": [
           {
@@ -1796,7 +1925,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Move a task to the trash or delete a trashed task permanently"
+              "en": "Move a task to the trash or delete a trashed task permanently",
+              "zh-CN": "将任务移到废纸篓，或永久删除废纸篓中的任务"
             },
             "recovery": "unknown",
             "target_arg": "id"
@@ -1806,7 +1936,8 @@
       {
         "name": "calendar.task_restore",
         "summary": {
-          "en": "Restore a task and its sub-tasks from the trash"
+          "en": "Restore a task and its sub-tasks from the trash",
+          "zh-CN": "从废纸篓恢复任务及其子任务"
         },
         "args": [
           {
@@ -1819,7 +1950,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a task from the trash"
+              "en": "Restore a task from the trash",
+              "zh-CN": "从废纸篓恢复任务"
             },
             "recovery": "unknown",
             "target_arg": "id"

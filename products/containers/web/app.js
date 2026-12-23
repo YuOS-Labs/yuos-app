@@ -1,5 +1,6 @@
 YuOsApp.ready.then((app) => {
   "use strict";
+  const { localized } = YuOsApp;
   const ui = YuOsUi;
   const $ = (id) => document.getElementById(id);
   ui.showApp(app);
@@ -10,19 +11,19 @@ YuOsApp.ready.then((app) => {
   let selected = null;
   function updateSelection() {
     const target = $("target").value.trim();
-    $("selection").textContent = `${$("runtime").value}${$("runtime").value === "containerd" ? ` / ${$("namespace").value || "namespace not selected"}` : ""} | ${
-      target || "No container selected"} | ${selected ? selected.state || selected.status || "State not reported" : "State not checked"}`;
+    $("selection").textContent = `${$("runtime").value}${$("runtime").value === "containerd" ? ` / ${$("namespace").value || localized("namespace not selected")}` : ""} | ${
+      target || localized("No container selected")} | ${selected ? selected.state || selected.status || localized("State not reported") : localized("State not checked")}`;
     for (const command of ["inspect", "logs", "processes", "stats", "namespaces", "start", "stop", "restart", "pause", "unpause", "kill", "remove"]) {
       $(command).disabled = busy || !identifier.test(target);
     }
   }
 
   function detail(value) {
-    if (value === null || value === undefined) return ui.node("p", "Not reported", { class: "muted" });
+    if (value === null || value === undefined) return ui.node("p", localized("Not reported"), { class: "muted" });
     if (typeof value !== "object") return ui.node("p", String(value), { class: "prose" });
     const box = ui.node("div", null, { class: "stack" });
     if (Array.isArray(value)) {
-      if (!value.length) box.append(ui.node("p", "No records returned.", { class: "muted" }));
+      if (!value.length) box.append(ui.node("p", localized("No records returned."), { class: "muted" }));
       for (const item of value) box.append(detail(item));
     } else {
       const grid = ui.node("dl", null, { class: "detail-grid" });
@@ -30,19 +31,19 @@ YuOsApp.ready.then((app) => {
         grid.append(ui.node("dt", key.replaceAll("_", " ")));
         const cell = ui.node("dd"); cell.append(detail(item)); grid.append(cell);
       }
-      box.append(grid.children.length ? grid : ui.node("p", "No additional fields returned.", { class: "muted" }));
+      box.append(grid.children.length ? grid : ui.node("p", localized("No additional fields returned."), { class: "muted" }));
     }
     return box;
   }
   function context(withTarget = false) {
     const args = { runtime: $("runtime").value };
     if (args.runtime === "containerd") {
-      if (!identifier.test($("namespace").value.trim())) throw new Error("containerd requires an exact namespace.");
+      if (!identifier.test($("namespace").value.trim())) throw new Error(localized("containerd requires an exact namespace."));
       args.namespace = $("namespace").value.trim();
     }
     if (withTarget) {
       args.target = $("target").value.trim();
-      if (!identifier.test(args.target)) throw new Error("Enter or select a valid container ID or name.");
+      if (!identifier.test(args.target)) throw new Error(localized("Enter or select a valid container ID or name."));
     }
     return args;
   }
@@ -58,7 +59,7 @@ YuOsApp.ready.then((app) => {
     try {
       await ui.run(button, () => {
         const tool = YuOsApp.tool(app, command);
-        if (!tool) throw new Error(`This App does not declare ${command}.`);
+        if (!tool) throw new Error(localized("This App does not declare {command}.", { command }));
         return YuOsApp.call(tool.name, args);
       }, (value) => { if (version === generation) done(value); }, notice);
     } finally { busy = false; updateSelection(); }
@@ -69,31 +70,31 @@ YuOsApp.ready.then((app) => {
     $("namespace").required = $("runtime").value === "containerd";
     $("target").value = "";
     selected = null;
-    ui.replace($("containers"), [ui.node("p", "Reload inventory after this lifecycle request.", { class: "empty" })]);
+    ui.replace($("containers"), [ui.node("p", localized("Reload inventory after this lifecycle request."), { class: "empty" })]);
     updateSelection();
-    ui.replace($("containers"), [ui.node("p", "Load inventory for the selected runtime. Docker, rootless Podman and rootful Podman are distinct targets.", { class: "empty" })]);
-    evidence("Container evidence", "No container selected for this runtime.");
+    ui.replace($("containers"), [ui.node("p", localized("Load inventory for the selected runtime. Docker, rootless Podman and rootful Podman are distinct targets."), { class: "empty" })]);
+    evidence(localized("Container evidence"), localized("No container selected for this runtime."));
   }
   function inventory(value) {
     const items = value && (Array.isArray(value.containers) ? value.containers : Array.isArray(value.items) ? value.items : null);
     if (!items) {
-      ui.replace($("containers"), [ui.node("p", "No structured container list was supplied. A known container ID can still be entered below.", { class: "muted" }), detail(value)]);
+      ui.replace($("containers"), [ui.node("p", localized("No structured container list was supplied. A known container ID can still be entered below."), { class: "muted" }), detail(value)]);
       return;
     }
-    if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("The runtime returned an unrecognized container record. No lifecycle action was taken.");
+    if (items.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error(localized("The runtime returned an unrecognized container record. No lifecycle action was taken."));
     if (!items.length) {
-      ui.replace($("containers"), [ui.node("p", "No containers returned for this runtime and namespace.", { class: "empty" })]);
+      ui.replace($("containers"), [ui.node("p", localized("No containers returned for this runtime and namespace."), { class: "empty" })]);
       return;
     }
     ui.table($("containers"), items, [
-      { label: "Name / ID", value: (item) => item.name || (Array.isArray(item.names) ? item.names.join(", ") : item.names) || item.id || "Not reported" },
-      { label: "Image", value: (item) => item.image || "Not reported" },
-      { label: "State", value: (item) => item.state || item.status || "Not reported" },
-    ], { label: "Select", run: (item) => {
+      { label: localized("Name / ID"), value: (item) => item.name || (Array.isArray(item.names) ? item.names.join(", ") : item.names) || item.id || localized("Not reported") },
+      { label: localized("Image"), value: (item) => item.image || localized("Not reported") },
+      { label: localized("State"), value: (item) => item.state || item.status || localized("Not reported") },
+    ], { label: localized("Select"), run: (item) => {
       $("target").value = item.id || item.name || "";
       selected = item;
       updateSelection();
-      evidence("Selected inventory record (not a fresh inspection)", item);
+      evidence(localized("Selected inventory record (not a fresh inspection)"), item);
     } });
   }
   function observe(button, command) {
@@ -101,9 +102,9 @@ YuOsApp.ready.then((app) => {
       const args = context(true);
       if (command === "logs") {
         args.lines = Number($("lines").value);
-        if (!Number.isInteger(args.lines) || args.lines < 1 || args.lines > 1000) throw new Error("Log lines must be an integer from 1 to 1000.");
+        if (!Number.isInteger(args.lines) || args.lines < 1 || args.lines > 1000) throw new Error(localized("Log lines must be an integer from 1 to 1000."));
       }
-      void request(button, command, args, (value) => evidence(`${command === "logs" ? "Recent logs" : button.textContent}: ${args.target}`, value));
+      void request(button, command, args, (value) => evidence(`${command === "logs" ? localized("Recent logs") : button.textContent}: ${args.target}`, value));
     } catch (error) { $("notice").textContent = error.message; }
   }
   function review(command, label) {
@@ -117,16 +118,16 @@ YuOsApp.ready.then((app) => {
     const dialog = ui.node("dialog");
     const form = ui.node("form");
     const check = ui.node("input", null, { type: "checkbox", required: "" });
-    const acknowledgment = ui.node("label", `I confirm ${label.toLowerCase()} for this container.`);
+    const acknowledgment = ui.node("label", localized("I confirm {label} for this container.", { label: label.toLowerCase() }));
     acknowledgment.append(check);
     const notice = ui.node("p", "", { class: "notice", role: "status", "aria-live": "polite" });
-    const cancel = ui.node("button", "Cancel", { type: "button" });
+    const cancel = ui.node("button", localized("Cancel"), { type: "button" });
     const execute = ui.node("button", label, { type: "submit", class: command === "remove" || command === "kill" ? "danger" : "primary" });
     const actions = ui.node("div", null, { class: "toolbar" }); actions.append(cancel, execute);
     form.append(detail(args), ui.node("p", command === "remove" ?
-      "Removal is destructive. No recovery or volume backup is promised." :
-      command === "kill" ? "The selected signal is sent to the container. This can interrupt work." :
-      "This changes the container lifecycle and can interrupt its workloads. State shown elsewhere may be stale."),
+      localized("Removal is destructive. No recovery or volume backup is promised.") :
+      command === "kill" ? localized("The selected signal is sent to the container. This can interrupt work.") :
+      localized("This changes the container lifecycle and can interrupt its workloads. State shown elsewhere may be stale.")),
     acknowledgment, notice, actions);
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -137,12 +138,12 @@ YuOsApp.ready.then((app) => {
       await request(execute, command, callArgs, (value) => {
         evidence(`${label}: ${args.target}`, value);
         selected = null;
-        $("notice").textContent = "Response received. Reload inventory before another change. No automatic retry.";
+        $("notice").textContent = localized("Response received. Reload inventory before another change. No automatic retry.");
         dialog.close();
       }, notice);
       cancel.disabled = false;
       check.checked = false;
-      if (dialog.open) notice.append(ui.node("span", " Inspect current state before retrying; the outcome may be unknown."));
+      if (dialog.open) notice.append(ui.node("span", localized(" Inspect current state before retrying; the outcome may be unknown.")));
     };
     cancel.onclick = () => dialog.close();
     dialog.addEventListener("cancel", (event) => { if (busy) event.preventDefault(); });
@@ -162,7 +163,7 @@ YuOsApp.ready.then((app) => {
       void request($("refresh"), "list", args, inventory);
     } catch (error) { $("notice").textContent = error.message; }
   };
-  $("status").onclick = (event) => void request(event.currentTarget, "status", {}, (value) => evidence("Runtime availability reported by the OS", value));
+  $("status").onclick = (event) => void request(event.currentTarget, "status", {}, (value) => evidence(localized("Runtime availability reported by the OS"), value));
   for (const name of ["inspect", "logs", "processes", "stats", "namespaces"]) {
     $(name).onclick = (event) => observe(event.currentTarget, name);
   }
@@ -170,7 +171,7 @@ YuOsApp.ready.then((app) => {
     $(name).onclick = (event) => review(name, event.currentTarget.textContent.replace("...", ""));
   }
   reset();
-  if (app.id !== "container-manager") ui.replace($("workspace"), [ui.node("p", "This entry has no Container Manager interface.", { class: "empty" })]);
+  if (app.id !== "container-manager") ui.replace($("workspace"), [ui.node("p", localized("This entry has no Container Manager interface."), { class: "empty" })]);
 }).catch((error) => {
-  document.getElementById("notice").textContent = `Container UI unavailable: ${error.message}`;
+  document.getElementById("notice").textContent = localized("Container UI unavailable: {message}", { message: error.message });
 });

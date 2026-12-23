@@ -2,11 +2,13 @@
   "use strict";
 
   const protocol = "yuos.web-app/v1";
+  const { localized } = YuOsLocale;
   const pending = new Map();
   let context = null;
   let sequence = 0;
   let readyResolve;
   const ready = new Promise((resolve) => { readyResolve = resolve; });
+  document.documentElement.style.visibility = "hidden";
 
   window.addEventListener("message", (event) => {
     if (event.source !== window.parent || !event.data || event.data.protocol !== protocol) return;
@@ -15,6 +17,8 @@
       if (typeof message.nonce !== "string" || !message.app || !Array.isArray(message.app.tools)) return;
       context = { nonce: message.nonce, origin: event.origin, app: message.app };
       document.documentElement.dataset.theme = message.theme === "light" ? "light" : "dark";
+      YuOsLocale.localize(message.language, message.strings);
+      document.documentElement.style.visibility = "";
       readyResolve(context.app);
       return;
     }
@@ -29,7 +33,7 @@
     pending.delete(message.id);
     clearTimeout(request.timer);
     if (message.ok) request.resolve(message.result);
-    else request.reject(new Error(typeof message.error === "string" ? message.error : "App call failed"));
+    else request.reject(new Error(typeof message.error === "string" ? message.error : localized("App call failed")));
   });
 
   function unwrap(value) {
@@ -37,7 +41,7 @@
       const detail = value.structuredContent;
       const text = Array.isArray(value.content) ? value.content
         .filter((item) => item.type === "text").map((item) => item.text).join("\n") : "";
-      throw new Error(detail && typeof detail.error === "string" ? detail.error : text || "App reported an error");
+      throw new Error(detail && typeof detail.error === "string" ? detail.error : text || localized("App reported an error"));
     }
     if (value && value.structuredContent !== undefined) return value.structuredContent;
     if (value && Array.isArray(value.content)) {
@@ -50,12 +54,12 @@
   async function call(name, arguments_) {
     const app = await ready;
     const matches = app.tools.filter((tool) => tool.name === name || tool.command === name);
-    if (matches.length !== 1) throw new Error(`This App does not declare ${name}.`);
+    if (matches.length !== 1) throw new Error(localized("This App does not declare {name}.", { name }));
     const id = `web-${++sequence}`;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(new Error("The call outcome is not confirmed. Check the App state before trying again."));
+        reject(new Error(localized("The call outcome is not confirmed. Check the App state before trying again.")));
       }, 125000);
       pending.set(id, { resolve: (value) => {
         try { resolve(unwrap(value)); } catch (error) { reject(error); }
@@ -72,6 +76,6 @@
     return matches.length === 1 ? matches[0] : null;
   }
 
-  window.YuOsApp = Object.freeze({ ready, call, unwrap, tool });
+  window.YuOsApp = Object.freeze({ ready, call, unwrap, tool, localized, get language() { return YuOsLocale.language; } });
   window.parent.postMessage({ protocol, type: "ready" }, "*");
 }());

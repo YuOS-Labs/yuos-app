@@ -2,10 +2,12 @@
   "id": "clipboard-manager",
   "version": "0.1.0",
   "name": {
-    "en": "Clipboard Manager"
+    "en": "Clipboard Manager",
+    "zh-CN": "剪贴板管理器"
   },
   "summary": {
-    "en": "Read, inspect, write, or clear Wayland clipboard selections"
+    "en": "Read, inspect, write, or clear Wayland clipboard selections",
+    "zh-CN": "读取、检查、写入或清除 Wayland 剪贴板选区"
   },
   "icon": "📋",
   "runtime": "python",
@@ -22,7 +24,8 @@
       {
         "name": "clipboard-manager.status",
         "summary": {
-          "en": "Inspect clipboard provider and types"
+          "en": "Inspect clipboard provider and types",
+          "zh-CN": "检查剪贴板提供方和类型"
         },
         "args": [
           {
@@ -37,7 +40,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect clipboard provider and types"
+              "en": "Inspect clipboard provider and types",
+              "zh-CN": "检查剪贴板提供方和类型"
             },
             "recovery": "unknown"
           }
@@ -46,7 +50,8 @@
       {
         "name": "clipboard-manager.types",
         "summary": {
-          "en": "List clipboard MIME types"
+          "en": "List clipboard MIME types",
+          "zh-CN": "列出剪贴板的 MIME 类型"
         },
         "args": [
           {
@@ -61,7 +66,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List clipboard MIME types"
+              "en": "List clipboard MIME types",
+              "zh-CN": "列出剪贴板的 MIME 类型"
             },
             "recovery": "unknown"
           }
@@ -70,7 +76,8 @@
       {
         "name": "clipboard-manager.read",
         "summary": {
-          "en": "Read clipboard content"
+          "en": "Read clipboard content",
+          "zh-CN": "读取剪贴板内容"
         },
         "args": [
           {
@@ -90,7 +97,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read clipboard content"
+              "en": "Read clipboard content",
+              "zh-CN": "读取剪贴板内容"
             },
             "recovery": "unknown"
           }
@@ -99,7 +107,8 @@
       {
         "name": "clipboard-manager.write",
         "summary": {
-          "en": "Write clipboard content from a file"
+          "en": "Write clipboard content from a file",
+          "zh-CN": "用文件中的内容写入剪贴板"
         },
         "args": [
           {
@@ -124,7 +133,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Write clipboard content from a file"
+              "en": "Write clipboard content from a file",
+              "zh-CN": "用文件中的内容写入剪贴板"
             },
             "recovery": "unknown",
             "target_arg": "source"
@@ -134,7 +144,8 @@
       {
         "name": "clipboard-manager.clear",
         "summary": {
-          "en": "Clear the clipboard"
+          "en": "Clear the clipboard",
+          "zh-CN": "清空剪贴板"
         },
         "args": [
           {
@@ -158,7 +169,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Clear the clipboard"
+              "en": "Clear the clipboard",
+              "zh-CN": "清空剪贴板"
             },
             "recovery": "unknown"
           }

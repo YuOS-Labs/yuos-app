@@ -18,6 +18,7 @@ import uuid
 from yuos_sdk import workspaces as os_workspaces
 from yuos_sdk.app import data_dir
 from yuos_sdk.gui import owner_home
+from yuos_sdk.i18n import localized
 
 APP_ID = "yuos-notes"
 KEEP_DELETED = timedelta(days=30)
@@ -99,7 +100,7 @@ def _summary(row: sqlite3.Row) -> dict:
 def _note(connection: sqlite3.Connection, id: str) -> dict:
     row = connection.execute(f"SELECT {_SUMMARY}, body FROM notes WHERE id = ?", (id,)).fetchone()
     if row is None:
-        raise ValueError("This note no longer exists.")
+        raise ValueError(localized("This note no longer exists."))
     note = _summary(row)
     note["content"] = note.pop("body")
     return note
@@ -110,14 +111,14 @@ def _folder(connection: sqlite3.Connection, folder: str) -> str:
     if folder:
         row = connection.execute("SELECT id FROM folders WHERE id = ?1 OR name = ?1", (folder,)).fetchone()
         if row is None:
-            raise ValueError("This folder no longer exists.")
+            raise ValueError(localized("This folder no longer exists."))
         return row["id"]
     return ""
 
 
 def _checked(content: str) -> str:
     if len(content.encode("utf-8")) > MAX_NOTE_BYTES:
-        raise ValueError("A note can hold up to 512 KB of text.")
+        raise ValueError(localized("A note can hold up to 512 KB of text."))
     return content
 
 
@@ -176,7 +177,7 @@ def read(id: str) -> dict:
 def search(query: str, limit: int = 50) -> dict:
     words = query.split()
     if not words:
-        raise ValueError("Enter something to search for.")
+        raise ValueError(localized("Enter something to search for."))
     matches = " AND ".join("body LIKE ? ESCAPE '\\'" for _ in words)
     patterns = ["%" + re.sub(r"([\\%_])", r"\\\1", word) + "%" for word in words]
     with _db() as connection:
@@ -244,10 +245,10 @@ def restore(id: str) -> dict:
 def folder_save(name: str, id: str = "") -> dict:
     name = name.strip()
     if not name or len(name) > 100:
-        raise ValueError("A folder name has 1 to 100 characters.")
+        raise ValueError(localized("A folder name has 1 to 100 characters."))
     with _db(write=True) as connection:
         if connection.execute("SELECT 1 FROM folders WHERE name = ? AND id != ?", (name, id)).fetchone():
-            raise ValueError("A folder with this name already exists.")
+            raise ValueError(localized("A folder with this name already exists."))
         if id:
             connection.execute("UPDATE folders SET name = ? WHERE id = ?", (name, _folder(connection, id)))
         else:
@@ -261,7 +262,7 @@ def folder_delete(id: str) -> dict:
     with _db(write=True) as connection:
         folder = _folder(connection, id)
         if not folder:
-            raise ValueError("The Notes folder can't be deleted.")
+            raise ValueError(localized("The Notes folder can't be deleted."))
         connection.execute(
             "UPDATE notes SET folder = '', deleted = COALESCE(deleted, ?), pinned = 0 WHERE folder = ?", (_now(), folder),
         )

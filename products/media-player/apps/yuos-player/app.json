@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Media Player"
+    "en": "Media Player",
+    "zh-CN": "媒体播放器"
   },
   "summary": {
-    "en": "Read and control this owner's running Media Player through the OS playback service."
+    "en": "Read and control this owner's running Media Player through the OS playback service.",
+    "zh-CN": "通过系统播放服务读取和控制此所有者正在运行的媒体播放器。"
   },
   "icon": "🎵",
   "runtime": "binary",
@@ -25,14 +27,16 @@
       {
         "name": "player.play",
         "summary": {
-          "en": "Resume playback in Media Player."
+          "en": "Resume playback in Media Player.",
+          "zh-CN": "在媒体播放器中继续播放。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Resume playback in Media Player."
+              "en": "Resume playback in Media Player.",
+              "zh-CN": "在媒体播放器中继续播放。"
             },
             "recovery": "unknown"
           }
@@ -41,14 +45,16 @@
       {
         "name": "player.pause",
         "summary": {
-          "en": "Pause playback in Media Player."
+          "en": "Pause playback in Media Player.",
+          "zh-CN": "在媒体播放器中暂停播放。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Pause playback in Media Player."
+              "en": "Pause playback in Media Player.",
+              "zh-CN": "在媒体播放器中暂停播放。"
             },
             "recovery": "unknown"
           }
@@ -57,14 +63,16 @@
       {
         "name": "player.stop",
         "summary": {
-          "en": "Stop Media Player playback and reset seekable tracks."
+          "en": "Stop Media Player playback and reset seekable tracks.",
+          "zh-CN": "停止媒体播放器的播放，并将可跳转的曲目重置到开头。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Stop Media Player playback and reset seekable tracks."
+              "en": "Stop Media Player playback and reset seekable tracks.",
+              "zh-CN": "停止媒体播放器的播放，并将可跳转的曲目重置到开头。"
             },
             "recovery": "unknown"
           }
@@ -73,14 +81,16 @@
       {
         "name": "player.next",
         "summary": {
-          "en": "Skip to the next track in Media Player."
+          "en": "Skip to the next track in Media Player.",
+          "zh-CN": "在媒体播放器中跳到下一首。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Skip to the next track in Media Player."
+              "en": "Skip to the next track in Media Player.",
+              "zh-CN": "在媒体播放器中跳到下一首。"
             },
             "recovery": "unknown"
           }
@@ -89,14 +99,16 @@
       {
         "name": "player.previous",
         "summary": {
-          "en": "Return to the previous track in Media Player."
+          "en": "Return to the previous track in Media Player.",
+          "zh-CN": "在媒体播放器中回到上一首。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Return to the previous track in Media Player."
+              "en": "Return to the previous track in Media Player.",
+              "zh-CN": "在媒体播放器中回到上一首。"
             },
             "recovery": "unknown"
           }
@@ -105,14 +117,16 @@
       {
         "name": "player.toggle",
         "summary": {
-          "en": "Toggle play and pause in Media Player."
+          "en": "Toggle play and pause in Media Player.",
+          "zh-CN": "在媒体播放器中切换播放和暂停。"
         },
         "args": [],
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Toggle play and pause in Media Player."
+              "en": "Toggle play and pause in Media Player.",
+              "zh-CN": "在媒体播放器中切换播放和暂停。"
             },
             "recovery": "unknown"
           }
@@ -121,14 +135,16 @@
       {
         "name": "player.status",
         "summary": {
-          "en": "Read live Media Player playback status and current track metadata."
+          "en": "Read live Media Player playback status and current track metadata.",
+          "zh-CN": "读取媒体播放器的实时播放状态和当前曲目的元数据。"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read live Media Player playback status and current track metadata."
+              "en": "Read live Media Player playback status and current track metadata.",
+              "zh-CN": "读取媒体播放器的实时播放状态和当前曲目的元数据。"
             },
             "recovery": "unknown"
           }

@@ -33,6 +33,17 @@ Custom palettes should keep these pairs legible in both themes. When adapting
 a multi-pane UI to a narrow window, verify that each primary control can
 actually be reached; a clipped viewport can hide an unusable layout.
 
+The window that hosts the page also picks its language, as described in
+[App language](../AGENTS.md#app-language). The English text in the page is the
+key. `web/locales/zh-CN.json` maps it to Simplified Chinese, and
+`shared/web/locales/zh-CN.json` holds the text of the presentation helpers;
+staging merges the two. Text written in `index.html` is translated in place.
+Text built in `app.js` goes through `localized("Delete {name}?", { name })`.
+Every page loads `shared/i18n.js` before `shared/client.js`, and the page stays
+hidden until its language arrives. The sandbox has no network access, so the
+Host sends the table with the App's tool descriptions; the page never fetches
+it.
+
 The App Store obtains only authenticated release metadata and immutable
 payloads from `YuOS-Labs/yuos-app`. Installation uses the OS's protected
 human review and verified directory installer. Catalog signatures, package

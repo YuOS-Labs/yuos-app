@@ -2,10 +2,12 @@
   "id": "usb-guard",
   "version": "0.1.0",
   "name": {
-    "en": "USB Guard"
+    "en": "USB Guard",
+    "zh-CN": "USB 防护"
   },
   "summary": {
-    "en": "Inventory, authorize, persistently block, unblock, and safely eject USB devices"
+    "en": "Inventory, authorize, persistently block, unblock, and safely eject USB devices",
+    "zh-CN": "清点、授权、持久阻止、解除阻止和安全推出 USB 设备"
   },
   "icon": "🔌",
   "runtime": "python",
@@ -21,13 +23,15 @@
       {
         "name": "usb-guard.status",
         "summary": {
-          "en": "Inspect USB devices and block policy"
+          "en": "Inspect USB devices and block policy",
+          "zh-CN": "检查 USB 设备和阻止策略"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect USB devices and block policy"
+              "en": "Inspect USB devices and block policy",
+              "zh-CN": "检查 USB 设备和阻止策略"
             },
             "recovery": "unknown"
           }
@@ -36,7 +40,8 @@
       {
         "name": "usb-guard.authorize",
         "summary": {
-          "en": "Authorize or deauthorize a current USB device"
+          "en": "Authorize or deauthorize a current USB device",
+          "zh-CN": "授权当前的 USB 设备，或取消其授权"
         },
         "args": [
           {
@@ -72,7 +77,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Authorize or deauthorize a current USB device"
+              "en": "Authorize or deauthorize a current USB device",
+              "zh-CN": "授权当前的 USB 设备，或取消其授权"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -82,7 +88,8 @@
       {
         "name": "usb-guard.block",
         "summary": {
-          "en": "Persistently block a USB device"
+          "en": "Persistently block a USB device",
+          "zh-CN": "持久阻止 USB 设备"
         },
         "args": [
           {
@@ -104,7 +111,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Persistently block a USB device"
+              "en": "Persistently block a USB device",
+              "zh-CN": "持久阻止 USB 设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -114,7 +122,8 @@
       {
         "name": "usb-guard.unblock",
         "summary": {
-          "en": "Remove a persistent USB block rule"
+          "en": "Remove a persistent USB block rule",
+          "zh-CN": "移除持久的 USB 阻止规则"
         },
         "args": [
           {
@@ -136,7 +145,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Remove a persistent USB block rule"
+              "en": "Remove a persistent USB block rule",
+              "zh-CN": "移除持久的 USB 阻止规则"
             },
             "recovery": "unknown",
             "target_arg": "rule_id"
@@ -146,7 +156,8 @@
       {
         "name": "usb-guard.eject",
         "summary": {
-          "en": "Safely eject USB storage"
+          "en": "Safely eject USB storage",
+          "zh-CN": "安全推出 USB 存储设备"
         },
         "args": [
           {
@@ -168,7 +179,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Safely eject USB storage"
+              "en": "Safely eject USB storage",
+              "zh-CN": "安全推出 USB 存储设备"
             },
             "recovery": "unknown",
             "target_arg": "device"
@@ -178,7 +190,8 @@
       {
         "name": "usb-guard.restore",
         "summary": {
-          "en": "Restore USB block policy"
+          "en": "Restore USB block policy",
+          "zh-CN": "恢复 USB 阻止策略"
         },
         "args": [
           {
@@ -200,7 +213,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore USB block policy"
+              "en": "Restore USB block policy",
+              "zh-CN": "恢复 USB 阻止策略"
             },
             "recovery": "unknown"
           }

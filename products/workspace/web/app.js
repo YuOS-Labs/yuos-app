@@ -1,12 +1,16 @@
-(function () {
+YuOsApp.ready.then(async (app) => {
   "use strict";
 
+  const { localized } = YuOsApp;
   const $ = (id) => document.getElementById(id);
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const TAG_COLORS = ["blue", "green", "amber", "purple", "red", "teal", "pink", "slate"];
   const SEC_COLORS = ["blue", "emerald", "amber", "violet", "rose", "slate"];
-  const DECK_THEMES = ["cobalt", "obsidian", "emerald", "sunset", "minimal"];
+  const DECK_THEMES = {
+    cobalt: localized("Cobalt"), obsidian: localized("Obsidian"), emerald: localized("Emerald"),
+    sunset: localized("Sunset"), minimal: localized("Minimal"),
+  };
 
   const ICONS = {
     folder: "M3.5 6.5h6l2 2.2H20.5V19H3.5z",
@@ -44,16 +48,21 @@
   };
 
   const TYPE_LABELS = {
-    folder: "Folder", doc: "Document", deck: "Slides", sheet: "Spreadsheet",
-    pdf: "PDF", image: "Image", code: "Code", archive: "Archive", file: "File",
-    mail: "Mail", event: "Event", widget: "Widget", checklist: "Checklist",
-    milestones: "Milestones", metrics: "Metrics", note: "Note",
-    agent_report: "Agent Report", owner_note: "Owner Note",
+    folder: localized("Folder"), doc: localized("Document"), deck: localized("Slides"),
+    sheet: localized("Spreadsheet"), pdf: "PDF", image: localized("Image"), code: localized("Code"),
+    archive: localized("Archive"), file: localized("File"), mail: localized("Mail"), event: localized("Event"),
+    widget: localized("Widget"), checklist: localized("Checklist"), milestones: localized("Milestones"),
+    metrics: localized("Metrics"), note: localized("Note"), agent_report: localized("Agent Report"),
+    owner_note: localized("Owner Note"), email: localized("Email"),
   };
+
+  // Deliverables that are not text have their kind in place of a file extension.
+  const EXT_LABELS = { sheet: localized("Sheet"), tool: localized("Tool") };
 
   const APP_LABELS = {
     wordcraft: "WordCraft", deckcraft: "DeckCraft", gridcraft: "GridCraft",
-    files: "Files", mail: "Yu Mail", calendar: "Calendar", editor: "Edit", notes: "Notes",
+    files: localized("Files"), mail: localized("Yu Mail"), calendar: localized("Calendar"),
+    editor: localized("Text Editor"), notes: localized("Notes"),
   };
 
   const state = {
@@ -145,18 +154,21 @@
     return `${(bytes / 1048576).toFixed(1)} MB`;
   }
 
+  const itemCount = (n) => localized(n === 1 ? "{n} item" : "{n} items", { n });
+  const slideCount = (n) => localized(n === 1 ? "{n} slide" : "{n} slides", { n });
+
   function formatRelDate(iso) {
     if (!iso) return "";
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
     const diff = Date.now() - d.getTime();
     const mins = Math.round(diff / 60000);
-    if (mins >= 0 && mins < 60) return mins <= 1 ? "Just now" : `${mins}m ago`;
+    if (mins >= 0 && mins < 60) return mins <= 1 ? localized("Just now") : localized("{n}m ago", { n: mins });
     const hrs = Math.round(diff / 3600000);
-    if (hrs >= 0 && hrs < 24) return `${hrs}h ago`;
+    if (hrs >= 0 && hrs < 24) return localized("{n}h ago", { n: hrs });
     const days = Math.round(diff / 86400000);
-    if (days > 0 && days <= 6) return `${days}d ago`;
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    if (days > 0 && days <= 6) return localized("{n}d ago", { n: days });
+    return d.toLocaleDateString(YuOsApp.language, { month: "short", day: "numeric" });
   }
 
   function allEntries() {
@@ -194,9 +206,9 @@
   function renderTagPills(tags, maxCount) {
     const wrap = el("div", null, "c-tags");
     const shown = maxCount ? tags.slice(0, maxCount) : tags;
-    shown.forEach((t) => {
+    shown.forEach((tag) => {
       const pill = el("span", null, "tag-pill");
-      pill.append(el("span", null, `tag-dot ${tagColor(t)}`), el("span", t));
+      pill.append(el("span", null, `tag-dot ${tagColor(tag)}`), el("span", tag));
       wrap.append(pill);
     });
     if (maxCount && tags.length > maxCount) {
@@ -233,8 +245,8 @@
     }
     if (state.filterTags.size) {
       const set = new Set(entry.tags || []);
-      for (const t of state.filterTags) {
-        if (!set.has(t)) return false;
+      for (const tag of state.filterTags) {
+        if (!set.has(tag)) return false;
       }
     }
     if (state.filterDays > 0) {
@@ -247,7 +259,7 @@
   function compareEntries(a, b) {
     let res = 0;
     if (state.sortBy === "name") {
-      res = a.title.localeCompare(b.title, "en", { sensitivity: "base" });
+      res = a.title.localeCompare(b.title, YuOsApp.language, { sensitivity: "base" });
     } else if (state.sortBy === "size") {
       res = (a.meta?.size || 0) - (b.meta?.size || 0);
     } else if (state.sortBy === "type") {
@@ -292,7 +304,7 @@
   /* Topbar & Filter Menus */
   function renderSpaceMenu() {
     const current = state.spaces.find((s) => s.id === state.space);
-    $("space-label").textContent = current ? current.name : "Workspace";
+    $("space-label").textContent = current ? current.name : localized("Workspace");
     const menu = $("space-menu");
     menu.replaceChildren();
     state.spaces.forEach((sp) => {
@@ -317,14 +329,14 @@
     menu.append(el("div", null, "pop-sep"));
     const createBtn = el("button", null, "pop-item");
     createBtn.type = "button";
-    createBtn.append(svgIcon("plus", "xs"), el("span", "New project…", "pop-label"));
+    createBtn.append(svgIcon("plus", "xs"), el("span", localized("New project…"), "pop-label"));
     createBtn.onclick = () => {
       closeAllMenus();
       openSpaceDialog(null);
     };
     const renameBtn = el("button", null, "pop-item");
     renameBtn.type = "button";
-    renameBtn.append(svgIcon("doc", "xs"), el("span", "Rename project…", "pop-label"));
+    renameBtn.append(svgIcon("doc", "xs"), el("span", localized("Rename project…"), "pop-label"));
     renameBtn.onclick = () => {
       closeAllMenus();
       openSpaceDialog(current);
@@ -332,10 +344,10 @@
     const archBtn = el("button", null, "pop-item danger");
     archBtn.type = "button";
     archBtn.disabled = state.spaces.length < 2;
-    archBtn.append(svgIcon("trash", "xs"), el("span", "Archive project", "pop-label"));
+    archBtn.append(svgIcon("trash", "xs"), el("span", localized("Archive project"), "pop-label"));
     archBtn.onclick = async () => {
       closeAllMenus();
-      if (!window.confirm("Archive this project? Shared files remain intact in Yu OS.")) return;
+      if (!window.confirm(localized("Archive this project? Shared files remain intact in Yu OS."))) return;
       try {
         await call("space_archive", { id: state.space });
         state.space = "";
@@ -353,27 +365,27 @@
     const typeLabel = state.filterExt
       ? `.${state.filterExt}`
       : state.filterKind
-        ? (state.filterKind === "deliverables" ? "Deliverables" : TYPE_LABELS[state.filterKind] || state.filterKind)
-        : "Type";
+        ? (state.filterKind === "deliverables" ? localized("Deliverables") : TYPE_LABELS[state.filterKind] || state.filterKind)
+        : localized("Type");
     $("filter-type-label").textContent = typeLabel;
     $("filter-type-btn").classList.toggle("has-value", Boolean(state.filterKind || state.filterExt));
 
     const typeMenu = $("filter-type-menu");
     typeMenu.replaceChildren();
     const kinds = [
-      ["", "All types"],
-      ["deliverables", "Deliverables"],
-      ["folder", "Folders"],
-      ["doc", "Documents"],
-      ["deck", "Slide decks"],
-      ["sheet", "Spreadsheets"],
-      ["pdf", "PDFs"],
-      ["image", "Images"],
-      ["code", "Code"],
-      ["mail", "Mail"],
-      ["event", "Calendar events"],
-      ["widget", "Widgets"],
-      ["note", "Notes"],
+      ["", localized("All types")],
+      ["deliverables", localized("Deliverables")],
+      ["folder", localized("Folders")],
+      ["doc", localized("Documents")],
+      ["deck", localized("Slide decks")],
+      ["sheet", localized("Spreadsheets")],
+      ["pdf", localized("PDFs")],
+      ["image", localized("Images")],
+      ["code", localized("Code")],
+      ["mail", localized("Mail")],
+      ["event", localized("Calendar events")],
+      ["widget", localized("Widgets")],
+      ["note", localized("Notes")],
     ];
     kinds.forEach(([val, label]) => {
       const b = el("button", null, `pop-item${state.filterKind === val && !state.filterExt ? " selected" : ""}`);
@@ -391,7 +403,7 @@
     });
     const exts = Array.from(new Set(entries.map((e) => e.ext).filter(Boolean))).sort();
     if (exts.length) {
-      typeMenu.append(el("div", null, "pop-sep"), el("div", "Extensions", "pop-sec-label"));
+      typeMenu.append(el("div", null, "pop-sep"), el("div", localized("Extensions"), "pop-sec-label"));
       const wrap = el("div", null, "ext-chips");
       exts.forEach((ext) => {
         const chip = el("button", `.${ext}`, `ext-chip${state.filterExt === ext ? " selected" : ""}`);
@@ -410,23 +422,23 @@
 
     // Tag menu
     const tagCount = state.filterTags.size;
-    $("filter-tag-label").textContent = tagCount ? `Tags (${tagCount})` : "Tags";
+    $("filter-tag-label").textContent = tagCount ? localized("Tags ({n})", { n: tagCount }) : localized("Tags");
     $("filter-tag-btn").classList.toggle("has-value", tagCount > 0);
     const tagMenu = $("filter-tag-menu");
     tagMenu.replaceChildren();
     const tags = state.overview?.tags || [];
     if (!tags.length) {
-      tagMenu.append(el("div", "No tags yet", "nav-empty"));
+      tagMenu.append(el("div", localized("No tags yet"), "nav-empty"));
     } else {
-      tags.forEach((t) => {
-        const active = state.filterTags.has(t);
+      tags.forEach((tag) => {
+        const active = state.filterTags.has(tag);
         const b = el("button", null, `pop-item${active ? " selected" : ""}`);
         b.type = "button";
-        b.append(el("span", null, `tag-dot ${tagColor(t)}`), el("span", t, "pop-label"));
+        b.append(el("span", null, `tag-dot ${tagColor(tag)}`), el("span", tag, "pop-label"));
         if (active) b.append(svgIcon("check", "xs"));
         b.onclick = () => {
-          if (active) state.filterTags.delete(t);
-          else state.filterTags.add(t);
+          if (active) state.filterTags.delete(tag);
+          else state.filterTags.add(tag);
           renderMain();
           renderNavigator();
           renderFilterControls();
@@ -437,10 +449,10 @@
 
     // Time menu
     const timeOptions = [
-      [0, "Any time"],
-      [1, "Today"],
-      [7, "Last 7 days"],
-      [30, "Last 30 days"],
+      [0, localized("Any time")],
+      [1, localized("Today")],
+      [7, localized("Last 7 days")],
+      [30, localized("Last 30 days")],
     ];
     const activeTime = timeOptions.find(([days]) => days === state.filterDays) || timeOptions[0];
     $("filter-time-label").textContent = activeTime[1];
@@ -463,7 +475,8 @@
 
     // Sort menu
     const sortNames = {
-      modified: "Modified", added: "Added", name: "Name", size: "Size", type: "Type",
+      modified: localized("Modified"), added: localized("Date added"), name: localized("Name"),
+      size: localized("Size"), type: localized("Type"),
     };
     $("sort-label").textContent = `${sortNames[state.sortBy]} ${state.sortDir === 1 ? "↑" : "↓"}`;
     const sortMenu = $("sort-menu");
@@ -499,7 +512,7 @@
     delivBox.replaceChildren();
     const deliverables = state.overview.items.filter((i) => i.deliverable);
     if (!deliverables.length) {
-      delivBox.append(el("div", "No docs or decks yet", "nav-empty"));
+      delivBox.append(el("div", localized("No docs or decks yet"), "nav-empty"));
     } else {
       deliverables.forEach((item) => delivBox.append(makeNavRow(item)));
     }
@@ -509,28 +522,28 @@
     tagBox.replaceChildren();
     const tags = state.overview.tags || [];
     if (!tags.length) {
-      tagBox.append(el("div", "Right-click any card to tag", "nav-empty"));
+      tagBox.append(el("div", localized("Right-click any card to tag"), "nav-empty"));
     } else {
-      tags.forEach((t) => {
-        const count = entries.filter((e) => (e.tags || []).includes(t)).length;
-        const active = state.filterTags.has(t);
+      tags.forEach((tag) => {
+        const count = entries.filter((e) => (e.tags || []).includes(tag)).length;
+        const active = state.filterTags.has(tag);
         const row = el("button", null, `nav-row${active ? " selected" : ""}`);
         row.type = "button";
         row.append(
-          el("span", null, `tag-dot ${tagColor(t)}`),
-          el("span", t, "nav-row-title"),
+          el("span", null, `tag-dot ${tagColor(tag)}`),
+          el("span", tag, "nav-row-title"),
           el("span", count, "nav-count")
         );
         row.onclick = () => {
-          if (active) state.filterTags.delete(t);
-          else state.filterTags.add(t);
+          if (active) state.filterTags.delete(tag);
+          else state.filterTags.add(tag);
           renderNavigator();
           renderFilterControls();
           renderMain();
         };
         row.oncontextmenu = (ev) => {
           ev.preventDefault();
-          openTagColorMenu(ev.clientX, ev.clientY, t);
+          openTagColorMenu(ev.clientX, ev.clientY, tag);
         };
         tagBox.append(row);
       });
@@ -542,7 +555,7 @@
     const srcBox = $("nav-sources");
     srcBox.replaceChildren();
     if (!sources.length) {
-      srcBox.append(el("div", "Empty project", "nav-empty"));
+      srcBox.append(el("div", localized("Empty project"), "nav-empty"));
     } else {
       sources.forEach((item) => srcBox.append(makeNavRow(item)));
     }
@@ -639,12 +652,12 @@
   function renderFolderSubtree(folderPath, depth, surface) {
     const box = el("div", null, "nav-tree-children");
     if (!state.folderEntries.has(folderPath)) {
-      box.append(el("div", "Loading…", "nav-tree-empty"));
+      box.append(el("div", localized("Loading…"), "nav-tree-empty"));
       return box;
     }
     const items = state.folderEntries.get(folderPath) || [];
     if (!items.length) {
-      box.append(el("div", "Empty folder", "nav-tree-empty"));
+      box.append(el("div", localized("Empty folder"), "nav-tree-empty"));
       return box;
     }
     const openSet = surface === "card" ? state.expandedCardFolders : state.expandedFolders;
@@ -771,21 +784,21 @@
       ref: child.path,
       title: child.name,
     };
-    menu.append(ctxItem("Open in workspace", "open", () => openInStage(subId)));
+    menu.append(ctxItem(localized("Open in workspace"), "open", () => openInStage(subId)));
     const extTarget = externalTargetFor(pseudo);
     if (extTarget) {
-      menu.append(ctxItem(`Open in ${APP_LABELS[extTarget]}`, "open", () => launchExternal(extTarget, child.path)));
+      menu.append(ctxItem(localized("Open in {app}", { app: APP_LABELS[extTarget] }), "open", () => launchExternal(extTarget, child.path)));
     }
     menu.append(
-      ctxItem("Pin to canvas", "plus", async () => {
+      ctxItem(localized("Pin to canvas"), "plus", async () => {
         try {
           await call("add", { space: state.space, kind: "file", ref: child.path });
           await refresh();
-          notice(`Pinned ${child.name}`);
+          notice(localized("Pinned {name}", { name: child.name }));
         } catch (err) { showError(err); }
       }),
       el("div", null, "pop-sep"),
-      ctxItem("Ask AI about this", "spark", () => {
+      ctxItem(localized("Ask AI about this"), "spark", () => {
         state.selected = new Set([subId]);
         reflectSelectionUI();
         ensureAiDrawerOpen();
@@ -871,16 +884,17 @@
   /* Card Badge & Rich Body Rendering */
   function cardBadgeText(entry) {
     const sub = entry.subtype || entry.kind;
+    const ext = EXT_LABELS[entry.ext] || entry.ext;
     if (sub === "deck") {
       const count = entry.meta?.slides?.length;
-      return count ? `${count} slides` : (entry.ext || "PPTX");
+      return count ? slideCount(count) : (ext || "PPTX");
     }
     if (sub === "sheet") {
       const r = entry.meta?.rows?.length || entry.meta?.table_preview?.length;
-      return r ? `${r} rows` : (entry.ext || "SHEET");
+      return r ? localized(r === 1 ? "{n} row" : "{n} rows", { n: r }) : (ext || EXT_LABELS.sheet);
     }
     if (sub === "folder") {
-      return "Folder";
+      return TYPE_LABELS.folder;
     }
     if (sub === "checklist") {
       const list = entry.meta?.entries || [];
@@ -888,14 +902,14 @@
       return `${done}/${list.length}`;
     }
     if (entry.kind === "event") {
-      return formatRelDate(entry.meta?.start) || "Event";
+      return formatRelDate(entry.meta?.start) || TYPE_LABELS.event;
     }
     if (entry.kind === "mail") {
-      return formatRelDate(entry.meta?.date) || "Mail";
+      return formatRelDate(entry.meta?.date) || TYPE_LABELS.mail;
     }
     if (entry.readonly && entry.source === "agent_report") return "Agent";
-    if (entry.ext) return entry.ext.toUpperCase();
-    return TYPE_LABELS[sub] || "Item";
+    if (ext) return ext.toUpperCase();
+    return TYPE_LABELS[sub] || localized("Item");
   }
 
   function cardFooterMeta(entry) {
@@ -908,10 +922,10 @@
     }
     if (entry.kind === "event") {
       const d = entry.meta?.start ? new Date(entry.meta.start) : null;
-      const t = d && !Number.isNaN(d.getTime())
-        ? d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      const time = d && !Number.isNaN(d.getTime())
+        ? d.toLocaleTimeString(YuOsApp.language, { hour: "numeric", minute: "2-digit" })
         : "";
-      return [t, entry.meta?.location].filter(Boolean).join(" · ");
+      return [time, entry.meta?.location].filter(Boolean).join(" · ");
     }
     return formatRelDate(entry.modified || entry.added);
   }
@@ -997,7 +1011,7 @@
     }
 
     if (entry.kind === "mail") {
-      const sender = String(meta.from || "Unknown");
+      const sender = String(meta.from || localized("Unknown"));
       const initial = sender.trim().charAt(0).toUpperCase() || "M";
       const fromLine = el("div", null, "c-mail-from");
       fromLine.append(el("span", initial, "avatar-sm"), el("span", sender.split("<")[0].trim() || sender));
@@ -1008,12 +1022,12 @@
 
     if (sub === "folder" && entry.ref) {
       const open = state.expandedCardFolders.has(entry.ref);
-      const countLabel = meta.entry_count !== undefined ? `${meta.entry_count} items` : "Browse files";
+      const countLabel = meta.entry_count !== undefined ? itemCount(meta.entry_count) : localized("Browse files");
       const toggleBtn = el("button", null, "c-folder-toggle");
       toggleBtn.type = "button";
       const chev = el("span", null, `nav-twisty${open ? " open" : ""}`);
       chev.append(svgIcon("chevron", "xs"));
-      toggleBtn.append(chev, el("span", open ? "Hide contents" : countLabel));
+      toggleBtn.append(chev, el("span", open ? localized("Hide contents") : countLabel));
       toggleBtn.onpointerdown = (ev) => ev.stopPropagation();
       toggleBtn.onclick = async (ev) => {
         ev.stopPropagation();
@@ -1050,7 +1064,7 @@
     }
 
     const folderHint = entry.ref && entry.ref.includes("/")
-      ? `in ${entry.ref.split("/").slice(-2, -1)[0] || "/"}`
+      ? localized("in {folder}", { folder: entry.ref.split("/").slice(-2, -1)[0] || "/" })
       : "";
     const preview = (entry.body || meta.preview || meta.description || folderHint)
       .replace(/^#+\s*/gm, "")
@@ -1120,7 +1134,7 @@
       top.append(typeGlyph(entry.subtype || entry.kind, false), el("span", cardBadgeText(entry), "c-badge"), el("span", null, "c-spacer"));
       if (l.ai_enabled === false) {
         const lock = el("span", null, "c-lock");
-        lock.title = "Excluded from AI context";
+        lock.title = localized("Excluded from AI context");
         lock.append(svgIcon("lock", "xs"));
         top.append(lock);
       }
@@ -1130,7 +1144,7 @@
       }
       const openBtn = el("button", null, "c-open-btn");
       openBtn.type = "button";
-      openBtn.title = "Open in workspace";
+      openBtn.title = localized("Open in workspace");
       openBtn.append(svgIcon("open", "xs"));
       openBtn.onpointerdown = (ev) => ev.stopPropagation();
       openBtn.onclick = (ev) => { ev.stopPropagation(); openInStage(entry.id); };
@@ -1183,7 +1197,7 @@
     const rows = allEntries().filter(matchesFilter).sort(compareEntries);
     emptyBox.hidden = rows.length > 0;
     if (!rows.length) {
-      emptyBox.textContent = hasActiveFilters() ? "No matching items." : "Project is empty.";
+      emptyBox.textContent = localized(hasActiveFilters() ? "No matching items." : "Project is empty.");
       return;
     }
 
@@ -1208,11 +1222,11 @@
       if (entry.kind === "file") subline = entry.ref || "";
       else if (entry.kind === "mail") subline = [entry.meta?.from, entry.meta?.snippet].filter(Boolean).join(" — ");
       else if (entry.kind === "event") subline = [entry.meta?.location, entry.meta?.description].filter(Boolean).join(" · ");
-      else if (entry.kind === "deck") subline = `${entry.meta?.slides?.length || 0} slides`;
+      else if (entry.kind === "deck") subline = slideCount(entry.meta?.slides?.length || 0);
       else if (entry.kind === "sheet") subline = (entry.meta?.columns || []).join(" · ");
       else if (entry.kind === "widget") {
         const list = entry.meta?.entries || [];
-        subline = `${list.filter((i) => i.done).length} of ${list.length} completed`;
+        subline = localized("{done} of {total} completed", { done: list.filter((i) => i.done).length, total: list.length });
       } else {
         subline = (entry.body || "").replace(/^#+\s*/gm, "").replace(/\*\*(.+?)\*\*/g, "$1").trim().slice(0, 90);
       }
@@ -1229,13 +1243,13 @@
       const tdMod = el("td", formatRelDate(entry.modified || entry.added));
       const sizeStr = entry.meta?.size !== undefined && !entry.meta?.directory
         ? formatSize(entry.meta.size)
-        : (entry.kind === "mail" ? "Yu Mail" : entry.kind === "event" ? "Calendar" : entry.deliverable ? "Studio" : "");
+        : (entry.kind === "mail" ? APP_LABELS.mail : entry.kind === "event" ? APP_LABELS.calendar : entry.deliverable ? localized("Studio") : "");
       const tdSize = el("td", sizeStr);
 
       const tdAi = el("td", null, "col-ai");
       const aiBtn = el("button", null, "icon-btn xs");
       aiBtn.type = "button";
-      aiBtn.title = l.ai_enabled === false ? "Excluded from AI (click to allow)" : "Readable by AI (click to lock)";
+      aiBtn.title = localized(l.ai_enabled === false ? "Excluded from AI (click to allow)" : "Readable by AI (click to lock)");
       aiBtn.append(svgIcon(l.ai_enabled === false ? "lock" : "unlock", "xs"));
       aiBtn.onclick = (ev) => { ev.stopPropagation(); toggleAiAccess([entry.id], l.ai_enabled === false); };
       tdAi.append(aiBtn);
@@ -1243,7 +1257,7 @@
       const tdAct = el("td", null, "col-act");
       const openBtn = el("button", null, "icon-btn xs");
       openBtn.type = "button";
-      openBtn.title = "Open";
+      openBtn.title = localized("Open");
       openBtn.append(svgIcon("open", "xs"));
       openBtn.onclick = (ev) => { ev.stopPropagation(); openInStage(entry.id); };
       const moreBtn = el("button", null, "icon-btn xs");
@@ -1312,7 +1326,7 @@
     });
     const count = state.selected.size;
     $("selection-bar").hidden = count < 2;
-    $("selection-count").textContent = `${count} selected`;
+    $("selection-count").textContent = localized("{n} selected", { n: count });
 
     const badge = $("ai-context-badge");
     badge.hidden = count === 0;
@@ -1733,7 +1747,7 @@
             return;
           } catch {}
         }
-        await createArtifact("note", trimmed.split("\n")[0].slice(0, 48) || "Clipped note", trimmed, x, y, false);
+        await createArtifact("note", trimmed.split("\n")[0].slice(0, 48) || localized("Clipped note"), trimmed, x, y, false);
       }
     });
   }
@@ -1779,7 +1793,7 @@
     renderCanvas();
     try {
       await call("layout_save", { space: state.space, updates: JSON.stringify(updates) });
-      notice("Arranged neatly");
+      notice(localized("Arranged neatly"));
     } catch (err) { showError(err); }
   }
 
@@ -1796,7 +1810,7 @@
     try {
       const sec = await call("section_save", {
         space: state.space,
-        title: `Workstream ${(state.overview?.sections?.length || 0) + 1}`,
+        title: localized("Workstream {n}", { n: (state.overview?.sections?.length || 0) + 1 }),
         color: SEC_COLORS[(state.overview?.sections?.length || 0) % SEC_COLORS.length],
         x: snap(minX - pad), y: snap(minY - pad),
         w: snap(maxX - minX + pad * 2), h: snap(maxY - minY + pad * 2),
@@ -1812,7 +1826,7 @@
     try {
       await call("layout_save", { space: state.space, updates: JSON.stringify(updates) });
       await refresh();
-      notice(enable ? "AI reading enabled" : "Excluded from AI context");
+      notice(localized(enable ? "AI reading enabled" : "Excluded from AI context"));
     } catch (err) { showError(err); }
   }
 
@@ -1847,35 +1861,35 @@
     const l = layoutOf(entry.id);
 
     if (!multi) {
-      menu.append(ctxItem("Open in workspace", "open", () => openInStage(entry.id)));
+      menu.append(ctxItem(localized("Open in workspace"), "open", () => openInStage(entry.id)));
       const extTarget = externalTargetFor(entry);
       if (extTarget) {
-        menu.append(ctxItem(`Open in ${APP_LABELS[extTarget]}`, "open", () => launchExternal(extTarget, entry.ref || "")));
+        menu.append(ctxItem(localized("Open in {app}", { app: APP_LABELS[extTarget] }), "open", () => launchExternal(extTarget, entry.ref || "")));
       }
       menu.append(el("div", null, "pop-sep"));
     }
 
     menu.append(
-      ctxItem(multi ? `Ask AI about ${ids.length} items` : "Ask AI about this", "spark", () => {
+      ctxItem(multi ? localized("Ask AI about {n} items", { n: ids.length }) : localized("Ask AI about this"), "spark", () => {
         ensureAiDrawerOpen();
         $("prompt").focus();
       }),
-      ctxItem("Draft slide deck from selection", "deck", () => quickAiGenerate("deck", `Build a slide deck from the selected materials.`)),
-      ctxItem("Write summary doc from selection", "doc", () => quickAiGenerate("doc", `Write a structured project document from the selected materials.`)),
+      ctxItem(localized("Draft slide deck from selection"), "deck", () => quickAiGenerate("deck", `Build a slide deck from the selected materials.`)),
+      ctxItem(localized("Write summary doc from selection"), "doc", () => quickAiGenerate("doc", `Write a structured project document from the selected materials.`)),
       el("div", null, "pop-sep")
     );
 
     if (!entry.readonly) {
-      menu.append(ctxItem("Edit tags…", "tag", () => openTagsDialog(entry)));
+      menu.append(ctxItem(localized("Edit tags…"), "tag", () => openTagsDialog(entry)));
       const swatchBar = el("div", null, "ctx-swatch-bar");
       const quickLabels = {
-        blue: "In Progress", green: "Approved", amber: "Review",
-        red: "Priority", purple: "Design", teal: "Research",
+        blue: localized("In Progress"), green: localized("Approved"), amber: localized("Review"),
+        red: localized("Priority"), purple: localized("Design"), teal: localized("Research"),
       };
       ["blue", "green", "amber", "red", "purple", "teal"].forEach((col) => {
         const dot = el("button", null, `swatch-dot ${col}`);
         dot.type = "button";
-        dot.title = `Tag: ${quickLabels[col]}`;
+        dot.title = localized("Tag: {name}", { name: quickLabels[col] });
         dot.onclick = async () => {
           closeAllMenus();
           for (const id of ids) {
@@ -1895,16 +1909,16 @@
     }
 
     if (state.view === "canvas") {
-      menu.append(ctxItem("Group in section", "section", () => groupSelectionInSection()));
+      menu.append(ctxItem(localized("Group in section"), "section", () => groupSelectionInSection()));
     }
 
     const aiAllowed = l.ai_enabled !== false;
     menu.append(
-      ctxItem(aiAllowed ? "Exclude from AI context" : "Allow AI to read", aiAllowed ? "lock" : "unlock", () => {
+      ctxItem(localized(aiAllowed ? "Exclude from AI context" : "Allow AI to read"), aiAllowed ? "lock" : "unlock", () => {
         toggleAiAccess(ids, !aiAllowed);
       }),
       el("div", null, "pop-sep"),
-      ctxItem(multi ? `Remove ${ids.length} items` : "Remove from workspace", "trash", () => removeItems(ids), true)
+      ctxItem(multi ? localized("Remove {n} items", { n: ids.length }) : localized("Remove from workspace"), "trash", () => removeItems(ids), true)
     );
 
     positionMenu(menu, clientX, clientY);
@@ -1914,24 +1928,24 @@
     closeAllMenus();
     const menu = $("ctx-menu");
     menu.replaceChildren(
-      ctxItem("New document", "doc", () => createArtifact("doc", "Untitled document", "", cx, cy, true)),
-      ctxItem("New slide deck", "deck", () => createArtifact("deck", "Project deck", "", cx, cy, true)),
-      ctxItem("New spreadsheet", "sheet", () => createArtifact("sheet", "Project sheet", "", cx, cy, true)),
-      ctxItem("New checklist", "checklist", () => createArtifact("widget", "Action checklist", "", cx, cy, false)),
-      ctxItem("New sticky note", "note", () => createArtifact("note", "Quick note", "", cx, cy, true)),
-      ctxItem("New section frame", "section", async () => {
+      ctxItem(localized("New document"), "doc", () => createArtifact("doc", localized("Untitled document"), "", cx, cy, true)),
+      ctxItem(localized("New slide deck"), "deck", () => createArtifact("deck", localized("Project deck"), "", cx, cy, true)),
+      ctxItem(localized("New spreadsheet"), "sheet", () => createArtifact("sheet", localized("Project sheet"), "", cx, cy, true)),
+      ctxItem(localized("New checklist"), "checklist", () => createArtifact("widget", localized("Action checklist"), "", cx, cy, false)),
+      ctxItem(localized("New sticky note"), "note", () => createArtifact("note", localized("Quick note"), "", cx, cy, true)),
+      ctxItem(localized("New section frame"), "section", async () => {
         await call("section_save", {
           space: state.space,
-          title: `Section ${(state.overview?.sections?.length || 0) + 1}`,
+          title: localized("Section {n}", { n: (state.overview?.sections?.length || 0) + 1 }),
           color: SEC_COLORS[(state.overview?.sections?.length || 0) % SEC_COLORS.length],
           x: cx, y: cy, w: 560, h: 380,
         });
         await refresh();
       }),
       el("div", null, "pop-sep"),
-      ctxItem("Import files, mail, or events…", "plus", () => openImportDialog("file")),
-      ctxItem("Tidy canvas", "sheet", () => tidyCards(false)),
-      ctxItem("Fit to screen", "open", () => fitCanvas())
+      ctxItem(localized("Import files, mail, or events…"), "plus", () => openImportDialog("file")),
+      ctxItem(localized("Tidy canvas"), "sheet", () => tidyCards(false)),
+      ctxItem(localized("Fit to screen"), "open", () => fitCanvas())
     );
     positionMenu(menu, clientX, clientY);
   }
@@ -1940,8 +1954,8 @@
     closeAllMenus();
     const menu = $("ctx-menu");
     menu.replaceChildren(
-      ctxItem("Rename section…", "doc", () => promptRenameSection(sec)),
-      ctxItem("Select cards in section", "check", () => {
+      ctxItem(localized("Rename section…"), "doc", () => promptRenameSection(sec)),
+      ctxItem(localized("Select cards in section"), "check", () => {
         const inside = allEntries().filter((e) => {
           const l = layoutOf(e.id);
           return l.section_id === sec.id || findContainingSection(l.x + l.w / 2, l.y + l.h / 2) === sec.id;
@@ -1967,7 +1981,7 @@
     menu.append(
       bar,
       el("div", null, "pop-sep"),
-      ctxItem("Delete section frame", "trash", async () => {
+      ctxItem(localized("Delete section frame"), "trash", async () => {
         await call("section_delete", { space: state.space, id: sec.id });
         await refresh();
       }, true)
@@ -1978,7 +1992,7 @@
   function openTagColorMenu(clientX, clientY, tagName) {
     closeAllMenus();
     const menu = $("ctx-menu");
-    menu.replaceChildren(el("div", `Color · ${tagName}`, "pop-sec-label"));
+    menu.replaceChildren(el("div", localized("Color · {name}", { name: tagName }), "pop-sec-label"));
     const bar = el("div", null, "ctx-swatch-bar");
     TAG_COLORS.forEach((c) => {
       const dot = el("button", null, `swatch-dot ${c}${tagColor(tagName) === c ? " selected" : ""}`);
@@ -1995,7 +2009,7 @@
   }
 
   async function promptRenameSection(sec) {
-    const next = window.prompt("Section title", sec.title);
+    const next = window.prompt(localized("Section title"), sec.title);
     if (!next || !next.trim()) return;
     try {
       await call("section_save", {
@@ -2021,7 +2035,7 @@
   async function launchExternal(target, path) {
     try {
       await call("launch_external", { target, path: path || "" });
-      notice(`Opened ${APP_LABELS[target] || target}`);
+      notice(localized("Opened {app}", { app: APP_LABELS[target] || target }));
     } catch (err) { showError(err); }
   }
 
@@ -2033,7 +2047,7 @@
         closeStageTab(id);
       }
       await refresh();
-      notice(ids.length > 1 ? `Removed ${ids.length} items` : "Removed from workspace");
+      notice(ids.length > 1 ? localized("Removed {n} items", { n: ids.length }) : localized("Removed from workspace"));
     } catch (err) { showError(err); }
   }
 
@@ -2051,7 +2065,7 @@
   }
 
   async function openInStage(id) {
-    const existing = state.openTabs.find((t) => t.id === id);
+    const existing = state.openTabs.find((tab) => tab.id === id);
     if (existing) {
       state.activeTab = id;
       autoArrangePanelsForStage();
@@ -2074,7 +2088,7 @@
   }
 
   function closeStageTab(id) {
-    const idx = state.openTabs.findIndex((t) => t.id === id);
+    const idx = state.openTabs.findIndex((tab) => tab.id === id);
     if (idx === -1) return;
     state.openTabs.splice(idx, 1);
     if (state.activeTab === id) {
@@ -2150,7 +2164,7 @@
       tabsEl.append(btn);
     });
 
-    const active = state.openTabs.find((t) => t.id === state.activeTab) || state.openTabs[0];
+    const active = state.openTabs.find((tab) => tab.id === state.activeTab) || state.openTabs[0];
     if (!active) return;
     const d = active.data;
 
@@ -2193,7 +2207,7 @@
       scroll.append(
         el("h2", d.title),
         el("p", d.path || "", "c-meta"),
-        el("pre", d.body || "Binary file — open in system application to view full layout.", "mail-body")
+        el("pre", d.body || localized("Binary file — open in system application to view full layout."), "mail-body")
       );
       bodyEl.append(scroll);
     }
@@ -2215,12 +2229,12 @@
         tab.dirty = false;
         await refresh();
         renderSplitStage();
-        notice("Saved");
+        notice(localized("Saved"));
       } catch (err) { showError(err); }
     };
 
     if (!d.is_file && d.viewer === "doc") {
-      const expBtn = el("button", "Export", "btn subtle");
+      const expBtn = el("button", localized("Export"), "btn subtle");
       expBtn.type = "button";
       expBtn.onclick = () => openExportDialog(d.title, d.body || "", ".md");
       actEl.prepend(expBtn);
@@ -2228,7 +2242,7 @@
     if (d.editable) {
       const saveBtn = el("button", null, "btn primary");
       saveBtn.type = "button";
-      saveBtn.append(svgIcon("save", "xs"), el("span", "Save"));
+      saveBtn.append(svgIcon("save", "xs"), el("span", localized("Save")));
       saveBtn.onclick = saveCurrent;
       actEl.append(saveBtn);
     }
@@ -2237,7 +2251,8 @@
       const bar = el("div", null, "editor-bar");
       if (d.editable) {
         [
-          ["H1", "# "], ["H2", "## "], ["B", "**bold**"], ["List", "- "], ["Task", "- [ ] "],
+          ["H1", "# "], ["H2", "## "], ["B", `**${localized("bold")}**`],
+          [localized("List"), "- "], [localized("Task"), "- [ ] "],
         ].forEach(([lbl, snippet]) => {
           const b = el("button", lbl, "fmt-btn");
           b.type = "button";
@@ -2250,9 +2265,9 @@
         });
       }
       bar.append(el("span", null, "c-spacer"));
-      ["edit", "split", "preview"].forEach((mode) => {
+      [["edit", localized("Edit")], ["split", localized("Split")], ["preview", localized("Preview")]].forEach(([mode, label]) => {
         if (!d.editable && mode !== "preview") return;
-        const b = el("button", mode[0].toUpperCase() + mode.slice(1), `fmt-btn${tab.docMode === mode ? " active" : ""}`);
+        const b = el("button", label, `fmt-btn${tab.docMode === mode ? " active" : ""}`);
         b.type = "button";
         b.onclick = () => { tab.docMode = mode; renderSplitStage(); };
         bar.append(b);
@@ -2301,7 +2316,7 @@
     if (d.editable) {
       const saveBtn = el("button", null, "btn primary");
       saveBtn.type = "button";
-      saveBtn.append(svgIcon("save", "xs"), el("span", "Save"));
+      saveBtn.append(svgIcon("save", "xs"), el("span", localized("Save")));
       saveBtn.onclick = async () => {
         try {
           await call("artifact_save", {
@@ -2311,7 +2326,7 @@
           tab.dirty = false;
           await refresh();
           renderSplitStage();
-          notice("Deck saved");
+          notice(localized("Deck saved"));
         } catch (err) { showError(err); }
       };
       actEl.append(saveBtn);
@@ -2319,11 +2334,11 @@
 
     const bar = el("div", null, "editor-bar");
     if (d.editable) {
-      const addSlide = el("button", "+ Slide", "fmt-btn");
+      const addSlide = el("button", localized("+ Slide"), "fmt-btn");
       addSlide.type = "button";
       addSlide.onclick = () => {
         d.slides.splice(tab.slideIdx + 1, 0, {
-          id: `s-${Date.now()}`, layout: "bullets", title: "New slide", subtitle: "", bullets: ["Key point"],
+          id: `s-${Date.now()}`, layout: "bullets", title: localized("New slide"), subtitle: "", bullets: [localized("Key point")],
         });
         tab.slideIdx += 1;
         tab.dirty = true;
@@ -2331,7 +2346,7 @@
       };
       const delSlide = el("button", null, "icon-btn xs");
       delSlide.type = "button";
-      delSlide.title = "Delete slide";
+      delSlide.title = localized("Delete slide");
       delSlide.append(svgIcon("trash", "xs"));
       delSlide.disabled = d.slides.length <= 1;
       delSlide.onclick = () => {
@@ -2345,10 +2360,10 @@
 
       const swatches = el("div", null, "ctx-swatch-bar");
       swatches.style.padding = "0 4px";
-      DECK_THEMES.forEach((th) => {
+      Object.entries(DECK_THEMES).forEach(([th, label]) => {
         const dot = el("button", null, `swatch-dot ${th}${(d.theme || "cobalt") === th ? " selected" : ""}`);
         dot.type = "button";
-        dot.title = th[0].toUpperCase() + th.slice(1);
+        dot.title = label;
         dot.onclick = () => { d.theme = th; tab.dirty = true; renderSplitStage(); };
         swatches.append(dot);
       });
@@ -2357,7 +2372,7 @@
     bar.append(el("span", null, "c-spacer"));
     const presBtn = el("button", null, "fmt-btn active");
     presBtn.type = "button";
-    presBtn.append(svgIcon("play", "xs"), el("span", "Present"));
+    presBtn.append(svgIcon("play", "xs"), el("span", localized("Present")));
     presBtn.onclick = () => startPresentation(d.title, d.slides, d.theme || "cobalt", tab.slideIdx);
     bar.append(presBtn);
     bodyEl.append(bar);
@@ -2368,7 +2383,7 @@
       const th = el("button", null, `slide-thumb${idx === tab.slideIdx ? " active" : ""}`);
       th.type = "button";
       th.draggable = Boolean(d.editable);
-      th.append(el("span", String(idx + 1), "slide-thumb-num"), el("span", sl.title || "Untitled", "slide-thumb-title"));
+      th.append(el("span", String(idx + 1), "slide-thumb-num"), el("span", sl.title || localized("Untitled"), "slide-thumb-title"));
       th.onclick = () => { tab.slideIdx = idx; renderSplitStage(); };
       th.ondragstart = (ev) => ev.dataTransfer.setData("text/plain", String(idx));
       th.ondragover = (ev) => ev.preventDefault();
@@ -2391,19 +2406,19 @@
 
     const tIn = el("input", null, "slide-edit-title");
     tIn.value = current.title || "";
-    tIn.placeholder = "Slide title";
+    tIn.placeholder = localized("Slide title");
     tIn.readOnly = !d.editable;
     tIn.oninput = () => { current.title = tIn.value; tab.dirty = true; };
 
     const sIn = el("input", null, "slide-edit-sub");
     sIn.value = current.subtitle || "";
-    sIn.placeholder = "Subtitle";
+    sIn.placeholder = localized("Subtitle");
     sIn.readOnly = !d.editable;
     sIn.oninput = () => { current.subtitle = sIn.value; tab.dirty = true; };
 
     const bIn = el("textarea", null, "slide-edit-bullets");
     bIn.value = (current.bullets || []).join("\n");
-    bIn.placeholder = "One bullet point per line…";
+    bIn.placeholder = localized("One bullet point per line…");
     bIn.readOnly = !d.editable;
     bIn.oninput = () => {
       current.bullets = bIn.value.split("\n").filter((l) => l.trim().length > 0);
@@ -2419,7 +2434,7 @@
 
   function renderSheetStage(tab, bodyEl, actEl) {
     const d = tab.data;
-    d.columns = d.columns?.length ? d.columns : ["Column 1", "Column 2"];
+    d.columns = d.columns?.length ? d.columns : [1, 2].map((n) => localized("Column {n}", { n }));
     d.rows = d.rows || [];
 
     const toCsv = () => {
@@ -2434,7 +2449,7 @@
     if (d.editable) {
       const saveBtn = el("button", null, "btn primary");
       saveBtn.type = "button";
-      saveBtn.append(svgIcon("save", "xs"), el("span", "Save"));
+      saveBtn.append(svgIcon("save", "xs"), el("span", localized("Save")));
       saveBtn.onclick = async () => {
         try {
           if (d.is_file) {
@@ -2448,28 +2463,28 @@
           tab.dirty = false;
           await refresh();
           renderSplitStage();
-          notice("Table saved");
+          notice(localized("Table saved"));
         } catch (err) { showError(err); }
       };
       actEl.append(saveBtn);
 
       const bar = el("div", null, "editor-bar");
-      const addRow = el("button", "+ Row", "fmt-btn");
+      const addRow = el("button", localized("+ Row"), "fmt-btn");
       addRow.type = "button";
       addRow.onclick = () => {
         d.rows.push(d.columns.map(() => ""));
         tab.dirty = true;
         renderSplitStage();
       };
-      const addCol = el("button", "+ Column", "fmt-btn");
+      const addCol = el("button", localized("+ Column"), "fmt-btn");
       addCol.type = "button";
       addCol.onclick = () => {
-        d.columns.push(`Col ${d.columns.length + 1}`);
+        d.columns.push(localized("Col {n}", { n: d.columns.length + 1 }));
         d.rows.forEach((r) => r.push(""));
         tab.dirty = true;
         renderSplitStage();
       };
-      const expCsv = el("button", "Export CSV", "fmt-btn");
+      const expCsv = el("button", localized("Export CSV"), "fmt-btn");
       expCsv.type = "button";
       expCsv.onclick = () => openExportDialog(d.title, toCsv(), ".csv");
       bar.append(addRow, addCol, el("span", null, "c-spacer"), expCsv);
@@ -2525,11 +2540,11 @@
         tab.dirty = false;
         await refresh();
         renderSplitStage();
-        notice("Saved");
+        notice(localized("Saved"));
       } catch (err) { showError(err); }
     };
 
-    const saveBtn = el("button", "Save", "btn primary");
+    const saveBtn = el("button", localized("Save"), "btn primary");
     saveBtn.type = "button";
     saveBtn.onclick = saveWidget;
     actEl.append(saveBtn);
@@ -2553,7 +2568,7 @@
       txt.value = item.text || "";
       txt.oninput = () => { item.text = txt.value; tab.dirty = true; };
 
-      const syncTodo = el("button", "+ Calendar", "btn subtle");
+      const syncTodo = el("button", localized("+ Calendar"), "btn subtle");
       syncTodo.type = "button";
       syncTodo.onclick = async () => {
         try {
@@ -2561,7 +2576,7 @@
             space: state.space, action: "calendar_task",
             payload: JSON.stringify({ title: item.text, due: item.due || "" }),
           });
-          notice("Added to Calendar tasks");
+          notice(localized("Added to Calendar tasks"));
         } catch (err) { showError(err); }
       };
 
@@ -2574,7 +2589,7 @@
       scroll.append(row);
     });
 
-    const addBtn = el("button", "+ Add item", "btn subtle");
+    const addBtn = el("button", localized("+ Add item"), "btn subtle");
     addBtn.type = "button";
     addBtn.style.marginTop = "10px";
     addBtn.onclick = () => {
@@ -2597,7 +2612,7 @@
     treeWrap.style.marginTop = "10px";
     const entries = d.entries || [];
     if (!entries.length) {
-      treeWrap.append(el("div", "Empty folder", "nav-empty"));
+      treeWrap.append(el("div", localized("Empty folder"), "nav-empty"));
     } else {
       entries.forEach((entry) => {
         const subId = `path:${entry.path}`;
@@ -2610,17 +2625,17 @@
           const twisty = el("span", null, `nav-twisty${isOpen ? " open" : ""}`);
           twisty.append(svgIcon("chevron", "xs"));
           const txt = el("div", null, "cand-text");
-          txt.append(el("b", entry.name), el("span", "Folder"));
+          txt.append(el("b", entry.name), el("span", TYPE_LABELS.folder));
           main.append(twisty, typeGlyph("folder", false), txt);
 
-          const pinBtn = el("button", "Pin to canvas", "btn subtle");
+          const pinBtn = el("button", localized("Pin to canvas"), "btn subtle");
           pinBtn.type = "button";
           pinBtn.onclick = async (ev) => {
             ev.stopPropagation();
             try {
               await call("add", { space: state.space, kind: "file", ref: entry.path });
               await refresh();
-              notice(`Pinned ${entry.name}`);
+              notice(localized("Pinned {name}", { name: entry.name }));
             } catch (err) { showError(err); }
           };
 
@@ -2648,10 +2663,10 @@
           row.style.cursor = "pointer";
           const main = el("div", null, "cand-main");
           const txt = el("div", null, "cand-text");
-          txt.append(el("b", entry.name), el("span", formatSize(entry.size) || (entry.subtype || "File")));
+          txt.append(el("b", entry.name), el("span", formatSize(entry.size) || TYPE_LABELS[entry.subtype] || TYPE_LABELS.file));
           main.append(el("span", null, "nav-twisty-spacer"), typeGlyph(entry.subtype, false), txt);
 
-          const pinBtn = el("button", "Pin to canvas", "btn subtle");
+          const pinBtn = el("button", localized("Pin to canvas"), "btn subtle");
           pinBtn.type = "button";
           pinBtn.onclick = async (ev) => {
             ev.stopPropagation();
@@ -2676,11 +2691,11 @@
     const d = tab.data;
     const replyBtn = el("button", null, "btn primary");
     replyBtn.type = "button";
-    replyBtn.append(svgIcon("spark", "xs"), el("span", "Draft reply"));
+    replyBtn.append(svgIcon("spark", "xs"), el("span", localized("Draft reply")));
     replyBtn.onclick = () => {
       state.selected = new Set([d.id]);
       reflectSelectionUI();
-      quickAiGenerate("email", `Draft a concise reply to "${d.title}" from ${d.from}.`);
+      quickAiGenerate("email", localized("Draft a concise reply to “{title}” from {from}.", { title: d.title, from: d.from }));
     };
     actEl.prepend(replyBtn);
 
@@ -2690,20 +2705,20 @@
       el("div", d.title, "mail-subject"),
       el("div", null, "mail-meta-line")
     );
-    head.lastChild.append(el("span", `From: ${d.from || "—"}`), el("span", formatRelDate(d.date)));
-    if (d.to) head.append(el("div", `To: ${d.to}`, "c-meta"));
+    head.lastChild.append(el("span", localized("From: {name}", { name: d.from || "—" })), el("span", formatRelDate(d.date)));
+    if (d.to) head.append(el("div", localized("To: {name}", { name: d.to }), "c-meta"));
     scroll.append(head, el("div", d.body || "", "mail-body"));
     bodyEl.append(scroll);
   }
 
   function renderEventStage(tab, bodyEl, actEl) {
     const d = tab.data;
-    const todoBtn = el("button", "Prep checklist", "btn subtle");
+    const todoBtn = el("button", localized("Prep checklist"), "btn subtle");
     todoBtn.type = "button";
     todoBtn.onclick = () => {
       state.selected = new Set([d.id]);
       reflectSelectionUI();
-      quickAiGenerate("checklist", `Create a preparation checklist for "${d.title}".`);
+      quickAiGenerate("checklist", localized("Create a preparation checklist for “{title}”.", { title: d.title }));
     };
     actEl.prepend(todoBtn);
 
@@ -2713,8 +2728,8 @@
       el("div", d.title, "mail-subject"),
       el("div", [d.start, d.end].filter(Boolean).join(" → "), "c-meta")
     );
-    if (d.location) head.append(el("div", `Location: ${d.location}`, "c-meta"));
-    scroll.append(head, el("div", d.description || "No additional notes.", "mail-body"));
+    if (d.location) head.append(el("div", localized("Location: {place}", { place: d.location }), "c-meta"));
+    scroll.append(head, el("div", d.description || localized("No additional notes."), "mail-body"));
     bodyEl.append(scroll);
   }
 
@@ -2767,21 +2782,21 @@
       if (state.selected.size > 4) strip.append(el("span", `+${state.selected.size - 4}`));
     } else {
       const readable = allEntries().filter((e) => layoutOf(e.id).ai_enabled !== false).length;
-      strip.append(el("span", `Project scope · ${readable} items`));
+      strip.append(el("span", localized("Project scope · {items}", { items: itemCount(readable) })));
     }
   }
 
   function renderAiChatsSelect() {
     const chats = state.overview?.chats || [];
     const active = chats.find((c) => c.id === state.chat);
-    $("chat-select-label").textContent = active ? active.title : "New conversation";
+    $("chat-select-label").textContent = active ? active.title : localized("New conversation");
     $("del-chat-btn").hidden = !state.chat;
 
     const menu = $("chat-select-menu");
     menu.replaceChildren();
     const newBtn = el("button", null, `pop-item${!state.chat ? " selected" : ""}`);
     newBtn.type = "button";
-    newBtn.append(svgIcon("plus", "xs"), el("span", "New conversation", "pop-label"));
+    newBtn.append(svgIcon("plus", "xs"), el("span", localized("New conversation"), "pop-label"));
     if (!state.chat) newBtn.append(svgIcon("check", "xs"));
     newBtn.onclick = () => {
       closeAllMenus();
@@ -2822,10 +2837,10 @@
     if (!state.messages.length) {
       const grid = el("div", null, "ai-starter-grid");
       [
-        ["Write brief", "doc", "Write a structured project brief based on this workspace."],
-        ["Build slides", "deck", "Create a 5-slide executive presentation from this workspace."],
-        ["Action checklist", "checklist", "Extract next actions and deadlines into a project checklist."],
-        ["Draft email", "email", "Draft a concise stakeholder update email from these materials."],
+        [localized("Write brief"), "doc", localized("Write a structured project brief based on this workspace.")],
+        [localized("Build slides"), "deck", localized("Create a 5-slide executive presentation from this workspace.")],
+        [localized("Action checklist"), "checklist", localized("Extract next actions and deadlines into a project checklist.")],
+        [localized("Draft email"), "email", localized("Draft a concise stakeholder update email from these materials.")],
       ].forEach(([title, mode, promptText]) => {
         const card = el("button", null, "starter-card");
         card.type = "button";
@@ -2839,7 +2854,7 @@
 
     state.messages.forEach((msg) => {
       const wrap = el("div", null, `msg ${msg.role}`);
-      const bubble = el("div", msg.pending ? "Thinking…" : msg.content, "msg-bubble");
+      const bubble = el("div", msg.pending ? localized("Thinking…") : msg.content, "msg-bubble");
       wrap.append(bubble);
 
       if (msg.role === "assistant" && !msg.pending) {
@@ -2847,12 +2862,12 @@
           wrap.append(renderProposalCard(prop));
         });
         const actions = el("div", null, "msg-actions");
-        const asDoc = el("button", "+ Doc on canvas", "ghost-chip");
+        const asDoc = el("button", localized("+ Doc on canvas"), "ghost-chip");
         asDoc.type = "button";
-        asDoc.onclick = () => createArtifact("doc", "AI Draft", msg.content, undefined, undefined, true);
-        const saveFileBtn = el("button", "Save to Files", "ghost-chip");
+        asDoc.onclick = () => createArtifact("doc", localized("AI Draft"), msg.content, undefined, undefined, true);
+        const saveFileBtn = el("button", localized("Save to Files"), "ghost-chip");
         saveFileBtn.type = "button";
-        saveFileBtn.onclick = () => openExportDialog("AI Draft", msg.content, ".md");
+        saveFileBtn.onclick = () => openExportDialog(localized("AI Draft"), msg.content, ".md");
         actions.append(asDoc, saveFileBtn);
         wrap.append(actions);
       }
@@ -2863,37 +2878,37 @@
 
   function renderProposalCard(prop) {
     const card = el("div", null, "proposal-card");
-    const t = prop.type;
+    const type = prop.type;
 
-    if (t === "doc" || t === "deck" || t === "sheet" || t === "widget") {
+    if (type === "doc" || type === "deck" || type === "sheet" || type === "widget") {
       const head = el("div", null, "proposal-head");
-      head.append(typeGlyph(t, true), el("span", prop.title || TYPE_LABELS[t]));
-      const placeBtn = el("button", "Place on canvas & open", "btn primary");
+      head.append(typeGlyph(type, true), el("span", prop.title || TYPE_LABELS[type]));
+      const placeBtn = el("button", localized("Place on canvas & open"), "btn primary");
       placeBtn.type = "button";
       placeBtn.onclick = async () => {
-        const content = t === "doc"
+        const content = type === "doc"
           ? (prop.content || "")
-          : t === "deck"
+          : type === "deck"
             ? JSON.stringify({ slides: prop.slides || [], theme: "cobalt" })
-            : t === "sheet"
+            : type === "sheet"
               ? JSON.stringify({ columns: prop.columns || [], rows: prop.rows || [] })
               : JSON.stringify({ widget_type: prop.widget_type || "checklist", entries: prop.entries || [] });
-        await createArtifact(t, prop.title || "Untitled", content, undefined, undefined, true);
+        await createArtifact(type, prop.title || localized("Untitled"), content, undefined, undefined, true);
       };
       card.append(head, placeBtn);
       return card;
     }
 
-    if (t === "email_draft") {
+    if (type === "email_draft") {
       const head = el("div", null, "proposal-head");
-      head.append(typeGlyph("mail", true), el("span", "Email draft"));
+      head.append(typeGlyph("mail", true), el("span", localized("Email draft")));
       const toIn = el("input", null, "proposal-field");
-      toIn.value = prop.to || ""; toIn.placeholder = "To";
+      toIn.value = prop.to || ""; toIn.placeholder = localized("To");
       const subIn = el("input", null, "proposal-field");
-      subIn.value = prop.subject || ""; subIn.placeholder = "Subject";
+      subIn.value = prop.subject || ""; subIn.placeholder = localized("Subject");
       const bodyIn = el("textarea", null, "proposal-field");
       bodyIn.rows = 3; bodyIn.value = prop.body || "";
-      const confirmBtn = el("button", "Save draft to Yu Mail", "btn primary");
+      const confirmBtn = el("button", localized("Save draft to Yu Mail"), "btn primary");
       confirmBtn.type = "button";
       confirmBtn.onclick = async () => {
         try {
@@ -2901,32 +2916,32 @@
             space: state.space, action: "email_draft",
             payload: JSON.stringify({ to: toIn.value, subject: subIn.value, body: bodyIn.value }),
           });
-          notice("Saved to Yu Mail drafts");
+          notice(localized("Saved to Yu Mail drafts"));
         } catch (err) { showError(err); }
       };
       card.append(head, toIn, subIn, bodyIn, confirmBtn);
       return card;
     }
 
-    if (t === "calendar_event" || t === "calendar_task") {
-      const isEvent = t === "calendar_event";
+    if (type === "calendar_event" || type === "calendar_task") {
+      const isEvent = type === "calendar_event";
       const head = el("div", null, "proposal-head");
-      head.append(typeGlyph(isEvent ? "event" : "checklist", true), el("span", isEvent ? "Calendar event" : "Task"));
+      head.append(typeGlyph(isEvent ? "event" : "checklist", true), el("span", localized(isEvent ? "Calendar event" : "Task")));
       const titleIn = el("input", null, "proposal-field");
       titleIn.value = prop.title || "";
       const timeIn = el("input", null, "proposal-field");
       timeIn.value = isEvent ? (prop.start || "") : (prop.due || "");
-      timeIn.placeholder = isEvent ? "YYYY-MM-DDTHH:MM:00" : "Due date (YYYY-MM-DD)";
-      const confirmBtn = el("button", isEvent ? "Add to Calendar" : "Add to Calendar Tasks", "btn primary");
+      timeIn.placeholder = isEvent ? "YYYY-MM-DDTHH:MM:00" : localized("Due date (YYYY-MM-DD)");
+      const confirmBtn = el("button", localized(isEvent ? "Add to Calendar" : "Add to Calendar Tasks"), "btn primary");
       confirmBtn.type = "button";
       confirmBtn.onclick = async () => {
         try {
           const payload = isEvent
             ? { title: titleIn.value, start: timeIn.value, end: prop.end || "", location: prop.location || "", description: prop.description || "" }
             : { title: titleIn.value, due: timeIn.value, notes: prop.notes || "" };
-          await call("execute_action", { space: state.space, action: t, payload: JSON.stringify(payload) });
+          await call("execute_action", { space: state.space, action: type, payload: JSON.stringify(payload) });
           await refresh();
-          notice(isEvent ? "Event scheduled" : "Task added");
+          notice(localized(isEvent ? "Event scheduled" : "Task added"));
         } catch (err) { showError(err); }
       };
       card.append(head, titleIn, timeIn, confirmBtn);
@@ -2994,7 +3009,7 @@
 
   async function loadCandidates() {
     const box = $("candidate-results");
-    box.replaceChildren(el("div", "Loading…", "nav-empty"));
+    box.replaceChildren(el("div", localized("Loading…"), "nav-empty"));
     try {
       const res = await call("candidates", {
         kind: state.importKind,
@@ -3005,7 +3020,7 @@
       box.replaceChildren();
       const items = res.items || [];
       if (!items.length) {
-        box.append(el("div", "No items found.", "nav-empty"));
+        box.append(el("div", localized("No items found."), "nav-empty"));
         return;
       }
       items.forEach((cand) => {
@@ -3013,9 +3028,9 @@
         const main = el("button", null, "cand-main");
         main.type = "button";
         const sub = state.importKind === "file" ? (cand.subtype || (cand.directory ? "folder" : "file")) : state.importKind;
-        const title = cand.name || cand.subject || cand.title || "Untitled";
+        const title = cand.name || cand.subject || cand.title || localized("Untitled");
         const detail = state.importKind === "file"
-          ? (cand.directory ? "Folder" : formatSize(cand.size))
+          ? (cand.directory ? TYPE_LABELS.folder : formatSize(cand.size))
           : state.importKind === "mail"
             ? [cand.from, formatRelDate(cand.date)].filter(Boolean).join(" · ")
             : formatRelDate(cand.start);
@@ -3029,7 +3044,7 @@
           main.onclick = () => { $("file-location").value = cand.ref; loadCandidates(); };
         }
 
-        const addBtn = el("button", cand.directory ? "Share folder" : "Add", "btn subtle");
+        const addBtn = el("button", localized(cand.directory ? "Share folder" : "Add"), "btn subtle");
         addBtn.type = "button";
         addBtn.onclick = async () => {
           const ref = cand.ref || cand.id;
@@ -3039,7 +3054,7 @@
               space: state.space, kind: state.importKind, ref: String(ref),
               tags: $("new-item-tags").value,
             });
-            addBtn.textContent = "Added";
+            addBtn.textContent = localized("Added");
             await refresh();
           } catch (err) {
             addBtn.disabled = false;
@@ -3055,7 +3070,7 @@
   }
 
   function openSpaceDialog(existing) {
-    $("space-dialog-title").textContent = existing ? "Rename project" : "New project";
+    $("space-dialog-title").textContent = localized(existing ? "Rename project" : "New project");
     $("space-edit-id").value = existing?.id || "";
     $("space-name").value = existing?.name || "";
     $("space-dialog").showModal();
@@ -3075,9 +3090,9 @@
   function renderTagsDraft() {
     const box = $("tags-pill-editor");
     box.replaceChildren();
-    state.tagDraft.forEach((t, idx) => {
+    state.tagDraft.forEach((tag, idx) => {
       const pill = el("span", null, "tag-pill");
-      pill.append(el("span", null, `tag-dot ${tagColor(t)}`), el("span", t));
+      pill.append(el("span", null, `tag-dot ${tagColor(tag)}`), el("span", tag));
       const x = el("button", "×", "ghost-chip");
       x.type = "button";
       x.style.height = "16px"; x.style.padding = "0 3px";
@@ -3097,7 +3112,7 @@
 
   function openExportDialog(title, body, ext) {
     const slug = String(title || "document").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, "-").replace(/^-|-$/g, "") || "document";
-    $("export-title").value = title || "Document";
+    $("export-title").value = title || localized("Document");
     $("export-body").value = body || "";
     $("export-path").value = `~/Documents/${slug}${ext || ".md"}`;
     $("export-dialog").showModal();
@@ -3258,7 +3273,7 @@
       const c = screenToCanvas(vp.left + vp.width / 2, vp.top + vp.height / 2);
       await call("section_save", {
         space: state.space,
-        title: `Section ${(state.overview?.sections?.length || 0) + 1}`,
+        title: localized("Section {n}", { n: (state.overview?.sections?.length || 0) + 1 }),
         color: SEC_COLORS[(state.overview?.sections?.length || 0) % SEC_COLORS.length],
         x: snap(c.x - 270), y: snap(c.y - 180), w: 540, h: 360,
       });
@@ -3268,13 +3283,13 @@
       btn.onclick = () => {
         const k = btn.dataset.create;
         const titles = {
-          doc: "Project specification", deck: "Presentation deck",
-          sheet: "Project tracker", widget: "Milestone checklist", note: "Quick note",
+          doc: localized("Project specification"), deck: localized("Presentation deck"),
+          sheet: localized("Project tracker"), widget: localized("Milestone checklist"), note: localized("Quick note"),
         };
-        createArtifact(k, titles[k] || "Untitled", "", undefined, undefined, k !== "widget");
+        createArtifact(k, titles[k] || localized("Untitled"), "", undefined, undefined, k !== "widget");
       };
     });
-    $("nav-new-doc").onclick = () => createArtifact("doc", "Untitled document", "", undefined, undefined, true);
+    $("nav-new-doc").onclick = () => createArtifact("doc", localized("Untitled document"), "", undefined, undefined, true);
 
     $("tidy-btn").onclick = () => tidyCards(false);
     $("open-import").onclick = () => openImportDialog("file");
@@ -3405,7 +3420,7 @@
         });
         $("export-dialog").close();
         await refresh();
-        notice(`Saved ${res.path}`);
+        notice(localized("Saved {path}", { path: res.path }));
       } catch (err) { showError(err); }
     };
 
@@ -3432,11 +3447,9 @@
   if (window.innerWidth < 820) {
     $("navigator").classList.add("collapsed");
   }
-  YuOsApp.ready.then(async (app) => {
-    state.app = app;
-    try {
-      await refresh();
-      requestAnimationFrame(() => fitCanvas());
-    } catch (err) { showError(err); }
-  }).catch(showError);
-}());
+  state.app = app;
+  try {
+    await refresh();
+    requestAnimationFrame(() => fitCanvas());
+  } catch (err) { showError(err); }
+});

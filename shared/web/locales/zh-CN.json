@@ -1,0 +1,15 @@
+{
+  "App call failed": "App 调用失败",
+  "App reported an error": "App 报告了错误",
+  "This App does not declare {name}.": "此 App 未声明 {name}。",
+  "The call outcome is not confirmed. Check the App state before trying again.": "尚未确认调用结果。请先检查 App 的状态，再重试。",
+  "No items to display.": "没有可显示的项目。",
+  "Working…": "正在处理…",
+  "This App entry does not declare {name}.": "此 App 入口未声明 {name}。",
+  "Not specified": "未指定",
+  "Cancel": "取消",
+  "Run": "运行",
+  "Check the entered values.": "请检查输入的内容。",
+  "Additional App tools": "更多 App 工具",
+  "This is a native-only entry. It does not declare an Agent-callable App service.": "这是仅限桌面使用的入口，没有可供 Agent 调用的 App 服务。"
+}

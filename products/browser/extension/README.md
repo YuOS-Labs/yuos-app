@@ -12,6 +12,7 @@ is separate from the system Yu OS Agent.
 | `background.js` | Service worker. Owns the native messaging port to `com.yuos.browser`. Translates verbs into `chrome.tabs.*` / `chrome.scripting.*` and forwards to `content.js`. |
 | `content.js`    | Per-frame DOM helper. Owns the per-page element ref table, executes `query` / `click` / `fill` / `snapshot`. |
 | `popup.html` + `popup.js` | Side panel: one conversation per tab with streamed replies, collapsible action steps, page/tab-group/all-tab context, saved history, and Stop. |
+| `_locales/` | Every text a person sees, in English (`en`) and Simplified Chinese (`zh_CN`). The browser picks the language of its own interface; there is no setting in the extension. |
 | `icons/` | Toolbar and extension-page icons referenced by `manifest.json`. |
 
 Click the toolbar button to open the side panel alongside the current page.

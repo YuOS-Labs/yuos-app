@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "WordCraft"
+    "en": "WordCraft",
+    "zh-CN": "WordCraft"
   },
   "summary": {
-    "en": "Write and design documents; open and save Word files."
+    "en": "Write and design documents; open and save Word files.",
+    "zh-CN": "撰写和设计文档；打开和保存 Word 文件。"
   },
   "runtime": "binary",
   "entry": "bin/wordcraft",
@@ -20,153 +22,153 @@
     "tools": [
       {
         "name": "list_commands",
-        "summary": { "en": "List WordCraft commands (id, label, ribbon location, shortcut, params)." },
+        "summary": { "en": "List WordCraft commands (id, label, ribbon location, shortcut, params).", "zh-CN": "列出 WordCraft 命令（ID、标签、功能区位置、快捷键、参数）。" },
         "args": [
-          { "name": "query", "kind": "text", "label": { "en": "Case-insensitive filter on id, label, or location." } }
+          { "name": "query", "kind": "text", "label": { "en": "Case-insensitive filter on id, label, or location.", "zh-CN": "按 ID、标签或位置过滤（不区分大小写）" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "List available WordCraft commands" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List available WordCraft commands", "zh-CN": "列出可用的 WordCraft 命令" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "execute",
-        "summary": { "en": "Run one WordCraft command by id with JSON params on the active or specified document." },
+        "summary": { "en": "Run one WordCraft command by id with JSON params on the active or specified document.", "zh-CN": "对当前文档或指定文档，按 ID 运行一条 WordCraft 命令，参数为 JSON。" },
         "args": [
-          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands." } },
-          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents (defaults to active document)." } }
+          { "name": "command", "kind": "text", "required": true, "label": { "en": "Command id from list_commands.", "zh-CN": "list_commands 返回的命令 ID" } },
+          { "name": "params", "kind": "json", "label": { "en": "JSON object of command parameters.", "zh-CN": "命令参数的 JSON 对象" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents (defaults to active document).", "zh-CN": "list_documents 返回的已打开文档的 ID（默认为当前文档）" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Execute a command on an open WordCraft document" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Execute a command on an open WordCraft document", "zh-CN": "对已打开的 WordCraft 文档执行命令" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "insert_table",
-        "summary": { "en": "Insert a filled table at the caret from a 2D array of cell values." },
+        "summary": { "en": "Insert a filled table at the caret from a 2D array of cell values.", "zh-CN": "根据单元格值的二维数组，在光标处插入已填充的表格。" },
         "args": [
-          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cells (strings, numbers, booleans, or null)." } },
-          { "name": "header", "kind": "bool", "label": { "en": "Make the first row a repeating header row." } },
-          { "name": "style", "kind": "text", "label": { "en": "Table style name (default GridTable1Light)." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "values", "kind": "json", "required": true, "label": { "en": "2D array of rows of cells (strings, numbers, booleans, or null).", "zh-CN": "按行排列的单元格二维数组（字符串、数字、布尔值或 null）" } },
+          { "name": "header", "kind": "bool", "label": { "en": "Make the first row a repeating header row.", "zh-CN": "将第一行设为重复标题行" } },
+          { "name": "style", "kind": "text", "label": { "en": "Table style name (default GridTable1Light).", "zh-CN": "表格样式名称（默认 GridTable1Light）" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert a table into the open document" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Insert a table into the open document", "zh-CN": "在已打开的文档中插入表格" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "batch",
-        "summary": { "en": "Run multiple WordCraft commands in order." },
+        "summary": { "en": "Run multiple WordCraft commands in order.", "zh-CN": "按顺序运行多条 WordCraft 命令。" },
         "args": [
-          { "name": "commands", "kind": "json", "required": true, "label": { "en": "Array of {command, params?} objects to execute in sequence." } },
-          { "name": "keepGoing", "kind": "bool", "label": { "en": "Continue executing remaining commands after an error." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "commands", "kind": "json", "required": true, "label": { "en": "Array of {command, params?} objects to execute in sequence.", "zh-CN": "要依次执行的 {command, params?} 对象数组" } },
+          { "name": "keepGoing", "kind": "bool", "label": { "en": "Continue executing remaining commands after an error.", "zh-CN": "出错后继续执行其余命令" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Execute a batch of commands on an open document" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Execute a batch of commands on an open document", "zh-CN": "对已打开的文档批量执行命令" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "new_document",
-        "summary": { "en": "Start a new WordCraft document (blank, sample, letter, resume, or report)." },
+        "summary": { "en": "Start a new WordCraft document (blank, sample, letter, resume, or report).", "zh-CN": "新建 WordCraft 文档（blank、sample、letter、resume 或 report）。" },
         "args": [
-          { "name": "template", "kind": "text", "label": { "en": "Template name: blank, sample, letter, resume, or report." } }
+          { "name": "template", "kind": "text", "label": { "en": "Template name: blank, sample, letter, resume, or report.", "zh-CN": "模板名称：blank、sample、letter、resume 或 report" } }
         ],
         "effects": [
-          { "kind": "create", "label": { "en": "Create a new in-memory document" }, "recovery": "reversible" }
+          { "kind": "create", "label": { "en": "Create a new in-memory document", "zh-CN": "在内存中新建文档" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "open_document",
-        "summary": { "en": "Open a .docx, .doc, .odt, .rtf, .md, .tex, .html, .txt, or text file." },
+        "summary": { "en": "Open a .docx, .doc, .odt, .rtf, .md, .tex, .html, .txt, or text file.", "zh-CN": "打开 .docx、.doc、.odt、.rtf、.md、.tex、.html、.txt 或文本文件。" },
         "args": [
-          { "name": "path", "kind": "path", "required": true, "label": { "en": "Path to the document file to open." } },
-          { "name": "password", "kind": "text", "label": { "en": "Password if the document is protected." } }
+          { "name": "path", "kind": "path", "required": true, "label": { "en": "Path to the document file to open.", "zh-CN": "要打开的文档文件的路径" } },
+          { "name": "password", "kind": "text", "label": { "en": "Password if the document is protected.", "zh-CN": "文档受保护时的密码" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Open a document file into WordCraft" }, "recovery": "not_applicable", "target_arg": "path" }
+          { "kind": "read", "label": { "en": "Open a document file into WordCraft", "zh-CN": "在 WordCraft 中打开文档文件" }, "recovery": "not_applicable", "target_arg": "path" }
         ]
       },
       {
         "name": "save_document",
-        "summary": { "en": "Save the document (format from extension: docx, pdf, odt, rtf, html, md, tex, txt, png)." },
+        "summary": { "en": "Save the document (format from extension: docx, pdf, odt, rtf, html, md, tex, txt, png).", "zh-CN": "保存文档（格式由扩展名决定：docx、pdf、odt、rtf、html、md、tex、txt、png）。" },
         "args": [
-          { "name": "path", "kind": "path", "label": { "en": "Output file path; omit to save in place." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "path", "kind": "path", "label": { "en": "Output file path; omit to save in place.", "zh-CN": "输出文件路径；省略则保存到原位置。" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Save the open WordCraft document to disk" }, "recovery": "unknown", "target_arg": "path" }
+          { "kind": "update", "label": { "en": "Save the open WordCraft document to disk", "zh-CN": "将已打开的 WordCraft 文档保存到磁盘" }, "recovery": "unknown", "target_arg": "path" }
         ]
       },
       {
         "name": "type_text",
-        "summary": { "en": "Type text at the caret in the open document." },
+        "summary": { "en": "Type text at the caret in the open document.", "zh-CN": "在已打开文档的光标处键入文本。" },
         "args": [
-          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to insert." } },
-          { "name": "paragraphs", "kind": "bool", "label": { "en": "Split lines into separate paragraphs." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to insert.", "zh-CN": "要插入的文本" } },
+          { "name": "paragraphs", "kind": "bool", "label": { "en": "Split lines into separate paragraphs.", "zh-CN": "将各行拆分为单独的段落" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Insert text into the open document" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Insert text into the open document", "zh-CN": "在已打开的文档中插入文本" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "select_text",
-        "summary": { "en": "Select the n-th occurrence of text in the open document." },
+        "summary": { "en": "Select the n-th occurrence of text in the open document.", "zh-CN": "选择已打开文档中文本的第 n 个匹配项。" },
         "args": [
-          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to find and select." } },
-          { "name": "occurrence", "kind": "number", "label": { "en": "1-based occurrence index." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "text", "kind": "text", "required": true, "label": { "en": "Text to find and select.", "zh-CN": "要查找并选择的文本" } },
+          { "name": "occurrence", "kind": "number", "label": { "en": "1-based occurrence index.", "zh-CN": "匹配项的序号（从 1 开始）" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "update", "label": { "en": "Move the selection in the open document" }, "recovery": "reversible" }
+          { "kind": "update", "label": { "en": "Move the selection in the open document", "zh-CN": "移动已打开文档中的选区" }, "recovery": "reversible" }
         ]
       },
       {
         "name": "get_text",
-        "summary": { "en": "Read the body text of the open document." },
+        "summary": { "en": "Read the body text of the open document.", "zh-CN": "读取已打开文档的正文文本。" },
         "args": [
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Read document body text" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Read document body text", "zh-CN": "读取文档正文文本" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "inspect_document",
-        "summary": { "en": "Inspect document structure: blocks, styles, formatting runs, tables, sections, headers/footers, and pages." },
+        "summary": { "en": "Inspect document structure: blocks, styles, formatting runs, tables, sections, headers/footers, and pages.", "zh-CN": "检查文档结构：块、样式、格式文本段、表格、节、页眉/页脚和页面。" },
         "args": [
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Inspect open document structure" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Inspect open document structure", "zh-CN": "检查已打开文档的结构" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "render_page",
-        "summary": { "en": "Render a page of the open document to a PNG image." },
+        "summary": { "en": "Render a page of the open document to a PNG image.", "zh-CN": "将已打开文档的一页渲染为 PNG 图像。" },
         "args": [
-          { "name": "page", "kind": "number", "label": { "en": "1-based page number." } },
-          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point (default 1)." } },
-          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents." } }
+          { "name": "page", "kind": "number", "label": { "en": "1-based page number.", "zh-CN": "页码（从 1 开始）" } },
+          { "name": "scale", "kind": "number", "label": { "en": "Pixels per point (default 1).", "zh-CN": "每磅像素数（默认 1）" } },
+          { "name": "doc", "kind": "integer", "label": { "en": "Open document id from list_documents.", "zh-CN": "list_documents 返回的已打开文档的 ID" } }
         ],
         "effects": [
-          { "kind": "read", "label": { "en": "Render a document page to PNG" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Render a document page to PNG", "zh-CN": "将文档页面渲染为 PNG" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "list_documents",
-        "summary": { "en": "List currently open WordCraft documents with their ids, titles, paths, and active state." },
+        "summary": { "en": "List currently open WordCraft documents with their ids, titles, paths, and active state.", "zh-CN": "列出当前打开的 WordCraft 文档，包括其 ID、标题、路径和活动状态。" },
         "args": [],
         "effects": [
-          { "kind": "read", "label": { "en": "List open WordCraft documents" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "List open WordCraft documents", "zh-CN": "列出已打开的 WordCraft 文档" }, "recovery": "not_applicable" }
         ]
       },
       {
         "name": "parity",
-        "summary": { "en": "Report WordCraft's command coverage of the word-processor feature catalog." },
+        "summary": { "en": "Report WordCraft's command coverage of the word-processor feature catalog.", "zh-CN": "报告 WordCraft 的命令对文字处理功能目录的覆盖情况。" },
         "args": [],
         "effects": [
-          { "kind": "read", "label": { "en": "Read WordCraft feature parity summary" }, "recovery": "not_applicable" }
+          { "kind": "read", "label": { "en": "Read WordCraft feature parity summary", "zh-CN": "读取 WordCraft 功能对等情况摘要" }, "recovery": "not_applicable" }
         ]
       }
     ]

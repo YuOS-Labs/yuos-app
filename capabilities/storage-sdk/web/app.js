@@ -1,24 +1,25 @@
 YuOsApp.ready.then((app) => {
   "use strict";
+  const { localized } = YuOsApp;
   const ui = YuOsUi; ui.showApp(app);
   const notice = document.querySelector("#notice");
   const state = document.querySelector("#result-state");
   const target = document.querySelector("#result");
   function output(value) {
     if (Array.isArray(value.columns) && Array.isArray(value.rows)) {
-      state.textContent = `${value.count} rows shown${value.truncated ? ` of ${value.total_rows}; the App bounded the result` : ""}. Database: ${value.database}`;
+      state.textContent = localized("{count} rows shown{value}. Database: {database}", { count: value.count, value: value.truncated ? localized(" of {total_rows}; the App bounded the result", { total_rows: value.total_rows }) : "", database: value.database });
       ui.table(target, value.rows, value.columns.map((name, index) => ({ label: name, value: (row) => row[index] })));
     } else if (value.schema !== undefined) {
       document.querySelector("#schema").textContent = value.schema;
-      state.textContent = `Schema for ${value.database}.${value.table}`;
+      state.textContent = localized("Schema for {database}.{table}", { database: value.database, table: value.table });
     } else if (value.rows_affected !== undefined) {
-      state.textContent = `Statement committed in ${value.database}; ${value.rows_affected < 0 ?
-        "row count unavailable for this statement" : `${value.rows_affected} rows affected`}.`;
+      state.textContent = localized("Statement committed in {database}; {value}.", { database: value.database, value: value.rows_affected < 0 ?
+        localized("row count unavailable for this statement") : localized("{rows_affected} rows affected", { rows_affected: value.rows_affected }) });
       ui.replace(target, [ui.node("pre", value.statement)]);
     } else if (value.data) {
-      state.textContent = `${value.count} entries reported by App.`;
+      state.textContent = localized("{count} entries reported by App.", { count: value.count });
       ui.table(target, Object.entries(value.data), [
-        { label: "Key", value: (item) => item[0] }, { label: "Value", value: (item) => item[1] },
+        { label: localized("Key"), value: (item) => item[0] }, { label: localized("Value"), value: (item) => item[1] },
       ]);
     } else ui.replace(target, [ui.node("pre", typeof value === "string" ? value : JSON.stringify(value, null, 2))]);
   }
@@ -30,7 +31,7 @@ YuOsApp.ready.then((app) => {
     const value = document.querySelector("#value");
     const showKeys = (result) => {
       const keys = Array.isArray(result) ? result : result.keys;
-      state.textContent = `${keys.length} matching keys. Values are read only when selected.`;
+      state.textContent = localized("{keys} matching keys. Values are read only when selected.", { keys: keys.length });
       ui.replace(document.querySelector("#entries"), keys.map((name) => {
         const button = ui.node("button", name);
         button.onclick = () => { key.value = name; document.querySelector("#get").click(); };
@@ -48,19 +49,19 @@ YuOsApp.ready.then((app) => {
         if (item.command === "list") { showKeys(result); return; }
         if (item.command === "get") {
           value.value = result;
-          state.textContent = result === "" ? `Get returned an empty value for "${key.value}".` : `Get returned for "${key.value}".`;
-          ui.replace(target, [result === "" ? ui.node("p", "The key is missing or stores an empty string; this store's get does not distinguish them.", { class: "muted" }) : ui.node("pre", result)]);
+          state.textContent = result === "" ? localized("Get returned an empty value for \"{value}\".", { value: key.value }) : localized("Get returned for \"{value}\".", { value: key.value });
+          ui.replace(target, [result === "" ? ui.node("p", localized("The key is missing or stores an empty string; this store's get does not distinguish them."), { class: "muted" }) : ui.node("pre", result)]);
         } else {
-          state.textContent = `Set reported for "${result.key || key.value}".`;
+          state.textContent = localized("Set reported for \"{key}\".", { key: result.key || key.value });
           ui.replace(target, [ui.node("pre", result.value === undefined ? value.value : result.value)]);
         }
       }, notice);
     }
     document.querySelector("#delete").onclick = () => ui.command(app, "del", { key: key.value }, (result) => {
-      state.textContent = result.deleted ? `Deleted "${result.key}".` : `No stored entry was deleted for "${result.key}".`;
+      state.textContent = result.deleted ? localized("Deleted \"{key}\".", { key: result.key }) : localized("No stored entry was deleted for \"{key}\".", { key: result.key });
       target.replaceChildren();
-    }, { title: "Delete key?", submitLabel: "Delete key",
-      description: "Remove only this exact key. No recovery is promised.", fields: { key: { label: "Key", readOnly: true } } });
+    }, { title: localized("Delete key?"), submitLabel: localized("Delete key"),
+      description: localized("Remove only this exact key. No recovery is promised."), fields: { key: { label: localized("Key"), readOnly: true } } });
   } else {
     const database = document.querySelector("#database");
     const sql = document.querySelector("#sql");
@@ -73,10 +74,10 @@ YuOsApp.ready.then((app) => {
     };
     document.querySelector("#execute").onclick = () => ui.command(app, "exec", {
       database: database.value, sql: sql.value,
-    }, output, { title: "Execute one write statement?", submitLabel: "Execute and commit",
-      description: "Review this exact statement and database. Writes are committed by the App; this is not a read-only query.",
-      fields: { database: { label: "Database", readOnly: true }, sql: { label: "Statement", type: "textarea", rows: 8 } } });
-    for (const [command, label] of [["databases", "List databases"], ["tables", "Load tables"]]) {
+    }, output, { title: localized("Execute one write statement?"), submitLabel: localized("Execute and commit"),
+      description: localized("Review this exact statement and database. Writes are committed by the App; this is not a read-only query."),
+      fields: { database: { label: localized("Database"), readOnly: true }, sql: { label: localized("Statement"), type: "textarea", rows: 8 } } });
+    for (const [command, label] of [["databases", localized("List databases")], ["tables", localized("Load tables")]]) {
       const button = ui.node("button", label);
       button.onclick = () => {
         const request = generation;
@@ -85,7 +86,7 @@ YuOsApp.ready.then((app) => {
           if (command === "databases") {
             ui.replace(document.querySelector("#databases"), result.databases.map((item) => {
               const choose = ui.node("button", null, { class: "card stack" });
-              choose.append(ui.node("strong", item.name), ui.node("span", `${item.size} bytes - ${item.tables} tables`, { class: "muted small" }));
+              choose.append(ui.node("strong", item.name), ui.node("span", localized("{size} bytes - {tables} tables", { size: item.size, tables: item.tables }), { class: "muted small" }));
               choose.onclick = () => { database.value = item.name; database.oninput(); };
               return choose;
             }));

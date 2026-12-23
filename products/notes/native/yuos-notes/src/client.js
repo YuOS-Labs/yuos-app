@@ -28,6 +28,8 @@
 
   window.YuOsApp = Object.freeze({
     ready,
+    localized: YuOsLocale.localized,
+    get language() { return YuOsLocale.language; },
     async call(name, args) {
       await ready;
       const id = `${page}-${++sequence}`;

@@ -2,6 +2,7 @@
 
 import subprocess
 
+from yuos_sdk.i18n import localized
 
 
 def _run(*argv: str) -> str:
@@ -60,23 +61,29 @@ def request_power(action: str, confirm: bool) -> dict:
     return {"action": action, "requested": True}
 
 
+def _duration(text: str) -> str:
+    amount, _, unit = text.partition(" ")
+    return localized(f"{{amount}} {unit}", amount=amount) if unit else text
+
+
 def widget_battery() -> dict:
+    # UPower's own words, such as "charging" and "hours", are also keys in locales/zh-CN.json.
     batteries = [device for device in status()["devices"] if "/battery_" in device["object"]]
     items = [
         {
-            "title": f"{battery.get('native_path', 'Battery')} {battery.get('percentage', '')}".strip(),
+            "title": f"{battery.get('native_path', localized('Battery'))} {battery.get('percentage', '')}".strip(),
             "detail": " · ".join(
                 value for value in (
-                    battery.get("state", ""),
-                    battery.get("time_to_empty") or battery.get("time_to_full") or "",
+                    localized(battery.get("state", "")),
+                    _duration(battery.get("time_to_empty") or battery.get("time_to_full") or ""),
                 ) if value
             ),
         }
         for battery in batteries[:12]
     ]
     return {
-        "title": "Battery",
-        "detail": batteries[0].get("percentage", "") if batteries else "No battery",
+        "title": localized("Battery"),
+        "detail": batteries[0].get("percentage", "") if batteries else localized("No battery"),
         "items": items,
         "actions": [{"id": "sleep", "arguments": {"confirm": True}}],
         "refresh_seconds": 60,

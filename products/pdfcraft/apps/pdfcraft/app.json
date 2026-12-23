@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "PdfCraft"
+    "en": "PdfCraft",
+    "zh-CN": "PdfCraft"
   },
   "summary": {
-    "en": "Read, annotate, organize and secure PDFs."
+    "en": "Read, annotate, organize and secure PDFs.",
+    "zh-CN": "阅读、批注、整理和保护 PDF。"
   },
   "runtime": "binary",
   "entry": "bin/pdfcraft",

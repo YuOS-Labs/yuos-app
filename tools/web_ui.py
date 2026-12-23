@@ -35,6 +35,16 @@ def resources(root):
     return result
 
 
+def merge_translations(*sources):
+    """Move each source's `locales/` tables into one table per language."""
+    merged = {}
+    for files in sources:
+        for path in [path for path in files if path.parts[0] == "locales"]:
+            merged.setdefault(path, {}).update(json.loads(files.pop(path)))
+    return {path: (json.dumps(table, ensure_ascii=False, indent=2) + "\n").encode()
+            for path, table in merged.items()}
+
+
 def stage_ui(source, package, app_id, target, *, kind="product"):
     declaration = package.get("web_ui")
     if declaration is None:
@@ -54,6 +64,7 @@ def stage_ui(source, package, app_id, target, *, kind="product"):
         raise ValueError("A product Web UI requires its own index.html and app.js")
     shared = source.parents[1] / "shared" / "web"
     shared_files = resources(shared)
+    source_files |= merge_translations(shared_files, source_files)
     payload = {
         **source_files,
         **{Path("shared") / path: content for path, content in shared_files.items()},

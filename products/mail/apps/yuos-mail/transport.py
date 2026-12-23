@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from contextlib import contextmanager
 import email
 import email.policy
 from email.message import EmailMessage
@@ -24,6 +25,7 @@ import smtplib
 import subprocess
 from yuos_sdk.credentials import load_credential
 from yuos_sdk.env_scrub import scrub_env
+from yuos_sdk.i18n import localized
 
 _DEFAULT_TIMEOUT_S = 30.0
 _GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -47,21 +49,34 @@ _SPECIAL_USE_FLAGS = {
 }
 
 
+@contextmanager
+def _mail_server(host: str):
+    """Turn IMAP and SMTP library errors into a message in the user's language."""
+    try:
+        yield
+    except (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError) as error:
+        raise OSError(localized("could not sign in to {host}: {error}", host=host, error=error)) from error
+    except smtplib.SMTPException as error:
+        raise OSError(localized("could not send through {host}: {error}", host=host, error=error)) from error
+    except OSError as error:
+        raise OSError(localized("could not connect to {host}: {error}", host=host, error=error)) from error
+
+
 def parse_endpoint(endpoint: str, default_port: int) -> tuple[str, int]:
     raw = (endpoint or "").strip()
     if not raw or any(ch in raw for ch in " \r\n\t/@"):
-        raise ValueError("mail endpoint must be host or host:port")
+        raise ValueError(localized("mail endpoint must be host or host:port"))
     if ":" in raw:
         host, _, port_text = raw.rpartition(":")
         try:
             port = int(port_text)
         except ValueError as error:
-            raise ValueError("mail endpoint port must be an integer") from error
+            raise ValueError(localized("mail endpoint port must be an integer")) from error
     else:
         host, port = raw, default_port
     host = host.strip().strip("[]")
     if not host or not 1 <= port <= 65535:
-        raise ValueError("mail endpoint host or port is out of range")
+        raise ValueError(localized("mail endpoint host or port is out of range"))
     return host, port
 
 
@@ -177,7 +192,7 @@ def send_remote(
     if backend == "himalaya":
         binary = shutil.which("himalaya")
         if not binary:
-            raise ValueError("himalaya CLI is not installed on PATH")
+            raise ValueError(localized("himalaya CLI is not installed on PATH"))
         acct_name = account.get("username") or account.get("name") or "default"
         proc = subprocess.run(
             [binary, "template", "send", "--account", acct_name],
@@ -187,8 +202,10 @@ def send_remote(
             env=scrub_env(),
         )
         if proc.returncode != 0:
-            detail = proc.stderr.decode("utf-8", errors="replace").strip() or f"exit {proc.returncode}"
-            raise RuntimeError(f"himalaya send failed: {detail}")
+            detail = proc.stderr.decode("utf-8", errors="replace").strip() or localized(
+                "exit {code}", code=proc.returncode,
+            )
+            raise RuntimeError(localized("himalaya send failed: {error}", error=detail))
         return msg_id
 
     if backend == "gmail":
@@ -219,11 +236,11 @@ def send_remote(
     if backend == "imap":
         endpoint = account.get("smtp_endpoint")
         if not endpoint:
-            raise ValueError("SMTP endpoint is required for remote IMAP/SMTP sending")
+            raise ValueError(localized("SMTP endpoint is required for remote IMAP/SMTP sending"))
         host, port = parse_endpoint(endpoint, 587)
         implicit_tls = port == 465
         ctx = ssl.create_default_context()
-        with (
+        with _mail_server(host), (
             smtplib.SMTP_SSL(host, port, timeout=_DEFAULT_TIMEOUT_S, context=ctx)
             if implicit_tls
             else smtplib.SMTP(host, port, timeout=_DEFAULT_TIMEOUT_S)
@@ -251,7 +268,7 @@ def fetch_remote_messages(
     if backend == "himalaya":
         binary = shutil.which("himalaya")
         if not binary:
-            raise ValueError("himalaya CLI is not installed on PATH")
+            raise ValueError(localized("himalaya CLI is not installed on PATH"))
         acct_name = account.get("username") or account.get("name") or "default"
         proc = subprocess.run(
             [
@@ -262,8 +279,10 @@ def fetch_remote_messages(
                 "--page-size", str(max_results),
             ], input=None, capture_output=True, timeout=_DEFAULT_TIMEOUT_S, env=scrub_env())
         if proc.returncode != 0:
-            detail = proc.stderr.decode("utf-8", errors="replace").strip() or f"exit {proc.returncode}"
-            raise RuntimeError(f"himalaya list failed: {detail}")
+            detail = proc.stderr.decode("utf-8", errors="replace").strip() or localized(
+                "exit {code}", code=proc.returncode,
+            )
+            raise RuntimeError(localized("himalaya list failed: {error}", error=detail))
         envelopes = json.loads(proc.stdout.decode("utf-8") or "[]")
         fetched: list[dict[str, Any]] = []
         for item in envelopes[:max_results]:
@@ -311,16 +330,18 @@ def fetch_remote_messages(
 
     host, port = parse_endpoint(account["imap_endpoint"], 993)
     context = ssl.create_default_context()
-    if port == 143:
-        client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-        client.starttls(ssl_context=context)
-    else:
-        client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
+    with _mail_server(host):
+        if port == 143:
+            client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
+            client.starttls(ssl_context=context)
+        else:
+            client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
     try:
         username = account.get("username") or account.get("email") or ""
         password = account.get("password") or ""
         if username:
-            client.login(username, password)
+            with _mail_server(host):
+                client.login(username, password)
         status, _ = client.select(folder, readonly=True)
         if status != "OK":
             return []
@@ -363,16 +384,18 @@ def fetch_remote_folders(account: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     host, port = parse_endpoint(account["imap_endpoint"], 993)
     context = ssl.create_default_context()
-    if port == 143:
-        client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-        client.starttls(ssl_context=context)
-    else:
-        client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
+    with _mail_server(host):
+        if port == 143:
+            client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
+            client.starttls(ssl_context=context)
+        else:
+            client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
     try:
         username = account.get("username") or account.get("email") or ""
         password = account.get("password") or ""
         if username:
-            client.login(username, password)
+            with _mail_server(host):
+                client.login(username, password)
         status, lines = client.list()
         if status != "OK" or not lines:
             return []
@@ -432,9 +455,10 @@ def _oauth_access_token(backend: str, *, allow_refresh: bool = True) -> str:
         token, err = load_credential(cred_name, namespace="default")
         if token:
             return token
-    raise RuntimeError(
-        f"{provider.title()} account is not signed in ({err or 'missing OAuth token'})"
-    )
+    raise RuntimeError(localized(
+        "{provider} account is not signed in ({reason})",
+        provider=provider.title(), reason=err or localized("missing OAuth token"),
+    ))
 
 
 def oauth_status(provider: str) -> dict[str, bool]:
@@ -526,7 +550,10 @@ def run_oauth_login(provider: str, *, on_output: Any = None) -> dict[str, Any]:
             except ValueError:
                 detail = raw.splitlines()[-1]
                 break
-        raise RuntimeError(detail or f"{norm} OAuth login failed (exit {code})")
+        raise RuntimeError(localized(
+            "{provider} OAuth login failed: {error}",
+            provider=norm.title(), error=detail or localized("exit {code}", code=code),
+        ))
     try:
         return json.loads(stdout) if stdout.strip() else {"authorized": True}
     except ValueError:
@@ -563,7 +590,9 @@ def _oauth_json(
             last_error = RuntimeError(f"{backend} API HTTP {err.code}: {detail}")
             break
         except Exception as err:
-            last_error = RuntimeError(f"{backend} API request failed: {err}")
+            last_error = RuntimeError(
+                localized("{backend} API request failed: {error}", backend=backend.title(), error=err)
+            )
             break
 
     raise last_error or RuntimeError(f"{backend} API request failed")
@@ -574,13 +603,13 @@ def fetch_oauth_profile(backend: str) -> tuple[str, str]:
         data = _oauth_json("gmail", "GET", f"{_GMAIL_API}/profile")
         addr = str(data.get("emailAddress") or "").strip()
         if not addr:
-            raise RuntimeError("Could not read Gmail address from Google profile")
+            raise RuntimeError(localized("Could not read Gmail address from Google profile"))
         return addr, addr.split("@", 1)[0]
     data = _oauth_json("outlook", "GET", _GRAPH_API)
     addr = str(data.get("mail") or data.get("userPrincipalName") or "").strip()
     name = str(data.get("displayName") or "").strip() or addr.split("@", 1)[0]
     if not addr:
-        raise RuntimeError("Could not read email address from Microsoft profile")
+        raise RuntimeError(localized("Could not read email address from Microsoft profile"))
     return addr, name
 
 

@@ -8,7 +8,7 @@
   },
   "summary": {
     "en": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
-    "zh-CN": "支持清单、表格与图片的备忘录，可归入文件夹与 Workspace，电脑与手机同步。"
+    "zh-CN": "支持清单、表格和照片的备忘录，可归入文件夹和工作区，在电脑和手机上使用。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-notes",
@@ -40,7 +40,8 @@
       {
         "name": "yuos-notes.list",
         "summary": {
-          "en": "List folders and notes with title, preview and dates; `deleted` is set on notes in Recently Deleted. Pass the last `version` to get only `unchanged` when nothing changed."
+          "en": "List folders and notes with title, preview and dates; `deleted` is set on notes in Recently Deleted. Pass the last `version` to get only `unchanged` when nothing changed.",
+          "zh-CN": "列出文件夹和备忘录，包括标题、预览和日期；“最近删除”中的备忘录会带有 `deleted`。传入上次的 `version`，如果没有任何更改，则只返回 `unchanged`。"
         },
         "args": [
           {
@@ -53,7 +54,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List notes"
+              "en": "List notes",
+              "zh-CN": "列出备忘录"
             },
             "recovery": "not_applicable"
           }
@@ -67,7 +69,8 @@
       {
         "name": "yuos-notes.read",
         "summary": {
-          "en": "Read a note's Markdown by id."
+          "en": "Read a note's Markdown by id.",
+          "zh-CN": "按 ID 读取备忘录的 Markdown。"
         },
         "args": [
           {
@@ -80,7 +83,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read a note"
+              "en": "Read a note",
+              "zh-CN": "读取备忘录"
             },
             "recovery": "not_applicable"
           }
@@ -94,7 +98,8 @@
       {
         "name": "yuos-notes.search",
         "summary": {
-          "en": "Find notes containing every word of the query."
+          "en": "Find notes containing every word of the query.",
+          "zh-CN": "查找包含所有搜索词的备忘录。"
         },
         "args": [
           {
@@ -113,7 +118,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Search notes"
+              "en": "Search notes",
+              "zh-CN": "搜索备忘录"
             },
             "recovery": "not_applicable"
           }
@@ -122,7 +128,8 @@
       {
         "name": "yuos-notes.create",
         "summary": {
-          "en": "Create a note from Markdown; its first line is the title. `folder` takes a folder id or name."
+          "en": "Create a note from Markdown; its first line is the title. `folder` takes a folder id or name.",
+          "zh-CN": "用 Markdown 创建备忘录；第一行是标题。`folder` 接受文件夹 ID 或名称。"
         },
         "args": [
           {
@@ -148,7 +155,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a note"
+              "en": "Create a note",
+              "zh-CN": "创建备忘录"
             },
             "recovery": "unknown"
           }
@@ -157,7 +165,8 @@
       {
         "name": "yuos-notes.update",
         "summary": {
-          "en": "Change a note's Markdown, folder or pin. With `revision`, content edited elsewhere since is kept and yours becomes a new note."
+          "en": "Change a note's Markdown, folder or pin. With `revision`, content edited elsewhere since is kept and yours becomes a new note.",
+          "zh-CN": "更改备忘录的 Markdown、文件夹或置顶状态。提供 `revision` 时，此后在别处编辑的内容会保留，你的内容则成为新的备忘录。"
         },
         "args": [
           {
@@ -190,7 +199,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Change a note"
+              "en": "Change a note",
+              "zh-CN": "更改备忘录"
             },
             "recovery": "unknown"
           }
@@ -199,7 +209,8 @@
       {
         "name": "yuos-notes.delete",
         "summary": {
-          "en": "Move a note to Recently Deleted for 30 days, or delete it for good."
+          "en": "Move a note to Recently Deleted for 30 days, or delete it for good.",
+          "zh-CN": "将备忘录移到“最近删除”保留 30 天，或永久删除。"
         },
         "args": [
           {
@@ -218,7 +229,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a note"
+              "en": "Delete a note",
+              "zh-CN": "删除备忘录"
             },
             "recovery": "unknown"
           }
@@ -227,7 +239,8 @@
       {
         "name": "yuos-notes.restore",
         "summary": {
-          "en": "Bring a note back from Recently Deleted."
+          "en": "Bring a note back from Recently Deleted.",
+          "zh-CN": "从“最近删除”恢复备忘录。"
         },
         "args": [
           {
@@ -240,7 +253,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a note"
+              "en": "Restore a note",
+              "zh-CN": "恢复备忘录"
             },
             "recovery": "unknown"
           }
@@ -249,7 +263,8 @@
       {
         "name": "yuos-notes.folder_save",
         "summary": {
-          "en": "Create a folder, or rename the one with this id."
+          "en": "Create a folder, or rename the one with this id.",
+          "zh-CN": "创建文件夹，或重命名具有此 ID 的文件夹。"
         },
         "args": [
           {
@@ -268,7 +283,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Save a folder"
+              "en": "Save a folder",
+              "zh-CN": "保存文件夹"
             },
             "recovery": "unknown"
           }
@@ -277,7 +293,8 @@
       {
         "name": "yuos-notes.folder_delete",
         "summary": {
-          "en": "Delete a folder and move its notes to Recently Deleted."
+          "en": "Delete a folder and move its notes to Recently Deleted.",
+          "zh-CN": "删除文件夹，并将其中的备忘录移到“最近删除”。"
         },
         "args": [
           {
@@ -290,7 +307,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete a folder"
+              "en": "Delete a folder",
+              "zh-CN": "删除文件夹"
             },
             "recovery": "unknown"
           }
@@ -299,7 +317,8 @@
       {
         "name": "yuos-notes.image_add",
         "summary": {
-          "en": "Store a base64 JPEG and its thumbnail; show it in a note as `![](image:ID)`."
+          "en": "Store a base64 JPEG and its thumbnail; show it in a note as `![](image:ID)`.",
+          "zh-CN": "存储 base64 JPEG 及其缩略图；在备忘录中用 `![](image:ID)` 显示。"
         },
         "args": [
           {
@@ -317,7 +336,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Store an image"
+              "en": "Store an image",
+              "zh-CN": "存储图片"
             },
             "recovery": "unknown"
           }
@@ -326,7 +346,8 @@
       {
         "name": "yuos-notes.image",
         "summary": {
-          "en": "Read a note's image as a base64 JPEG."
+          "en": "Read a note's image as a base64 JPEG.",
+          "zh-CN": "以 base64 JPEG 形式读取备忘录中的图片。"
         },
         "args": [
           {
@@ -345,7 +366,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read an image"
+              "en": "Read an image",
+              "zh-CN": "读取图片"
             },
             "recovery": "not_applicable"
           }
@@ -354,14 +376,16 @@
       {
         "name": "yuos-notes.workspaces",
         "summary": {
-          "en": "List the owner's Workspaces and the notes in each."
+          "en": "List the owner's Workspaces and the notes in each.",
+          "zh-CN": "列出所有者的工作区，以及每个工作区中的备忘录。"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Read Workspaces"
+              "en": "Read Workspaces",
+              "zh-CN": "读取工作区"
             },
             "recovery": "not_applicable"
           }
@@ -370,7 +394,8 @@
       {
         "name": "yuos-notes.workspace_create",
         "summary": {
-          "en": "Create a Workspace."
+          "en": "Create a Workspace.",
+          "zh-CN": "创建工作区。"
         },
         "args": [
           {
@@ -383,7 +408,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Create a Workspace"
+              "en": "Create a Workspace",
+              "zh-CN": "创建工作区"
             },
             "recovery": "unknown"
           }
@@ -392,7 +418,8 @@
       {
         "name": "yuos-notes.workspace_set",
         "summary": {
-          "en": "Add a note to a Workspace, or take it out."
+          "en": "Add a note to a Workspace, or take it out.",
+          "zh-CN": "将备忘录添加到工作区，或将其移出。"
         },
         "args": [
           {
@@ -416,7 +443,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Change a note's Workspace"
+              "en": "Change a note's Workspace",
+              "zh-CN": "更改备忘录所属的工作区"
             },
             "recovery": "unknown"
           }

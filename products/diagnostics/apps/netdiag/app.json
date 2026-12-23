@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Network Doctor"
+    "en": "Network Doctor",
+    "zh-CN": "网络诊断"
   },
   "summary": {
-    "en": "Diagnose host interfaces, routes, DNS, TCP reachability, and latency"
+    "en": "Diagnose host interfaces, routes, DNS, TCP reachability, and latency",
+    "zh-CN": "诊断主机的接口、路由、DNS、TCP 可达性和延迟"
   },
   "icon": "🩺",
   "runtime": "python",
@@ -21,14 +23,16 @@
       {
         "name": "netdiag.interfaces",
         "summary": {
-          "en": "Inspect host network interfaces"
+          "en": "Inspect host network interfaces",
+          "zh-CN": "检查主机网络接口"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect host network interfaces"
+              "en": "Inspect host network interfaces",
+              "zh-CN": "检查主机网络接口"
             },
             "recovery": "unknown"
           }
@@ -37,14 +41,16 @@
       {
         "name": "netdiag.routes",
         "summary": {
-          "en": "Inspect host network routes"
+          "en": "Inspect host network routes",
+          "zh-CN": "检查主机网络路由"
         },
         "args": [],
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect host network routes"
+              "en": "Inspect host network routes",
+              "zh-CN": "检查主机网络路由"
             },
             "recovery": "unknown"
           }
@@ -53,7 +59,8 @@
       {
         "name": "netdiag.dns",
         "summary": {
-          "en": "Resolve one exact network target through the host resolver"
+          "en": "Resolve one exact network target through the host resolver",
+          "zh-CN": "通过主机解析器解析一个确切的网络目标"
         },
         "args": [
           {
@@ -67,7 +74,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Resolve one exact network target through the host resolver"
+              "en": "Resolve one exact network target through the host resolver",
+              "zh-CN": "通过主机解析器解析一个确切的网络目标"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -77,7 +85,8 @@
       {
         "name": "netdiag.tcp",
         "summary": {
-          "en": "Test TCP reachability and latency for one exact host:port target"
+          "en": "Test TCP reachability and latency for one exact host:port target",
+          "zh-CN": "测试一个确切的 host:port 目标的 TCP 可达性和延迟"
         },
         "args": [
           {
@@ -105,7 +114,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Test TCP reachability and latency for one exact host:port target"
+              "en": "Test TCP reachability and latency for one exact host:port target",
+              "zh-CN": "测试一个确切的 host:port 目标的 TCP 可达性和延迟"
             },
             "recovery": "unknown",
             "target_arg": "target"
@@ -115,7 +125,8 @@
       {
         "name": "netdiag.diagnose",
         "summary": {
-          "en": "Run staged host link, route, DNS, and TCP diagnosis"
+          "en": "Run staged host link, route, DNS, and TCP diagnosis",
+          "zh-CN": "分阶段诊断主机的链路、路由、DNS 和 TCP"
         },
         "args": [
           {
@@ -129,7 +140,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Run staged host link, route, DNS, and TCP diagnosis"
+              "en": "Run staged host link, route, DNS, and TCP diagnosis",
+              "zh-CN": "分阶段诊断主机的链路、路由、DNS 和 TCP"
             },
             "recovery": "unknown",
             "target_arg": "target"

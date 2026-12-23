@@ -759,6 +759,7 @@
     let saveBannerHost = null;
     let lastStagedSig = "";
     let lastStagedAt = 0;
+    const localized = (name) => chrome.i18n.getMessage(name);
 
     function sendPw(payload) {
       return new Promise((resolve) => {
@@ -1011,7 +1012,7 @@
       head.className = "head";
       const title = document.createElement("div");
       title.className = "title";
-      title.textContent = pending.exists ? "更新密码？" : "保存密码？";
+      title.textContent = localized(pending.exists ? "updatePassword" : "savePassword");
       const site = document.createElement("div");
       site.className = "host";
       site.textContent = pending.host || pending.origin;
@@ -1019,7 +1020,7 @@
 
       const userField = document.createElement("input");
       userField.type = "text";
-      userField.placeholder = "用户名 / 邮箱";
+      userField.placeholder = localized("usernameOrEmail");
       userField.value = pending.username || "";
 
       const actions = document.createElement("div");
@@ -1027,11 +1028,11 @@
       const dismissBtn = document.createElement("button");
       dismissBtn.type = "button";
       dismissBtn.className = "secondary";
-      dismissBtn.textContent = "暂不";
+      dismissBtn.textContent = localized("notNow");
       const saveBtn = document.createElement("button");
       saveBtn.type = "button";
       saveBtn.className = "primary";
-      saveBtn.textContent = pending.exists ? "更新" : "保存";
+      saveBtn.textContent = localized(pending.exists ? "update" : "save");
 
       dismissBtn.addEventListener("click", () => {
         void sendPw({ yuos_passwords: "dismiss_pending" });
@@ -1039,7 +1040,7 @@
       });
       saveBtn.addEventListener("click", () => {
         saveBtn.disabled = true;
-        saveBtn.textContent = "保存中…";
+        saveBtn.textContent = localized("saving");
         void (async () => {
           const saved = await sendPw({
             yuos_passwords: "commit_pending",
@@ -1047,11 +1048,11 @@
           });
           if (saved) {
             cachedMatches = null;
-            saveBtn.textContent = "已保存";
+            saveBtn.textContent = localized("saved");
             setTimeout(removeSaveBanner, 800);
           } else {
             saveBtn.disabled = false;
-            saveBtn.textContent = "重试";
+            saveBtn.textContent = localized("tryAgain");
           }
         })();
       });

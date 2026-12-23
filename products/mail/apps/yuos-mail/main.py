@@ -28,6 +28,7 @@ from yuos_sdk.atomic import atomic_create_bytes, atomic_write_json, _fsync_dir  
 from yuos_sdk.paths import safe_realpath  # noqa: E402
 import transport  # noqa: E402
 from yuos_sdk import ai, calendar, events, kernel  # noqa: E402
+from yuos_sdk.i18n import localized  # noqa: E402
 from yuos_sdk.objects import format_reference  # noqa: E402
 
 _IS_POSIX = os.name != "nt" and hasattr(os, "geteuid")
@@ -280,7 +281,8 @@ def _public_account(row: sqlite3.Row | dict) -> dict:
     item = dict(row)
     return {
         "id": item["id"],
-        "name": item["name"],
+        # The built-in account is the only one Mail names itself.
+        "name": localized(item["name"]) if item["id"] == DEFAULT_ACCOUNT_ID else item["name"],
         "email": item["email"],
         "backend": item["backend"],
         "imap_endpoint": item["imap_endpoint"],
@@ -584,11 +586,11 @@ def _account_parser(command: str) -> argparse.ArgumentParser:
 def _headers(options) -> None:
     for value in (options.to, options.subject, options.cc or ""):
         if any(ch in value for ch in "\r\n\0") or len(value.encode("utf-8")) > 4096:
-            raise ValueError("mail recipient and subject headers must be bounded and contain no newlines")
+            raise ValueError(localized("mail recipient and subject headers must be bounded and contain no newlines"))
     if not options.to.strip():
-        raise ValueError("mail recipient list cannot be empty")
+        raise ValueError(localized("mail recipient list cannot be empty"))
     if "\0" in options.body or len(options.body.encode("utf-8")) > MAX_BODY_BYTES:
-        raise ValueError("mail body exceeds the Yu Mail request limit")
+        raise ValueError(localized("mail body exceeds the Yu Mail request limit"))
 
 
 def _slugify_account(email_addr: str) -> str:
@@ -617,7 +619,7 @@ def cmd_accounts(args: list[str]) -> dict:
                 or any(ch in email_addr for ch in " \r\n\t\0")
                 or len(email_addr) > 320
             ):
-                raise ValueError("email must be a valid bounded address")
+                raise ValueError(localized("email must be a valid bounded address"))
             if options.imap_endpoint:
                 transport.parse_endpoint(options.imap_endpoint, 993)
             if options.smtp_endpoint:
@@ -747,11 +749,11 @@ def widget_unread() -> dict:
         ).fetchall()
         messages = [_format_message(conn, row, full=False) for row in rows]
     return {
-        "title": "Unread mail",
-        "detail": f"{count} unread" if count else "Inbox zero",
+        "title": localized("Unread mail"),
+        "detail": localized("{count} unread", count=count) if count else localized("Inbox zero"),
         "items": [
             {
-                "title": (message["subject"] or "(no subject)")[:120],
+                "title": (message["subject"] or localized("(no subject)"))[:120],
                 "detail": message["from"][:240],
                 "link": message["object"],
             }
@@ -770,7 +772,7 @@ def cmd_search(args: list[str]) -> dict:
     options = parser.parse_args(args)
     query_text = options.query.strip()
     if not query_text or len(query_text.encode("utf-8")) > 4096:
-        raise ValueError("query must be bounded nonempty search text")
+        raise ValueError(localized("query must be bounded nonempty search text"))
     if not 1 <= options.max_results <= 100:
         raise ValueError("max-results must be between 1 and 100")
     pattern = f"%{query_text.lower()}%"
@@ -817,7 +819,7 @@ def cmd_read(args: list[str]) -> dict:
             (options.account, folder_id, rfc_id),
         ).fetchone()
         if row is None:
-            raise ValueError("message not found in the selected mailbox")
+            raise ValueError(localized("message not found in the selected mailbox"))
         return _format_message(conn, row, full=True)
 
 
@@ -844,7 +846,7 @@ def cmd_native_draft(args: list[str]) -> dict:
             (ref_account, folder_id, rfc_id),
         ).fetchone()
         if row is None or folder_id != "Drafts":
-            raise ValueError("draft not found in Drafts")
+            raise ValueError(localized("draft not found in Drafts"))
         message = _format_message(conn, row, full=True)
         review = _draft_review_fingerprint(message)
         return {
@@ -876,7 +878,7 @@ def cmd_send(args: list[str]) -> dict:
     with _mailbox_rw() as conn:
         account = _account_row_or_raise(conn, options.account)
         if not account["can_send"]:
-            raise ValueError("selected account is not configured for sending")
+            raise ValueError(localized("selected account is not configured for sending"))
         rfc_id = transport.send_remote(
             account,
             to=options.to,
@@ -952,7 +954,7 @@ def cmd_draft_save(args: list[str]) -> dict:
                 (src_account, src_folder, src_rfc_id),
             ).fetchone()
             if existing is None or src_folder != "Drafts":
-                raise ValueError("source draft not found in Drafts")
+                raise ValueError(localized("source draft not found in Drafts"))
             retained_bcc = existing["bcc"]
             att_rows = conn.execute(
                 """
@@ -1036,7 +1038,7 @@ def cmd_draft_send(args: list[str]) -> dict:
         _account_row_or_raise(conn, options.account)
         sender_acct = _account_row_or_raise(conn, options.sender_account)
         if not sender_acct["can_send"]:
-            raise ValueError("sender-account is not configured for sending")
+            raise ValueError(localized("sender-account is not configured for sending"))
         draft_row = conn.execute(
             """
             SELECT * FROM messages
@@ -1045,11 +1047,11 @@ def cmd_draft_send(args: list[str]) -> dict:
             (options.account, folder_id, rfc_id),
         ).fetchone()
         if draft_row is None or folder_id != "Drafts":
-            return {"account": options.account, "error": "draft no longer exists", "conflicted": True}
+            return {"account": options.account, "error": localized("draft no longer exists"), "conflicted": True}
         draft_msg = _format_message(conn, draft_row, full=True)
         current_review = _draft_review_fingerprint(draft_msg)
         if current_review != options.review:
-            return {"account": options.account, "error": "draft changed since review", "conflicted": True}
+            return {"account": options.account, "error": localized("draft changed since review"), "conflicted": True}
 
         att_rows = conn.execute(
             """
@@ -1137,13 +1139,13 @@ def cmd_move(args: list[str]) -> dict:
             "SELECT 1 FROM folders WHERE account_id = ? AND id = ?",
             (options.account, target_folder),
         ).fetchone() is None:
-            raise ValueError(f"unknown folder: {target_folder}")
+            raise ValueError(localized("unknown folder: {folder}", folder=target_folder))
         row = conn.execute(
             "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
             (options.account, src_folder, rfc_id),
         ).fetchone()
         if row is None:
-            raise ValueError("message not found in the selected mailbox")
+            raise ValueError(localized("message not found in the selected mailbox"))
         new_unread = 0 if options.mark_read else int(row["unread"])
         if target_folder != src_folder:
             conn.execute(
@@ -1187,7 +1189,7 @@ def cmd_invite_respond(args: list[str]) -> dict:
             (options.account, folder_id, rfc_id),
         ).fetchone()
         if row is None:
-            raise ValueError("message not found in the selected mailbox")
+            raise ValueError(localized("message not found in the selected mailbox"))
         part = conn.execute(
             """
             SELECT content FROM attachments
@@ -1243,13 +1245,13 @@ def cmd_attachment_download(args: list[str]) -> dict:
     ):
         raise ValueError("attachment must be its native MIME part identifier")
     if not 1 <= options.max_bytes <= MAX_ATTACHMENT_BYTES:
-        raise ValueError("max-bytes must be between 1 and 16777216")
+        raise ValueError(localized("max-bytes must be between 1 and 16777216"))
     path = safe_realpath(options.output)
     if not os.path.isabs(options.output) or path != options.output:
-        raise ValueError("attachment output must be absolute and canonical")
+        raise ValueError(localized("attachment output must be absolute and canonical"))
     parent = os.path.dirname(path)
     if not parent or not os.path.isdir(parent):
-        raise ValueError("attachment output parent directory must exist")
+        raise ValueError(localized("attachment output parent directory must exist"))
     pass
     with _mailbox_ro() as conn:
         _account_row_or_raise(conn, options.account)
@@ -1262,12 +1264,17 @@ def cmd_attachment_download(args: list[str]) -> dict:
             (options.account, folder_id, rfc_id, options.attachment),
         ).fetchone()
         if att_row is None:
-            raise ValueError("attachment part not found on message")
+            raise ValueError(localized("attachment part not found on message"))
         content = bytes(att_row["content"])
         if len(content) > options.max_bytes:
-            raise ValueError("attachment exceeds max-bytes")
+            raise ValueError(localized("attachment exceeds max-bytes"))
         sha256_hex = att_row["sha256"]
-    atomic_create_bytes(path, content, mode=0o600)
+    try:
+        atomic_create_bytes(path, content, mode=0o600)
+    except FileExistsError as error:
+        raise ValueError(localized("a file already exists at {path}", path=path)) from error
+    except OSError as error:
+        raise ValueError(localized("could not save the attachment: {error}", error=error)) from error
     return {
         "account": options.account,
         "id": options.id,
@@ -1429,13 +1436,13 @@ def cmd_draft(args: list[str]) -> dict:
             max_units=3000,
         )
     except ai.AiBudgetExceeded as error:
-        return {"error": "Monthly AI budget exceeded", "detail": error.payload}
+        return {"error": localized("Monthly AI budget exceeded"), "detail": error.payload}
     except ai.AiSafetyViolation as error:
-        return {"error": "safety violation", "detail": error.payload}
+        return {"error": localized("safety violation"), "detail": error.payload}
     except ai.AiDenied as error:
-        return {"error": "AI call denied", "detail": error.payload}
+        return {"error": localized("AI call denied"), "detail": error.payload}
     except ai.AiUnavailable as error:
-        return {"error": f"AI unavailable: {error}"}
+        return {"error": localized("AI unavailable: {error}", error=error)}
     except ai.AiError as error:
         return {"error": str(error)}
     return {
@@ -1511,7 +1518,7 @@ def _request_guard(command: str, args: list[str], handler) -> dict:
                 }
             return previous["result"]
         if sum(name.endswith(".json") for name in os.listdir(directory)) >= 10000:
-            raise ValueError("Mail submission history reached its retained request limit")
+            raise ValueError(localized("Mail submission history reached its retained request limit"))
         record = {"fingerprint": fingerprint, "state": "in_flight", "result": None}
         atomic_write_json(path, record, mode=0o600, strict=_IS_POSIX)
         result = handler(filtered)
@@ -1522,7 +1529,9 @@ def _request_guard(command: str, args: list[str], handler) -> dict:
             atomic_write_json(path, record, mode=0o600, strict=_IS_POSIX)
         except OSError as error:
             return {
-                "error": f"Mail result recording failed; do not repeat the request: {error}",
+                "error": localized(
+                    "Mail result recording failed; do not repeat the request: {error}", error=error,
+                ),
                 "indeterminate": True,
                 "retryable": False,
                 "result": result,

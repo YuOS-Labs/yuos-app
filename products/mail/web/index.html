@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,56 +35,52 @@
       </div>
       <button id="compose-btn" class="btn primary" type="button" disabled>
         <svg class="icon" aria-hidden="true"><use href="#icon-pen"/></svg>
-        <span data-i18n="write">写信</span>
+        <span>Write</span>
       </button>
       <div class="search" role="search">
         <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
-        <input id="query" type="search" placeholder="搜索邮件" aria-label="搜索邮件" disabled>
-        <button id="search-btn" class="search-go" type="button" data-i18n="searchBtn" disabled>搜索</button>
+        <input id="query" type="search" placeholder="Search mail" aria-label="Search mail" disabled>
+        <button id="search-btn" class="search-go" type="button" disabled>Search</button>
       </div>
       <div class="top-right">
-        <button id="sync-btn" class="icon-btn" type="button" title="同步收件箱" disabled>
+        <button id="sync-btn" class="icon-btn" type="button" title="Sync inbox" aria-label="Sync inbox" disabled>
           <svg class="icon" aria-hidden="true"><use href="#icon-refresh"/></svg>
         </button>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" data-lang="zh-CN" aria-pressed="true">中文</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </div>
       </div>
     </header>
 
     <p id="notice" class="mail-notice" role="status"></p>
 
     <main class="body" id="mailbox">
-      <nav class="folders" aria-label="邮件文件夹">
+      <nav class="folders" aria-label="Mail folders">
         <div class="account-box">
-          <select id="accounts" aria-label="邮箱账户" disabled></select>
+          <select id="accounts" aria-label="Mail accounts" disabled></select>
         </div>
         <div id="folders" class="folder-list"></div>
         <button id="add-account-btn" class="f add-account" type="button">
           <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-          <span data-i18n="addAccount">添加账户</span>
+          <span>Add account</span>
         </button>
       </nav>
 
       <section class="list" aria-labelledby="folder-title">
         <div class="lh">
           <div class="lh-title">
-            <h2 id="folder-title">收件箱</h2>
+            <h2 id="folder-title"></h2>
             <span id="message-count"></span>
           </div>
           <label class="unread-toggle">
             <input id="unread-only" type="checkbox" disabled>
-            <span data-i18n="unreadOnly">仅未读</span>
+            <span>Unread only</span>
           </label>
         </div>
         <div id="messages" class="rows"></div>
       </section>
 
-      <section class="read" aria-label="邮件">
+      <section class="read" aria-label="Message">
         <div id="reader-empty" class="reader-empty">
           <div class="empty-mark"><svg class="icon" aria-hidden="true"><use href="#icon-inbox"/></svg></div>
-          <h2 id="reader-empty-title">正在加载账户…</h2>
+          <h2 id="reader-empty-title">Loading accounts…</h2>
           <p id="reader-empty-sub" hidden></p>
         </div>
 
@@ -117,7 +113,7 @@
 
           <section id="draft-banner" class="draft-card" hidden>
             <div class="draft-card-info">
-              <strong data-i18n="savedDraft">已保存草稿</strong>
+              <strong>Saved draft</strong>
               <small id="draft-fingerprint" class="muted"></small>
             </div>
             <div id="draft-actions" class="draft-card-actions"></div>
@@ -127,20 +123,20 @@
     </main>
   </div>
 
-  <dialog id="compose-dialog" class="cwin-dialog" aria-label="写信">
+  <dialog id="compose-dialog" class="cwin-dialog" aria-label="Write">
     <form id="compose-form" class="cwin">
       <div class="ct">
         <button id="compose-send" class="btn primary" type="submit">
           <svg class="icon" aria-hidden="true"><use href="#icon-sent"/></svg>
-          <span data-i18n="send">发送</span>
+          <span>Send</span>
         </button>
         <button id="compose-save-draft" class="btn subtle" type="button">
           <svg class="icon" aria-hidden="true"><use href="#icon-drafts"/></svg>
-          <span data-i18n="saveDraft">存草稿</span>
+          <span>Save draft</span>
         </button>
         <button id="compose-ai-btn" class="btn subtle" type="button" aria-controls="compose-ai-bar" aria-expanded="false">
           <svg class="icon" aria-hidden="true"><use href="#icon-ai"/></svg>
-          <span data-i18n="aiPolish">AI 助写</span>
+          <span>AI compose</span>
         </button>
         <span class="spacer"></span>
         <button id="compose-close" class="icon-btn" type="button" aria-label="Close">
@@ -148,28 +144,28 @@
         </button>
       </div>
       <div class="field">
-        <label for="compose-to" data-i18n="to">收件人</label>
+        <label for="compose-to">To</label>
         <input id="compose-to" name="to" type="text" placeholder="name@example.com" required>
-        <button id="toggle-cc" class="link-btn" type="button" aria-controls="cc-row" aria-expanded="false" data-i18n="cc">抄送</button>
+        <button id="toggle-cc" class="link-btn" type="button" aria-controls="cc-row" aria-expanded="false">Cc</button>
       </div>
       <div id="cc-row" class="field" hidden>
-        <label for="compose-cc" data-i18n="cc">抄送</label>
+        <label for="compose-cc">Cc</label>
         <input id="compose-cc" name="cc" type="text" placeholder="cc@example.com">
       </div>
       <div class="field">
-        <label for="compose-subject" data-i18n="subject">主题</label>
+        <label for="compose-subject">Subject</label>
         <input id="compose-subject" name="subject" type="text" required>
       </div>
       <div id="compose-ai-bar" class="ai-compose-bar" hidden>
-        <input id="compose-ai-intent" type="text" placeholder="输入写作意图，例如：礼貌确认周三上午参会">
-        <select id="compose-ai-style">
-          <option value="formal" data-i18n="styleFormal">正式</option>
-          <option value="casual" data-i18n="styleCasual">自然</option>
-          <option value="short" data-i18n="styleShort">简短</option>
+        <input id="compose-ai-intent" type="text" placeholder="Describe what to write, e.g. confirm Wednesday morning" aria-label="Writing intent">
+        <select id="compose-ai-style" aria-label="Writing style">
+          <option value="formal">Formal</option>
+          <option value="casual">Casual</option>
+          <option value="short">Short</option>
         </select>
-        <button id="compose-ai-run" class="btn subtle" type="button" data-i18n="generate">生成</button>
+        <button id="compose-ai-run" class="btn subtle" type="button">Generate</button>
       </div>
-      <textarea id="compose-body" class="cb" name="body" rows="12" placeholder="输入邮件正文…" required></textarea>
+      <textarea id="compose-body" class="cb" name="body" rows="12" placeholder="Write your message…" aria-label="Message body" required></textarea>
       <p id="compose-notice" class="dialog-notice" role="status"></p>
     </form>
   </dialog>
@@ -178,52 +174,52 @@
     <form id="account-form" class="setup-card">
       <div class="setup-head">
         <div>
-          <p class="setup-step" data-i18n="brand">Email</p>
-          <h2 id="account-title" data-i18n="addAccountTitle">添加邮箱账户</h2>
+          <p class="setup-step">Email</p>
+          <h2 id="account-title">Add an email account</h2>
         </div>
         <button id="account-close" class="icon-btn" type="button" aria-label="Close">
           <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
         </button>
       </div>
-      <p class="setup-lead" data-i18n="setupLead">支持本地独立邮箱与标准 IMAP/SMTP 或 Himalaya 账户。</p>
+      <p class="setup-lead">Supports standalone local mailboxes, IMAP/SMTP, and Himalaya CLI.</p>
       <label class="setup-field">
-        <span data-i18n="emailAddress">邮箱地址</span>
+        <span>Email address</span>
         <input id="acct-email" type="email" placeholder="name@example.com" required>
       </label>
       <label class="setup-field">
-        <span data-i18n="displayName">显示名称</span>
+        <span>Display name</span>
         <input id="acct-name" type="text" placeholder="Alex Chen">
       </label>
       <label class="setup-field">
-        <span data-i18n="acctType">账户模式</span>
+        <span>Account mode</span>
         <select id="acct-backend">
-          <option value="local" data-i18n="modeLocal">本地邮箱（无外部服务器开箱即用）</option>
-          <option value="imap" data-i18n="modeImap">标准 IMAP / SMTP</option>
-          <option value="himalaya" data-i18n="modeHimalaya">Himalaya CLI 账户</option>
+          <option value="local">Local mailbox (ready offline)</option>
+          <option value="imap">Standard IMAP / SMTP</option>
+          <option value="himalaya">Himalaya CLI account</option>
         </select>
       </label>
       <div id="acct-server-fields" hidden>
         <label class="setup-field">
-          <span data-i18n="incomingServer">收信服务器 (IMAP)</span>
+          <span>Incoming server (IMAP)</span>
           <input id="acct-imap" type="text" placeholder="imap.example.com:993">
         </label>
         <label class="setup-field">
-          <span data-i18n="outgoingServer">发信服务器 (SMTP)</span>
+          <span>Outgoing server (SMTP)</span>
           <input id="acct-smtp" type="text" placeholder="smtp.example.com:587">
         </label>
         <label class="setup-field">
-          <span data-i18n="acctUser">登录用户名</span>
+          <span>Username</span>
           <input id="acct-user" type="text" placeholder="name@example.com">
         </label>
         <label class="setup-field">
-          <span data-i18n="acctPass">密码 / 应用专用口令</span>
+          <span>Password / App password</span>
           <input id="acct-pass" type="password" autocomplete="off">
         </label>
       </div>
       <p id="account-notice" class="dialog-notice" role="status"></p>
       <div class="setup-actions">
-        <button id="account-cancel" class="btn subtle" type="button" data-i18n="cancel">取消</button>
-        <button id="account-submit" class="btn primary" type="submit" data-i18n="confirmSetup">确认设置</button>
+        <button id="account-cancel" class="btn subtle" type="button">Cancel</button>
+        <button id="account-submit" class="btn primary" type="submit">Confirm settings</button>
       </div>
     </form>
   </dialog>
@@ -231,6 +227,7 @@
   <div id="more" class="more-tools" hidden></div>
   <div id="tool-result" aria-live="polite"></div>
 
+  <script src="shared/i18n.js"></script>
   <script src="shared/client.js"></script>
   <script src="shared/ui.js"></script>
   <script src="app.js"></script>

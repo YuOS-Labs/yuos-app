@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "schema_version": 2,
   "name": {
-    "en": "Key-Value Store"
+    "en": "Key-Value Store",
+    "zh-CN": "键值存储"
   },
   "summary": {
-    "en": "Persistent string key-value storage"
+    "en": "Persistent string key-value storage",
+    "zh-CN": "持久的字符串键值存储"
   },
   "icon": "🔑",
   "runtime": "python",
@@ -14,10 +16,12 @@
   "objects": {
     "entry": {
       "label": {
-        "en": "Key-value entry"
+        "en": "Key-value entry",
+        "zh-CN": "键值条目"
       },
       "summary": {
-        "en": "An App-owned entry addressed by its exact key. Resolution retains get's empty-string result for a missing key; metadata is not proof of existence."
+        "en": "An App-owned entry addressed by its exact key. Resolution retains get's empty-string result for a missing key; metadata is not proof of existence.",
+        "zh-CN": "App 自有的条目，通过准确的键寻址。解析不存在的键时，仍沿用 get 的空字符串结果；元数据不能证明条目存在。"
       },
       "resolve": {
         "operation": "get",
@@ -35,14 +39,16 @@
           {
             "kind": "read",
             "label": {
-              "en": "Read the value of the requested key"
+              "en": "Read the value of the requested key",
+              "zh-CN": "读取所请求键的值"
             },
             "target_arg": "key",
             "recovery": "not_applicable"
           }
         ],
         "summary": {
-          "en": "Read the value stored under `key`. Returns an empty string if missing."
+          "en": "Read the value stored under `key`. Returns an empty string if missing.",
+          "zh-CN": "读取 `key` 下存储的值。如果不存在，则返回空字符串。"
         },
         "args": [
           {
@@ -58,14 +64,16 @@
           {
             "kind": "update",
             "label": {
-              "en": "Store the value under the requested key"
+              "en": "Store the value under the requested key",
+              "zh-CN": "将值存储到所请求的键下"
             },
             "target_arg": "key",
             "recovery": "unknown"
           }
         ],
         "summary": {
-          "en": "Store `value` under `key`, overwriting any prior value."
+          "en": "Store `value` under `key`, overwriting any prior value.",
+          "zh-CN": "将 `value` 存储到 `key` 下，覆盖之前的任何值。"
         },
         "args": [
           {
@@ -86,14 +94,16 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Delete the requested key"
+              "en": "Delete the requested key",
+              "zh-CN": "删除所请求的键"
             },
             "target_arg": "key",
             "recovery": "unknown"
           }
         ],
         "summary": {
-          "en": "Delete `key`. Idempotent; missing keys still succeed."
+          "en": "Delete `key`. Idempotent; missing keys still succeed.",
+          "zh-CN": "删除 `key`。重复执行结果相同；键不存在时也算成功。"
         },
         "args": [
           {
@@ -106,7 +116,8 @@
       {
         "name": "kv.list",
         "summary": {
-          "en": "List keys matching the glob `pattern`. Returns a sorted name list."
+          "en": "List keys matching the glob `pattern`. Returns a sorted name list.",
+          "zh-CN": "列出与 glob 模式 `pattern` 匹配的键。返回排序后的名称列表。"
         },
         "args": [
           {
@@ -120,7 +131,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List keys matching the glob `pattern`. Returns a sorted name list."
+              "en": "List keys matching the glob `pattern`. Returns a sorted name list.",
+              "zh-CN": "列出与 glob 模式 `pattern` 匹配的键。返回排序后的名称列表。"
             },
             "recovery": "not_applicable"
           }
@@ -129,13 +141,15 @@
       {
         "name": "kv.dump",
         "summary": {
-          "en": "Return every key/value pair in the store."
+          "en": "Return every key/value pair in the store.",
+          "zh-CN": "返回存储中的每个键值对。"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Return every key/value pair in the store."
+              "en": "Return every key/value pair in the store.",
+              "zh-CN": "返回存储中的每个键值对。"
             },
             "recovery": "not_applicable"
           }

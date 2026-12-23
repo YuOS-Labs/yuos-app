@@ -2,10 +2,12 @@
   "id": "security-center",
   "version": "0.1.0",
   "name": {
-    "en": "Security Center"
+    "en": "Security Center",
+    "zh-CN": "安全中心"
   },
   "summary": {
-    "en": "Analyze authentication, sudo, SSH, MAC policy, listening ports, and security events"
+    "en": "Analyze authentication, sudo, SSH, MAC policy, listening ports, and security events",
+    "zh-CN": "分析身份验证、sudo、SSH、强制访问控制（MAC）策略、监听端口和安全事件"
   },
   "icon": "🛡",
   "runtime": "python",
@@ -19,13 +21,15 @@
       {
         "name": "security-center.summary",
         "summary": {
-          "en": "Inspect all security evidence"
+          "en": "Inspect all security evidence",
+          "zh-CN": "检查所有安全证据"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect all security evidence"
+              "en": "Inspect all security evidence",
+              "zh-CN": "检查所有安全证据"
             },
             "recovery": "unknown"
           }
@@ -34,13 +38,15 @@
       {
         "name": "security-center.auth",
         "summary": {
-          "en": "Inspect authentication events"
+          "en": "Inspect authentication events",
+          "zh-CN": "检查身份验证事件"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect authentication events"
+              "en": "Inspect authentication events",
+              "zh-CN": "检查身份验证事件"
             },
             "recovery": "unknown"
           }
@@ -49,13 +55,15 @@
       {
         "name": "security-center.ssh",
         "summary": {
-          "en": "Inspect effective SSH security"
+          "en": "Inspect effective SSH security",
+          "zh-CN": "检查实际生效的 SSH 安全设置"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect effective SSH security"
+              "en": "Inspect effective SSH security",
+              "zh-CN": "检查实际生效的 SSH 安全设置"
             },
             "recovery": "unknown"
           }
@@ -64,13 +72,15 @@
       {
         "name": "security-center.sudo",
         "summary": {
-          "en": "Inspect sudo policy"
+          "en": "Inspect sudo policy",
+          "zh-CN": "检查 sudo 策略"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect sudo policy"
+              "en": "Inspect sudo policy",
+              "zh-CN": "检查 sudo 策略"
             },
             "recovery": "unknown"
           }
@@ -79,13 +89,15 @@
       {
         "name": "security-center.mac",
         "summary": {
-          "en": "Inspect AppArmor, SELinux, Secure Boot, and lockdown"
+          "en": "Inspect AppArmor, SELinux, Secure Boot, and lockdown",
+          "zh-CN": "检查 AppArmor、SELinux、安全启动和内核锁定"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect AppArmor, SELinux, Secure Boot, and lockdown"
+              "en": "Inspect AppArmor, SELinux, Secure Boot, and lockdown",
+              "zh-CN": "检查 AppArmor、SELinux、安全启动和内核锁定"
             },
             "recovery": "unknown"
           }
@@ -94,13 +106,15 @@
       {
         "name": "security-center.ports",
         "summary": {
-          "en": "Inspect listening ports and processes"
+          "en": "Inspect listening ports and processes",
+          "zh-CN": "检查监听端口和进程"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect listening ports and processes"
+              "en": "Inspect listening ports and processes",
+              "zh-CN": "检查监听端口和进程"
             },
             "recovery": "unknown"
           }
@@ -109,13 +123,15 @@
       {
         "name": "security-center.events",
         "summary": {
-          "en": "Inspect kernel security events"
+          "en": "Inspect kernel security events",
+          "zh-CN": "检查内核安全事件"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Inspect kernel security events"
+              "en": "Inspect kernel security events",
+              "zh-CN": "检查内核安全事件"
             },
             "recovery": "unknown"
           }

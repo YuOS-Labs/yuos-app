@@ -22,6 +22,7 @@ def test_extension_identity_permissions_and_resources_are_preserved():
     assert (ROOT / manifest["background"]["service_worker"]).is_file()
     assert "default_popup" not in manifest["action"]
     assert (ROOT / manifest["side_panel"]["default_path"]).is_file()
+    assert (ROOT / "_locales" / manifest["default_locale"] / "messages.json").is_file()
     for script in manifest["content_scripts"]:
         assert script["all_frames"] is False
         for resource in script["js"]:

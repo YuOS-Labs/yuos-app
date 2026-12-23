@@ -2,10 +2,12 @@
   "id": "backup-center",
   "version": "0.1.0",
   "name": {
-    "en": "Backup Center"
+    "en": "Backup Center",
+    "zh-CN": "备份中心"
   },
   "summary": {
-    "en": "Create, retain, inspect, forget, and restore local Restic user-data backups"
+    "en": "Create, retain, inspect, forget, and restore local Restic user-data backups",
+    "zh-CN": "创建、保留、检查、移除和恢复本地 Restic 用户数据备份"
   },
   "icon": "🗄",
   "runtime": "python",
@@ -21,7 +23,8 @@
       {
         "name": "backup-center.init",
         "summary": {
-          "en": "Initialize a Restic repository"
+          "en": "Initialize a Restic repository",
+          "zh-CN": "初始化 Restic 仓库"
         },
         "args": [
           {
@@ -39,7 +42,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Initialize a Restic repository"
+              "en": "Initialize a Restic repository",
+              "zh-CN": "初始化 Restic 仓库"
             },
             "recovery": "unknown",
             "target_arg": "repo"
@@ -49,7 +53,8 @@
       {
         "name": "backup-center.snapshots",
         "summary": {
-          "en": "List Restic snapshots"
+          "en": "List Restic snapshots",
+          "zh-CN": "列出 Restic 快照"
         },
         "args": [
           {
@@ -67,7 +72,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "List Restic snapshots"
+              "en": "List Restic snapshots",
+              "zh-CN": "列出 Restic 快照"
             },
             "recovery": "unknown",
             "target_arg": "repo"
@@ -77,7 +83,8 @@
       {
         "name": "backup-center.check",
         "summary": {
-          "en": "Check Restic repository integrity"
+          "en": "Check Restic repository integrity",
+          "zh-CN": "检查 Restic 仓库的完整性"
         },
         "args": [
           {
@@ -95,7 +102,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Check Restic repository integrity"
+              "en": "Check Restic repository integrity",
+              "zh-CN": "检查 Restic 仓库的完整性"
             },
             "recovery": "unknown",
             "target_arg": "repo"
@@ -105,7 +113,8 @@
       {
         "name": "backup-center.backup",
         "summary": {
-          "en": "Back up a source tree"
+          "en": "Back up a source tree",
+          "zh-CN": "备份来源目录树"
         },
         "args": [
           {
@@ -133,7 +142,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Back up a source tree"
+              "en": "Back up a source tree",
+              "zh-CN": "备份来源目录树"
             },
             "recovery": "unknown",
             "target_arg": "repo"
@@ -143,7 +153,8 @@
       {
         "name": "backup-center.restore",
         "summary": {
-          "en": "Restore a snapshot to an empty destination"
+          "en": "Restore a snapshot to an empty destination",
+          "zh-CN": "将快照恢复到空的目标位置"
         },
         "args": [
           {
@@ -179,7 +190,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restore a snapshot to an empty destination"
+              "en": "Restore a snapshot to an empty destination",
+              "zh-CN": "将快照恢复到空的目标位置"
             },
             "recovery": "unknown",
             "target_arg": "destination"
@@ -189,7 +201,8 @@
       {
         "name": "backup-center.forget",
         "summary": {
-          "en": "Forget one snapshot"
+          "en": "Forget one snapshot",
+          "zh-CN": "移除一个快照"
         },
         "args": [
           {
@@ -220,7 +233,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Forget one snapshot"
+              "en": "Forget one snapshot",
+              "zh-CN": "移除一个快照"
             },
             "recovery": "unknown",
             "target_arg": "repo"
@@ -230,7 +244,8 @@
       {
         "name": "backup-center.retention",
         "summary": {
-          "en": "Apply retention and prune"
+          "en": "Apply retention and prune",
+          "zh-CN": "应用保留策略并清理"
         },
         "args": [
           {
@@ -271,7 +286,8 @@
           {
             "kind": "delete",
             "label": {
-              "en": "Apply retention and prune"
+              "en": "Apply retention and prune",
+              "zh-CN": "应用保留策略并清理"
             },
             "recovery": "unknown",
             "target_arg": "repo"

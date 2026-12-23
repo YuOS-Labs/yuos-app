@@ -2,10 +2,12 @@
   "id": "gateway-discord",
   "version": "0.3.0",
   "name": {
-    "en": "Discord Gateway"
+    "en": "Discord Gateway",
+    "zh-CN": "Discord 网关"
   },
   "summary": {
-    "en": "Discord outbound client and authenticated owner-bound Activity channel through the OS service."
+    "en": "Discord outbound client and authenticated owner-bound Activity channel through the OS service.",
+    "zh-CN": "Discord 外发客户端，以及通过系统服务提供的、经过认证并与所有者绑定的活动渠道。"
   },
   "runtime": "python",
   "permissions": [
@@ -15,7 +17,8 @@
   "operations": {
     "configure": {
       "label": {
-        "en": "Save local preferences, not owner admission"
+        "en": "Save local preferences, not owner admission",
+        "zh-CN": "保存本地偏好设置，而不是所有者准入设置"
       },
       "args": [
         {
@@ -29,7 +32,8 @@
         {
           "kind": "update",
           "label": {
-            "en": "Save local preferences, not owner admission"
+            "en": "Save local preferences, not owner admission",
+            "zh-CN": "保存本地偏好设置，而不是所有者准入设置"
           },
           "recovery": "unknown"
         }
@@ -37,7 +41,8 @@
     },
     "send": {
       "label": {
-        "en": "Send a message through Discord"
+        "en": "Send a message through Discord",
+        "zh-CN": "通过 Discord 发送消息"
       },
       "args": [
         {
@@ -56,7 +61,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through Discord"
+            "en": "Send a message through Discord",
+            "zh-CN": "通过 Discord 发送消息"
           },
           "recovery": "unknown",
           "target_arg": "channel_id"
@@ -65,14 +71,16 @@
     },
     "status": {
       "label": {
-        "en": "Show status for the OS-managed Discord channel"
+        "en": "Show status for the OS-managed Discord channel",
+        "zh-CN": "显示由系统管理的 Discord 渠道的状态"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "Show status for the OS-managed Discord channel"
+            "en": "Show status for the OS-managed Discord channel",
+            "zh-CN": "显示由系统管理的 Discord 渠道的状态"
           },
           "recovery": "unknown"
         }
@@ -80,14 +88,16 @@
     },
     "start": {
       "label": {
-        "en": "Start the OS-managed Discord channel"
+        "en": "Start the OS-managed Discord channel",
+        "zh-CN": "启动由系统管理的 Discord 渠道"
       },
       "args": [],
       "effects": [
         {
           "kind": "update",
           "label": {
-            "en": "Start the OS-managed Discord channel"
+            "en": "Start the OS-managed Discord channel",
+            "zh-CN": "启动由系统管理的 Discord 渠道"
           },
           "recovery": "unknown"
         }
@@ -95,14 +105,16 @@
     },
     "stop": {
       "label": {
-        "en": "Stop the OS-managed Discord channel"
+        "en": "Stop the OS-managed Discord channel",
+        "zh-CN": "停止由系统管理的 Discord 渠道"
       },
       "args": [],
       "effects": [
         {
           "kind": "update",
           "label": {
-            "en": "Stop the OS-managed Discord channel"
+            "en": "Stop the OS-managed Discord channel",
+            "zh-CN": "停止由系统管理的 Discord 渠道"
           },
           "recovery": "unknown"
         }
@@ -110,7 +122,8 @@
     },
     "reply": {
       "label": {
-        "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+        "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+        "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
       },
       "args": [
         {
@@ -137,7 +150,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+            "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+            "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
           },
           "recovery": "unknown",
           "target_arg": "event_id"
@@ -154,7 +168,8 @@
       {
         "name": "gateway-discord.configure",
         "summary": {
-          "en": "Save local preferences, not owner admission"
+          "en": "Save local preferences, not owner admission",
+          "zh-CN": "保存本地偏好设置，而不是所有者准入设置"
         },
         "args": [
           {
@@ -168,7 +183,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Save local preferences, not owner admission"
+              "en": "Save local preferences, not owner admission",
+              "zh-CN": "保存本地偏好设置，而不是所有者准入设置"
             },
             "recovery": "unknown"
           }
@@ -177,7 +193,8 @@
       {
         "name": "gateway-discord.send",
         "summary": {
-          "en": "Send a message through Discord"
+          "en": "Send a message through Discord",
+          "zh-CN": "通过 Discord 发送消息"
         },
         "args": [
           {
@@ -196,7 +213,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through Discord"
+              "en": "Send a message through Discord",
+              "zh-CN": "通过 Discord 发送消息"
             },
             "recovery": "unknown",
             "target_arg": "channel_id"
@@ -206,13 +224,15 @@
       {
         "name": "gateway-discord.status",
         "summary": {
-          "en": "Show status for the OS-managed Discord channel"
+          "en": "Show status for the OS-managed Discord channel",
+          "zh-CN": "显示由系统管理的 Discord 渠道的状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show status for the OS-managed Discord channel"
+              "en": "Show status for the OS-managed Discord channel",
+              "zh-CN": "显示由系统管理的 Discord 渠道的状态"
             },
             "recovery": "unknown"
           }
@@ -221,13 +241,15 @@
       {
         "name": "gateway-discord.start",
         "summary": {
-          "en": "Start the OS-managed Discord channel"
+          "en": "Start the OS-managed Discord channel",
+          "zh-CN": "启动由系统管理的 Discord 渠道"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Start the OS-managed Discord channel"
+              "en": "Start the OS-managed Discord channel",
+              "zh-CN": "启动由系统管理的 Discord 渠道"
             },
             "recovery": "unknown"
           }
@@ -236,13 +258,15 @@
       {
         "name": "gateway-discord.stop",
         "summary": {
-          "en": "Stop the OS-managed Discord channel"
+          "en": "Stop the OS-managed Discord channel",
+          "zh-CN": "停止由系统管理的 Discord 渠道"
         },
         "effects": [
           {
             "kind": "update",
             "label": {
-              "en": "Stop the OS-managed Discord channel"
+              "en": "Stop the OS-managed Discord channel",
+              "zh-CN": "停止由系统管理的 Discord 渠道"
             },
             "recovery": "unknown"
           }
@@ -251,7 +275,8 @@
       {
         "name": "gateway-discord.reply",
         "summary": {
-          "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+          "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+          "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
         },
         "args": [
           {
@@ -278,7 +303,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Reply once to an authenticated incoming message using its owner-bound receipt"
+              "en": "Reply once to an authenticated incoming message using its owner-bound receipt",
+              "zh-CN": "使用与所有者绑定的回执，对一条经过认证的传入消息回复一次"
             },
             "recovery": "unknown",
             "target_arg": "event_id"

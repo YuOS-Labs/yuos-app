@@ -3,6 +3,7 @@
 import json
 import subprocess
 
+from yuos_sdk.i18n import localized
 
 
 SINK = "@DEFAULT_AUDIO_SINK@"
@@ -171,15 +172,16 @@ def widget_sound() -> dict:
     source = default(current["inputs"])
     items = [
         {
-            "title": (node["description"] or node["name"] or "Unknown")[:120],
-            "detail": f"{label} · {'Muted' if node['muted'] else str(node['volume']) + '%'}",
+            "title": (node["description"] or node["name"] or localized("Unknown"))[:120],
+            "detail": f"{label} · {localized('Muted') if node['muted'] else str(node['volume']) + '%'}",
         }
-        for label, node in (("Output", output), ("Input", source))
+        for label, node in ((localized("Output"), output), (localized("Input"), source))
         if node
     ]
     return {
-        "title": "Sound",
-        "detail": ("Muted" if output["muted"] else f"{output['volume']}%") if output else "No output",
+        "title": localized("Sound"),
+        "detail": (localized("Muted") if output["muted"] else f"{output['volume']}%") if output
+        else localized("No output"),
         "items": items,
         "actions": [{"id": "mute", "arguments": {"state": "toggle"}}],
         "refresh_seconds": 30,

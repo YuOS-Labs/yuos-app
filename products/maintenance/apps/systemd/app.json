@@ -2,10 +2,12 @@
   "id": "systemd",
   "version": "0.1.0",
   "name": {
-    "en": "System Services"
+    "en": "System Services",
+    "zh-CN": "系统服务"
   },
   "summary": {
-    "en": "Inspect and control native systemd units through the privileged Yu OS broker"
+    "en": "Inspect and control native systemd units through the privileged Yu OS broker",
+    "zh-CN": "通过具有特权的 Yu OS 代理检查和控制原生 systemd 单元"
   },
   "icon": "🛠",
   "runtime": "python",
@@ -19,7 +21,8 @@
       {
         "name": "systemd.status",
         "summary": {
-          "en": "Inspect a systemd unit"
+          "en": "Inspect a systemd unit",
+          "zh-CN": "检查 systemd 单元"
         },
         "args": [
           {
@@ -33,7 +36,8 @@
           {
             "kind": "read",
             "label": {
-              "en": "Inspect a systemd unit"
+              "en": "Inspect a systemd unit",
+              "zh-CN": "检查 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -43,7 +47,8 @@
       {
         "name": "systemd.start",
         "summary": {
-          "en": "Start a systemd unit"
+          "en": "Start a systemd unit",
+          "zh-CN": "启动 systemd 单元"
         },
         "args": [
           {
@@ -57,7 +62,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Start a systemd unit"
+              "en": "Start a systemd unit",
+              "zh-CN": "启动 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -67,7 +73,8 @@
       {
         "name": "systemd.stop",
         "summary": {
-          "en": "Stop a systemd unit"
+          "en": "Stop a systemd unit",
+          "zh-CN": "停止 systemd 单元"
         },
         "args": [
           {
@@ -81,7 +88,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Stop a systemd unit"
+              "en": "Stop a systemd unit",
+              "zh-CN": "停止 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -91,7 +99,8 @@
       {
         "name": "systemd.restart",
         "summary": {
-          "en": "Restart a systemd unit"
+          "en": "Restart a systemd unit",
+          "zh-CN": "重启 systemd 单元"
         },
         "args": [
           {
@@ -105,7 +114,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Restart a systemd unit"
+              "en": "Restart a systemd unit",
+              "zh-CN": "重启 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -115,7 +125,8 @@
       {
         "name": "systemd.reload",
         "summary": {
-          "en": "Reload a systemd unit"
+          "en": "Reload a systemd unit",
+          "zh-CN": "重新加载 systemd 单元"
         },
         "args": [
           {
@@ -129,7 +140,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Reload a systemd unit"
+              "en": "Reload a systemd unit",
+              "zh-CN": "重新加载 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -139,7 +151,8 @@
       {
         "name": "systemd.enable",
         "summary": {
-          "en": "Enable a systemd unit"
+          "en": "Enable a systemd unit",
+          "zh-CN": "启用 systemd 单元"
         },
         "args": [
           {
@@ -153,7 +166,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Enable a systemd unit"
+              "en": "Enable a systemd unit",
+              "zh-CN": "启用 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"
@@ -163,7 +177,8 @@
       {
         "name": "systemd.disable",
         "summary": {
-          "en": "Disable a systemd unit"
+          "en": "Disable a systemd unit",
+          "zh-CN": "停用 systemd 单元"
         },
         "args": [
           {
@@ -177,7 +192,8 @@
           {
             "kind": "update",
             "label": {
-              "en": "Disable a systemd unit"
+              "en": "Disable a systemd unit",
+              "zh-CN": "停用 systemd 单元"
             },
             "recovery": "unknown",
             "target_arg": "unit"

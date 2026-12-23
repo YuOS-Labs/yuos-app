@@ -2,10 +2,12 @@
   "id": "gateway-pushover",
   "version": "0.1.0",
   "name": {
-    "en": "Pushover Gateway"
+    "en": "Pushover Gateway",
+    "zh-CN": "Pushover 网关"
   },
   "summary": {
-    "en": "Outbound-only Pushover push-notification gateway. send POSTs notifications to a user or group through the Pushover API."
+    "en": "Outbound-only Pushover push-notification gateway. send POSTs notifications to a user or group through the Pushover API.",
+    "zh-CN": "仅支持外发的 Pushover 推送通知网关。send 通过 Pushover API 将通知 POST 给用户或群组。"
   },
   "runtime": "python",
   "permissions": [
@@ -14,7 +16,8 @@
   "operations": {
     "send": {
       "label": {
-        "en": "Send a message through this gateway"
+        "en": "Send a message through this gateway",
+        "zh-CN": "通过此网关发送消息"
       },
       "args": [
         {
@@ -95,7 +98,8 @@
         {
           "kind": "external",
           "label": {
-            "en": "Send a message through this gateway"
+            "en": "Send a message through this gateway",
+            "zh-CN": "通过此网关发送消息"
           },
           "recovery": "unknown"
         }
@@ -103,14 +107,16 @@
     },
     "status": {
       "label": {
-        "en": "Show gateway configuration and status"
+        "en": "Show gateway configuration and status",
+        "zh-CN": "显示网关的配置和状态"
       },
       "args": [],
       "effects": [
         {
           "kind": "read",
           "label": {
-            "en": "Show gateway configuration and status"
+            "en": "Show gateway configuration and status",
+            "zh-CN": "显示网关的配置和状态"
           },
           "recovery": "unknown"
         }
@@ -126,7 +132,8 @@
       {
         "name": "gateway-pushover.send",
         "summary": {
-          "en": "Send a message through this gateway"
+          "en": "Send a message through this gateway",
+          "zh-CN": "通过此网关发送消息"
         },
         "args": [
           {
@@ -195,7 +202,8 @@
           {
             "kind": "external",
             "label": {
-              "en": "Send a message through this gateway"
+              "en": "Send a message through this gateway",
+              "zh-CN": "通过此网关发送消息"
             },
             "recovery": "unknown"
           }
@@ -204,13 +212,15 @@
       {
         "name": "gateway-pushover.status",
         "summary": {
-          "en": "Show gateway configuration and status"
+          "en": "Show gateway configuration and status",
+          "zh-CN": "显示网关的配置和状态"
         },
         "effects": [
           {
             "kind": "read",
             "label": {
-              "en": "Show gateway configuration and status"
+              "en": "Show gateway configuration and status",
+              "zh-CN": "显示网关的配置和状态"
             },
             "recovery": "unknown"
           }

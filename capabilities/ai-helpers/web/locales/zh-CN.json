@@ -1,0 +1,19 @@
+{
+  "Summarize": "摘要",
+  "Explicit-text AI presentation client": "明确提交文本的 AI 客户端",
+  "Text to summarize": "要摘要的文本",
+  "0 characters": "0 个字符",
+  "Summarize text": "生成摘要",
+  "Uses this App's AI consent, policy and budget. No model is contacted until you submit.": "使用此 App 的 AI 授权、策略和额度。提交前不会联系任何模型。",
+  "Summary": "摘要",
+  "No text submitted.": "尚未提交文本。",
+  "{value} characters": "{value} 个字符",
+  "Model: {model}": "模型：{model}",
+  "Provider: {provider}": "提供方：{provider}",
+  "App-reported usage: {units} units": "App 报告的用量：{units} 单位",
+  "{units_used} units used (unlimited)": "已使用 {units_used} 单位（无限制）",
+  "{units_used} of {units_cap} units used": "已使用 {units_used} / {units_cap} 单位",
+  "Shared App AI budget {period}: {usage}": "共享的 App AI 额度 {period}：{usage}",
+  "Enter text to summarize.": "请输入要摘要的文本。",
+  "Summary of the submitted {submitted} characters. Input edits are not resubmitted automatically.": "已提交的 {submitted} 个字符的摘要。修改输入后不会自动重新提交。"
+}
