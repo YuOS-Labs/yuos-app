@@ -68,6 +68,11 @@ pub enum EditorField {
 pub enum Dialog {
     AddNewUser(User),
     UpdatePassword(User),
+    DeleteUser {
+        uid: u64,
+        name: String,
+        delete_home: bool,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -134,7 +139,7 @@ pub enum Message {
     SelectProfileImage(u64),
     SelectedProfileImage(u64, Arc<Result<Url, file_chooser::Error>>),
     SelectUser(usize),
-    SelectedUserDelete(u64),
+    SelectedUserDelete(u64, bool),
     SelectedUserSetAdmin(u64, bool),
     ToggleEdit(usize, EditorField),
     TogglePasswordVisibility,
@@ -488,6 +493,42 @@ impl page::Page<crate::pages::Message> for Page {
                     .tertiary_action(crate::widget::text::body(validation_msg))
                     .apply(Element::from)
             }
+
+            Dialog::DeleteUser {
+                uid,
+                name,
+                delete_home,
+            } => {
+                let (uid, delete_home) = (*uid, *delete_home);
+                let option = |label: String, value: bool| {
+                    let name = name.clone();
+                    settings::item::builder(label).radio(value, Some(delete_home), move |value| {
+                        Message::Dialog(Some(Dialog::DeleteUser {
+                            uid,
+                            name: name.clone(),
+                            delete_home: value,
+                        }))
+                    })
+                };
+
+                widget::dialog()
+                    .title(fl!("delete-user-confirm", name = name.as_str()))
+                    .body(fl!("delete-user-home-prompt"))
+                    .control(
+                        widget::ListColumn::default()
+                            .add(option(fl!("delete-user-keep-home"), false))
+                            .add(option(fl!("delete-user-delete-home"), true)),
+                    )
+                    .primary_action(
+                        crate::widget::destructive_button(fl!("remove-user"))
+                            .on_press(Message::SelectedUserDelete(uid, delete_home)),
+                    )
+                    .secondary_action(
+                        crate::widget::standard_button(fl!("cancel"))
+                            .on_press(Message::Dialog(None)),
+                    )
+                    .apply(Element::from)
+            }
         };
 
         dialog_element.map(crate::pages::Message::User).into()
@@ -751,7 +792,8 @@ impl Page {
                 };
             }
 
-            Message::SelectedUserDelete(uid) => {
+            Message::SelectedUserDelete(uid, delete_home) => {
+                self.dialog = None;
                 return cosmic::task::future(async move {
                     let conn = match zbus::Connection::system().await {
                         Ok(conn) => conn,
@@ -763,7 +805,7 @@ impl Page {
                         Err(why) => return Message::Error(why.to_string()),
                     };
 
-                    match change(accounts.inner(), "DeleteUser", &(uid as i64, false)).await {
+                    match change(accounts.inner(), "DeleteUser", &(uid as i64, delete_home)).await {
                         Ok(Some(())) => Message::DeletedUser(uid),
                         Ok(None) => Message::None,
                         Err(why) => Message::Error(why.to_string()),
@@ -1074,7 +1116,11 @@ fn user_list() -> Section<crate::pages::Message> {
                             user_list = user_list.add(settings::item_row(vec![
                                 horizontal().width(Length::Fill).into(),
                                 crate::widget::destructive_button(crate::fl!("remove-user"))
-                                    .on_press(Message::SelectedUserDelete(user.id))
+                                    .on_press(Message::Dialog(Some(Dialog::DeleteUser {
+                                        uid: user.id,
+                                        name: user.username.clone(),
+                                        delete_home: false,
+                                    })))
                                     .into(),
                             ]));
                         }

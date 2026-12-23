@@ -219,8 +219,8 @@ ownership. Tests do not submit or cancel real jobs.
 `secret.read` authority on a credential reference. Accounts go through
 AccountsService (`CreateUser`, `DeleteUser`, `SetLocked`, `SetShell`,
 `SetPassword` with an `openssl passwd -6` hash); groups use `pkexec`
-`groupadd`/`groupdel`/`gpasswd`/`usermod`. Deletion retains home directories;
-there are no identity backups, so `restore` reports that. Tests do not change
+`groupadd`/`groupdel`/`gpasswd`/`usermod`. Deletion keeps the home directory
+unless the owner chooses to delete it, as in macOS; there are no identity backups, so `restore` reports that. Tests do not change
 real users, groups or passwords.
 
 Settings organizes interfaces, not a union of authority. The fifteen management

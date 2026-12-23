@@ -85,12 +85,11 @@ def create_user(
     return {"user": user, "created": True}
 
 
-def delete_user(user: str, confirm: bool) -> dict:
+def delete_user(user: str, confirm: bool, delete_home: bool = False) -> dict:
     _manage()
     uid = pwd.getpwnam(user).pw_uid
-    # Keep the home directory, matching the existing delete-user contract.
-    _run("busctl", "call", *ACCOUNTS, "DeleteUser", "xb", str(uid), "false")
-    return {"user": user, "deleted": True}
+    _run("busctl", "call", *ACCOUNTS, "DeleteUser", "xb", str(uid), "true" if delete_home else "false")
+    return {"user": user, "deleted": True, "home_deleted": delete_home}
 
 
 def lock_user(user: str) -> dict:

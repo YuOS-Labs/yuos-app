@@ -90,6 +90,11 @@
             "choices": [
               true
             ]
+          },
+          {
+            "name": "delete_home",
+            "kind": "bool",
+            "required": false
           }
         ],
         "effects": [

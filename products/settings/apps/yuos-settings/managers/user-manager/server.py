@@ -40,8 +40,8 @@ def user_manager_create_user(
 
 
 @app.tool("user-manager.delete-user")
-def user_manager_delete_user(user: str, confirm: bool) -> dict:
-    return delete_user(user, confirm)
+def user_manager_delete_user(user: str, confirm: bool, delete_home: bool = False) -> dict:
+    return delete_user(user, confirm, delete_home)
 
 
 @app.tool("user-manager.lock-user")
