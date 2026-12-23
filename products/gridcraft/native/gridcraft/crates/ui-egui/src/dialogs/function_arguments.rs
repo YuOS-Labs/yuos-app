@@ -223,15 +223,6 @@ pub(crate) fn show_value(v: &Json, locale: FormulaLocale) -> String {
     out
 }
 
-/// Field labels: the parameter names in the interface language when it has all of them (else
-/// English, so labels never mix two languages), capitalised.
-fn labels(fields: &[params::Param], language: crate::i18n::Language) -> Vec<String> {
-    let translated: Option<Vec<String>> =
-        fields.iter().map(|p| language.function_argument(p.base()).map(|t| format!("{t}{}", p.name.get(p.base().len()..).unwrap_or("")))).collect();
-    let names = translated.unwrap_or_else(|| fields.iter().map(|p| p.name.clone()).collect());
-    names.into_iter().map(|n| capitalise(&n)).collect()
-}
-
 /// What argument `param` of `function` is for, in the interface language (English while untranslated).
 fn help_text(language: crate::i18n::Language, function: &str, param: &str) -> String {
     params::describe(function, param).map(|english| language.tr(english).to_string()).unwrap_or_default()
@@ -247,13 +238,13 @@ fn capitalise(s: &str) -> String {
 /// arguments are not bold; a repeating argument gets another box once its last one is filled in.
 /// The cell edit shows the formula as it is built; OK enters it, Cancel puts the edit back.
 pub(super) fn function_arguments(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
-    let language = app.ui.language;
+    let language = app.language;
     let locale = app.editor.as_ref().map_or(language.formula_locale(), |e| e.locale);
     let name = text_value(d, "function");
     let p = params_of(&name, locale);
     let mut args = args_of(d, &p);
     let fields = p.fields(args.len());
-    let shown = labels(&fields, language);
+    let shown: Vec<String> = fields.iter().map(|p| capitalise(&p.name)).collect();
     let canonical = locale.canonical_name(&name).to_ascii_uppercase();
     ui.label(egui::RichText::new(locale.function_name(&canonical)).strong());
     let mut active = d.values.get("active").and_then(Json::as_u64).map_or(0, |a| a as usize);

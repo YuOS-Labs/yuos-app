@@ -12,7 +12,6 @@ impl SheetApp {
         self.fonts_ready = true;
         self.fonts_set = true;
         self.fonts_rebind = false;
-        self.fonts_han = Some(theme::HanOrder::of(self.ui.language));
         self.fonts_bound = self.used_fonts();
         self.fonts_seen = self.fonts_key();
     }
@@ -49,17 +48,13 @@ impl SheetApp {
         self.session.text_width = Some(std::sync::Arc::new(move |text, font, exact| theme::cell_text_width(&ctx, text, font, exact)));
     }
 
-    /// Applies the font gates: a language Han-order change, startup/prepared fonts and workbook
+    /// Applies the font gates: startup/prepared fonts and workbook
     /// font binding. Every branch keeps its one-frame paint gate.
     pub(super) fn apply_font_state(&mut self, ctx: &egui::Context) {
         // A pending synthetic step owns the next real `ui` pass: `ui` returns at the font gate
         // before it handles input, so a font change requested now would consume the step without
         // applying it. Delay the change one frame; the hidden-paint request keeps it coming.
         let defer_font_change = self.synthetic_pending || !self.synthetic.is_empty();
-        if !defer_font_change && self.fonts_han.is_some_and(|han| han != theme::HanOrder::of(self.ui.language)) {
-            self.fonts_ready = false;
-            self.fonts_set = false;
-        }
         if !self.fonts_ready {
             self.start_font_setup(ctx);
         } else if self.fonts_rebind {
@@ -84,13 +79,12 @@ impl SheetApp {
             craft_ui::fonts::load(ctx, theme::pinned_font_definitions());
             theme::apply(ctx, self.ui.dark);
         } else {
-            SheetApp::setup_context_for_language(ctx, self.ui.dark, self.ui.language);
+            SheetApp::setup_context(ctx, self.ui.dark);
         }
         self.fonts_set = true;
         // The rebuilt set has no workbook fonts yet: bind them again once it is active.
         self.fonts_bound.clear();
         self.fonts_seen = (0, 0);
-        self.fonts_han = Some(theme::HanOrder::of(self.ui.language));
         ctx.request_repaint();
     }
 
@@ -107,7 +101,7 @@ impl SheetApp {
         if used == self.fonts_bound {
             return;
         }
-        craft_ui::fonts::load(ctx, theme::font_definitions_with(self.ui.language, &used));
+        craft_ui::fonts::load(ctx, theme::font_definitions_with(&used));
         self.fonts_bound = used;
         self.fonts_rebind = true;
         ctx.request_repaint();

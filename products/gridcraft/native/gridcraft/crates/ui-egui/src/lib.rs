@@ -139,12 +139,6 @@ pub struct UiState {
     /// control is drawn only then.
     #[serde(skip)]
     pub keytip_invoke_next: Option<&'static str>,
-    /// Interface language. English by default (so tests and headless renders never depend on the
-    /// host's locale); the desktop app starts from [`i18n::Language::system`] when `ui.json` has
-    /// no usable language (see [`i18n::saved_language`]). An unknown saved value reads as English
-    /// rather than failing the whole `UiState`.
-    #[serde(deserialize_with = "i18n::lenient")]
-    pub language: i18n::Language,
     /// Interface size in percent on top of the desktop's scale (100 = Auto), applied as egui's
     /// zoom factor so the ribbon, menus, dialogs and grid grow together. Kept within
     /// [`INTERFACE_SCALE_MIN`]..=[`INTERFACE_SCALE_MAX`]; a malformed saved value reads as 100.
@@ -183,7 +177,6 @@ impl Default for UiState {
             recent: vec![],
             keytip_invoke: None,
             keytip_invoke_next: None,
-            language: i18n::Language::En,
             interface_scale: 100,
         }
     }
@@ -245,6 +238,9 @@ pub struct Perf {
 pub struct SheetApp {
     pub session: Session,
     pub ui: UiState,
+    /// The interface language. English until the desktop app sets the system's, so tests and
+    /// headless renders never depend on the host.
+    pub language: i18n::Language,
     /// The window chrome to draw (see [`Chrome`]).
     pub chrome: Chrome,
     /// Scroll position per (window id, sheet uid): each sheet keeps its own when sheets are
@@ -289,9 +285,6 @@ pub struct SheetApp {
     /// Set while a font-set change is pending activation: skip this frame's paint, like the
     /// startup `fonts_ready` gate (egui applies new definitions at the next pass).
     fonts_rebind: bool,
-    /// Han face order the installed fonts were built with; a language switch rebuilds the fonts
-    /// only when it changes this (see `theme::HanOrder`).
-    fonts_han: Option<theme::HanOrder>,
     effective_dark: bool,
     /// The desktop's light/dark choice, watched while the app runs (Linux has no winit answer).
     desktop_theme: desktop_theme::DesktopTheme,

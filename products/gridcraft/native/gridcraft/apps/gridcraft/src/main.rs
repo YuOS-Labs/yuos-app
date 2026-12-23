@@ -34,6 +34,7 @@ use std::rc::Rc;
 
 use gridcraft_engine::Session;
 use gridcraft_ui_egui::doc_windows::DocWindows;
+use gridcraft_ui_egui::i18n::Language;
 use gridcraft_ui_egui::{Services, SheetApp};
 use serde_json::json;
 
@@ -57,7 +58,7 @@ impl eframe::App for App {
         #[cfg(target_os = "macos")]
         {
             if self.menu.is_none() && std::env::var_os("GRIDCRAFT_NO_NATIVE_MENU").is_none() {
-                self.menu = Some(native_menu::NativeMenu::install(ctx));
+                self.menu = Some(native_menu::NativeMenu::install(ctx, self.app.language));
             }
             if let Some(m) = &mut self.menu {
                 m.poll(&mut self.app, ctx, self.windows.focused_viewport());
@@ -129,18 +130,13 @@ fn load_prefs(app: &mut SheetApp) {
     if !prefs_enabled() {
         return;
     }
-    // First run (or a ui.json without a usable language): follow the desktop's language.
-    app.ui.language = gridcraft_ui_egui::i18n::Language::system();
-    // ...and its light or dark appearance (#239), until a theme is chosen and saved in ui.json.
+    // Follow the desktop's light or dark appearance (#239), until a theme is chosen and saved in ui.json.
     app.ui.system_theme = true;
     let Some(dir) = config_dir() else { return };
     if let Ok(b) = std::fs::read(dir.join("ui.json"))
         && let Ok(ui) = serde_json::from_slice::<gridcraft_ui_egui::UiState>(&b)
     {
-        let saved = serde_json::from_slice(&b).ok().and_then(|v| gridcraft_ui_egui::i18n::saved_language(&v));
-        let language = saved.unwrap_or(app.ui.language);
         app.ui = ui.at_startup();
-        app.ui.language = language;
     }
     if let Ok(b) = std::fs::read(dir.join("prefs.json"))
         && let Ok(p) = serde_json::from_slice(&b)
@@ -175,7 +171,7 @@ fn read_clipboard<T>(
     read(clipboard.as_mut()?).ok()
 }
 
-fn services() -> Services {
+fn services(language: Language) -> Services {
     // Keep the owner alive: X11/Wayland serve clipboard data from this handle.
     let clipboard: Rc<RefCell<Option<arboard::Clipboard>>> = Rc::default();
     let (html_clipboard, text_clipboard, image_clipboard) = (clipboard.clone(), clipboard.clone(), clipboard.clone());
@@ -193,24 +189,24 @@ fn services() -> Services {
             let image = read_clipboard(&image_clipboard, |clipboard| clipboard.get_image())?;
             image::RgbaImage::from_raw(u32::try_from(image.width).ok()?, u32::try_from(image.height).ok()?, image.bytes.into_owned())
         })),
-        pick_open: Some(Box::new(|| {
+        pick_open: Some(Box::new(move || {
             rfd::FileDialog::new()
-                .add_filter("Spreadsheets", &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
-                .add_filter("Excel Workbook", &["xlsx", "xlsm"])
-                .add_filter("Excel 97-2003 Workbook (import)", &["xls"])
-                .add_filter("Excel Binary Workbook (data import)", &["xlsb"])
-                .add_filter("OpenDocument Spreadsheet (data import)", &["ods"])
+                .add_filter(language.tr("Spreadsheets"), &["xlsx", "xlsm", "xls", "xlsb", "ods", "csv", "tsv", "txt", "slk", "json"])
+                .add_filter(language.tr("Excel Workbook"), &["xlsx", "xlsm"])
+                .add_filter(language.tr("Excel 97-2003 Workbook (import)"), &["xls"])
+                .add_filter(language.tr("Excel Binary Workbook (data import)"), &["xlsb"])
+                .add_filter(language.tr("OpenDocument Spreadsheet (data import)"), &["ods"])
                 .add_filter("CSV", &["csv"])
                 .pick_file()
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
-        pick_picture: Some(Box::new(|| {
+        pick_picture: Some(Box::new(move || {
             rfd::FileDialog::new()
-                .add_filter("Pictures (PNG, JPEG)", &["png", "jpg", "jpeg"])
+                .add_filter(language.tr("Pictures (PNG, JPEG)"), &["png", "jpg", "jpeg"])
                 .pick_file()
                 .and_then(|p| p.to_str().map(str::to_string))
         })),
-        pick_save: Some(Box::new(|suggested: &str| {
+        pick_save: Some(Box::new(move |suggested: &str| {
             let path = std::path::Path::new(suggested);
             let stem = path.file_stem().and_then(std::ffi::OsStr::to_str).unwrap_or("Book1").to_string();
             // The suggested name's type (an export asks for .pdf, .csv or .html) comes first.
@@ -225,13 +221,13 @@ fn services() -> Services {
             let ext = ext.unwrap_or_else(|| "xlsx".to_string());
             let mut dialog = rfd::FileDialog::new().set_file_name(format!("{stem}.{ext}"));
             for (label, x) in TYPES.iter().filter(|(_, x)| *x == ext).chain(TYPES.iter().filter(|(_, x)| *x != ext)) {
-                dialog = dialog.add_filter(*label, &[*x]);
+                dialog = dialog.add_filter(language.tr(label), &[*x]);
             }
             dialog.save_file().and_then(|p| p.to_str().map(str::to_string))
         })),
         open_url: Some(Box::new(|url: &str| open_with_system(url))),
         printers: Some(print::discover()),
-        print_native: Some(print::submit()),
+        print_native: Some(print::submit(language.tr("GridCraft document"))),
         ..Default::default()
     }
 }
@@ -496,7 +492,9 @@ fn main() -> eframe::Result<()> {
     {
         log::warn!("sample {s}: {e}");
     }
-    let mut app = SheetApp::new(session, services());
+    let language = Language::system();
+    let mut app = SheetApp::new(session, services(language));
+    app.language = language;
     app.watch_desktop_theme();
     // The updater is a stable-only service: a nightly is installed, replaced and updated by the
     // Launcher, so it never checks for one, never prompts and never writes craft-update's state.
@@ -597,7 +595,7 @@ fn main() -> eframe::Result<()> {
                     return Err("the app was already created".into());
                 };
                 gridcraft_ui_egui::framework::install(&cc.egui_ctx)?;
-                SheetApp::setup_context_for_language(&cc.egui_ctx, app.ui.dark, app.ui.language);
+                SheetApp::setup_context(&cc.egui_ctx, app.ui.dark);
                 if let Some(port) = control_port {
                     match control_server::start(port, control_token.clone(), cc.egui_ctx.clone()) {
                         Ok(rx) => app.control_rx = Some(rx),

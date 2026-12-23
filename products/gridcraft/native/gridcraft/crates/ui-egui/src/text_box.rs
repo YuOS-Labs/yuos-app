@@ -172,7 +172,7 @@ pub(crate) fn show(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, sh: &gridcr
                     .min_size(rect.size())
                     .lock_focus(true),
             )
-            .accessible_name(app.ui.language.tr("Text Box"));
+            .accessible_name(app.language.tr("Text Box"));
         if ed.request_focus {
             response.request_focus();
             ed.request_focus = false;

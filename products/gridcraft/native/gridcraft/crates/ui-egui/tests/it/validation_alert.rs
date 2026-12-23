@@ -21,7 +21,7 @@ fn harness() -> Harness {
     s.execute("data.validation", json!({"range": "A1", "type": "whole", "operator": "between", "formula1": "1", "formula2": "10"})).unwrap();
     s.execute("selection.set", json!({"range": "A1"})).unwrap();
     let mut app = crate::common::app(s);
-    app.ui.language = Language::En;
+    app.language = Language::En;
     let mut h = crate::common::builder().with_size(egui::vec2(1200.0, 800.0)).build_ui_state(
         |ui, app: &mut SheetApp| {
             let ctx = ui.ctx().clone();

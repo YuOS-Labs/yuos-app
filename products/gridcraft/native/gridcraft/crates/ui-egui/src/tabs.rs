@@ -1,5 +1,6 @@
 //! Sheet tabs and the status bar.
 
+use crate::i18n::tr;
 use std::sync::Arc;
 
 use egui::{Align2, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
@@ -101,7 +102,7 @@ fn dragged_share(x: f32, bar: (f32, f32), right: f32) -> f32 {
 fn tab_split_handle(app: &mut SheetApp, ui: &mut Ui, split: Rect, bar: (f32, f32), right: f32, uid: u64, t: &Tokens) {
     app.grid.tab_split = Some(split);
     let resp = ui.interact(split, ui.scope_id().with("tab_split"), Sense::drag());
-    let name = app.ui.language.tr("Split tabs");
+    let name = app.language.tr("Split tabs");
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
@@ -137,7 +138,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
             ui.spacing_mut().item_spacing.x = 0.0;
             ui.add_space(8.0);
             if view.show_sheet_tabs {
-                if crate::widgets::icon_button(ui, Icon::Left, t.text_dim, app.ui.language.tr("Previous sheet"), vec2(24.0, 24.0)).clicked() {
+                if crate::widgets::icon_button(ui, Icon::Left, t.text_dim, app.language.tr("Previous sheet"), vec2(24.0, 24.0)).clicked() {
                     // Ctrl-click jumps to the first visible sheet, like Excel's tab scroll buttons.
                     let edge =
                         if ui.input(|i| i.modifiers.command) { app.session.active().and_then(|d| edge_sheet(&d.wb.sheets, false)) } else { None };
@@ -149,7 +150,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                         None => app.run_or_alert("sheet.previous", json!({})),
                     }
                 }
-                if crate::widgets::icon_button(ui, Icon::Right, t.text_dim, app.ui.language.tr("Next sheet"), vec2(24.0, 24.0)).clicked() {
+                if crate::widgets::icon_button(ui, Icon::Right, t.text_dim, app.language.tr("Next sheet"), vec2(24.0, 24.0)).clicked() {
                     // Ctrl-click jumps to the last visible sheet.
                     let edge =
                         if ui.input(|i| i.modifiers.command) { app.session.active().and_then(|d| edge_sheet(&d.wb.sheets, true)) } else { None };
@@ -161,8 +162,8 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                         None => app.run_or_alert("sheet.next", json!({})),
                     }
                 }
-                let all = crate::widgets::icon_button(ui, Icon::SheetList, t.text_dim, app.ui.language.tr("All sheets"), vec2(24.0, 24.0));
-                all.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, app.ui.language.tr("All sheets")));
+                let all = crate::widgets::icon_button(ui, Icon::SheetList, t.text_dim, app.language.tr("All sheets"), vec2(24.0, 24.0));
+                all.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, app.language.tr("All sheets")));
                 let items = app.session.active().map(|d| navigator_items(&d.wb.sheets)).unwrap_or_default();
                 let active = app.session.active().map(|d| d.wb.active_sheet().to_string()).unwrap_or_default();
                 let rows: Vec<(&str, String)> = items.iter().map(|(i, name)| (i.as_str(), name.clone())).collect();
@@ -267,7 +268,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r.shrink2(vec2(6.0, 5.0))));
                                         let ed = child
                                             .add(egui::TextEdit::singleline(&mut text).font(theme::ui_font(13.0)).desired_width(r.width() - 12.0))
-                                            .accessible_name(app.ui.language.tr("Sheet Name"));
+                                            .accessible_name(app.language.tr("Sheet Name"));
                                         app.grid.rename_text = text.clone();
                                         if rename_needs_focus(ed.has_focus(), ed.lost_focus()) {
                                             ed.request_focus();
@@ -306,49 +307,49 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                                     }
                                     resp.context_menu(|ui| {
                                         ui.set_min_width(180.0);
-                                        if ui.button(app.ui.language.tr("Insert Sheet")).clicked() {
+                                        if ui.button(app.language.tr("Insert Sheet")).clicked() {
                                             app.run_or_alert("home.insertSheet", json!({"before": i}));
                                         }
-                                        if ui.button(app.ui.language.tr("Delete")).clicked() {
+                                        if ui.button(app.language.tr("Delete")).clicked() {
                                             app.run_or_alert("home.deleteSheet", json!({"sheet": i}));
                                         }
-                                        if ui.button(app.ui.language.tr("Rename")).clicked() {
+                                        if ui.button(app.language.tr("Rename")).clicked() {
                                             app.grid.renaming_tab = Some(i);
                                             app.grid.rename_text = name.clone();
                                         }
-                                        if ui.button(app.ui.language.tr("Move or Copy…")).clicked() {
+                                        if ui.button(app.language.tr("Move or Copy…")).clicked() {
                                             app.open_dialog("moveSheet", json!({"sheet": i}));
                                         }
-                                        if ui.button(app.ui.language.tr("Duplicate")).clicked() {
+                                        if ui.button(app.language.tr("Duplicate")).clicked() {
                                             app.run_or_alert("sheet.move", json!({"sheet": i, "to": i + 1, "copy": true}));
                                         }
-                                        ui.menu_button(app.ui.language.tr("Tab Color"), |ui| {
+                                        ui.menu_button(app.language.tr("Tab Color"), |ui| {
                                             let colors = app.session.active().map(|d| d.wb.theme.colors).unwrap_or_default();
-                                            if let Some(c) = crate::widgets::color_palette_fixed(ui, &colors, app.ui.language.tr("No Color")) {
+                                            if let Some(c) = crate::widgets::color_palette_fixed(ui, &colors, "No Color") {
                                                 app.run_or_alert("sheet.tabColor", json!({"sheet": i, "color": c}));
                                                 ui.close();
                                             }
                                         });
                                         ui.separator();
-                                        if ui.button(app.ui.language.tr("Hide")).clicked() {
+                                        if ui.button(app.language.tr("Hide")).clicked() {
                                             app.run_or_alert("sheet.hide", json!({"sheet": i}));
                                         }
-                                        if ui.button(app.ui.language.tr("Unhide…")).clicked() {
+                                        if ui.button(app.language.tr("Unhide…")).clicked() {
                                             app.run_or_alert("sheet.unhide", json!({}));
                                         }
                                         ui.separator();
                                         let protected = app.active_sheet_protected();
                                         if ui
                                             .button(if protected {
-                                                app.ui.language.tr("Unprotect Sheet…")
+                                                app.language.tr("Unprotect Sheet…")
                                             } else {
-                                                app.ui.language.tr("Protect Sheet…")
+                                                app.language.tr("Protect Sheet…")
                                             })
                                             .clicked()
                                         {
                                             app.open_dialog("protectSheet", json!({}));
                                         }
-                                        if ui.button(app.ui.language.tr("Select All Sheets")).clicked() {
+                                        if ui.button(app.language.tr("Select All Sheets")).clicked() {
                                             ui.close();
                                         }
                                     });
@@ -357,7 +358,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                         });
                 });
                 ui.add_space(6.0);
-                if crate::widgets::icon_button(ui, Icon::Plus, t.text_dim, app.ui.language.tr("New sheet (⇧F11)"), vec2(26.0, 26.0)).clicked() {
+                if crate::widgets::icon_button(ui, Icon::Plus, t.text_dim, app.language.tr("New sheet (⇧F11)"), vec2(26.0, 26.0)).clicked() {
                     app.run_or_alert("home.insertSheet", json!({}));
                 }
             }
@@ -422,28 +423,28 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                     gridcraft_engine::Mode::Edit => "Edit",
                     gridcraft_engine::Mode::Point => "Point",
                 };
-                text(ui, egui::RichText::new(app.ui.language.tr(mode)).font(theme::ui_font(12.5)).color(t.text_dim));
+                text(ui, egui::RichText::new(app.language.tr(mode)).font(theme::ui_font(12.5)).color(t.text_dim));
                 // F8 / Shift+F8 selection mode.
                 if let Some(label) = app.grid.selection_mode.status_text() {
                     ui.add_space(12.0);
-                    text(ui, egui::RichText::new(app.ui.language.tr(label)).font(theme::ui_font(12.5)).color(t.text_dim));
+                    text(ui, egui::RichText::new(app.language.tr(label)).font(theme::ui_font(12.5)).color(t.text_dim));
                 }
                 crate::macro_ui::status(app, ui);
                 if let Some(d) = app.session.active() {
                     if d.wb.vba_project.is_some() {
                         ui.add_space(12.0);
-                        text(ui, egui::RichText::new("Macros preserved (not executed)").font(theme::ui_font(12.5)).color(t.danger));
+                        text(ui, egui::RichText::new(app.language.tr("Macros preserved (not executed)")).font(theme::ui_font(12.5)).color(t.danger));
                     }
                     if d.wb.calc.mode == gridcraft_engine::model::CalcMode::Manual {
                         ui.add_space(12.0);
-                        text(ui, egui::RichText::new(app.ui.language.tr("Calculate")).font(theme::ui_font(12.5)).color(t.text_dim));
+                        text(ui, egui::RichText::new(app.language.tr("Calculate")).font(theme::ui_font(12.5)).color(t.text_dim));
                     }
                     if !d.calc.circular.is_empty() {
                         ui.add_space(12.0);
                         // Only a loop on the active sheet is named, so the address needs no sheet.
                         let label = match d.calc.circular.iter().find(|(si, _)| *si == d.wb.active_sheet()) {
-                            Some((_, c)) => app.ui.language.tr_fill("Circular References: {cell}", &[("cell", &c.a1())]),
-                            None => app.ui.language.tr("Circular References").to_owned(),
+                            Some((_, c)) => app.language.tr_fill("Circular References: {cell}", &[("cell", &c.a1())]),
+                            None => app.language.tr("Circular References").to_owned(),
                         };
                         text(ui, egui::RichText::new(label).font(theme::ui_font(12.5)).color(t.danger));
                     }
@@ -451,7 +452,7 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                         ui.add_space(12.0);
                         text(
                             ui,
-                            egui::RichText::new(app.ui.language.tr("Select destination and press Enter or choose Paste"))
+                            egui::RichText::new(app.language.tr("Select destination and press Enter or choose Paste"))
                                 .font(theme::ui_font(12.5))
                                 .color(t.text_dim),
                         );
@@ -473,7 +474,7 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                     }
                     let mut z = zoom as f32;
                     let slider = ui.add(egui::Slider::new(&mut z, 10.0..=400.0).show_value(false).logarithmic(true));
-                    ui.ctx().accesskit_node_builder(slider.id, |node| node.set_label(app.ui.language.tr("Zoom")));
+                    ui.ctx().accesskit_node_builder(slider.id, |node| node.set_label(app.language.tr("Zoom")));
                     if slider.changed() {
                         let from = crate::grid::Trace::key(app);
                         let _ = app.session.run("view.zoom", json!({"percent": z.round()}));
@@ -497,7 +498,7 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                             ui.painter().rect_filled(r, 3.0, t.hover);
                         }
                         icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(14.0, 14.0)), icon, t.text_dim);
-                        if resp.on_hover_text(tip).clicked() {
+                        if resp.on_hover_text(tr(ui, tip)).clicked() {
                             app.run_or_alert(cmd, json!({}));
                         }
                     }
@@ -521,7 +522,7 @@ pub fn status_bar(app: &mut SheetApp, ui: &mut Ui) {
                                 .selectable(false)
                                 .sense(Sense::click()),
                         );
-                        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(app.ui.language.tr("Click to copy"));
+                        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(app.language.tr("Click to copy"));
                         if resp.clicked() {
                             ui.ctx().copy_text(value);
                         }
@@ -553,7 +554,7 @@ pub(crate) fn selection_statistics(app: &SheetApp) -> Vec<String> {
     };
     // The label the right-click menu shows, then the value: clicking a statistic copies the part
     // after `": "`.
-    let lang = app.ui.language;
+    let lang = app.language;
     let part = |label: &str, value: String| format!("{}: {value}", lang.tr(label));
     let mut parts = Vec::new();
     if on.average
@@ -591,7 +592,7 @@ fn status_bar_menu(app: &mut SheetApp, ui: &mut Ui) {
         ("maximum", "Maximum", st.maximum),
         ("sum", "Sum", st.sum),
     ] {
-        if ui.checkbox(&mut on, app.ui.language.tr(label)).changed() {
+        if ui.checkbox(&mut on, app.language.tr(label)).changed() {
             app.run_or_alert("view.statusBar", json!({ key: on }));
         }
     }
@@ -639,10 +640,10 @@ mod tests {
         let parts = [("Average", "2"), ("Count", "3"), ("Numerical Count", "3"), ("Minimum", "1"), ("Maximum", "3"), ("Sum", "6")];
         let english: Vec<String> = parts.iter().map(|(label, value)| format!("{label}: {value}")).collect();
         assert_eq!(super::selection_statistics(&app), english);
-        app.ui.language = Language::It;
-        let italian: Vec<String> = parts.iter().map(|(label, value)| format!("{}: {value}", Language::It.tr(label))).collect();
-        assert_eq!(super::selection_statistics(&app), italian, "each label as the right-click menu shows it");
-        assert!(italian.iter().zip(&english).all(|(it, en)| it != en), "the Italian catalog translates every label: {italian:?}");
+        app.language = Language::Zh;
+        let chinese: Vec<String> = parts.iter().map(|(label, value)| format!("{}: {value}", Language::Zh.tr(label))).collect();
+        assert_eq!(super::selection_statistics(&app), chinese, "each label as the right-click menu shows it");
+        assert!(chinese.iter().zip(&english).all(|(zh, en)| zh != en), "the Chinese catalog translates every label: {chinese:?}");
     }
 
     #[test]

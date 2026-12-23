@@ -1,4 +1,5 @@
 use super::{Rect, Sense, SheetApp, Stroke, StrokeKind, Style, Tokens, Ui, keytip_table, pos2, theme, vec2};
+use crate::i18n::tr;
 
 pub(super) fn sep(ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
@@ -155,7 +156,7 @@ fn combo_head(ui: &mut Ui, text: Option<(&mut String, egui::Id)>, open_now: bool
     }
     let mut lower = String::new();
     if let Some((text, text_id)) = text {
-        let te = ui.add(egui::TextEdit::singleline(text).id(text_id).desired_width(220.0).hint_text("Type to filter…"));
+        let te = ui.add(egui::TextEdit::singleline(text).id(text_id).desired_width(220.0).hint_text(tr(ui, "Type to filter…")));
         if open_now && !te.has_focus() {
             ui.ctx().memory_mut(|m| m.request_focus(text_id));
             // Select all once focus lands so typing replaces the filter.
@@ -280,7 +281,7 @@ pub(super) fn menu_items(app: &mut SheetApp, ui: &mut Ui, items: &[(&str, &str, 
             ui.separator();
             continue;
         }
-        let lang = app.ui.language;
+        let lang = app.language;
         let response = ui.add(egui::Button::new(lang.tr(label)).frame_when_inactive(false).min_size(vec2(220.0, 22.0)));
         if let Some(sequence) = keytip_table::item_letter(app.keytips.prefix().unwrap_or_default(), id) {
             keytip(app, ui, sequence, pos2(response.rect.right() - 10.0, response.rect.center().y));

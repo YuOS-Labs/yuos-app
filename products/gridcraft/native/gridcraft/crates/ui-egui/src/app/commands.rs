@@ -1,6 +1,6 @@
 use super::{
     INTERFACE_SCALE_MAX, INTERFACE_SCALE_MIN, Json, Notice, NoticeKind, SaveRequest, SheetApp, UiRequest, backstage, clamp_interface_scale,
-    clean_error, dialogs, formula_locale, i18n, json, now_ms, printing,
+    clean_error, dialogs, formula_locale, json, now_ms, printing,
 };
 
 impl SheetApp {
@@ -292,25 +292,6 @@ impl SheetApp {
                     None => Err(format!("missing `percent` ({INTERFACE_SCALE_MIN}–{INTERFACE_SCALE_MAX}, or \"auto\")")),
                 }
             }
-            "app.language.set" => {
-                // `{"language": "ja"}`; `code` is accepted as an alias.
-                let code = p.get("language").or_else(|| p.get("code")).and_then(Json::as_str).unwrap_or("");
-                match i18n::Language::parse(code) {
-                    Some(l) => {
-                        self.ui.language = l;
-                        Ok(json!({"language": l}))
-                    }
-                    None => Err(format!("unknown language {code:?} (use one of {})", i18n::Language::code_list(", "))),
-                }
-            }
-            "app.language.english" => {
-                self.ui.language = i18n::Language::En;
-                Ok(json!({"language": i18n::Language::En}))
-            }
-            "app.language.japanese" => {
-                self.ui.language = i18n::Language::Ja;
-                Ok(json!({"language": i18n::Language::Ja}))
-            }
             "ui.quickAnalysis" => crate::quick_analysis::toggle(self, p.get("open").and_then(Json::as_bool)),
             "ui.backstage" => {
                 // `{"page": "info"}` opens File › Info; `{"page": "close"}` returns to the sheet.
@@ -395,7 +376,7 @@ impl SheetApp {
                     let text = text.map(|text| {
                         self.session
                             .active()
-                            .map(|d| formula_locale::display_template(&text, self.ui.language.formula_locale(), &d.wb, d.wb.active_sheet()))
+                            .map(|d| formula_locale::display_template(&text, self.language.formula_locale(), &d.wb, d.wb.active_sheet()))
                             .unwrap_or(text)
                     });
                     self.begin_edit(text, false);

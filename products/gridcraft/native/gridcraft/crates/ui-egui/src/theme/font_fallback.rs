@@ -1,7 +1,6 @@
 #[cfg(not(target_arch = "wasm32"))]
 use super::Arc;
 use super::FontDefinitions;
-use super::font_setup::HanOrder;
 #[cfg(not(target_arch = "wasm32"))]
 use super::font_setup::{in_dirs, try_load};
 
@@ -11,9 +10,9 @@ use super::font_setup::{in_dirs, try_load};
 /// was read correctly. With a face installed those scripts get real glyphs instead of tofu; nothing
 /// is bundled, and a machine without the face keeps the old behaviour.
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn load_fallback(fonts: &mut FontDefinitions, han: HanOrder) -> Vec<String> {
+pub(super) fn load_fallback(fonts: &mut FontDefinitions) -> Vec<String> {
     let loaded = preferred_file(fonts, fontconfig_arabic());
-    load_faces(fonts, fallback_faces(han), loaded)
+    load_faces(fonts, fallback_faces(), loaded)
 }
 
 /// The preferred Arabic file, once [`load_preferred_arabic`] has loaded it: a file that failed to
@@ -49,7 +48,7 @@ pub(super) fn load_faces(fonts: &mut FontDefinitions, faces: Vec<(&'static str, 
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(super) fn load_fallback(_fonts: &mut FontDefinitions, _han: HanOrder) -> Vec<String> {
+pub(super) fn load_fallback(_fonts: &mut FontDefinitions) -> Vec<String> {
     Vec::new()
 }
 
@@ -109,19 +108,13 @@ pub(super) fn covers_arabic(bytes: &[u8], index: u32) -> bool {
 
 /// Every fallback face we look for, in chain order: `(key, candidate files)`. One file per script
 /// family is enough — epaint picks the first face with the glyph, and a script's glyphs live in one
-/// file. Order only matters between faces that both cover a glyph (Japanese vs Chinese kanji), so
-/// the interface language reorders the two Han entries and nothing else.
+/// file. Order only matters between faces that both cover a glyph: Simplified Chinese leads the
+/// Japanese face, which shares most kanji.
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn fallback_faces(han: HanOrder) -> Vec<(&'static str, Vec<(String, u32)>)> {
-    let ja = ("sys-cjk-han-ja", cjk_han_japanese());
-    let zh = ("sys-cjk-han-zh", cjk_han_simplified());
-    let (first, second) = match han {
-        HanOrder::Japanese => (ja, zh),
-        HanOrder::Chinese => (zh, ja),
-    };
+pub(super) fn fallback_faces() -> Vec<(&'static str, Vec<(String, u32)>)> {
     vec![
-        first,
-        second,
+        ("sys-cjk-han-zh", cjk_han_simplified()),
+        ("sys-cjk-han-ja", cjk_han_japanese()),
         ("sys-cjk-hangul", cjk_hangul()),
         ("sys-thai", thai()),
         ("sys-lao", lao()),

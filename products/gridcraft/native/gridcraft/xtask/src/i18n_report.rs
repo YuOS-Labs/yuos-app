@@ -1,62 +1,26 @@
-//! `cargo xtask i18n-report`: the interface strings each language doesn't translate yet, read from
-//! the catalogs in `crates/ui-egui/src/i18n/`. A string a catalog lacks shows in English, so the
-//! report always succeeds; `cargo xtask ci` runs it first so the list shows in the gate log.
+//! `cargo xtask i18n-report`: function help the Chinese catalogs in `crates/ui-egui/src/i18n/` don't
+//! translate yet. It shows in English, so the report always succeeds; `cargo xtask ci` runs it
+//! first so the list shows in the gate log.
 //!
-//! The reference set is every key any catalog translates. A catalog is a source file with a
-//! `fn translate`; its keys are the string literals that start a match arm (`"key" => …`) or open a
-//! table row (`("key", …)`). With the `engine` feature it also lists function help rows keyed by
-//! English the function catalog no longer has: those show the English help. It also inventories
-//! the per-argument help of the Function Arguments dialog (`params::described`), whose English
-//! sentences are translation keys of the interface catalogs, and counts what each catalog lacks.
+//! A catalog's keys are the string literals that start a match arm (`"key" => …`). With the `engine`
+//! feature the report compares them with the English in the function catalog: descriptions
+//! (`zh_functions.rs`) and the per-argument help of the Function Arguments dialog (`zh.rs`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::Path;
 
-/// Missing keys listed per language; the rest are counted.
+/// Keys listed per section; the rest are counted.
 const LIST_CAP: usize = 50;
 
 pub fn run(root: &Path) -> Result<(), String> {
-    let dir = root.join("crates/ui-egui/src/i18n");
-    let mut catalogs = BTreeMap::new();
-    let mut help = BTreeMap::new();
-    let entries = match std::fs::read_dir(&dir) {
-        Ok(entries) => entries,
-        Err(e) => {
-            println!("i18n-report: can't read {}: {e}", dir.display());
-            return Ok(());
-        }
+    let keys = |file: &str| {
+        let path = root.join("crates/ui-egui/src/i18n").join(file);
+        std::fs::read_to_string(&path).map(|source| catalog_keys(&source)).map_err(|e| format!("can't read {}: {e}", path.display()))
     };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        let Some(stem) = path.file_stem().and_then(std::ffi::OsStr::to_str).map(str::to_owned) else { continue };
-        if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
-            continue;
-        }
-        let Ok(source) = std::fs::read_to_string(&path) else { continue };
-        if let Some(language) = stem.strip_suffix("_functions") {
-            help.insert(language.to_owned(), catalog_keys(&source));
-        } else if source.contains("fn translate(") {
-            catalogs.insert(stem, catalog_keys(&source));
-        }
-    }
-    print!("{}", render(&catalogs));
-    print!("{}", function_help(&help));
-    print!("{}", argument_help(&catalogs));
+    print!("{}", function_help(&keys("zh_functions.rs")?));
+    print!("{}", argument_help(&keys("zh.rs")?));
     Ok(())
-}
-
-/// Per language: how many reference keys it lacks, then the first [`LIST_CAP`] of them.
-pub fn render(catalogs: &BTreeMap<String, BTreeSet<String>>) -> String {
-    let reference: BTreeSet<&String> = catalogs.values().flatten().collect();
-    let mut out =
-        format!("i18n-report: {} interface strings across {} catalogs; a string a catalog lacks shows in English\n", reference.len(), catalogs.len());
-    for (language, keys) in catalogs {
-        let missing: Vec<&&String> = reference.iter().filter(|key| !keys.contains(key.as_str())).collect();
-        let _ = writeln!(out, "  {language}: {} missing", missing.len());
-        list(&mut out, missing.iter().map(|key| key.as_str()), missing.len());
-    }
-    out
 }
 
 fn list<'a>(out: &mut String, keys: impl Iterator<Item = &'a str>, count: usize) {
@@ -68,24 +32,24 @@ fn list<'a>(out: &mut String, keys: impl Iterator<Item = &'a str>, count: usize)
     }
 }
 
-/// Function help rows whose English the function catalog no longer has (an English description
-/// reworded, an argument renamed).
+/// Function descriptions without a Chinese row, and rows whose English the function catalog no
+/// longer has.
 #[cfg(feature = "engine")]
-fn function_help(help: &BTreeMap<String, BTreeSet<String>>) -> String {
+fn function_help(have: &BTreeSet<String>) -> String {
     let catalog = gridcraft_engine::cmd::formulas::function_list();
-    let mut known: BTreeSet<&str> = catalog.iter().filter_map(|f| f["description"].as_str()).collect();
-    known.extend(catalog.iter().filter_map(|f| f["signature"].as_str()).flat_map(argument_names));
+    let known: BTreeSet<&str> = catalog.iter().filter_map(|f| f["description"].as_str()).collect();
+    let missing: Vec<&str> = known.iter().copied().filter(|key| !have.contains(*key)).collect();
+    let stale: Vec<&str> = have.iter().map(String::as_str).filter(|key| !known.contains(key)).collect();
     let mut out = String::new();
-    for (language, keys) in help {
-        let stale: Vec<&str> = keys.iter().map(String::as_str).filter(|key| !known.contains(key)).collect();
-        let _ = writeln!(out, "  {language} function help: {} rows, {} keyed by English the function catalog no longer has", keys.len(), stale.len());
-        list(&mut out, stale.iter().copied(), stale.len());
+    for (what, keys) in [("missing", missing), ("keyed by English the function catalog no longer has", stale)] {
+        let _ = writeln!(out, "i18n-report: function descriptions: {} {what}", keys.len());
+        list(&mut out, keys.iter().copied(), keys.len());
     }
     out
 }
 
 /// The English per-argument help sentences of the Function Arguments dialog, each a key that
-/// `Language::tr` looks up in the interface catalogs, whether or not any catalog has a row for it.
+/// `Language::tr` looks up in the interface catalog.
 #[cfg(feature = "engine")]
 pub fn argument_help_keys() -> BTreeSet<String> {
     use gridcraft_engine::functions::params;
@@ -97,54 +61,28 @@ pub fn argument_help_keys() -> BTreeSet<String> {
     BTreeSet::new()
 }
 
-/// Per language: how many per-argument help sentences it has no row for (they show in English).
-fn argument_help(catalogs: &BTreeMap<String, BTreeSet<String>>) -> String {
+/// The per-argument help sentences without a Chinese row.
+fn argument_help(have: &BTreeSet<String>) -> String {
     let keys = argument_help_keys();
-    if keys.is_empty() {
-        return String::new();
-    }
-    let mut out = format!(
-        "  function argument help: {} English keys from crates/functions/src/params.rs, translated through the interface catalogs\n",
-        keys.len()
-    );
-    for (language, have) in catalogs {
-        let _ = writeln!(out, "    {language}: {} missing", keys.iter().filter(|key| !have.contains(key.as_str())).count());
-    }
-    for key in &keys {
-        let _ = writeln!(out, "      {key:?}");
-    }
+    let missing: Vec<&String> = keys.iter().filter(|key| !have.contains(*key)).collect();
+    let mut out = format!("i18n-report: function argument help: {} of {} missing\n", missing.len(), keys.len());
+    list(&mut out, missing.iter().map(|key| key.as_str()), missing.len());
     out
 }
 
 #[cfg(not(feature = "engine"))]
-fn function_help(_: &BTreeMap<String, BTreeSet<String>>) -> String {
+fn function_help(_: &BTreeSet<String>) -> String {
     String::new()
 }
 
-/// `SUM(number1, [number2], ...)` -> `number`, `number`: brackets, index and `...` dropped.
-#[cfg(feature = "engine")]
-fn argument_names(signature: &str) -> Vec<&str> {
-    let Some(inner) = signature.split_once('(').and_then(|(_, rest)| rest.strip_suffix(')')) else { return Vec::new() };
-    inner
-        .split(", ")
-        .map(|arg| {
-            let arg = arg.strip_prefix('[').unwrap_or(arg);
-            let arg = arg.strip_suffix(']').unwrap_or(arg);
-            arg.trim_end_matches(|c: char| c.is_ascii_digit())
-        })
-        .filter(|name| !name.is_empty() && *name != "...")
-        .collect()
-}
-
-/// The keys of one catalog source: string literals that start a match arm or open a table row.
+/// The keys of one catalog source: string literals that start a match arm.
 /// Comments and the test module are skipped.
 pub fn catalog_keys(source: &str) -> BTreeSet<String> {
     let source = source.split("#[cfg(test)]").next().unwrap_or(source);
     let mut keys = BTreeSet::new();
-    for (value, start, end) in literals(source) {
-        let before = source.get(..start).unwrap_or("").trim_end();
+    for (value, end) in literals(source) {
         let after = source.get(end..).unwrap_or("").trim_start();
-        if after.starts_with("=>") || (before.ends_with('(') && after.starts_with(',')) {
+        if after.starts_with("=>") {
             keys.insert(value);
         }
     }
@@ -200,9 +138,9 @@ fn string_literal(chars: &mut std::iter::Peekable<std::str::CharIndices<'_>>, le
     (value, end)
 }
 
-/// Every string literal outside `//` comments: its decoded value, and the byte range from its
-/// opening quote to just past its closing one.
-fn literals(source: &str) -> Vec<(String, usize, usize)> {
+/// Every string literal outside `//` comments: its decoded value, and the byte offset just
+/// past its closing quote.
+fn literals(source: &str) -> Vec<(String, usize)> {
     let mut out = Vec::new();
     let mut chars = source.char_indices().peekable();
     while let Some((i, c)) = chars.next() {
@@ -218,7 +156,7 @@ fn literals(source: &str) -> Vec<(String, usize, usize)> {
             continue;
         }
         let (value, end) = string_literal(&mut chars, source.len());
-        out.push((value, i, end));
+        out.push((value, end));
     }
     out
 }
@@ -227,58 +165,21 @@ fn literals(source: &str) -> Vec<(String, usize, usize)> {
 mod tests {
     use super::*;
 
-    #[cfg(feature = "engine")]
     #[test]
-    fn the_argument_help_is_inventoried_without_any_catalog_row() {
-        let sum = gridcraft_engine::functions::params::describe("SUM", "number").unwrap();
-        assert!(argument_help_keys().contains(sum));
-        let report = argument_help(&BTreeMap::from([("de".to_owned(), BTreeSet::new()), ("es".to_owned(), BTreeSet::from([sum.to_owned()]))]));
-        let n = argument_help_keys().len();
-        assert!(report.contains(&format!("{n} English keys")));
-        assert!(report.contains(&format!("de: {n} missing")));
-        assert!(report.contains(&format!("es: {} missing", n - 1)));
-        assert!(report.contains(&format!("{sum:?}")));
-        let keys: Vec<String> = argument_help_keys().into_iter().collect();
-        assert!(keys.len() > LIST_CAP);
-        let last = keys.last().unwrap();
-        assert!(report.contains(&format!("{last:?}")));
-        assert!(keys.iter().all(|key| report.contains(&format!("{key:?}"))));
-        assert!(!report.contains("more"));
-    }
-
-    #[test]
-    fn reads_match_arms_and_table_rows_and_lists_what_each_catalog_lacks() {
-        let matched = r#"
+    fn reads_match_arms() {
+        let source = r#"
 pub(super) fn translate(text: &str) -> Option<&'static str> {
     Some(match text {
-        "Paste" => "Einfügen", // "Commented" => "x",
+        "Paste" => "粘贴", // "Commented" => "x",
         "Line\nbreak \"quoted\"" => {
-            "Zeile"
+            "行"
         }
         _ => return None,
     })
 }
 #[cfg(test)]
-mod tests { const T: &[(&str, &str)] = &[("Test only", "x")]; }
+mod tests { fn f() { match "" { "Test only" => {} _ => {} } } }
 "#;
-        let table = r#"
-pub(super) const CORE: &[(&str, &str)] = &[
-    ("Paste", "貼り付け"),
-    (
-        "Long \u{2026}",
-        "長い",
-    ),
-];
-pub(super) fn translate(text: &str) -> Option<&'static str> { None }
-"#;
-        let de = catalog_keys(matched);
-        assert_eq!(de.iter().map(String::as_str).collect::<Vec<_>>(), ["Line\nbreak \"quoted\"", "Paste"]);
-        let ja = catalog_keys(table);
-        assert_eq!(ja.iter().map(String::as_str).collect::<Vec<_>>(), ["Long …", "Paste"]);
-
-        let report = render(&BTreeMap::from([("de".to_owned(), de), ("ja".to_owned(), ja)]));
-        assert!(report.starts_with("i18n-report: 3 interface strings across 2 catalogs"), "{report}");
-        assert!(report.contains("  de: 1 missing\n      \"Long …\"\n"), "{report}");
-        assert!(report.contains("  ja: 1 missing\n      \"Line\\nbreak \\\"quoted\\\"\"\n"), "{report}");
+        assert_eq!(catalog_keys(source).iter().map(String::as_str).collect::<Vec<_>>(), ["Line\nbreak \"quoted\"", "Paste"]);
     }
 }

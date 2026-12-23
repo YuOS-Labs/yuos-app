@@ -1,6 +1,7 @@
 //! The formula bar (Name Box, ✕ ✓ fx, the PY badge, formula field) and the shared cell editor
 //! widget. In Python mode the field is the code editor.
 
+use crate::i18n::tr;
 use egui::{FontId, Key, Rect, Sense, Stroke, StrokeKind, TextEdit, pos2, vec2};
 use serde_json::json;
 
@@ -213,7 +214,7 @@ fn dragged_lines(y: f32, top: f32, row_h: f32, most: usize) -> usize {
 fn resize_handle(app: &mut SheetApp, ui: &mut egui::Ui, bar: Rect, row_h: f32, most: usize) -> Rect {
     let handle = Rect::from_x_y_ranges(bar.x_range(), (bar.bottom() - HANDLE)..=bar.bottom());
     let resp = ui.interact(handle, egui::Id::unique("formula_bar.resize"), Sense::drag());
-    let name = app.ui.language.tr("Resize formula bar");
+    let name = app.language.tr("Resize formula bar");
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
@@ -284,7 +285,7 @@ fn active_input(app: &SheetApp) -> String {
     let Some(sh) = d.wb.active() else { return String::new() };
     let a = sh.merge_at(d.selection.active).map(|m| m.start).unwrap_or(d.selection.active);
     if let Some(picture) = sh.cell_pictures.get(&a) {
-        let lang = app.ui.language;
+        let lang = app.language;
         return if picture.alt.is_empty() { lang.tr("Picture in cell").into() } else { lang.tr_fill("Picture: {alt}", &[("alt", &picture.alt)]) };
     }
     // Python code is shown as it is: it isn't a formula to translate or a value to format. Like
@@ -301,7 +302,7 @@ fn active_input(app: &SheetApp) -> String {
         }
         return sh
             .cell(anchor)
-            .map(|c| crate::formula_locale::display(&c.input_text(), app.ui.language.formula_locale(), &d.wb, d.wb.active_sheet()))
+            .map(|c| crate::formula_locale::display(&c.input_text(), app.language.formula_locale(), &d.wb, d.wb.active_sheet()))
             .unwrap_or_default();
     }
     if let Some(c) = sh.cell(a) {
@@ -310,7 +311,7 @@ fn active_input(app: &SheetApp) -> String {
             return String::new();
         }
         return if let Some(f) = &c.formula {
-            let shown = crate::formula_locale::display(&c.input_text(), app.ui.language.formula_locale(), &d.wb, d.wb.active_sheet());
+            let shown = crate::formula_locale::display(&c.input_text(), app.language.formula_locale(), &d.wb, d.wb.active_sheet());
             // A legacy array formula shows in braces (`{=A1:A2*2}`), as `Cell::bar_text` does.
             if f.array.is_some() { format!("{{{shown}}}") } else { shown }
         } else {
@@ -371,7 +372,7 @@ fn python_badge(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Option<Rec
     let pill = Rect::from_center_size(rect.center(), vec2(rect.width(), 18.0));
     ui.painter().rect_filled(pill, 4.0, t.badge_py);
     ui.painter().galley(pill.center() - text.size() / 2.0, text, t.on_badge);
-    let label = app.ui.language.tr("Python Mode").to_string();
+    let label = app.language.tr("Python Mode").to_string();
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
     let resp = resp.on_hover_text(format!("{label} (Ctrl+Alt+Shift+P)"));
     if resp.clicked() {
@@ -391,7 +392,7 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(rect.min + vec2(6.0, 3.0), vec2(96.0, 18.0))));
     // The box has no visible label of its own: screen readers and the strict accessibility check
     // need a name (egui 0.37 makes unnamed text inputs a test failure).
-    let accessible_name = app.ui.language.tr("Name Box").to_string();
+    let accessible_name = app.language.tr("Name Box").to_string();
     let resp = child
         .add(TextEdit::singleline(&mut text).id(id).frame(egui::Frame::NONE).font(theme::ui_font(13.0)).desired_width(96.0))
         .accessible_name(accessible_name);
@@ -434,7 +435,7 @@ fn name_box(app: &mut SheetApp, ui: &mut egui::Ui, t: &Tokens) -> Rect {
     let r = ui.interact(mb, id.with("drop"), Sense::click());
     egui::Popup::menu(&r).show(|ui| {
         if names.is_empty() {
-            ui.label(egui::RichText::new("No names defined").italics());
+            ui.label(egui::RichText::new(tr(ui, "No names defined")).italics());
         }
         for n in names {
             if ui.button(&n).clicked() {
@@ -561,7 +562,7 @@ pub fn editor_widget(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, font: 
             .inner
     };
     // Both editors are text inputs without a visible label next to them: name the one being shown.
-    let accessible_name = (if on_sheet { app.ui.language.tr("Cell Editor") } else { app.ui.language.tr("Formula Bar") }).to_string();
+    let accessible_name = (if on_sheet { app.language.tr("Cell Editor") } else { app.language.tr("Formula Bar") }).to_string();
     let resp = output.response.response.clone().accessible_name(accessible_name);
     if synced {
         if ed.request_focus {
@@ -840,7 +841,7 @@ fn editor_other_shortcuts(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, e
     }
     if ui.input_mut(|i| i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, Key::A)) {
         let (text, caret) = (ed.text.clone(), ed.caret);
-        if ed.insert_argument_names(app.ui.language)
+        if ed.insert_argument_names()
             && let Some(mut state) = egui::TextEdit::load_state(ui.ctx(), id)
         {
             // Record the pre-shortcut text so one Undo removes the inserted argument names.
@@ -878,7 +879,6 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
             caret = Some(ed.caret);
         }
     }
-    let name = app.ui.language.tr("Formula Bar").to_string();
     let stop = |ev: &egui::Event| python_key(ev).is_some();
     let options = FieldOptions {
         width,
@@ -887,7 +887,7 @@ fn python_editor(app: &mut SheetApp, ui: &mut egui::Ui, id: egui::Id, width: f32
         stop: &stop,
         keep_escape: true,
         caret,
-        name: &name,
+        name: "Formula Bar",
         ..FieldOptions::new(Lang::Python)
     };
     let out = code_editor::code_field(ui, id, &mut ed.text, &options);
@@ -993,12 +993,12 @@ mod spill_tests {
         assert_eq!(active_input(&app), "Picture in cell");
         select(&mut app, "A2");
         assert_eq!(active_input(&app), "Picture: Logo {alt}");
-        app.ui.language = Language::It;
+        app.language = Language::Zh;
         select(&mut app, "A1");
-        assert_eq!(active_input(&app), Language::It.tr("Picture in cell"));
+        assert_eq!(active_input(&app), Language::Zh.tr("Picture in cell"));
         assert_ne!(active_input(&app), "Picture in cell");
         select(&mut app, "A2");
-        assert_eq!(active_input(&app), Language::It.tr("Picture: {alt}").replace("{alt}", "Logo {alt}"));
+        assert_eq!(active_input(&app), Language::Zh.tr("Picture: {alt}").replace("{alt}", "Logo {alt}"));
     }
 
     fn set(app: &mut SheetApp, cell: &str, input: &str) {
@@ -1223,7 +1223,7 @@ fn show_editor_suggestions(ui: &mut egui::Ui, suggestion: EditorSuggestion<'_>) 
     // cell and touch the visible quadrant even while the cell itself is hidden under a frozen row.
     if mine && ui.max_rect().intersect(ui.clip_rect()).is_positive() && (!ed.autocomplete.is_empty() || ed.current_function().is_some()) {
         let below = resp.rect.left_bottom() + vec2(0.0, 4.0);
-        let language = app.ui.language;
+        let language = app.language;
         // Areas have their own clip rect: keep cell helpers inside the worksheet.
         let bounds = if ed.from_formula_bar { ui.ctx().content_rect() } else { ui.clip_rect() };
         egui::Area::new(id.with("ac")).fixed_pos(below).constrain_to(bounds).order(egui::Order::Tooltip).show(ui.ctx(), |ui| {
@@ -1253,7 +1253,7 @@ fn show_editor_suggestions(ui: &mut egui::Ui, suggestion: EditorSuggestion<'_>) 
                         ed.request_focus = true;
                     }
                 } else if let Some((name, arg)) = ed.current_function()
-                    && let Some(sig) = crate::formula_locale::signature(&name, ed.locale, language)
+                    && let Some(sig) = crate::formula_locale::signature(&name, ed.locale)
                 {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 0.0;

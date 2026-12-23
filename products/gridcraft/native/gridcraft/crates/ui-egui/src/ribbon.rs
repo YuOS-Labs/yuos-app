@@ -76,7 +76,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                         let active = app.ui.ribbon_tab == tab;
                         let contextual = ctx_tabs.contains(&tab);
                         let font = theme::ui_font(13.5);
-                        let label = app.ui.language.tr_tab(tab);
+                        let label = app.language.tr_tab(tab);
                         let tw = ui.painter().layout_no_wrap(label.to_string(), font.clone(), t.text).size().x;
                         let (r, resp) = ui.allocate_exact_size(vec2(tw + 22.0, 30.0), Sense::click());
                         if resp.hovered() && !active {
@@ -234,9 +234,9 @@ fn scroll_arrows(ui: &mut Ui, t: &Tokens, tab: &str, scroll: egui::scroll_area::
         ui.painter().rect_filled(r, 4.0, if resp.hovered() { t.hover } else { t.ribbon });
         ui.painter().rect_stroke(r, 4.0, Stroke::new(1.0, t.ribbon_border), StrokeKind::Inside);
         icons::paint(ui.painter(), Rect::from_center_size(r.center(), vec2(14.0, 14.0)), if left { Icon::Left } else { Icon::Right }, t.text);
-        let name = if left { "Scroll ribbon left" } else { "Scroll ribbon right" };
+        let name = crate::i18n::tr(ui, if left { "Scroll ribbon left" } else { "Scroll ribbon right" });
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-        if resp.on_hover_text(crate::i18n::current(ui.ctx()).tr(name)).clicked() {
+        if resp.on_hover_text(name).clicked() {
             target = Some(if left { overflow.offset - step } else { overflow.offset + step });
         }
     }
@@ -251,7 +251,7 @@ fn scroll_arrows(ui: &mut Ui, t: &Tokens, tab: &str, scroll: egui::scroll_area::
 /// Excel's; the ribbon's tab and collapsed state are left as they were for when it closes.
 fn file_menu(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let label = egui::RichText::new(app.ui.language.tr("File")).font(theme::ui_font(13.5)).color(t.accent);
+    let label = egui::RichText::new(app.language.tr("File")).font(theme::ui_font(13.5)).color(t.accent);
     let file = ui.add(egui::Button::new(label).frame(false).min_size(vec2(46.0, 30.0)));
     if file.clicked() {
         app.open_backstage(crate::backstage::Page::Home);
@@ -265,7 +265,7 @@ fn file_menu(app: &mut SheetApp, ui: &mut Ui) {
 
 /// System / Light / Dark, as in the View tab's Display theme box (`view.theme`).
 fn theme_choices(app: &mut SheetApp, ui: &mut Ui) {
-    let lang = app.ui.language;
+    let lang = app.language;
     let mode = app.ui.theme_mode();
     for (value, label) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
         if ui.radio(mode == value, lang.tr(label)).clicked() {

@@ -2,7 +2,9 @@
 Type=Application
 Name=GridCraft
 GenericName=Spreadsheet
+GenericName[zh_CN]=电子表格
 Comment=Calculate, analyse and chart data in workbooks
+Comment[zh_CN]=在工作簿中计算和分析数据并制作图表
 Exec=gridcraft %F
 TryExec=gridcraft
 Icon=ai.storyteller.gridcraft
@@ -12,3 +14,4 @@ StartupWMClass=ai.storyteller.gridcraft
 Categories=Office;Spreadsheet;
 MimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.ms-excel.sheet.binary.macroEnabled.12;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;
 Keywords=spreadsheet;workbook;sheet;table;formula;chart;pivot;xlsx;xlsb;ods;csv;tsv;excel;
+Keywords[zh_CN]=电子表格;工作簿;工作表;表格;公式;函数;图表;数据透视表;xlsx;csv;excel;

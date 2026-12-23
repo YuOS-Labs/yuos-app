@@ -3,6 +3,7 @@
 
 use super::show::{ok_cancel_enabled, track_pick};
 use super::{Dialog, Json, RefPick, SheetApp, json};
+use crate::i18n::{tr, tr_fill};
 use egui::{Color32, Sense, Stroke, StrokeKind, vec2};
 use gridcraft_engine::core::{CellRef, RangeRef};
 use gridcraft_engine::model::{CfRule, CfValueKind, Color as CellColor, Theme};
@@ -12,12 +13,12 @@ use gridcraft_engine::model::{CfRule, CfValueKind, Color as CellColor, Theme};
 const LIST_HEIGHT: f32 = 360.0;
 
 pub(super) fn manage_rules(app: &mut SheetApp, ui: &mut egui::Ui) {
-    let lang = app.ui.language;
+    let lang = app.language;
     // Read the rules in place: running `home.manageRules` for them each frame copied and
     // serialised every rule and journaled a step 60 times a second.
     let count = app.session.active().and_then(|d| d.wb.active()).map_or(0, |sh| sh.cond_formats.len());
     if count == 0 {
-        ui.label("There are no conditional formatting rules on this sheet.");
+        ui.label(tr(ui, "There are no conditional formatting rules on this sheet."));
         return;
     }
     let mut action: Option<Json> = None;
@@ -31,7 +32,8 @@ pub(super) fn manage_rules(app: &mut SheetApp, ui: &mut egui::Ui) {
             let kind = rule.as_object().and_then(|o| o.keys().next().cloned()).unwrap_or_default();
             let ranges = cf.ranges.iter().map(|r| r.a1()).collect::<Vec<_>>().join(",");
             ui.horizontal(|ui| {
-                ui.label(format!("{}. {kind}  applies to {ranges}", i + 1));
+                let (number, named) = ((i + 1).to_string(), tr(ui, &format!("Rule|{kind}")).to_owned());
+                ui.label(tr_fill(ui, "{number}. {kind}  applies to {ranges}", &[("number", &number), ("kind", &named), ("ranges", &ranges)]));
                 if kind.contains("ColorScale") && ui.small_button(lang.tr("Edit")).clicked() {
                     edit = Some((i, rule.clone()));
                 }
@@ -41,7 +43,7 @@ pub(super) fn manage_rules(app: &mut SheetApp, ui: &mut egui::Ui) {
                 if ui.small_button("▼").clicked() {
                     action = Some(json!({"moveDown": i}));
                 }
-                if ui.small_button("Delete").clicked() {
+                if ui.small_button(tr(ui, "Delete")).clicked() {
                     action = Some(json!({"delete": i}));
                 }
             });

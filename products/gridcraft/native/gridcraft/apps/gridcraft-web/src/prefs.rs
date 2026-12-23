@@ -1,7 +1,7 @@
 //! Preferences between visits (#1562): what the desktop app keeps in `ui.json` (theme, interface
-//! size, language, ribbon state…) and `prefs.json` (editing options, user name…), kept in the
-//! browser's `localStorage` under [`UI_KEY`] and [`PREFS_KEY`]. Restored at startup; written back
-//! whenever they change, since a reload or a closed tab runs no exit code.
+//! size, ribbon state…) and `prefs.json` (editing options, user name…), kept in the browser's
+//! `localStorage` under [`UI_KEY`] and [`PREFS_KEY`]. Restored at startup; written back whenever
+//! they change, since a reload or a closed tab runs no exit code.
 
 use gridcraft_ui_egui::SheetApp;
 
@@ -17,13 +17,9 @@ const MAX_STORED: usize = 1 << 20;
 pub fn restore(app: &mut SheetApp, ui: Option<&str>, prefs: Option<&str>) {
     let readable = |s: &&str| s.len() <= MAX_STORED;
     if let Some(s) = ui.filter(readable)
-        && let Ok(json) = serde_json::from_str::<serde_json::Value>(s)
-        && let Ok(state) = serde_json::from_value::<gridcraft_ui_egui::UiState>(json.clone())
+        && let Ok(state) = serde_json::from_str::<gridcraft_ui_egui::UiState>(s)
     {
-        // No usable saved language: keep the browser's, as the desktop keeps the system's.
-        let language = gridcraft_ui_egui::i18n::saved_language(&json).unwrap_or(app.ui.language);
         app.ui = state.at_startup();
-        app.ui.language = language;
     }
     if let Some(s) = prefs.filter(readable)
         && let Ok(p) = serde_json::from_str(s)
@@ -79,14 +75,12 @@ mod tests {
     use super::*;
     use gridcraft_engine::Session;
     use gridcraft_ui_egui::Services;
-    use gridcraft_ui_egui::i18n::Language;
     use serde_json::json;
 
     fn app() -> SheetApp {
         let mut app = SheetApp::new(Session::new(), Services::default());
         // As `web::start` sets it up before restoring.
         app.ui.system_theme = true;
-        app.ui.language = Language::De;
         app
     }
 
@@ -137,17 +131,6 @@ mod tests {
         assert!(reloaded.session.prefs.r1c1);
     }
 
-    /// A stored `ui` without a language keeps the browser's, as the desktop keeps the system's.
-    #[test]
-    fn missing_language_keeps_the_browsers() {
-        let mut a = app();
-        restore(&mut a, Some(r#"{"dark":true}"#), None);
-        assert!(a.ui.dark);
-        assert_eq!(a.ui.language, Language::De);
-        restore(&mut a, Some(r#"{"language":"fr"}"#), None);
-        assert_eq!(a.ui.language, Language::Fr);
-    }
-
     #[test]
     fn junk_storage_keeps_defaults() {
         let big = format!("{{\"dark\":true,\"recent\":[\"{}\"]}}", "x".repeat(MAX_STORED));
@@ -155,7 +138,6 @@ mod tests {
             let mut a = app();
             restore(&mut a, junk, junk);
             assert!(a.ui.system_theme && !a.ui.dark, "{junk:?}");
-            assert_eq!(a.ui.language, Language::De);
             assert_eq!(a.session.prefs.enter_direction, "down");
         }
     }

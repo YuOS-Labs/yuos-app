@@ -85,28 +85,29 @@ fn add_level_keeps_adding_levels_when_every_column_is_used() {
     assert!(levels.iter().all(|l| l["column"] == "A"), "no level uses a column outside A: {levels:?}");
 }
 
-/// In the interface languages whose scripts the bundled fonts cover (CJK and Vietnamese need the
-/// optional font repo), the toolbar (level buttons and the headers checkbox) stays on one row without
+/// In every interface language the toolbar (level buttons and the headers checkbox) stays on one row without
 /// overlapping: the window widens for a longer translation.
 #[test]
 fn toolbar_fits_without_overlap_in_every_language() {
     use gridcraft_ui_egui::i18n::Language;
-    for language in Language::ALL.into_iter().filter(|l| !matches!(l, Language::Ja | Language::Ko | Language::Zh | Language::Vi)) {
-        let mut app = crate::common::app(sales());
-        app.ui.language = language;
-        let mut h = crate::support::app_harness(app, 4);
+    for language in Language::ALL {
+        let mut h = harness(sales());
+        if language == Language::Zh {
+            // The suite has no Chinese font: the layout is tested, with a box for each character.
+            h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+        }
+        h.state_mut().language = language;
         h.state_mut().open_dialog("sort", json!({}));
         h.run_steps(6);
         let rects: Vec<egui::Rect> = ["Add Level", "Delete Level", "Copy Level", "Move Up", "Move Down", "My list has headers"]
             .iter()
             .map(|key| h.get_by_label(language.tr(key)).rect())
             .collect();
-        let code = language.code();
         for (i, a) in rects.iter().enumerate() {
             for b in &rects[i + 1..] {
-                assert!(!a.intersects(*b), "{code}: toolbar items overlap: {a:?} {b:?}");
+                assert!(!a.intersects(*b), "{language:?}: toolbar items overlap: {a:?} {b:?}");
             }
-            assert!((a.center().y - rects[0].center().y).abs() < 12.0, "{code}: the toolbar wrapped: {rects:?}");
+            assert!((a.center().y - rects[0].center().y).abs() < 12.0, "{language:?}: the toolbar wrapped: {rects:?}");
         }
     }
 }

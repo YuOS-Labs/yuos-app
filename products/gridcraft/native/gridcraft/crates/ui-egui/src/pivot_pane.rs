@@ -92,8 +92,9 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                     ui.set_min_size(vec2(ui.available_width(), 60.0));
                     for f in area_with_values(key) {
                         let is_values = f == VALUES_FIELD;
+                        let shown = if is_values { lang.tr(VALUES_FIELD) } else { f.as_str() };
                         let b = ui.add(
-                            egui::Button::new(egui::RichText::new(format!("{f} ▾")).font(theme::ui_font(12.0)))
+                            egui::Button::new(egui::RichText::new(format!("{shown} ▾")).font(theme::ui_font(12.0)))
                                 .fill(t.ribbon)
                                 .min_size(vec2(ui.available_width(), 20.0)),
                         );

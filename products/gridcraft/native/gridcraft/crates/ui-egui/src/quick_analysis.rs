@@ -132,8 +132,8 @@ pub fn tiles(tab: Tab, range: &str, sheet_name: &str, by_rows: bool) -> Vec<Tile
             ),
         ],
         Tab::Sparklines => vec![
-            tile("Line", Glyph::Icon(Icon::Sparkline), spark("line")),
-            tile("Column", Glyph::MiniColumns, spark("column")),
+            tile("Sparkline|Line", Glyph::Icon(Icon::Sparkline), spark("line")),
+            tile("Sparkline|Column", Glyph::MiniColumns, spark("column")),
             tile("Win/Loss", Glyph::WinLoss, spark("winLoss")),
         ],
     }

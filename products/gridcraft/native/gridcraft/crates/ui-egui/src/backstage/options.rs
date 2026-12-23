@@ -1,13 +1,12 @@
-use super::{Key, Language, Modifiers, SheetApp, Ui, dim, i18n, json, section, vec2};
+use super::{Key, Language, Modifiers, SheetApp, Ui, dim, json, section, vec2};
 
-/// Excel's File › Options page: General (display theme, interface language and Show formula bar),
-/// Editing (AutoComplete) and Save (the autosave checkbox toggling `app.ui.autosave`), plus Formulas
-/// (calculation mode and iterative calculation) and the display options for this workbook (sheet
-/// tabs and scroll bars) when a document is active. Theme, language, formula
-/// bar, AutoComplete and calculation changes run their commands through `run_or_alert`; calculation
-/// settings are saved with the workbook.
+/// Excel's File › Options page: General (display theme and Show formula bar), Editing (AutoComplete)
+/// and Save (the autosave checkbox toggling `app.ui.autosave`), plus Formulas (calculation mode and
+/// iterative calculation) and the display options for this workbook (sheet tabs and scroll bars)
+/// when a document is active. Theme, formula bar, AutoComplete and calculation changes run their
+/// commands through `run_or_alert`; calculation settings are saved with the workbook.
 pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
-    let lang = app.ui.language;
+    let lang = app.language;
     section(ui, lang, "Options|General");
     general_options(app, ui, lang);
     ui.add_space(6.0);
@@ -53,7 +52,7 @@ pub(super) fn options(app: &mut SheetApp, ui: &mut Ui) {
     dim(ui, lang.tr("Calculation settings are saved with the workbook."));
 }
 
-/// The display theme and interface language controls of the General section.
+/// The display theme control of the General section.
 fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
     egui::Grid::new("backstage_options_general").num_columns(2).spacing(vec2(18.0, 10.0)).show(ui, |ui| {
         let label = ui.label(lang.tr("Display theme"));
@@ -70,20 +69,6 @@ fn general_options(app: &mut SheetApp, ui: &mut Ui, lang: Language) {
                 for (value, label) in [("system", "System"), ("light", "Light"), ("dark", "Dark")] {
                     if ui.selectable_label(mode == value, lang.tr(label)).clicked() {
                         app.run_or_alert("view.theme", json!({"mode": value}));
-                    }
-                }
-            })
-            .response
-            .labelled_by(label.id);
-        ui.end_row();
-        let label = ui.label(lang.tr("Interface language"));
-        egui::ComboBox::from_id_salt("backstage_language")
-            .width(160.0)
-            .selected_text(lang.name())
-            .show_ui(ui, |ui| {
-                for l in i18n::Language::for_picker() {
-                    if ui.selectable_label(l == lang, l.name()).clicked() {
-                        app.run_or_alert("app.language.set", json!({"language": l.code()}));
                     }
                 }
             })
@@ -164,7 +149,7 @@ fn iteration_options(app: &mut SheetApp, ui: &mut Ui, lang: Language, calc: &gri
 /// committed the field is consumed so it doesn't also dismiss the message box in this frame.
 fn refuse(app: &mut SheetApp, ui: &mut Ui, text: &str) {
     ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
-    app.message = Some(("GridCraft".into(), app.ui.language.tr(text).into()));
+    app.message = Some(("GridCraft".into(), app.language.tr(text).into()));
 }
 
 /// Maximum Iterations as typed: a whole number from 1 to 32767, or `None` (Excel refuses others).

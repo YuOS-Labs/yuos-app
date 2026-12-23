@@ -9,7 +9,7 @@ use serde_json::json;
 
 #[test]
 fn clicking_the_label_merges_and_centers() {
-    for language in [Language::En, Language::De] {
+    for language in [Language::En, Language::Zh] {
         click_label(language);
     }
 }
@@ -24,12 +24,13 @@ fn click_label(language: Language) {
             app.logic(ui.ctx());
             app.ui(ui);
         },
-        {
-            let mut app = crate::common::app(s);
-            app.ui.language = language;
-            app
-        },
+        crate::common::app(s),
     );
+    if language == Language::Zh {
+        // The suite has no Chinese font: the click is tested, not the glyphs.
+        h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    }
+    h.state_mut().language = language;
     h.run_steps(4);
     let at = h
         .output()

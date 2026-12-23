@@ -7,6 +7,7 @@
   <project_license>MIT OR Apache-2.0</project_license>
   <name>GridCraft</name>
   <summary>Calculate, analyse and chart data in workbooks</summary>
+  <summary xml:lang="zh_CN">在工作簿中计算和分析数据并制作图表</summary>
   <developer id="ai.storyteller">
     <name>Learning Machines LLC</name>
   </developer>
@@ -16,9 +17,16 @@
       CSV/TSV files, evaluates hundreds of worksheet functions, and formats, sorts, filters and
       charts your data.
     </p>
+    <p xml:lang="zh_CN">
+      GridCraft 是一款开源的原生电子表格 App。它可以打开和保存 .xlsx 工作簿以及 CSV/TSV 文件，计算数百个工作表函数，
+      并可设置数据格式、排序、筛选和制作图表。
+    </p>
     <p>
       Every action is a command that the included gridcraft-cli tool and AI agents (over MCP)
       can run too, so workbooks can be built and checked without opening a window.
+    </p>
+    <p xml:lang="zh_CN">
+      每个操作都是一个命令，随附的 gridcraft-cli 工具和 AI 智能体（通过 MCP）也可以运行，因此无需打开窗口即可创建和检查工作簿。
     </p>
   </description>
   <launchable type="desktop-id">ai.storyteller.gridcraft.desktop</launchable>

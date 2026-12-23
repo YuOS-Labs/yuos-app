@@ -329,7 +329,7 @@ impl Dialog {
                     Choice {
                         key: "arrange",
                         label: "Arrange",
-                        options: vec![("tiled", "Tiled"), ("horizontal", "Horizontal"), ("vertical", "Vertical"), ("cascade", "Cascade")],
+                        options: vec![("tiled", "Tiled"), ("horizontal", "Arrange|Horizontal"), ("vertical", "Arrange|Vertical"), ("cascade", "Cascade")],
                     },
                     Check { key: "activeWorkbook", label: "Windows of active workbook" },
                 ],
@@ -390,7 +390,7 @@ impl Dialog {
                     vec![
                         Number { key: "to", label: "Before sheet (position, 0 = first):" },
                         Check { key: "copy", label: "Create a copy" },
-                        Note(app.ui.language.tr_fill("Sheets: {sheets}", &[("sheets", &sheets.join(", "))])),
+                        Note(app.language.tr_fill("Sheets: {sheets}", &[("sheets", &sheets.join(", "))])),
                     ],
                     json!({"to": 0, "copy": false}),
                 );
@@ -421,6 +421,7 @@ impl Dialog {
                 json!({"selectLockedCells": true, "selectUnlockedCells": true}),
             ),
             "allowEditRanges" => {
+                let lang = app.language;
                 let list = app.session.run("review.allowEditRanges", json!({})).unwrap_or(Json::Null);
                 let rows: Vec<String> = list
                     .as_array()
@@ -428,8 +429,8 @@ impl Dialog {
                         a.iter()
                             .map(|r| {
                                 let lock = match (r["password"].as_bool(), r["unlocked"].as_bool()) {
-                                    (Some(true), Some(true)) => " (password, unlocked)",
-                                    (Some(true), _) => " (password)",
+                                    (Some(true), Some(true)) => lang.tr(" (password, unlocked)"),
+                                    (Some(true), _) => lang.tr(" (password)"),
                                     _ => "",
                                 };
                                 format!("{}: {}{lock}", r["title"].as_str().unwrap_or(""), r["range"].as_str().unwrap_or(""))
@@ -437,13 +438,13 @@ impl Dialog {
                             .collect()
                     })
                     .unwrap_or_default();
-                let summary = if rows.is_empty() { "No ranges yet.".to_string() } else { rows.join("\n") };
+                let summary = if rows.is_empty() { lang.tr("No ranges yet.").to_string() } else { rows.join("\n") };
                 Dialog::form(
                     "allowEditRanges",
                     "Allow Edit Ranges",
                     "review.allowEditRanges",
                     vec![
-                        Note(format!("Ranges that stay editable when the sheet is protected:\n{summary}")),
+                        Note(lang.tr_fill("Ranges that stay editable when the sheet is protected:\n{summary}", &[("summary", &summary)])),
                         Choice {
                             key: "action",
                             label: "Action",
@@ -479,7 +480,7 @@ impl Dialog {
                 // The file rides along in the values (`path` on the desktop, `name` and `base64`
                 // on the web) and goes back to `file.open` with the password.
                 let source = p("path").as_str().or(p("name").as_str()).map(str::to_string).unwrap_or_default();
-                let file = std::path::Path::new(&source).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or("This workbook").to_string();
+                let file = std::path::Path::new(&source).file_name().and_then(std::ffi::OsStr::to_str).unwrap_or(app.language.tr("This workbook")).to_string();
                 // An empty password from the start, so OK on the untouched field says "incorrect"
                 // rather than asking for the password again.
                 let mut values = params.clone();
@@ -492,7 +493,10 @@ impl Dialog {
                         "Password",
                         "file.open",
                         vec![
-                            Note(format!("'{file}' is reserved by its author. Enter the password to modify it, or open it read-only.")),
+                            Note(app.language.tr_fill(
+                                "'{file}' is reserved by its author. Enter the password to modify it, or open it read-only.",
+                                &[("file", &file)],
+                            )),
                             Password { key: "modifyPassword", label: "Password:" },
                             Check { key: "readOnly", label: "Read Only" },
                         ],
@@ -504,7 +508,7 @@ impl Dialog {
                     "openPassword",
                     "Password",
                     "file.open",
-                    vec![Note(format!("'{file}' is protected.")), Password { key: "password", label: "Password:" }],
+                    vec![Note(app.language.tr_fill("'{file}' is protected.", &[("file", &file)])), Password { key: "password", label: "Password:" }],
                     values,
                 )
             }
@@ -525,7 +529,7 @@ impl Dialog {
                     "sheet.unhide",
                     vec![
                         Text { key: "sheet", label: "Unhide sheet:" },
-                        Note(app.ui.language.tr_fill("Hidden: {sheets}", &[("sheets", &opts.join(", "))])),
+                        Note(app.language.tr_fill("Hidden: {sheets}", &[("sheets", &opts.join(", "))])),
                     ],
                     json!({"sheet": first}),
                 );
@@ -609,8 +613,9 @@ impl Dialog {
             "openLink" => {
                 let url = params.get("url").and_then(Json::as_str).unwrap_or_default().to_string();
                 let mut d = Dialog::custom("openLink", "Open Hyperlink", json!({"url": url}));
-                d.fields = vec![Note(format!(
-                    "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook.\n\n{url}"
+                d.fields = vec![Note(app.language.tr_fill(
+                    "This workbook asks to open the address below. Links can lead to harmful sites or start other programs: open it only if you trust the workbook.\n\n{url}",
+                    &[("url", &url)],
                 ))];
                 d.link = Some(url);
                 d
@@ -1210,13 +1215,13 @@ mod tests {
         let unhide = json!({"sheets": ["Sheet2"]});
         assert_eq!(note(&Dialog::open(&mut app, "moveSheet", json!({})).unwrap()), "Sheets: Sheet1, Sheet2");
         assert_eq!(note(&Dialog::open(&mut app, "unhideSheet", unhide.clone()).unwrap()), "Hidden: Sheet2");
-        let it = Language::It;
-        app.ui.language = it;
+        let zh = Language::Zh;
+        app.language = zh;
         let moved = note(&Dialog::open(&mut app, "moveSheet", json!({})).unwrap());
-        assert_eq!(moved, it.tr("Sheets: {sheets}").replace("{sheets}", "Sheet1, Sheet2"));
+        assert_eq!(moved, zh.tr("Sheets: {sheets}").replace("{sheets}", "Sheet1, Sheet2"));
         assert!(!moved.starts_with("Sheets"));
         let hidden = note(&Dialog::open(&mut app, "unhideSheet", unhide).unwrap());
-        assert_eq!(hidden, it.tr("Hidden: {sheets}").replace("{sheets}", "Sheet2"));
+        assert_eq!(hidden, zh.tr("Hidden: {sheets}").replace("{sheets}", "Sheet2"));
         assert!(!hidden.starts_with("Hidden"));
     }
 
@@ -1227,15 +1232,15 @@ mod tests {
         session.new_workbook();
         let mut app = SheetApp::new(session, Default::default());
         app.run("cell.set", json!({"cell": "B1", "input": "=A1*2"})).unwrap();
-        let it = Language::It;
-        app.ui.language = it;
+        let zh = Language::Zh;
+        app.language = zh;
         let mut d = Dialog::custom("goalSeek", "Goal Seek", json!({"set": "B1", "to": "10", "changing": "A1"}));
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| analysis::goal_seek(&mut app, ui, &mut d, &mut true, &mut true));
         out.textures_delta.clear();
         assert_eq!(app.message, None);
         // The value is shown as before (the JSON number the command returns).
-        let want = it.tr("Goal Seeking found a solution: {value}").replace("{value}", "5.0");
+        let want = zh.tr("Goal Seeking found a solution: {value}").replace("{value}", "5.0");
         assert_eq!(app.toast.map(|t| t.0), Some(want.clone()));
         assert!(!want.starts_with("Goal Seeking"));
     }

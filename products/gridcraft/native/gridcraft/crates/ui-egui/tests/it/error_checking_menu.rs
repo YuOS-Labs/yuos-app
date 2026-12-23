@@ -184,7 +184,6 @@ fn trace_harness(language: Language) -> Harness {
     }
     s.execute("selection.set", json!({"range": "C1"})).unwrap();
     let mut app = crate::common::app(s);
-    app.ui.language = language;
     app.ui.ribbon_tab = "Formulas".into();
     let mut h = crate::common::builder().with_size(vec2(1400.0, 800.0)).build_ui_state(
         |ui, app: &mut SheetApp| {
@@ -193,6 +192,11 @@ fn trace_harness(language: Language) -> Harness {
         },
         app,
     );
+    if language == Language::Zh {
+        // The suite has no Chinese font: the menu is tested, not its glyphs.
+        h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    }
+    h.state_mut().language = language;
     h.run_steps(4);
     h
 }
@@ -275,11 +279,10 @@ fn trace_error_on_a_cell_without_arrows_keeps_the_ones_shown() {
 }
 
 #[test]
-fn the_german_menu_says_spur_zum_fehler() {
-    let mut h = trace_harness(Language::De);
-    open_menu_labelled(&mut h, Language::De.tr("Error Checking"));
-    assert_eq!(Language::De.tr("Trace Error"), "Spur zum Fehler");
-    h.get_by_label("Spur zum Fehler").click();
+fn the_chinese_menu_traces_errors() {
+    let mut h = trace_harness(Language::Zh);
+    open_menu_labelled(&mut h, Language::Zh.tr("Error Checking"));
+    h.get_by_label(Language::Zh.tr("Trace Error")).click();
     h.run_steps(4);
     assert_eq!(traced(&h), [link("A1", "B1", true), link("B1", "C1", true)]);
 }

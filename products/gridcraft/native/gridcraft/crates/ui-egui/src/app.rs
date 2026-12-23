@@ -31,6 +31,7 @@ impl SheetApp {
         SheetApp {
             session,
             ui: UiState::default(),
+            language: i18n::Language::En,
             chrome: Chrome::default(),
             views: HashMap::new(),
             editor: None,
@@ -61,7 +62,6 @@ impl SheetApp {
             fonts_bound: Vec::new(),
             fonts_seen: (0, 0),
             fonts_rebind: false,
-            fonts_han: None,
             effective_dark: false,
             desktop_theme: desktop_theme::DesktopTheme::default(),
             desktop_dark: None,
@@ -103,12 +103,7 @@ impl SheetApp {
     /// [`logic`]: SheetApp::logic
     pub fn setup_context(ctx: &egui::Context, dark: bool) {
         crate::fonts::start_scan();
-        Self::setup_context_for_language(ctx, dark, i18n::Language::En);
-    }
-
-    /// Sets up fonts and visuals for a specific persisted interface language.
-    pub fn setup_context_for_language(ctx: &egui::Context, dark: bool, language: i18n::Language) {
-        craft_ui::fonts::load(ctx, theme::font_definitions_for_language(language));
+        craft_ui::fonts::load(ctx, theme::font_definitions());
         theme::apply(ctx, dark);
     }
 
@@ -167,7 +162,8 @@ impl SheetApp {
             return;
         }
         let Some(d) = self.session.active() else { return };
-        let title = format!("{}{}", d.display_title(), if d.is_dirty() { " — Edited" } else { "" });
+        let title = d.display_title();
+        let title = if d.is_dirty() { self.language.tr_fill("{title} — Edited", &[("title", &title)]) } else { title };
         let title = crate::channel::window_title(&title);
         if self.grid.last_title.as_deref() != Some(title.as_str()) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(title.clone()));
@@ -216,7 +212,7 @@ impl SheetApp {
             self.commit_edit(0, 0, false, false);
         }
         // The language the widgets translate with this frame (see `i18n::current`).
-        i18n::set_current(&ctx, self.ui.language);
+        i18n::set_current(&ctx, self.language);
         let t = theme::Tokens::get(&ctx);
         // A host can turn the File tab off while Backstage is already open: close it.
         if !self.chrome.file_tab {
@@ -450,24 +446,6 @@ mod lifecycle_tests {
         let _ = ui_pass(&ctx, raw, |ui| app.ui(ui));
         assert!(!app.synthetic_pending);
         assert!(app.synthetic.is_empty(), "the real UI pass applied the step");
-    }
-
-    #[test]
-    /// A language-driven font rebuild waits while a synthetic step is pending and proceeds once it is clear.
-    fn a_pending_step_delays_a_font_change() {
-        let ctx = egui::Context::default();
-        let mut app = app();
-        app.fonts_ready = true;
-        app.fonts_han = Some(theme::HanOrder::Chinese);
-        app.ui.language = i18n::Language::Ja;
-        app.synthetic.push_back(vec![key_event(true)]);
-        app.synthetic_pending = true;
-        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| app.logic(ctx));
-        assert!(app.fonts_ready, "the font rebuild waits for the pass that applies the step");
-        app.synthetic.clear();
-        app.synthetic_pending = false;
-        let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| app.logic(ctx));
-        assert!(!app.fonts_ready, "without pending input the language rebuild proceeds");
     }
 
     #[test]

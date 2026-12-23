@@ -153,7 +153,7 @@ fn column_label(lang: Language, letters: &str) -> String {
 /// The columns of `range` with their labels: header text, or `Column A`, `Column B`… without headers.
 fn column_choices(app: &SheetApp, range: Option<RangeRef>, header: bool) -> Vec<Choice> {
     let Some(r) = range else { return Vec::new() };
-    let lang = app.ui.language;
+    let lang = app.language;
     let sh = app.session.active().and_then(|doc| doc.wb.active());
     let body_start = r.start.row.saturating_add(u32::from(header));
     let cols = r.end.col.saturating_sub(r.start.col).saturating_add(1).max(1) as usize;
@@ -176,7 +176,7 @@ fn column_choices(app: &SheetApp, range: Option<RangeRef>, header: bool) -> Vec<
 
 /// The column choices, recomputed only when the sheet, range, header setting or language changed.
 fn cached_choices(app: &SheetApp, d: &mut Dialog, range: Option<RangeRef>, header: bool) -> Vec<Choice> {
-    let language = app.ui.language;
+    let language = app.language;
     let (doc_uid, sheet_index, revision) =
         app.session.active().map(|doc| (Some(doc.uid), Some(doc.wb.active_sheet()), Some(doc.revision))).unwrap_or_default();
     let range_key = range.map(|r| r.a1());
@@ -213,7 +213,7 @@ pub(super) fn sort(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confir
     let mut header = d.values.get("header").and_then(Json::as_bool).unwrap_or(true);
     let was_header = header;
     let range = d.values.get("range").and_then(Json::as_str).and_then(RangeRef::parse);
-    let lang = app.ui.language;
+    let lang = app.language;
     let choices = cached_choices(app, d, range, header);
     let mut levels: Vec<Json> = d.values.get("levels").and_then(Json::as_array).cloned().unwrap_or_default();
     let mut selected = d.list_index.min(levels.len().saturating_sub(1));

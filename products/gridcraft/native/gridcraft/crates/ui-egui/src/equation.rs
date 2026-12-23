@@ -16,6 +16,7 @@ use serde_json::{Value as Json, json};
 use crate::SheetApp;
 use crate::code_editor::{Lang, code_editor_marked};
 use crate::dialogs::Dialog;
+use crate::i18n::tr;
 use crate::theme::{self, Tokens};
 
 /// Most points one outline may have; longer ones are stroked instead of filled.
@@ -203,14 +204,14 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
         for (label, snippet, tip) in QUICK {
-            let b = ui.add(egui::Button::new(*label).min_size(vec2(30.0, 22.0))).on_hover_text(*tip);
+            let b = ui.add(egui::Button::new(*label).min_size(vec2(30.0, 22.0))).on_hover_text(tr(ui, tip));
             if b.clicked() {
                 insert_snippet(ui.ctx(), edit_id, &mut text, snippet);
             }
         }
     });
     ui.add_space(6.0);
-    ui.label("LaTeX:");
+    ui.label(tr(ui, "LaTeX:"));
     let pv = preview(ui.ctx(), ui.scope_id().with("equation-preview"), &text);
     let mark = pv.result.as_ref().err().and_then(|e| e.span.clone()).or_else(|| pv.result.as_ref().err().map(|_| text.len()..text.len()));
     let mark = mark.filter(|_| !text.trim().is_empty());
@@ -228,11 +229,11 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     ui.add_space(4.0);
     match &pv.result {
         Err(e) if !text.trim().is_empty() => {
-            let msg = parse_error_text(app.ui.language, e.char_pos(&text), &e.message);
+            let msg = parse_error_text(app.language, e.char_pos(&text), &e.message);
             ui.colored_label(t.danger, msg);
         }
         _ => {
-            ui.label(egui::RichText::new("Preview").color(t.text_dim));
+            ui.label(egui::RichText::new(tr(ui, "Preview")).color(t.text_dim));
         }
     }
     // The preview card is the sheet's colour, with the sheet's ink, in both themes.
@@ -247,7 +248,7 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
             paint_at(&ui.painter().with_clip_rect(card), o, list, t.cell_text, s);
         }
         _ => {
-            let hint = if text.trim().is_empty() { "Type an equation in LaTeX, such as x^2 + y^2 = r^2" } else { "" };
+            let hint = if text.trim().is_empty() { tr(ui, "Type an equation in LaTeX, such as x^2 + y^2 = r^2") } else { "" };
             ui.painter().text(card.center(), egui::Align2::CENTER_CENTER, hint, theme::ui_font(12.0), t.sheet_control_text);
         }
     }
@@ -255,15 +256,16 @@ pub fn editor(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &m
     let valid = pv.result.as_ref().is_ok_and(|l| !l.items.is_empty());
     let cmd_enter = ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Enter));
     ui.allocate_ui_with_layout(vec2(ui.available_width(), 28.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        let ok = ui.add_enabled(valid, egui::Button::new(egui::RichText::new("OK").color(t.on_accent)).fill(t.accent).min_size(vec2(64.0, 0.0)));
+        let ok =
+            ui.add_enabled(valid, egui::Button::new(egui::RichText::new(tr(ui, "OK")).color(t.on_accent)).fill(t.accent).min_size(vec2(64.0, 0.0)));
         if ok.clicked() || (valid && cmd_enter) {
             *confirm = true;
         }
-        if ui.add(egui::Button::new("Cancel").min_size(vec2(64.0, 0.0))).clicked() {
+        if ui.add(egui::Button::new(tr(ui, "Cancel")).min_size(vec2(64.0, 0.0))).clicked() {
             *open = false;
         }
-        let verb = if d.command == Some("equation.edit") { "apply" } else { "insert" };
-        ui.label(egui::RichText::new(format!("\u{2318}/Ctrl+Enter to {verb}")).small().color(t.text_dim));
+        let hint = if d.command == Some("equation.edit") { "\u{2318}/Ctrl+Enter to apply" } else { "\u{2318}/Ctrl+Enter to insert" };
+        ui.label(egui::RichText::new(tr(ui, hint)).small().color(t.text_dim));
     });
 }
 
@@ -283,7 +285,7 @@ pub fn gallery(ui: &mut egui::Ui) -> Option<&'static str> {
         if resp.hovered() {
             ui.painter().rect_filled(r, 4.0, t.hover);
         }
-        ui.painter().text(r.left_top() + vec2(6.0, 4.0), egui::Align2::LEFT_TOP, *name, theme::ui_font(12.0), t.text);
+        ui.painter().text(r.left_top() + vec2(6.0, 4.0), egui::Align2::LEFT_TOP, tr(ui, name), theme::ui_font(12.0), t.text);
         let card = Rect::from_min_max(r.left_top() + vec2(6.0, 21.0), r.right_bottom() - vec2(6.0, 3.0));
         ui.painter().rect_filled(card, 3.0, t.grid_bg);
         if let Some(list) = list {
@@ -566,10 +568,10 @@ mod tests {
         use crate::i18n::Language;
         assert_eq!(parse_error_text(Language::En, Some(3), "Missing }"), "Error at character 3: Missing }");
         assert_eq!(parse_error_text(Language::En, None, "Empty {group}"), "Empty {group}");
-        let it = Language::It;
+        let zh = Language::Zh;
         // The message is filled in once: its own `{message}` stays as it is.
-        let want = it.tr("Error at character {position}: {message}").replace("{position}", "3").replace("{message}", "Bad {message}");
-        assert_eq!(parse_error_text(it, Some(3), "Bad {message}"), want);
+        let want = zh.tr("Error at character {position}: {message}").replace("{position}", "3").replace("{message}", "Bad {message}");
+        assert_eq!(parse_error_text(zh, Some(3), "Bad {message}"), want);
         assert!(!want.starts_with("Error at character"));
     }
 
@@ -655,17 +657,17 @@ mod tests {
             ("\\begin{prooftree}\\AxiomC{x}\\AxiomC{y}\\end{prooftree}", "prooftree ended with 2 proof stack item(s), expected 1", "prooftree ended with {count} proof stack item(s), expected 1", &[("count", "2")]),
             ("\\char\"FFFFFFF", "\\@char with invalid code point 268435455", "\\@char with invalid code point {code}", &[("code", "268435455")]),
         ];
-        let it = Language::It;
+        let zh = Language::Zh;
         for (src, english, template, values) in cases {
             let message = layout(src).err().unwrap_or_else(|| panic!("{src:?} lays out")).message;
             assert_eq!(&message, english, "{src:?}");
             assert_eq!(parse_error_message(Language::En, &message), message, "English stays as RaTeX wrote it");
-            let want = values.iter().fold(it.tr(template).to_string(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value));
-            assert_eq!(parse_error_message(it, &message), want, "{src:?}");
-            assert_ne!(want, message, "{src:?} stays English in Italian");
+            let want = values.iter().fold(zh.tr(template).to_string(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value));
+            assert_eq!(parse_error_message(zh, &message), want, "{src:?}");
+            assert_ne!(want, message, "{src:?} stays English in Chinese");
         }
-        let want = it.tr("Error at character {position}: {message}").replace("{position}", "2").replace("{message}", it.tr("Double superscript"));
-        assert_eq!(parse_error_text(it, Some(2), "Double superscript"), want);
+        let want = zh.tr("Error at character {position}: {message}").replace("{position}", "2").replace("{message}", zh.tr("Double superscript"));
+        assert_eq!(parse_error_text(zh, Some(2), "Double superscript"), want);
     }
 
     /// Every RaTeX shape is read by its own template (not by a shorter one listed earlier), and
@@ -690,17 +692,17 @@ mod tests {
             assert_eq!(parse_error_message(Language::En, &message), message);
             for language in Language::ALL.into_iter().filter(|l| *l != Language::En) {
                 let text = language.tr(template);
-                assert_eq!(placeholders(text), placeholders(template), "{}: {template:?} => {text:?}", language.code());
-                assert!(!text.contains('\n'), "{}: {template:?} => {text:?}", language.code());
-                assert_eq!(parse_error_message(language, &message), fill(text, &values), "{}", language.code());
-                assert_ne!(parse_error_message(language, &message), message, "{} leaves {template:?} in English", language.code());
+                assert_eq!(placeholders(text), placeholders(template), "{language:?}: {template:?} => {text:?}");
+                assert!(!text.contains('\n'), "{language:?}: {template:?} => {text:?}");
+                assert_eq!(parse_error_message(language, &message), fill(text, &values), "{language:?}");
+                assert_ne!(parse_error_message(language, &message), message, "{language:?} leaves {template:?} in English");
             }
         }
         for message in RATEX_MESSAGES {
             for language in Language::ALL.into_iter().filter(|l| *l != Language::En) {
                 let shown = parse_error_message(language, message);
-                assert_ne!(&shown, message, "{} leaves {message:?} in English", language.code());
-                assert_eq!(placeholders(&shown), placeholders(message), "{}: {message:?} => {shown:?}", language.code());
+                assert_ne!(&shown, message, "{language:?} leaves {message:?} in English");
+                assert_eq!(placeholders(&shown), placeholders(message), "{language:?}: {message:?} => {shown:?}");
             }
         }
     }
@@ -712,7 +714,7 @@ mod tests {
         use crate::i18n::Language;
         for message in ["Null argument, please report this as a bug", "\\ce: unexpected token", "Expected group as atom", ""] {
             for language in Language::ALL {
-                assert_eq!(parse_error_message(language, message), message, "{}", language.code());
+                assert_eq!(parse_error_message(language, message), message, "{language:?}");
             }
         }
     }
@@ -746,15 +748,15 @@ mod tests {
         for message in &messages {
             for language in Language::ALL {
                 let shown = parse_error_text(language, None, message);
-                assert!(!shown.contains('\n'), "{}: {message:?} => {shown:?}", language.code());
+                assert!(!shown.contains('\n'), "{language:?}: {message:?} => {shown:?}");
                 if language != Language::En {
-                    assert_ne!(&shown, message, "{} leaves {message:?} in English", language.code());
+                    assert_ne!(&shown, message, "{language:?} leaves {message:?} in English");
                 }
             }
         }
-        let it = Language::It;
-        let want = it.tr("Error at character {position}: {message}").replace("{position}", "1").replace("{message}", it.tr(&messages[0]));
-        assert_eq!(parse_error_text(it, Some(1), &messages[0]), want);
+        let zh = Language::Zh;
+        let want = zh.tr("Error at character {position}: {message}").replace("{position}", "1").replace("{message}", zh.tr(&messages[0]));
+        assert_eq!(parse_error_text(zh, Some(1), &messages[0]), want);
     }
 
     #[test]

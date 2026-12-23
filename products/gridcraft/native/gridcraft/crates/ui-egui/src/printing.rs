@@ -1,6 +1,11 @@
 //! The print page's printer controls (craft-print's `PrintPanel` over its `State`) and their
-//! localized feedback. The panel's own words come from the framework host.
+//! localized feedback. The panel's own words come from GridCraft's catalog too.
+use std::sync::{Arc, LazyLock};
+
 pub use craft_print::ui::{Destination, Discover, Duplex, Feedback, Printer, Settings, State, Submit};
+use craft_ui::runtime::env::{Words, WordsOverride, with_env};
+
+use crate::i18n::Language;
 
 /// Draws the shared print controls and the feedback of the last discovery or job.
 ///
@@ -8,10 +13,17 @@ pub use craft_print::ui::{Destination, Discover, Duplex, Feedback, Printer, Sett
 /// That poll is idempotent (it only drains worker messages into the same state), and the
 /// logic-side poll is what lets a hidden window and a logic-only frame see completion, so it stays.
 pub fn show(state: &mut State, ui: &mut egui::Ui, discover: &Discover, translate: impl Fn(&str) -> String) {
-    ui.push_id("gridcraft_print_settings", |ui| state.run(ui, discover));
+    let language = crate::i18n::current(ui.ctx());
+    ui.push_id("gridcraft_print_settings", |ui| with_env(ui, |env| env.words = panel_words(language), |ui| state.run(ui, discover)));
     if let Some(message) = &state.message {
-        ui.label(feedback(message, crate::i18n::current(ui.ctx()), translate));
+        ui.label(feedback(message, language, translate));
     }
+}
+
+/// The words of craft-ui's controls in `language`; `None` keeps their English.
+fn panel_words(language: Language) -> Option<WordsOverride> {
+    static CHINESE: LazyLock<Arc<Words>> = LazyLock::new(|| Arc::new(Words::new(|word| Some(Language::Zh.tr(word.english).to_owned()))));
+    (language == Language::Zh).then(|| WordsOverride::Replace(Arc::clone(&CHINESE)))
 }
 
 /// The printer queue the settings name; empty for none.
@@ -86,7 +98,7 @@ pub fn settings(state: &mut State, params: &serde_json::Value, discover: Option<
     }))
 }
 
-pub fn feedback(message: &Feedback, language: crate::i18n::Language, translate: impl Fn(&str) -> String) -> String {
+pub fn feedback(message: &Feedback, language: Language, translate: impl Fn(&str) -> String) -> String {
     match message {
         Feedback::FindingPrinters => translate("Finding printers…"),
         Feedback::NoPrinters => translate("No printers found. Configure a system printer or export a PDF."),

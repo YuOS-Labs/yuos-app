@@ -249,26 +249,27 @@ fn file_options_opens_the_options_page_and_pages_are_reachable_by_command() {
 
 #[test]
 fn translated_options_headings_show_no_context_prefix() {
-    for language in [Language::Fr, Language::Sr, Language::Nl, Language::Ro] {
-        let mut h = harness(Services::default());
-        h.state_mut().run("app.language.set", serde_json::json!({"language": language.code()})).unwrap();
-        h.state_mut().run("file.options", serde_json::json!({})).unwrap();
-        h.run_steps(3);
-        assert_eq!(page(&h), Some("options"));
-        for key in ["Options|General", "Options|Save"] {
-            let heading = language.tr(key);
-            assert!(!heading.contains('|'), "{language:?}: {key} shows its context: {heading}");
-            assert!(h.query_all_by_label(heading).next().is_some(), "{language:?}: no {heading} heading");
-        }
-        // Page Layout › Sheet Options: the Gridlines and Headings "View" checkboxes had the same
-        // prefix. The View tab may share the word, so count at least the two checkboxes.
-        h.state_mut().run("ui.backstage", serde_json::json!({"page": "close"})).unwrap();
-        h.state_mut().ui.ribbon_tab = "Page Layout".into();
-        h.run_steps(3);
-        let view = language.tr("Sheet Options|View");
-        assert!(!view.contains('|'), "{language:?}: Sheet Options|View shows its context: {view}");
-        assert!(h.query_all_by_label(view).count() >= 2, "{language:?}: the Sheet Options checkboxes don't read {view}");
+    let language = Language::Zh;
+    let mut h = harness(Services::default());
+    // The suite has no Chinese font: this checks which labels show, not their glyphs.
+    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    h.state_mut().language = language;
+    h.state_mut().run("file.options", serde_json::json!({})).unwrap();
+    h.run_steps(3);
+    assert_eq!(page(&h), Some("options"));
+    for key in ["Options|General", "Options|Save"] {
+        let heading = language.tr(key);
+        assert!(!heading.contains('|'), "{key} shows its context: {heading}");
+        assert!(h.query_all_by_label(heading).next().is_some(), "no {heading} heading");
     }
+    // Page Layout › Sheet Options: the Gridlines and Headings "View" checkboxes had the same
+    // prefix. The View tab may share the word, so count at least the two checkboxes.
+    h.state_mut().run("ui.backstage", serde_json::json!({"page": "close"})).unwrap();
+    h.state_mut().ui.ribbon_tab = "Page Layout".into();
+    h.run_steps(3);
+    let view = language.tr("Sheet Options|View");
+    assert!(!view.contains('|'), "Sheet Options|View shows its context: {view}");
+    assert!(h.query_all_by_label(view).count() >= 2, "the Sheet Options checkboxes don't read {view}");
 }
 
 #[test]
@@ -647,19 +648,6 @@ fn options_sets_maximum_iterations_and_change_only_while_iteration_is_on() {
     h.run_steps(3);
     assert!(!calc(&h).iterative);
     assert_eq!(calc(&h).max_iterations, 32767, "an unconfirmed entry is not committed once iteration is off");
-    assert!(h.state().message.is_none());
-
-    // Spanish accepts a decimal comma in Maximum Change, and still a dot.
-    h.get_by_role_and_label(Role::CheckBox, "Enable iterative calculation").click();
-    h.run_steps(3);
-    h.state_mut().run("app.language.set", serde_json::json!({"language": Language::Es.code()})).unwrap();
-    h.state_mut().run("file.options", serde_json::json!({})).unwrap();
-    h.run_steps(3);
-    let change = field(&h, "Cambio máximo:");
-    retype(&mut h, change, "0,02");
-    assert_eq!(calc(&h).max_change, 0.02);
-    retype(&mut h, change, "0.5");
-    assert_eq!(calc(&h).max_change, 0.5);
     assert!(h.state().message.is_none());
 }
 

@@ -128,12 +128,8 @@ The saved choice remains System; new users still start in Light. The legacy
 outline then jumps to a new selection instead of gliding there); without `on` it toggles. It is
 the View ▸ Animations checkbox, saved with the other UI preferences and on by default.
 
-`{command: "app.language.set", params: {language: "ja"}}` switches the interface language
-(`code` is accepted as an alias for `language`); `app.language.english` and
-`app.language.japanese` are shortcuts. `engine.commands` lists every code it takes (`en`, `es`,
-`zh`, `ja`, `ko`, `ru`, `pt`, `de`, `cs`, `fr`, `sr`), as does the error for an unknown one. Only
-interface chrome is translated, never command ids or document text. The choice is saved in `ui.json`; with nothing saved the desktop app follows the
-system language.
+The interface follows the system language (English or Simplified Chinese); no command changes it.
+Only interface text is translated: command ids, results, errors and document text stay English here.
 
 `{command: "file.open", params: {path: "Secret.xlsx", password: "…"}}` opens a password-protected
 workbook (Agile or Standard encryption). Without `password` it returns an error containing

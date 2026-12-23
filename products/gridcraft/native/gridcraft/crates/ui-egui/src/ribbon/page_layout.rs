@@ -1,5 +1,6 @@
 use super::controls::{act, anchor_keytip, checkbox_on, control_keytip, invoke, keytip, menu_items, sep};
 use super::{Color32, Icon, Sense, SheetApp, Tokens, Ui, big_button, json, keytip_table, vec2};
+use crate::i18n::tr;
 
 pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
     let th = big_button(ui, Icon::Theme, "Themes", "Themes", true);
@@ -11,7 +12,7 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
                     let (r, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                     ui.painter().rect_filled(r, 1.0, Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, *c as u8));
                 }
-                if ui.button(name).clicked() {
+                if ui.button(tr(ui, &format!("Theme|{name}"))).clicked() {
                     act(app, "pageLayout.theme", json!({"name": name}));
                 }
             });
@@ -27,7 +28,7 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
             app,
             ui,
             &[
-                ("Normal", "pageLayout.margins", json!({"preset": "normal"})),
+                ("Margins|Normal", "pageLayout.margins", json!({"preset": "normal"})),
                 ("Wide", "pageLayout.margins", json!({"preset": "wide"})),
                 ("Narrow", "pageLayout.margins", json!({"preset": "narrow"})),
                 ("Custom Margins…", "dialog:pageSetup", json!({})),
@@ -72,7 +73,7 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
             "B5 (ISO)",
             "B6 (ISO)",
         ] {
-            if ui.button(p).clicked() {
+            if ui.button(tr(ui, p)).clicked() {
                 act(app, "pageLayout.size", json!({"paper": p}));
             }
         }
@@ -114,10 +115,10 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
         .unwrap_or((true, true, false, false));
     // These two checkboxes mean the screen view vs. the printed page. English shows "View" (as in
     // Excel), but the key is distinct from the "View" tab so languages can word them apart.
-    let screen = app.ui.language.tr("Sheet Options|View");
-    let print = app.ui.language.tr("Print");
+    let screen = app.language.tr("Sheet Options|View");
+    let print = app.language.tr("Print");
     ui.vertical(|ui| {
-        ui.label(egui::RichText::new(app.ui.language.tr("Gridlines")).strong().small());
+        ui.label(egui::RichText::new(app.language.tr("Gridlines")).strong().small());
         let mut v = sh.0;
         let resp = ui.checkbox(&mut v, screen);
         control_keytip(app, ui, &resp, "view.gridlines");
@@ -132,7 +133,7 @@ pub(super) fn page_layout(app: &mut SheetApp, ui: &mut Ui) {
         }
     });
     ui.vertical(|ui| {
-        ui.label(egui::RichText::new(app.ui.language.tr("Headings")).strong().small());
+        ui.label(egui::RichText::new(app.language.tr("Headings")).strong().small());
         let mut v = sh.1;
         let resp = ui.checkbox(&mut v, screen);
         control_keytip(app, ui, &resp, "view.headings");

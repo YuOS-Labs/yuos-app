@@ -780,7 +780,7 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
             }
             Drag::ResizeCol { col, start, orig, to } => {
                 let w = nan_safe_size(orig + (p.x - start) / geo.z);
-                app.toast = Some((column_width_tip(app.ui.language, w), crate::now_ms()));
+                app.toast = Some((column_width_tip(app.language, w), crate::now_ms()));
                 // Preview on the dragged column only; the release applies it to the selection. A
                 // rejected size leaves the last shown preview (and `to`) as it was.
                 let ok = app.session.run("home.columnWidth", json!({"cols": RangeRef::cols(col, col).a1(), "width": w.round()})).is_ok();
@@ -789,7 +789,7 @@ fn handle_dragging(app: &mut SheetApp, input: &InteractionInput<'_>) {
             }
             Drag::ResizeRow { row, start, orig, to } => {
                 let h = nan_safe_size(orig + (p.y - start) / geo.z);
-                app.toast = Some((row_height_tip(app.ui.language, h), crate::now_ms()));
+                app.toast = Some((row_height_tip(app.language, h), crate::now_ms()));
                 let ok = app.session.run("home.rowHeight", json!({"rows": format!("{}:{}", row + 1, row + 1), "height": h.round()})).is_ok();
                 coalesce_resize_undo(app);
                 app.grid.drag = Drag::ResizeRow { row, start, orig, to: if ok { Some(h) } else { to } };
@@ -1511,10 +1511,10 @@ mod tests {
         use crate::i18n::Language;
         assert_eq!(column_width_tip(Language::En, 64.0), "Width: 8.43 (64 pixels)");
         assert_eq!(row_height_tip(Language::En, 20.0), "Height: 15.00 (20 pixels)");
-        let de = Language::De;
-        assert_eq!(column_width_tip(de, 64.0), de.tr("Width: {chars} ({pixels} pixels)").replace("{chars}", "8.43").replace("{pixels}", "64"));
-        assert_eq!(row_height_tip(de, 20.0), de.tr("Height: {points} ({pixels} pixels)").replace("{points}", "15.00").replace("{pixels}", "20"));
-        assert!(!column_width_tip(de, 64.0).starts_with("Width"));
+        let zh = Language::Zh;
+        assert_eq!(column_width_tip(zh, 64.0), zh.tr("Width: {chars} ({pixels} pixels)").replace("{chars}", "8.43").replace("{pixels}", "64"));
+        assert_eq!(row_height_tip(zh, 20.0), zh.tr("Height: {points} ({pixels} pixels)").replace("{points}", "15.00").replace("{pixels}", "20"));
+        assert!(!column_width_tip(zh, 64.0).starts_with("Width"));
     }
 
     #[test]

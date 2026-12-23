@@ -1,5 +1,6 @@
 use super::show::ok_cancel;
 use super::{Dialog, Json, Key, SheetApp, json};
+use crate::i18n::tr;
 
 pub(super) fn name_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, open: &mut bool) {
     let list = app.session.run("formulas.nameManager", json!({})).unwrap_or(Json::Null);
@@ -7,10 +8,10 @@ pub(super) fn name_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
     let selected = names.get(d.list_index).cloned();
     let field = |n: &Json, k: &str| n.get(k).and_then(Json::as_str).unwrap_or("").to_string();
     ui.horizontal(|ui| {
-        if ui.button("New…").clicked() {
+        if ui.button(tr(ui, "New…")).clicked() {
             app.open_dialog("defineName", json!({}));
         }
-        if ui.add_enabled(selected.is_some(), egui::Button::new("Edit…")).clicked()
+        if ui.add_enabled(selected.is_some(), egui::Button::new(tr(ui, "Edit…"))).clicked()
             && let Some(n) = &selected
         {
             app.open_dialog(
@@ -21,7 +22,7 @@ pub(super) fn name_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 }),
             );
         }
-        if ui.add_enabled(selected.is_some(), egui::Button::new("Delete")).clicked()
+        if ui.add_enabled(selected.is_some(), egui::Button::new(tr(ui, "Delete"))).clicked()
             && let Some(n) = &selected
         {
             app.run_or_alert("formulas.deleteName", json!({"name": field(n, "name"), "scope": field(n, "scope")}));
@@ -30,13 +31,13 @@ pub(super) fn name_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
     ui.add_space(4.0);
     egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
         egui::Grid::new("names").striped(true).num_columns(4).show(ui, |ui| {
-            ui.strong("Name");
-            ui.strong("Value");
-            ui.strong("Refers To");
-            ui.strong("Scope");
+            ui.strong(tr(ui, "Name"));
+            ui.strong(tr(ui, "Value"));
+            ui.strong(tr(ui, "Refers To"));
+            ui.strong(tr(ui, "Scope"));
             ui.end_row();
             if names.is_empty() {
-                ui.label(egui::RichText::new("No names defined").italics());
+                ui.label(egui::RichText::new(tr(ui, "No names defined")).italics());
                 ui.end_row();
             }
             for (i, n) in names.iter().enumerate() {
@@ -45,14 +46,15 @@ pub(super) fn name_manager(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 }
                 ui.label(n.get("value").map(|v| v.to_string()).unwrap_or_default().chars().take(30).collect::<String>());
                 ui.label(field(n, "refersTo"));
-                ui.label(field(n, "scope"));
+                let scope = field(n, "scope");
+                ui.label(if scope == "Workbook" { tr(ui, "Workbook") } else { scope.as_str() });
                 ui.end_row();
             }
         });
     });
     ui.add_space(8.0);
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-        if ui.button(" Close ").clicked() {
+        if ui.button(format!(" {} ", tr(ui, "Close"))).clicked() {
             *open = false;
         }
     });
@@ -94,9 +96,9 @@ pub(super) fn paste_name(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, 
         d.list_index = d.list_index.saturating_sub(1);
     }
     d.list_index = d.list_index.min(last);
-    ui.label(app.ui.language.tr("Paste name"));
+    ui.label(app.language.tr("Paste name"));
     if names.is_empty() {
-        ui.label(egui::RichText::new(app.ui.language.tr("No names defined")).italics());
+        ui.label(egui::RichText::new(app.language.tr("No names defined")).italics());
     }
     // A workbook can hold thousands of names: only the rows in view are laid out.
     let row_height = ui.text_style_height(&egui::TextStyle::Button) + 2.0 * ui.spacing().button_padding.y;
@@ -122,7 +124,7 @@ pub(super) fn paste_name(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, 
     });
     ui.add_space(4.0);
     // Paste List is disabled while a cell is being edited.
-    if ui.add_enabled(!names.is_empty() && app.editor.is_none(), egui::Button::new(app.ui.language.tr("Paste List"))).clicked() {
+    if ui.add_enabled(!names.is_empty() && app.editor.is_none(), egui::Button::new(app.language.tr("Paste List"))).clicked() {
         app.run_or_alert("formulas.pasteName", json!({"list": true}));
         *open = false;
         return;

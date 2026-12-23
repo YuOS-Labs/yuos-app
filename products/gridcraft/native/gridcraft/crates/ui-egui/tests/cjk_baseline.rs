@@ -2,7 +2,7 @@
 
 use egui::{Color32, Context, FontFamily, FontId};
 use gridcraft_engine::{Session, core::CellRef};
-use gridcraft_ui_egui::{SheetApp, i18n::Language, theme};
+use gridcraft_ui_egui::{SheetApp, theme};
 use serde_json::json;
 
 fn activate(ctx: &Context, definitions: egui::FontDefinitions) {
@@ -51,7 +51,7 @@ fn cjk_and_latin_share_a_baseline_in_cells_and_window_titles() {
     let ctx = Context::default();
     gridcraft_ui_egui::framework::install_headless(&ctx);
     ctx.set_pixels_per_point(2.0);
-    activate(&ctx, theme::font_definitions_for_language(Language::Zh));
+    activate(&ctx, theme::font_definitions());
     for role in [theme::CELL, theme::CELL_BOLD, theme::CELL_ITALIC, theme::CELL_BOLD_ITALIC, theme::UI_BOLD] {
         for zoom in [0.8, 1.0, 2.8] {
             let font = FontId::new(if role == theme::UI_BOLD { 13.0 } else { 16.0 * zoom }, FontFamily::Name(role.into()));
@@ -143,7 +143,7 @@ fn same_row_cells_keep_their_baseline_with_baseline_aligned_fallbacks() {
             let ctx = Context::default();
             gridcraft_ui_egui::framework::install_headless(&ctx);
             ctx.set_pixels_per_point(2.0);
-            activate(&ctx, theme::font_definitions_for_language(Language::Zh));
+            activate(&ctx, theme::font_definitions());
             let mut session = Session::new();
             session.new_workbook();
             session.execute("range.setValues", json!({"range":"A1:B1", "values":[[1, mixed]]})).unwrap();

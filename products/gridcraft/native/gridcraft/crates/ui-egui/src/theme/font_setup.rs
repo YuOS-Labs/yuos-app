@@ -444,32 +444,9 @@ pub(super) fn candidates(role: &str) -> Vec<(String, u32)> {
     v
 }
 
-/// Builds the font set from system fonts (with egui's defaults as fallback), with the default
-/// (non-Japanese) Han order. Never reads the host locale, so tests and snapshots are stable.
+/// Builds the font set from system fonts, with egui's defaults as fallback.
 pub fn font_definitions() -> FontDefinitions {
-    font_definitions_for_language(crate::i18n::Language::En)
-}
-
-/// Which Han face leads the fallback chain. Both Han faces cover kana and most kanji, so this only
-/// decides glyph shapes (and which face catches a glyph the other lacks); switching between two
-/// languages with the same order needs no font rebuild.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HanOrder {
-    /// Japanese glyph shapes first (the interface is Japanese).
-    Japanese,
-    /// Simplified Chinese first: the widest Han coverage, for every other interface language.
-    Chinese,
-}
-
-impl HanOrder {
-    pub fn of(language: crate::i18n::Language) -> Self {
-        if language == crate::i18n::Language::Ja { Self::Japanese } else { Self::Chinese }
-    }
-}
-
-/// Builds the font set with the Han fallback faces ordered for the interface language.
-pub fn font_definitions_for_language(language: crate::i18n::Language) -> FontDefinitions {
-    font_definitions_with(language, &[])
+    font_definitions_with(&[])
 }
 
 /// The bundled faces plus the pinned craft-fonts faces, with no system-font probing or installed
@@ -479,26 +456,22 @@ pub fn font_definitions_for_language(language: crate::i18n::Language) -> FontDef
 /// machine see the same font set. Craft-fonts remains a pinned build input rather than a repository
 /// asset; without it only egui's bundled faces are available, which is the documented no-font mode.
 pub fn pinned_font_definitions() -> FontDefinitions {
-    font_definitions_impl(crate::i18n::Language::En, Vec::new(), false)
+    font_definitions_impl(Vec::new(), false)
 }
 
-/// [`font_definitions_for_language`] that also binds the workbook fonts in `used` that are
+/// [`font_definitions`] that also binds the workbook fonts in `used` that are
 /// installed, so cells set in them render with them; the rest fall back to the roles. The bound
 /// families are recorded in [`crate::fonts`] so [`cell_family`] only names a family egui has.
-pub fn font_definitions_with(language: crate::i18n::Language, used: &[String]) -> FontDefinitions {
+pub fn font_definitions_with(used: &[String]) -> FontDefinitions {
     let installed = crate::fonts::installed_among(used).into_iter().map(|family| {
         let faces = crate::fonts::faces_of(&family);
         (family, faces)
     });
-    font_definitions_impl(language, installed.collect(), true)
+    font_definitions_impl(installed.collect(), true)
 }
 
 /// Builds the role font chains, script fallbacks, installed workbook fonts and optional craft-font faces, drops unparseable data and records which families were bound.
-pub(super) fn font_definitions_impl(
-    language: crate::i18n::Language,
-    installed: Vec<(String, Vec<crate::fonts::Face>)>,
-    system: bool,
-) -> FontDefinitions {
+pub(super) fn font_definitions_impl(installed: Vec<(String, Vec<crate::fonts::Face>)>, system: bool) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     let base_prop: Vec<String> = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
     let base_mono: Vec<String> = fonts.families.get(&FontFamily::Monospace).cloned().unwrap_or_default();
@@ -507,7 +480,7 @@ pub(super) fn font_definitions_impl(
     // and epaint picks the first face that has the glyph, so they only catch their own scripts.
     let fallback = if system {
         let mut fallback = load_preferred_arabic(&mut fonts);
-        fallback.extend(load_fallback(&mut fonts, HanOrder::of(language)));
+        fallback.extend(load_fallback(&mut fonts));
         fallback
     } else {
         Vec::new()

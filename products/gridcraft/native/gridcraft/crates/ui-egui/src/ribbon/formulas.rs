@@ -138,7 +138,7 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
             if !names.is_empty() {
                 ui.separator();
             }
-            if ui.button(app.ui.language.tr("Paste Names…")).clicked() {
+            if ui.button(app.language.tr("Paste Names…")).clicked() {
                 app.open_dialog("pasteName", json!({}));
             }
         });
@@ -176,7 +176,7 @@ pub(super) fn formulas(app: &mut SheetApp, ui: &mut Ui) {
             app.open_dialog("errorChecking", json!({}));
         }
         egui::Popup::menu(&ec_arrow).show(|ui| {
-            let lang = app.ui.language;
+            let lang = app.language;
             if ui.button(format!("{}…", lang.tr("Error Checking"))).clicked() {
                 app.open_dialog("errorChecking", json!({}));
             }

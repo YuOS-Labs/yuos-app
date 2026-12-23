@@ -16,7 +16,7 @@ use egui::{Align2, Color32, Key, Modifiers, Rect, RichText, Sense, Stroke, Strok
 use serde_json::{Value as Json, json};
 
 use crate::SheetApp;
-use crate::i18n::{self, Language};
+use crate::i18n::Language;
 use crate::icons::{self, Icon};
 use crate::theme::{self, Tokens};
 
@@ -190,7 +190,7 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
     // Esc inside a text field leaves the field; it closes the view only from outside one.
     let typing = bs.text_edit_focused;
     let t = Tokens::get(&ctx);
-    let lang = app.ui.language;
+    let lang = app.language;
     let mut out = Outcome::default();
     let (nav_bg, nav_text, nav_sel) =
         if t.dark { (t.accent_soft, t.text, Color32::from_white_alpha(30)) } else { (t.accent, Color32::WHITE, Color32::from_black_alpha(46)) };
@@ -364,7 +364,7 @@ fn tile(ui: &mut Ui, label: &str, sample: Option<usize>) -> egui::Response {
 
 /// Blank workbook and the built-in samples.
 fn new_tiles(app: &mut SheetApp, ui: &mut Ui, out: &mut Outcome) {
-    let lang = app.ui.language;
+    let lang = app.language;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(18.0, 14.0);
         if tile(ui, lang.tr("Blank workbook"), None).clicked() {
@@ -372,7 +372,7 @@ fn new_tiles(app: &mut SheetApp, ui: &mut Ui, out: &mut Outcome) {
             out.close = true;
         }
         for (i, (name, title)) in gridcraft_engine::sample::SAMPLES.iter().enumerate() {
-            if tile(ui, title, Some(i)).clicked() {
+            if tile(ui, lang.tr(title), Some(i)).clicked() {
                 app.run_or_alert("file.new", json!({"sample": name}));
                 out.close = true;
             }
@@ -395,7 +395,7 @@ const MODIFIED_W: f32 = 150.0;
 /// explicit choice.
 fn recent_list(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome, limit: usize) {
     let t = Tokens::get(ui.ctx());
-    let lang = app.ui.language;
+    let lang = app.language;
     if app.ui.recent.is_empty() {
         dim(ui, lang.tr("No recent workbooks yet."));
         return;
@@ -573,7 +573,7 @@ fn square_button(ui: &mut Ui, icon: Icon, label: &str) -> egui::Response {
 // ---------------------------------------------------------------- pages
 
 fn home(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
-    let lang = app.ui.language;
+    let lang = app.language;
     section(ui, lang, "New");
     new_tiles(app, ui, out);
     ui.add_space(22.0);
@@ -592,7 +592,7 @@ fn new_page(app: &mut SheetApp, ui: &mut Ui, out: &mut Outcome) {
 }
 
 fn open_page(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
-    let lang = app.ui.language;
+    let lang = app.language;
     if square_button(ui, Icon::OpenFolder, lang.tr("Browse…")).clicked() {
         let before = app.session.active().map(|d| d.uid);
         app.open_dialog("open", json!({}));
@@ -623,7 +623,7 @@ pub fn protect_workbook(app: &mut SheetApp) {
 /// Shows the workbook title, path, sheet count and structure protection, plus editable document properties. Committing a changed field after it loses focus runs `file.properties`.
 fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
     let t = Tokens::get(ui.ctx());
-    let lang = app.ui.language;
+    let lang = app.language;
     let Some(d) = app.session.active() else {
         dim(ui, lang.tr("No workbook is open."));
         return;
@@ -694,7 +694,7 @@ fn info(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage) {
 
 /// Draws the Save As type picker and action: xlsx opens the `saveAs` dialog, other types export, and the page closes when the save/export succeeds (or a web download handles it).
 fn save_as(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
-    let lang = app.ui.language;
+    let lang = app.language;
     dim(ui, lang.tr("Save the workbook under another name or in another folder."));
     ui.add_space(14.0);
     let fmt = bs.save_format;
@@ -737,7 +737,7 @@ fn save_as(app: &mut SheetApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcom
 }
 
 fn export(app: &mut SheetApp, ui: &mut Ui, out: &mut Outcome) {
-    let lang = app.ui.language;
+    let lang = app.language;
     if action_row(ui, Icon::Paper, lang.tr("Create PDF"), lang.tr("Save the sheet as a PDF document that keeps its page layout.")).clicked()
         && export_as(app, "pdf")
     {
@@ -818,7 +818,7 @@ pub fn export_as(app: &mut SheetApp, fmt: &str) -> bool {
 /// Excel's File › Account: product information and the About window.
 fn account(app: &mut SheetApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
-    let lang = app.ui.language;
+    let lang = app.language;
     section(ui, lang, "Product Information");
     ui.label(RichText::new(crate::channel::name()).font(theme::ui_bold(16.0)).color(t.text));
     ui.add_space(8.0);

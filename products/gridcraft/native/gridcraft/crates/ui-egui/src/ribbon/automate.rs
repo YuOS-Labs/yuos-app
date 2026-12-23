@@ -1,5 +1,6 @@
 use super::controls::{control_keytip, sep};
 use super::{Icon, SheetApp, Ui, big_button, json};
+use crate::i18n::tr;
 use crate::theme::Tokens;
 use crate::widgets::{big_split_button, small_button, small_toggle_button};
 use egui::vec2;
@@ -46,7 +47,7 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
     egui::Popup::menu(&arrow).show(|ui| {
         let t = Tokens::get(ui.ctx());
         if !recent.is_empty() {
-            ui.label(egui::RichText::new(app.ui.language.tr("Recent")).small().color(t.text_dim));
+            ui.label(egui::RichText::new(app.language.tr("Recent")).small().color(t.text_dim));
             for n in &recent {
                 if ui.add(egui::Button::new(n.as_str()).frame(false).min_size(vec2(200.0, 22.0))).clicked() {
                     crate::macro_ui::run_macro(app, n);
@@ -55,7 +56,7 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
             ui.separator();
         }
         if macros.is_empty() {
-            ui.label(egui::RichText::new("No macros in this workbook").italics().color(t.text_dim));
+            ui.label(egui::RichText::new(tr(ui, "No macros in this workbook")).italics().color(t.text_dim));
         }
         for (n, desc, _) in macros.iter().take(30) {
             let r = ui.add(egui::Button::new(n.as_str()).frame(false).min_size(vec2(200.0, 22.0)));
@@ -65,7 +66,7 @@ pub(super) fn automate(app: &mut SheetApp, ui: &mut Ui) {
             }
         }
         ui.separator();
-        if ui.add(egui::Button::new(app.ui.language.tr("Macros…")).frame(false).min_size(vec2(200.0, 22.0))).clicked() {
+        if ui.add(egui::Button::new(app.language.tr("Macros…")).frame(false).min_size(vec2(200.0, 22.0))).clicked() {
             app.open_dialog("macros", json!({}));
         }
     });

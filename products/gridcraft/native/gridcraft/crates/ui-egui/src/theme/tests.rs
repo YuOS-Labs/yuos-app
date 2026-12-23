@@ -1,25 +1,21 @@
 use super::*;
-use crate::i18n::Language;
 
 #[test]
-/// Loaded script-fallback faces end each role chain just before the craft fonts, in the language's order.
+/// Loaded script-fallback faces end each role chain just before the craft fonts.
 fn fallback_faces_are_appended_to_every_family() {
     // Structural: whatever loaded, the non-Latin fallback keys must sit at the end of each chain
-    // (after the Latin/default fonts) so Latin still wins for Latin text, in the language's order.
-    for han in [HanOrder::Chinese, HanOrder::Japanese] {
-        let language = if han == HanOrder::Japanese { Language::Ja } else { Language::Zh };
-        let fonts = font_definitions_for_language(language);
-        let fb_keys: Vec<String> = fallback_faces(han).into_iter().map(|(k, _)| k.to_string()).filter(|k| fonts.font_data.contains_key(k)).collect();
-        if fb_keys.is_empty() {
-            return; // no fallback face on this machine (minimal Linux)
-        }
-        for role in [UI, UI_BOLD, CELL, CELL_BOLD, CELL_ITALIC, CELL_BOLD_ITALIC, SERIF, MONO, MATH, MATH_ITALIC, MATH_BOLD] {
-            let chain = fonts.families.get(&FontFamily::Name(role.into())).map(Vec::as_slice).unwrap_or_default();
-            // The optional craft-fonts faces follow the system fallbacks at the very end.
-            let end = chain.iter().rposition(|k| !k.starts_with("craft-")).map_or(0, |i| i + 1);
-            assert!(end >= fb_keys.len(), "{role} chain too short for its fallback");
-            assert_eq!(&chain[end - fb_keys.len()..end], fb_keys.as_slice(), "{role} must end its non-craft chain with the fallback faces");
-        }
+    // (after the Latin/default fonts) so Latin still wins for Latin text.
+    let fonts = font_definitions();
+    let fb_keys: Vec<String> = fallback_faces().into_iter().map(|(k, _)| k.to_string()).filter(|k| fonts.font_data.contains_key(k)).collect();
+    if fb_keys.is_empty() {
+        return; // no fallback face on this machine (minimal Linux)
+    }
+    for role in [UI, UI_BOLD, CELL, CELL_BOLD, CELL_ITALIC, CELL_BOLD_ITALIC, SERIF, MONO, MATH, MATH_ITALIC, MATH_BOLD] {
+        let chain = fonts.families.get(&FontFamily::Name(role.into())).map(Vec::as_slice).unwrap_or_default();
+        // The optional craft-fonts faces follow the system fallbacks at the very end.
+        let end = chain.iter().rposition(|k| !k.starts_with("craft-")).map_or(0, |i| i + 1);
+        assert!(end >= fb_keys.len(), "{role} chain too short for its fallback");
+        assert_eq!(&chain[end - fb_keys.len()..end], fb_keys.as_slice(), "{role} must end its non-craft chain with the fallback faces");
     }
 }
 
@@ -28,7 +24,7 @@ fn fallback_faces_are_appended_to_every_family() {
 fn craft_fonts_are_the_last_fallback_in_every_family() {
     // Ordering: app/bundled faces, Hack/emoji, system script fallbacks, permitted craft faces.
     // A craft face must never displace a system face that already covers a glyph.
-    let fonts = font_definitions_for_language(Language::En);
+    let fonts = font_definitions();
     let expected: Vec<String> = craft_font_faces().into_iter().map(|(key, _)| key).collect();
     if expected.is_empty() {
         return; // optional input absent
@@ -102,73 +98,18 @@ fn available_text_maps_unbundled_chrome_symbols() {
 fn interface_families_fall_back_to_the_cell_font() {
     // Structural (#349): the formula bar, name box and dialogs draw every script the cells can,
     // so each interface chain carries the cell face, ahead of the script fallback faces.
-    let fonts = font_definitions_for_language(Language::En);
+    let fonts = font_definitions();
     let cell = format!("sys-{CELL}");
     if !fonts.font_data.contains_key(&cell) {
         return; // no system cell font on this machine
     }
-    let fb: Vec<String> = fallback_faces(HanOrder::Chinese).into_iter().map(|(k, _)| k.to_string()).collect();
+    let fb: Vec<String> = fallback_faces().into_iter().map(|(k, _)| k.to_string()).collect();
     for family in [FontFamily::Proportional, FontFamily::Name(UI.into()), FontFamily::Name(UI_BOLD.into()), FontFamily::Name(MONO.into())] {
         let chain = fonts.families.get(&family).cloned().unwrap_or_default();
         let at = chain.iter().position(|k| *k == cell);
         assert!(at.is_some(), "{family:?} lacks the cell face: {chain:?}");
         let first_fb = chain.iter().position(|k| fb.contains(k)).unwrap_or(chain.len());
         assert!(at.unwrap_or(usize::MAX) < first_fb, "{family:?}: cell face must precede the script faces");
-    }
-}
-
-#[test]
-fn language_reorders_only_the_han_faces() {
-    let keys = |han| fallback_faces(han).into_iter().map(|(k, _)| k).collect::<Vec<_>>();
-    assert_eq!(
-        keys(HanOrder::Japanese),
-        [
-            "sys-cjk-han-ja",
-            "sys-cjk-han-zh",
-            "sys-cjk-hangul",
-            "sys-thai",
-            "sys-lao",
-            "sys-hebrew",
-            "sys-arabic",
-            "sys-devanagari",
-            "sys-bengali",
-            "sys-gurmukhi",
-            "sys-gujarati",
-            "sys-odia",
-            "sys-tamil",
-            "sys-telugu",
-            "sys-kannada",
-            "sys-malayalam",
-            "sys-symbols",
-            "sys-symbols-2"
-        ]
-    );
-    assert_eq!(
-        keys(HanOrder::Chinese),
-        [
-            "sys-cjk-han-zh",
-            "sys-cjk-han-ja",
-            "sys-cjk-hangul",
-            "sys-thai",
-            "sys-lao",
-            "sys-hebrew",
-            "sys-arabic",
-            "sys-devanagari",
-            "sys-bengali",
-            "sys-gurmukhi",
-            "sys-gujarati",
-            "sys-odia",
-            "sys-tamil",
-            "sys-telugu",
-            "sys-kannada",
-            "sys-malayalam",
-            "sys-symbols",
-            "sys-symbols-2"
-        ]
-    );
-    assert_eq!(HanOrder::of(Language::Ja), HanOrder::Japanese);
-    for l in [Language::En, Language::Zh, Language::Ko, Language::Ru, Language::PtBr, Language::De, Language::Cs, Language::Fr, Language::Tr] {
-        assert_eq!(HanOrder::of(l), HanOrder::Chinese, "{l:?} shares the default order (no font rebuild)");
     }
 }
 
@@ -204,13 +145,11 @@ fn cjk_fallback_probes_flatpak_fonts_with_the_correct_locale_faces() {
 fn fallback_faces_load_each_file_once() {
     // The region-merged Noto Sans CJK .ttc serves Japanese, Chinese and Hangul; it must be loaded
     // once, not once per script (tens of MB each).
-    for language in [Language::En, Language::Ja] {
-        let fonts = font_definitions_for_language(language);
-        let present: Vec<&Arc<FontData>> = fallback_faces(HanOrder::of(language)).into_iter().filter_map(|(k, _)| fonts.font_data.get(k)).collect();
-        for (i, a) in present.iter().enumerate() {
-            for b in present.iter().skip(i + 1) {
-                assert!(!std::sync::Arc::ptr_eq(&a.font, &b.font), "the same font file is loaded for two fallback scripts");
-            }
+    let fonts = font_definitions();
+    let present: Vec<&Arc<FontData>> = fallback_faces().into_iter().filter_map(|(k, _)| fonts.font_data.get(k)).collect();
+    for (i, a) in present.iter().enumerate() {
+        for b in present.iter().skip(i + 1) {
+            assert!(!std::sync::Arc::ptr_eq(&a.font, &b.font), "the same font file is loaded for two fallback scripts");
         }
     }
 }
@@ -249,24 +188,22 @@ fn fallback_covers_its_script() {
         // Czech interface labels: every Czech accented letter, in both cases.
         ("ui", candidates(UI), "Příliš žluťoučký kůň úpěl ďábelské ódy ŘŠČŽÝÁÍÉÚŮĚŤĎŇÓ"),
     ];
-    for language in [Language::En, Language::Ja] {
-        let ctx = egui::Context::default();
-        ctx.set_fonts(font_definitions_for_language(language));
-        let mut out = ctx.run_ui(egui::RawInput::default(), |_ui| {});
-        out.textures_delta.clear(); // nothing consumes the atlas in a headless test
-        for family in [FontFamily::Proportional, FontFamily::Name(CELL.into())] {
-            let font = FontId::new(14.0, family.clone());
-            for (key, cands, sample) in &cases {
-                // A script runs when a system face or the optional craft-fonts input provides
-                // one. The skip is printed: a missing fixture is a recorded gate, not a pass.
-                let system = cands.iter().any(|(p, _)| std::path::Path::new(p).exists());
-                if !system && !craft_fonts_cover(sample) {
-                    eprintln!("skipped {key}: no system face and no craft-fonts face for {sample:?}");
-                    continue;
-                }
-                let missing: String = sample.chars().filter(|c| !c.is_whitespace()).filter(|&c| !ctx.fonts_mut(|f| f.has_glyph(&font, c))).collect();
-                assert!(missing.is_empty(), "{key} is present but {sample:?} has no glyph for {missing:?} ({language:?}, {family:?})");
+    let ctx = egui::Context::default();
+    ctx.set_fonts(font_definitions());
+    let mut out = ctx.run_ui(egui::RawInput::default(), |_ui| {});
+    out.textures_delta.clear(); // nothing consumes the atlas in a headless test
+    for family in [FontFamily::Proportional, FontFamily::Name(CELL.into())] {
+        let font = FontId::new(14.0, family.clone());
+        for (key, cands, sample) in &cases {
+            // A script runs when a system face or the optional craft-fonts input provides
+            // one. The skip is printed: a missing fixture is a recorded gate, not a pass.
+            let system = cands.iter().any(|(p, _)| std::path::Path::new(p).exists());
+            if !system && !craft_fonts_cover(sample) {
+                eprintln!("skipped {key}: no system face and no craft-fonts face for {sample:?}");
+                continue;
             }
+            let missing: String = sample.chars().filter(|c| !c.is_whitespace()).filter(|&c| !ctx.fonts_mut(|f| f.has_glyph(&font, c))).collect();
+            assert!(missing.is_empty(), "{key} is present but {sample:?} has no glyph for {missing:?} ({family:?})");
         }
     }
 }
@@ -305,7 +242,7 @@ fn with_installed_latin_font() -> std::io::Result<FontDefinitions> {
     let path = dir.join("Ubuntu-Light.ttf");
     std::fs::write(&path, epaint_default_fonts::UBUNTU_LIGHT)?;
     let face = crate::fonts::Face { family: "Ubuntu".into(), names: vec!["Ubuntu".into()], path, index: 0, weight: 300.0, italic: false };
-    let fonts = font_definitions_impl(Language::En, vec![("Ubuntu".into(), vec![face])], true);
+    let fonts = font_definitions_impl(vec![("Ubuntu".into(), vec![face])], true);
     std::fs::remove_dir_all(&dir)?;
     Ok(fonts)
 }
@@ -334,8 +271,7 @@ fn chain_covers(fonts: &FontDefinitions, chain: &[String], ch: char) -> bool {
 fn installed_latin_fonts_keep_system_script_fallbacks() {
     let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let fonts = with_installed_latin_font().expect("Latin-only fixture");
-    let loaded: Vec<&str> =
-        fallback_faces(HanOrder::Chinese).into_iter().map(|(key, _)| key).filter(|key| fonts.font_data.contains_key(*key)).collect();
+    let loaded: Vec<&str> = fallback_faces().into_iter().map(|(key, _)| key).filter(|key| fonts.font_data.contains_key(*key)).collect();
     for (family, chain) in installed_latin_chains(&fonts) {
         let chain = chain.expect("bound fixture family");
         for key in &loaded {
@@ -494,7 +430,7 @@ fn macos_bold_interface_face_is_drawn_unhinted() {
     // #1184: Helvetica Neue Bold's own TrueType hints close Cyrillic е into ө at 13 pt on a
     // Retina screen. Core Text never runs them, so on macOS the face goes unhinted like every
     // other app draws it; the regular face and the other platforms keep egui's default.
-    let fonts = font_definitions_for_language(Language::En);
+    let fonts = font_definitions();
     let hinting = |key: &str| fonts.font_data.get(key).map(|fd| fd.tweak.hinting);
     if let Some(bold) = hinting(&format!("sys-{UI_BOLD}")) {
         assert_eq!(bold, if cfg!(target_os = "macos") { Some(false) } else { None });

@@ -37,7 +37,7 @@ const APP_ID: &str = "ai.storyteller.gridcraft";
 static SCRIPTS: I18nScripts = I18nScripts;
 
 /// The runtime's first font stack: egui's bundled faces and no installed system fonts. GridCraft's own definitions
-/// ([`SheetApp::setup_context_for_language`]) replace it before anything is drawn.
+/// ([`SheetApp::setup_context`]) replace it before anything is drawn.
 fn ui_fonts() -> UiFonts<'static> {
     UiFonts::new(&SCRIPTS).system_fonts(SystemFonts::Off)
 }

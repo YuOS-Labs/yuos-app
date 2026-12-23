@@ -56,7 +56,7 @@ pub struct HfEdit {
 
 /// Rulers measure in inches for English, centimetres otherwise.
 fn metric(app: &SheetApp) -> bool {
-    !matches!(app.ui.language, crate::i18n::Language::En)
+    !matches!(app.language, crate::i18n::Language::En)
 }
 
 fn cache_key(app: &SheetApp, wb: &Workbook, si: usize) -> Option<(u64, u64, usize, usize)> {
@@ -203,7 +203,7 @@ pub(crate) fn paint_pages(input: PagePaintInput<'_>, cf: &mut CfCache) -> Vec<gr
 }
 
 fn tr<'a>(app: &SheetApp, s: &'a str) -> &'a str {
-    app.ui.language.tr(s)
+    app.language.tr(s)
 }
 
 /// Section rectangles (left, centre, right) of a page's header or footer on screen.
@@ -816,8 +816,9 @@ fn ruler_margins(app: &mut SheetApp, ui: &mut egui::Ui, geo: &Geo, pg: &PageGrid
     let current = margins_in(sh);
     let metric = metric(app);
     let tip = |ui: &egui::Ui, app: &SheetApp, edge: Edge, inches: f32| {
-        let value = if metric { format!("{:.2} cm", inches * 2.54) } else { format!("{inches:.2} in") };
-        let text = format!("{}: {value}", app.ui.language.tr(edge.label()));
+        let (template, number) = if metric { ("{number} cm", inches * 2.54) } else { ("{number} in", inches) };
+        let value = app.language.tr_fill(template, &[("number", &format!("{number:.2}"))]);
+        let text = app.language.tr_fill("{label}: {value}", &[("label", app.language.tr(edge.label())), ("value", &value)]);
         egui::Tooltip::always_open(ui.ctx().clone(), ui.layer_id(), egui::Id::unique("ruler_margin_tip"), egui::PopupAnchor::Pointer).show(|ui| {
             ui.label(text);
         });
@@ -885,14 +886,15 @@ pub fn ribbon_tab(app: &mut SheetApp, ui: &mut egui::Ui) {
     for (label, part) in [("Header", false), ("Footer", true)] {
         let r = big_button(ui, if part { Icon::Footer } else { Icon::Header }, label, label, true);
         egui::Popup::menu(&r).show(|ui| {
+            let on_page_1 = |name: &str| app.language.tr_fill("{name}, Page 1", &[("name", name)]);
             let presets: [(String, &str); 7] = [
                 (tr(app, "(none)").to_string(), ""),
-                ("Page 1".into(), "&CPage &P"),
-                ("Page 1 of ?".into(), "&CPage &P of &N"),
+                (tr(app, "Page 1").to_string(), tr(app, "&CPage &P")),
+                (tr(app, "Page 1 of ?").to_string(), tr(app, "&CPage &P of &N")),
                 (sheet_name.clone(), "&C&A"),
                 (file.clone(), "&C&F"),
-                (format!("{sheet_name}, Page 1"), "&C&A, Page &P"),
-                (format!("{file}, Page 1"), "&C&F, Page &P"),
+                (on_page_1(&sheet_name), tr(app, "&C&A, Page &P")),
+                (on_page_1(&file), tr(app, "&C&F, Page &P")),
             ];
             for (text, spec) in presets {
                 if ui.button(text).clicked() {

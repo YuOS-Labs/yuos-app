@@ -87,13 +87,13 @@ pub fn in_category(id: &str) -> impl Iterator<Item = &'static FnEntry> + '_ {
 
 /// The name a function shows under in the interface language.
 fn display_name<'a>(app: &SheetApp, name: &'a str) -> &'a str {
-    let locale = app.ui.language.formula_locale();
+    let locale = app.language.formula_locale();
     app.session.active().map(|d| crate::formula_locale::completion_name(name, locale, &d.wb, d.wb.active_sheet())).unwrap_or(name)
 }
 
 /// One menu row per function, with its description on hover; a click starts the formula.
 fn function_items<'a>(app: &mut SheetApp, ui: &mut Ui, names: impl Iterator<Item = &'a str>) {
-    let language = app.ui.language;
+    let language = app.language;
     let locale = language.formula_locale();
     ui.set_max_height(420.0);
     egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
@@ -116,7 +116,7 @@ fn function_items<'a>(app: &mut SheetApp, ui: &mut Ui, names: impl Iterator<Item
 /// The "Insert Function…" row that ends every category menu; it opens the dialog on `category`.
 fn insert_function_item(app: &mut SheetApp, ui: &mut Ui, category: &str) {
     ui.separator();
-    let label = app.ui.language.tr("Insert Function…");
+    let label = app.language.tr("Insert Function…");
     if ui.add(egui::Button::new(label).frame(false).min_size(vec2(180.0, 22.0))).clicked() {
         app.open_dialog("insertFunction", json!({"category": category}));
         ui.close();
@@ -146,7 +146,7 @@ pub fn recent_menu(app: &mut SheetApp, ui: &mut Ui) {
 /// More Functions: a cascading submenu per remaining category.
 pub fn more_menu(app: &mut SheetApp, ui: &mut Ui) {
     for id in MORE_FUNCTIONS {
-        let label = app.ui.language.tr(category_label(id)).to_string();
+        let label = app.language.tr(category_label(id)).to_string();
         ui.menu_button(label, |ui| category_menu(app, ui, id));
     }
 }
@@ -155,14 +155,14 @@ pub fn more_menu(app: &mut SheetApp, ui: &mut Ui) {
 /// the Insert Function dialog.
 pub fn auto_sum_menu(app: &mut SheetApp, ui: &mut Ui) {
     for (label, f) in [("Sum", "SUM"), ("Average", "AVERAGE"), ("Count Numbers", "COUNT"), ("Max", "MAX"), ("Min", "MIN")] {
-        let label = app.ui.language.tr(label);
+        let label = app.language.tr(label);
         if ui.add(egui::Button::new(label).frame(false).min_size(vec2(160.0, 22.0))).clicked() {
             app.run_or_alert("formulas.autoSum", json!({"function": f}));
             ui.close();
         }
     }
     ui.separator();
-    let label = app.ui.language.tr("More Functions…");
+    let label = app.language.tr("More Functions…");
     if ui.add(egui::Button::new(label).frame(false).min_size(vec2(160.0, 22.0))).clicked() {
         app.open_dialog("insertFunction", json!({"category": MOST_RECENTLY_USED}));
         ui.close();

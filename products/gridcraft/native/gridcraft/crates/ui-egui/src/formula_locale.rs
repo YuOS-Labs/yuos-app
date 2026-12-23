@@ -84,48 +84,18 @@ fn hide_udf_prefix(text: &str, locale: FormulaLocale) -> String {
     out
 }
 
-/// A function's argument hint. The name and separators follow the formula syntax; the argument
-/// names follow the interface language, all of them or none, so a hint never mixes two languages.
-pub(crate) fn signature(name: &str, locale: FormulaLocale, language: Language) -> Option<String> {
+/// A function's argument hint: the name and separators follow the formula syntax, the argument
+/// names stay English, as in Excel.
+pub(crate) fn signature(name: &str, locale: FormulaLocale) -> Option<String> {
     let english = crate::formula_bar::function_signature(locale.canonical_name(name))?;
-    let Some((head, args)) = split_signature(&english) else { return Some(english) };
-    let separator = format!("{} ", locale.list_separator());
-    let args = match args.iter().map(|arg| translate_argument(arg, language)).collect::<Option<Vec<_>>>() {
-        Some(translated) => translated.join(&separator),
-        None => args.join(&separator),
-    };
-    Some(format!("{}({args})", locale.function_name(head)))
+    let Some((head, args)) = english.split_once('(') else { return Some(english) };
+    Some(format!("{}({}", locale.function_name(head), args.replace(", ", &format!("{} ", locale.list_separator()))))
 }
 
 /// A function's description in the interface language (English while untranslated).
 pub(crate) fn description(name: &str, locale: FormulaLocale, language: Language) -> Option<String> {
     let english = crate::formula_bar::function_description(locale.canonical_name(name))?;
     Some(language.function_description(&english).map_or(english, str::to_string))
-}
-
-/// `SUM(number1, [number2], ...)` -> `SUM` and its arguments as written.
-fn split_signature(signature: &str) -> Option<(&str, Vec<&str>)> {
-    let (head, rest) = signature.split_once('(')?;
-    let inner = rest.strip_suffix(')')?;
-    Some((head, if inner.is_empty() { Vec::new() } else { inner.split(", ").collect() }))
-}
-
-/// `[number2]` -> `number`. A bracket can open or close on its own (SWITCH's
-/// `[default_or_value2, result2]`, LAMBDA's `[parameter1, ...]`).
-fn argument_name(arg: &str) -> &str {
-    let arg = arg.strip_prefix('[').unwrap_or(arg);
-    let arg = arg.strip_suffix(']').unwrap_or(arg);
-    arg.trim_end_matches(|c: char| c.is_ascii_digit())
-}
-
-/// `[number2]` -> `[número2]`: brackets, index and `...` stay.
-fn translate_argument(arg: &str, language: Language) -> Option<String> {
-    let name = argument_name(arg);
-    if name == "..." {
-        return Some(arg.to_string());
-    }
-    // `arg` is `[`? + `name` + index + `]`?, so the first match is the name itself.
-    Some(arg.replacen(name, language.function_argument(name)?, 1))
 }
 
 /// Avoid suggesting an alias that would call a workbook/table name instead of the function.
@@ -151,35 +121,15 @@ mod tests {
     use super::*;
     use gridcraft_engine::core::CellRef;
 
-    /// The hint for `name`, empty when there is none.
-    fn sig(name: &str, locale: FormulaLocale, language: Language) -> String {
-        signature(name, locale, language).unwrap_or_default()
-    }
-
-    /// Hints keep the formula syntax's name and separators and translate the argument names
-    /// only when the interface language has them all.
     #[test]
-    fn function_help_follows_the_interface_language_and_the_formula_syntax() {
+    fn function_help_follows_the_formula_syntax_and_the_interface_language() {
         use FormulaLocale::{En, Es};
-        // Spanish help over English formulas: the name and `,` stay as typed; brackets, indexes
-        // and `...` survive.
-        assert_eq!(sig("IF", En, Language::Es), "IF(prueba_lógica, [valor_si_verdadero], [valor_si_falso])");
-        assert_eq!(sig("SUM", En, Language::Es), "SUM(número1, [número2], ...)");
-        assert_eq!(description("IF", En, Language::Es).as_deref(), Some("Devuelve un valor según una condición."));
-        // Portuguese help, including brackets that open and close on different arguments.
-        assert_eq!(sig("IF", En, Language::PtBr), "IF(teste_lógico, [valor_se_verdadeiro], [valor_se_falso])");
-        assert_eq!(description("IF", En, Language::PtBr).as_deref(), Some("Retorna um valor quando uma condição é TRUE e outro quando é FALSE."));
-        assert_eq!(sig("SWITCH", En, Language::PtBr), "SWITCH(expressão, valor1, resultado1, [padrão_ou_valor2, resultado2], ...)");
-        assert_eq!(sig("LAMBDA", En, Language::PtBr), "LAMBDA([parâmetro1, ...], cálculo)");
-        // Spanish names and separators, from a localized name.
-        assert_eq!(sig("suma", Es, Language::Es), "SUMA(número1; [número2]; ...)");
-        assert_eq!(description("SUMA", Es, Language::Es).as_deref(), Some("Suma los números."));
-        // An argument list Spanish covers only in part stays English instead of mixing (the name
-        // is whatever the Spanish formula table calls SUMIFS).
-        let sumifs = sig("SUMIFS", Es, Language::Es);
-        assert!(sumifs.ends_with("(sum_range; criteria_range1; criteria1; ...)"), "{sumifs}");
-        assert_eq!(description("SUMIFS", Es, Language::Es).as_deref(), Some("Adds the cells that meet every condition."));
-        assert_eq!(sig("IF", En, Language::En), "IF(logical_test, [value_if_true], [value_if_false])");
+        assert_eq!(signature("SUM", En).as_deref(), Some("SUM(number1, [number2], ...)"));
+        assert_eq!(signature("suma", Es).as_deref(), Some("SUMA(number1; [number2]; ...)"));
+        let english = description("IF", En, Language::En).unwrap();
+        let chinese = description("IF", En, Language::Zh).unwrap();
+        assert_ne!(english, chinese);
+        assert_eq!(description("SI", Es, Language::Zh), Some(chinese));
     }
 
     #[test]

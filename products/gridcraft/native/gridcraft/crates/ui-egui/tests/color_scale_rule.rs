@@ -323,10 +323,12 @@ fn the_rule_list_translates_its_edit_button() {
             ]}}),
         )
         .unwrap();
-    h.state_mut().run("app.language.set", json!({"language": Language::Es.code()})).unwrap();
+    // The tests have no Chinese font: they check which labels show, not their glyphs.
+    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    h.state_mut().language = Language::Zh;
     h.state_mut().open_dialog("manageRules", json!({}));
     h.run_steps(6);
-    let edit = Language::Es.tr("Edit");
+    let edit = Language::Zh.tr("Edit");
     assert_ne!(edit, "Edit");
     assert!(h.query_all_by_label(edit).next().is_some(), "Edit stays English");
 }

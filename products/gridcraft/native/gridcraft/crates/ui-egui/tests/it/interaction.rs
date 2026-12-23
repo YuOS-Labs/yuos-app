@@ -579,64 +579,49 @@ fn renders_every_ribbon_tab_without_panicking() {
 }
 
 #[test]
-/// Language commands are listed and every available locale renders and persists; CJK locales are omitted when craft fonts are absent.
-fn language_switch_renders_the_ribbon_and_persists() {
+/// Every available language renders the ribbon; Chinese is omitted when craft fonts are absent.
+fn every_language_renders_the_ribbon() {
     let mut h = harness(blank());
     // English by default whatever the host's locale: only the desktop app reads the system language.
-    assert_eq!(h.state().ui.language, Language::En);
-    // The language commands are listed with the other UI commands.
-    let ctx = h.ctx.clone();
-    let gridcraft_ui_egui::control::Outcome::Done(listed) = gridcraft_ui_egui::control::handle(h.state_mut(), &ctx, "engine.commands", &json!({}))
-    else {
-        panic!("engine.commands returns a response");
-    };
-    let ids: Vec<&str> = listed["result"].as_array().into_iter().flatten().filter_map(|c| c["id"].as_str()).collect();
-    for id in ["app.language.set", "app.language.english", "app.language.japanese"] {
-        assert!(ids.contains(&id), "engine.commands lists {id}");
-    }
-    // A minimal CI image has egui's bundled faces but no Japanese/Korean/Chinese face. Those
-    // catalogs are exercised when the pinned craft-fonts input is present; skipping them here is
+    assert_eq!(h.state().language, Language::En);
+    // A minimal CI image has egui's bundled faces but no Chinese face. That
+    // catalog is exercised when the pinned craft-fonts input is present; skipping it here is
     // the documented no-font gap, not a missing-glyph or accessibility opt-out.
-    let languages: Vec<Language> = Language::ALL
-        .into_iter()
-        .filter(|l| gridcraft_ui_egui::theme::craft_fonts_loaded() || !matches!(l, Language::Ja | Language::Ko | Language::Zh))
-        .collect();
+    let languages: Vec<Language> =
+        Language::ALL.into_iter().filter(|l| gridcraft_ui_egui::theme::craft_fonts_loaded() || *l != Language::Zh).collect();
     for language in languages {
-        h.state_mut().run("app.language.set", json!({"language": language.code()})).unwrap();
+        h.state_mut().language = language;
         h.run_steps(2); // every available locale renders the ribbon without panicking
         h.check_accessibility();
-        assert_eq!(h.state().ui.language, language);
-        let restored: gridcraft_ui_egui::UiState = serde_json::from_str(&serde_json::to_string(&h.state().ui).unwrap()).unwrap();
-        assert_eq!(restored.language, language);
     }
-    h.state_mut().run("app.language.set", json!({"language": "en"})).unwrap();
-    assert_eq!(h.state().ui.language, Language::En);
 }
 
 #[test]
-/// The PivotTable Fields pane and its field menus switch to Spanish.
+/// The PivotTable Fields pane and its field menus switch to Chinese.
 fn pivot_fields_pane_follows_the_interface_language() {
-    // #858: the PivotTable Fields pane and its field menus stayed in English after switching to Spanish.
+    // #858: the PivotTable Fields pane and its field menus stayed in English.
     let mut h = harness(blank());
     h.state_mut().run("range.setValues", json!({"range": "A1:B3", "values": [["Region", "Sales"], ["North", 10], ["South", 20]]})).unwrap();
     h.state_mut().run("insert.pivotTable", json!({"source": "Sheet1!$A$1:$B$3", "rows": ["Region"]})).unwrap();
-    h.state_mut().run("app.language.set", json!({"language": "es"})).unwrap();
+    // The suite has no Chinese font: this checks which labels show, not their glyphs.
+    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    h.state_mut().language = Language::Zh;
     h.run_steps(4);
     h.check_accessibility();
-    let es = |english| Language::Es.tr(english);
+    let zh = |english| Language::Zh.tr(english);
     for english in ["PivotTable Fields", "Rows", "Values", "Refresh", "Calculated Field…"] {
-        assert!(h.query_by_label(es(english)).is_some(), "the pane shows `{}`", es(english));
+        assert!(h.query_by_label(zh(english)).is_some(), "the pane shows `{}`", zh(english));
     }
-    if es("PivotTable Fields") != "PivotTable Fields" {
+    if zh("PivotTable Fields") != "PivotTable Fields" {
         assert!(h.query_by_label("PivotTable Fields").is_none());
     }
     h.get_by_label("Region ▾").click();
     h.run_steps(2);
     h.check_accessibility();
     for english in ["Move to Column Labels", "Group by Years", "Remove Field"] {
-        assert!(h.query_by_label(es(english)).is_some(), "the field menu shows `{}`", es(english));
+        assert!(h.query_by_label(zh(english)).is_some(), "the field menu shows `{}`", zh(english));
     }
-    if es("Remove Field") != "Remove Field" {
+    if zh("Remove Field") != "Remove Field" {
         assert!(h.query_by_label("Remove Field").is_none());
     }
 }
@@ -666,10 +651,12 @@ fn pivot_fields_pane_reuses_its_field_list_until_the_workbook_changes() {
 #[test]
 fn format_cells_draws_its_labels_in_the_interface_language() {
     let mut h = harness(blank());
-    h.state_mut().run("app.language.set", json!({"language": "de"})).unwrap();
+    // The suite has no Chinese font: this checks which labels show, not their glyphs.
+    h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
+    h.state_mut().language = Language::Zh;
     h.state_mut().open_dialog("formatCells", json!({"tab": "Number"}));
     h.run_steps(2);
-    let scientific = Language::De.tr("Scientific");
+    let scientific = Language::Zh.tr("Scientific");
     assert!(h.query_by_label(scientific).is_some(), "the Number tab's categories are translated");
     if scientific != "Scientific" {
         assert!(h.query_by_label("Scientific").is_none(), "no English category is left");
@@ -679,7 +666,7 @@ fn format_cells_draws_its_labels_in_the_interface_language() {
     let style = &h.state().dialog.as_ref().unwrap().values["style"];
     assert_eq!(style["num_fmt"], json!("0.00E+00"), "a translated category still applies its code");
     h.state_mut().dialog = None;
-    h.state_mut().run("app.language.set", json!({"language": "en"})).unwrap();
+    h.state_mut().language = Language::En;
     h.state_mut().open_dialog("formatCells", json!({"tab": "Number"}));
     h.run_steps(2);
     assert!(h.query_by_label("Scientific").is_some(), "English is unchanged");

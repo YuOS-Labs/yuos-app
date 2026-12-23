@@ -604,7 +604,7 @@ pub struct FieldOptions<'a> {
     pub keep_escape: bool,
     /// Puts the caret here (a char index) before the pass's input: the caller changed the text.
     pub caret: Option<usize>,
-    /// The field's name for screen readers.
+    /// The field's name for screen readers (English, translated when drawn).
     pub name: &'a str,
     /// A byte range underlined in the error colour (see [`underline`]).
     pub mark: Option<Range<usize>>,
@@ -620,8 +620,6 @@ impl FieldOptions<'_> {
             stop: &|_| false,
             keep_escape: false,
             caret: None,
-            // The editor is a generic code field, so the name is not part of the UI's translated
-            // strings unless the caller gives one.
             name: "Code Editor",
             mark: None,
         }
@@ -716,7 +714,7 @@ pub fn code_field(ui: &mut Ui, id: egui::Id, text: &mut String, options: &FieldO
     let out = scrolled.inner;
     // The field has no visible label; name it for screen readers and the strict kittest
     // accessibility check.
-    let mut response = out.response.response.accessible_name(options.name);
+    let mut response = out.response.response.accessible_name(crate::i18n::tr(ui, options.name));
     if edited.is_some() {
         response.mark_changed();
     }

@@ -1,4 +1,5 @@
 use super::{Dialog, Key, SheetApp, json, vec2};
+use crate::i18n::tr;
 
 /// Shows enabled commands and their shortcuts from engine metadata.
 pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool) {
@@ -13,7 +14,7 @@ pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dial
         )
     });
     let width = ui.available_width();
-    let r = ui.add(egui::TextEdit::singleline(&mut d.search).desired_width(width).hint_text("Type a command, e.g. freeze, chart, bold…"));
+    let r = ui.add(egui::TextEdit::singleline(&mut d.search).desired_width(width).hint_text(tr(ui, "Type a command, e.g. freeze, chart, bold…")));
 
     if !d.focus_initialized {
         r.request_focus();
@@ -21,14 +22,19 @@ pub(super) fn command_search(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dial
     }
 
     let mac = ui.ctx().os() == egui::os::OperatingSystem::Mac;
+    let lang = app.language;
     let q = d.search.to_ascii_lowercase();
+    let named = |text: &str| text.to_ascii_lowercase().contains(&q) || lang.tr(text).to_ascii_lowercase().contains(&q);
     let cmds: Vec<(String, String, String, Option<String>)> = app
         .session
         .commands()
         .into_iter()
         .filter(|c| c.enabled)
-        .filter(|c| q.is_empty() || c.label.to_ascii_lowercase().contains(&q) || c.id.to_ascii_lowercase().contains(&q))
-        .map(|c| (c.id.to_string(), c.label.to_string(), c.menu.join(" › "), c.shortcut_for_platform(mac)))
+        .filter(|c| q.is_empty() || named(&c.label) || c.id.to_ascii_lowercase().contains(&q))
+        .map(|c| {
+            let menu: Vec<&str> = c.menu.iter().map(|m| lang.tr(m)).collect();
+            (c.id.to_string(), lang.tr(&c.label).to_string(), menu.join(" › "), c.shortcut_for_platform(mac))
+        })
         .take(40)
         .collect();
 

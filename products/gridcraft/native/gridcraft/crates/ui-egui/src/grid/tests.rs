@@ -192,11 +192,11 @@ fn menu_source<'a>(src: &'a str, start: &str, end: &str) -> &'a str {
     &rest[..rest.find(end).unwrap_or_else(|| panic!("{end:?} not after {start:?}"))]
 }
 
-/// German read "Einfügen" for Paste and "Einfügen…"/"Einfügen" for Insert in the same menu
-/// (#2874): no two items of the cell, row header or column header menu may read alike, ignoring
-/// case and a trailing ellipsis. The items are read from `menus.rs`, so new ones are checked too.
+/// No two items of the cell, row header or column header menu may read alike in Chinese (#2874),
+/// ignoring case and a trailing ellipsis. The items are read from `menus.rs`, so new ones are
+/// checked too.
 #[test]
-fn german_context_menus_have_no_two_items_alike() {
+fn chinese_context_menus_have_no_two_items_alike() {
     use crate::i18n::Language;
     let src = include_str!("menus.rs");
     let cell = menu_labels(menu_source(src, "fn context_menu(", "let lang ="));
@@ -210,19 +210,13 @@ fn german_context_menus_have_no_two_items_alike() {
         for extra in &insert_copied {
             let mut seen: Vec<(String, &str)> = Vec::new();
             for key in keys.iter().chain([extra]) {
-                let shown = Language::De.tr(key).trim_end_matches('…').trim().to_lowercase();
+                let shown = Language::Zh.tr(key).trim_end_matches('…').trim().to_lowercase();
                 if let Some((_, other)) = seen.iter().find(|(text, _)| *text == shown) {
-                    panic!("German {menu} menu shows {key:?} and {other:?} both as {shown:?}");
+                    panic!("Chinese {menu} menu shows {key:?} and {other:?} both as {shown:?}");
                 }
                 seen.push((shown, key));
             }
         }
-    }
-    assert_eq!(Language::De.tr("Insert…"), "Zellen einfügen…");
-    assert_eq!(Language::De.tr("Header Menu|Insert"), "Zellen einfügen");
-    // Only German changed: the header menu's Insert reads as the plain Insert everywhere else.
-    for language in Language::ALL.into_iter().filter(|l| *l != Language::De) {
-        assert_eq!(language.tr("Header Menu|Insert"), language.tr("Insert"), "{}", language.code());
     }
 }
 

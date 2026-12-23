@@ -25,7 +25,7 @@ pub(super) fn zoom(ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: 
         d.set_value("preset", json!("fit"));
     }
     ui.horizontal(|ui| {
-        if ui.radio(cur == "custom", format!("{}:", lang.tr("Custom"))).clicked() {
+        if ui.radio(cur == "custom", lang.tr("Custom:")).clicked() {
             d.set_value("preset", json!("custom"));
         }
         // Whole percentages, as Excel shows them; the engine clamps to 10..400 as well.

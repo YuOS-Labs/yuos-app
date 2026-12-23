@@ -75,20 +75,6 @@ fn print_command_discovery_documents_settings_and_submission() {
     assert!(app.backstage.is_none(), "discovery must not open settings");
 }
 
-#[test]
-fn language_command_docs_list_every_language() {
-    let mut session = gridcraft_engine::Session::new();
-    session.new_workbook();
-    let mut app = SheetApp::new(session, crate::Services::default());
-    let Outcome::Done(reply) = handle(&mut app, &egui::Context::default(), "engine.commands", &json!({"search":"language"})) else {
-        panic!("command discovery must return immediately");
-    };
-    let commands = reply["result"].as_array().unwrap();
-    let docs = commands.iter().find(|c| c["id"] == "app.language.set").unwrap()["params"].as_str().unwrap();
-    for l in crate::i18n::Language::ALL {
-        assert!(docs.contains(&format!("\"{}\"", l.code())), "app.language.set docs miss {:?}: {docs}", l.code());
-    }
-}
 /// One headless UI pass. A test has no renderer to apply the font-atlas delta, so dropping
 /// it is intentional (0.37 panics when a `TexturesDelta` is dropped unapplied).
 fn ui_pass(ctx: &egui::Context, raw: egui::RawInput, f: impl FnMut(&mut egui::Ui)) -> egui::FullOutput {

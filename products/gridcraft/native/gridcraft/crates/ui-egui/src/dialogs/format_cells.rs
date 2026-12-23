@@ -4,9 +4,8 @@ use super::{Dialog, SheetApp, json, theme};
 /// Draws the six-tab Format Cells editor (number, alignment, font, border, fill, protection); the Number tab shows a sample preview, and the style draft updates.
 pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool) {
     // `d.tab` stays the English name (it is what `open_dialog` and tests pass); only the drawn
-    // labels are translated. The Fill tab is keyed by context: the Alignment tab's "Fill" is a
-    // different word in some languages.
-    let lang = app.ui.language;
+    // labels are translated. Labels that are different words in Chinese are keyed by context.
+    let lang = app.language;
     ui.horizontal(|ui| {
         for (tab, key) in [
             ("Number", "Number"),
@@ -33,7 +32,8 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     ["General", "Number", "Currency", "Accounting", "Short Date", "Long Date", "Time", "Percentage", "Fraction", "Scientific", "Text"]
                 {
                     let c = gridcraft_engine::cmd::format::format_code_for(name).to_string();
-                    if cols[0].selectable_label(code == c, lang.tr(name)).clicked() {
+                    let label = if name == "Number" { "Category|Number" } else { name };
+                    if cols[0].selectable_label(code == c, lang.tr(label)).clicked() {
                         code = c;
                     }
                 }
@@ -123,7 +123,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                     ui.selectable_value(&mut st.font.name, f.clone(), f.clone());
                 }
             });
-            ui.add(egui::Slider::new(&mut st.font.size, 6.0..=72.0).text(lang.tr("Size")));
+            ui.add(egui::Slider::new(&mut st.font.size, 6.0..=72.0).text(lang.tr("Font|Size")));
             ui.horizontal(|ui| {
                 ui.checkbox(&mut st.font.bold, lang.tr("Bold"));
                 ui.checkbox(&mut st.font.italic, lang.tr("Italic"));
@@ -142,13 +142,13 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 }
             });
             ui.horizontal(|ui| {
-                ui.radio_value(&mut st.font.vert, VertAlign::Baseline, lang.tr("Normal"));
+                ui.radio_value(&mut st.font.vert, VertAlign::Baseline, lang.tr("Baseline|Normal"));
                 ui.radio_value(&mut st.font.vert, VertAlign::Superscript, lang.tr("Superscript"));
                 ui.radio_value(&mut st.font.vert, VertAlign::Subscript, lang.tr("Subscript"));
             });
             ui.label(lang.tr("Color:"));
             let colors = app.session.active().map(|doc| doc.wb.theme.colors).unwrap_or_default();
-            if let Some(c) = crate::widgets::color_palette(ui, &colors, lang.tr("Automatic")) {
+            if let Some(c) = crate::widgets::color_palette(ui, &colors, "Automatic") {
                 st.font.color =
                     if c == "none" { gridcraft_engine::model::Color::Auto } else { gridcraft_engine::model::Color::from_hex(&c).unwrap_or_default() };
             }
@@ -160,7 +160,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 if ui.button(lang.tr("None")).clicked() {
                     st.borders = Default::default();
                 }
-                if ui.button(lang.tr("Outline")).clicked() {
+                if ui.button(lang.tr("Border|Outline")).clicked() {
                     st.borders.top = line;
                     st.borders.bottom = line;
                     st.borders.left = line;
@@ -168,16 +168,16 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
                 }
             });
             for (n, slot) in [
-                ("Top", &mut st.borders.top),
-                ("Bottom", &mut st.borders.bottom),
-                ("Left", &mut st.borders.left),
-                ("Right", &mut st.borders.right),
+                ("Border|Top", &mut st.borders.top),
+                ("Border|Bottom", &mut st.borders.bottom),
+                ("Border|Left", &mut st.borders.left),
+                ("Border|Right", &mut st.borders.right),
                 ("Diagonal ↘", &mut st.borders.diag_down),
                 ("Diagonal ↗", &mut st.borders.diag_up),
             ] {
                 let n = lang.tr(n);
                 ui.horizontal(|ui| {
-                    ui.label(format!("{n}:"));
+                    ui.label(lang.tr_fill("{label}:", &[("label", n)]));
                     for (s, label) in [
                         (BorderStyle::None, "none"),
                         (BorderStyle::Thin, "thin"),
@@ -203,7 +203,7 @@ pub(super) fn format_cells(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog
         "Fill" => {
             let colors = app.session.active().map(|doc| doc.wb.theme.colors).unwrap_or_default();
             ui.label(lang.tr("Background Color:"));
-            if let Some(c) = crate::widgets::color_palette(ui, &colors, lang.tr("No Color")) {
+            if let Some(c) = crate::widgets::color_palette(ui, &colors, "No Color") {
                 st.fill = if c == "none" {
                     Default::default()
                 } else {
