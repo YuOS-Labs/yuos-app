@@ -982,6 +982,9 @@ fn update_time_settings_after_region_change(region: String) {
     if let Err(why) = cosmic_applet_config.set("military_time", new_military_time) {
         tracing::error!(?why, "Failed to update military_time after region change");
     }
+    if let Err(why) = crate::shell_config::set_twenty_four_hour_clock(new_military_time) {
+        tracing::error!(?why, "Failed to update the desktop clock after region change");
+    }
 
     // Update first_day_of_week based on new locale
     let new_first_day = get_default_first_day(&region);

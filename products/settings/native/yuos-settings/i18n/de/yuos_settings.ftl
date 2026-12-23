@@ -158,6 +158,7 @@ desktop = Desktop
 ## Desktop: Hintergrundbild
 
 wallpaper = Hintergrundbild
+    .follow = Wie Schreibtisch
     .change = Bild ändern alle
     .fit = Hintergrundbild anpassen
     .folder-dialog = Ordner für Hintergrundbilder auswählen

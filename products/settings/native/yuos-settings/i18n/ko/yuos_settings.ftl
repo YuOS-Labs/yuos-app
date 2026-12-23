@@ -600,6 +600,7 @@ vpn-error = VPN 에러
             [password-flags] 암호 플래그
         } 설정 실패
 wallpaper = 배경화면
+    .follow = 데스크톱과 동일
     .change = 이미지 변경 주기
     .fit = 배경화면 맞춤 방식
     .folder-dialog = 배경화면 폴더 선택

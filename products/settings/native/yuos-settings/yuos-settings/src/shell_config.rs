@@ -69,6 +69,12 @@ pub fn set(key: &str, value: Value) -> Result<(), String> {
     std::fs::write(path, format!("{text}\n")).map_err(|e| e.to_string())
 }
 
+/// Clocks on the desktop follow the locale until the 24-hour setting changes.
+pub fn set_twenty_four_hour_clock(enable: bool) -> Result<(), String> {
+    let format = if enable { "TwentyFourHour" } else { "TwelveHour" };
+    set("services.clockFormat", format.into())
+}
+
 /// Run a command as root once an administrator enters their password. Closing
 /// the prompt changes nothing and is not an error.
 pub fn run_as_root(args: &[&str]) -> Result<(), String> {

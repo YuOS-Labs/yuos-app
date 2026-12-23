@@ -307,6 +307,7 @@ desktop = Desktop
 ## Desktop: Wallpaper
 
 wallpaper = Wallpaper
+    .follow = Same as desktop
     .change = Change image every
     .fit = Wallpaper fit
     .folder-dialog = Choose wallpaper folder

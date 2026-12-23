@@ -205,6 +205,7 @@ desktop = سطح المكتب
 ## Desktop: Wallpaper
 
 wallpaper = الخلفية
+    .follow = مثل سطح المكتب
     .change = غيِّر الصورة كل
     .fit = ملاءمة الخلفية
     .folder-dialog = اختر مجلد الخلفية

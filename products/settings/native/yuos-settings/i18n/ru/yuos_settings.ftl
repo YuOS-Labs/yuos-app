@@ -167,6 +167,7 @@ panel-missing = Отсутствует конфигурация панели
 ## Desktop: Wallpaper
 
 wallpaper = Фон
+    .follow = Как на рабочем столе
     .change = Сменять изображение каждые
     .fit = Подгонять фон
     .folder-dialog = Выбрать папку с изображениями

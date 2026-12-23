@@ -158,6 +158,7 @@ desktop = 桌面
 ## Desktop: Wallpaper
 
 wallpaper = 桌布
+    .follow = 與桌面相同
     .change = 更換圖片每隔
     .fit = 桌布調整
     .folder-dialog = 選擇桌布資料夾

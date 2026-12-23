@@ -244,6 +244,9 @@ impl Page {
                 if let Err(err) = self.cosmic_applet_config.set("military_time", enable) {
                     error!(?err, "Failed to set config 'military_time'");
                 }
+                if let Err(err) = crate::shell_config::set_twenty_four_hour_clock(enable) {
+                    error!(?err, "Failed to change the desktop clock format");
+                }
             }
 
             Message::ShowSeconds(enable) => {

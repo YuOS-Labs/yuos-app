@@ -49,7 +49,8 @@ use crate::subscription::WallpaperEvent;
 const ZOOM: usize = 0;
 const FIT: usize = 1;
 
-/// Read by the native locker: the chosen image path, or empty for the Yu OS default.
+/// Published for the lock and login screens: the chosen image path, or empty to
+/// follow the desktop.
 const LOCK_SCREEN_CONFIG: &str = "com.yuos.LockScreen";
 
 const SIMULATED_WIDTH: u16 = 300;
@@ -100,6 +101,8 @@ pub enum Message {
     Fit(usize),
     /// Switch between desktop and lock screen wallpaper.
     Target(segmented_button::Entity),
+    /// Show the desktop wallpaper on the lock screen.
+    LockFollowsDesktop(bool),
     /// Adds a new custom image to the wallpaper view.
     ImageAdd(Option<Arc<(PathBuf, Image, Image)>>),
     /// Creates an image dialog.
@@ -226,7 +229,7 @@ pub struct Page {
     /// Desktop or lock screen wallpaper.
     targets: SingleSelectModel,
 
-    /// Lock screen image chosen by the owner; `None` uses the Yu OS default.
+    /// Lock screen image chosen by the owner; `None` follows the desktop.
     lock_wallpaper: Option<PathBuf>,
 }
 
@@ -474,7 +477,7 @@ impl Page {
 
         let lock_screen = self.lock_screen();
         let choice = match self.selection.active {
-            _ if lock_screen => self
+            _ if lock_screen && self.lock_wallpaper.is_some() => self
                 .lock_selection()
                 .and_then(|id| self.selection.display_images.get(id)),
 
@@ -605,21 +608,17 @@ impl Page {
     }
 
     fn lock_selection(&self) -> Option<DefaultKey> {
-        match self.lock_wallpaper {
-            Some(ref path) => self.wallpaper_id_from_path(path),
-            None => self
-                .selection
-                .paths
-                .iter()
-                .find_map(|(id, path)| is_default_wallpaper(path).then_some(id)),
+        match (&self.lock_wallpaper, &self.selection.active) {
+            (Some(path), _) => self.wallpaper_id_from_path(path),
+            (None, Choice::Wallpaper(id)) => Some(*id),
+            (None, _) => None,
         }
     }
 
-    fn select_lock_wallpaper(&mut self, path: PathBuf) {
-        if wallpaper::is_video(&path) {
+    fn select_lock_wallpaper(&mut self, chosen: Option<PathBuf>) {
+        if chosen.as_deref().is_some_and(wallpaper::is_video) {
             return;
         }
-        let chosen = (!is_default_wallpaper(&path)).then_some(path);
         let stored = chosen.clone().unwrap_or_default();
         match crate::owner_config::Config::new(LOCK_SCREEN_CONFIG, 1) {
             Ok(config) => {
@@ -967,6 +966,13 @@ impl Page {
                 self.cache_display_image();
             }
 
+            Message::LockFollowsDesktop(follow) => {
+                let shown = self
+                    .lock_selection()
+                    .and_then(|id| self.selection.paths.get(id).cloned());
+                self.select_lock_wallpaper(if follow { None } else { shown });
+            }
+
             Message::Fit(selection) => {
                 self.selected_fit = selection;
                 self.cache_display_image();
@@ -990,7 +996,7 @@ impl Page {
 
             Message::Select(id) if self.lock_screen() => {
                 if let Some(path) = self.selection.paths.get(id).cloned() {
-                    self.select_lock_wallpaper(path);
+                    self.select_lock_wallpaper(Some(path));
                 }
             }
 
@@ -1436,6 +1442,7 @@ impl Context {
 pub fn settings() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         same_label = fl!("wallpaper", "same");
+        follow_label = fl!("wallpaper", "follow");
         fit_label = fl!("wallpaper", "fit");
         slide_label = fl!("wallpaper", "slide");
         change_label = fl!("wallpaper", "change");
@@ -1472,7 +1479,7 @@ pub fn settings() -> Section<crate::pages::Message> {
 
             children.push(crate::widget::display_container(
                 match page.selection.active {
-                    _ if lock_screen => page.display_image_view(),
+                    _ if lock_screen && page.lock_wallpaper.is_some() => page.display_image_view(),
 
                     // Shows wallpaper options, with the slideshow toggle enabled
                     Choice::Slideshow => {
@@ -1497,7 +1504,14 @@ pub fn settings() -> Section<crate::pages::Message> {
             ));
 
             if lock_screen {
-                // Lock screen has one image for every display.
+                children.push(
+                    crate::widget::yuos_list_column()
+                        .add(settings::item::builder(&descriptions[follow_label]).toggler(
+                            page.lock_wallpaper.is_none(),
+                            Message::LockFollowsDesktop,
+                        ))
+                        .into(),
+                );
             } else if page.wallpaper_service_config.same_on_all {
                 let element = text::heading(fl!("all-displays"))
                     .align_x(Alignment::Center)
@@ -1723,13 +1737,6 @@ fn dialog_response(result: Arc<Result<Option<Url>, String>>) -> DialogResponse {
     };
 
     DialogResponse::Path(path)
-}
-
-fn is_default_wallpaper(path: &Path) -> bool {
-    path == Path::new("/usr/share/backgrounds/yuos/yuos-default.jpg")
-        || path
-            .file_name()
-            .is_some_and(|name| name == "00-yuos-default.jpg")
 }
 
 fn read_lock_wallpaper() -> Option<PathBuf> {

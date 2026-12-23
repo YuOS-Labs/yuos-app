@@ -218,6 +218,7 @@ desktop = Desktop
 ## Desktop: Wallpaper
 
 wallpaper = Sfondo
+    .follow = Uguale alla scrivania
     .change = Cambia immagine ogni
     .desc = Immagine di sfondo, colori e sfondo periodico.
     .fit = Adatta sfondo

@@ -259,6 +259,7 @@ panel-missing = パネル構成は見つけられません
 ## Desktop: Wallpaper
 
 wallpaper = 背景
+    .follow = デスクトップと同じ
     .change = この期間ごとに画像を変える：
     .desc = 背景の画像、色、スライドショー設定。
     .fit = 背景フィット

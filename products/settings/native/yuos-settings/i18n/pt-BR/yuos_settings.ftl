@@ -158,6 +158,7 @@ desktop = Área de trabalho
 ## Desktop: Wallpaper
 
 wallpaper = Plano de fundo
+    .follow = Igual à mesa
     .change = Mudar imagem a cada
     .fit = Ajuste do plano de fundo
     .folder-dialog = Escolher pasta do plano de fundo

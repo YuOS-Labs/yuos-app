@@ -217,6 +217,7 @@ desktop = Escritorio
 ## Desktop: Wallpaper
 
 wallpaper = Fondo de pantalla
+    .follow = Igual que el escritorio
     .change = Cambiar imagen cada
     .desc = Imágenes de fondo, colores y opciones de carrusel de imágenes.
     .fit = Ajuste del fondo de pantalla

@@ -235,6 +235,7 @@ desktop = 桌面
 ## Desktop: Wallpaper
 
 wallpaper = 壁纸
+    .follow = 与桌面相同
     .change = 图片更换间隙
     .fit = 壁纸适应方式
     .folder-dialog = 选择壁纸文件夹

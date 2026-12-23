@@ -173,6 +173,7 @@ desktop = Bureau
 ## Desktop: Wallpaper
 
 wallpaper = Fond d’écran
+    .follow = Identique au bureau
     .change = Changer l'image tous les
     .fit = Adapter le fond d’écran
     .folder-dialog = Choisir le dossier de fond d’écran
