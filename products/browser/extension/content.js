@@ -460,23 +460,37 @@
   }, { capture: true, passive: true });
 
   const VERBS = {
-    // The desktop moves the Agent's real mouse here before the action runs.
-    locate({ ref, zoom }) {
+    // The desktop moves the Agent's real mouse here and presses it before the action runs.
+    locate({ ref, zoom, act }) {
       const el = (ref && resolveRef(ref)) || observedLinks.get(ref)?.el || document.activeElement;
       if (document.visibilityState !== "visible" || !el || el === document.body) return {};
-      let rect = el.getBoundingClientRect();
-      if (rect.top < 0 || rect.left < 0 || rect.bottom > innerHeight || rect.right > innerWidth) {
+      const whole = el.getBoundingClientRect();
+      if (whole.top < 0 || whole.left < 0 || whole.bottom > innerHeight || whole.right > innerWidth) {
         el.scrollIntoView({ behavior: "instant", block: "center" });
-        rect = el.getBoundingClientRect();
       }
+      // A link may wrap over several lines; its first line is always part of it.
+      const rect = el.getClientRects()[0];
+      if (!rect || rect.width < 1 || rect.height < 1) return {};
+      // A click goes to the middle; in a field the mouse stays clear of the text.
+      const spot = act === "dom.fill"
+        ? { x: rect.x + rect.width * 0.74, y: rect.y + rect.height * Math.min(0.6, 24 / rect.height) }
+        : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      const over = document.elementFromPoint(spot.x, spot.y);
       const left = pageOffset ? pageOffset.x - pageOffset.clientX * zoom : 0;
       const top = pageOffset ? pageOffset.y - pageOffset.clientY * zoom : outerHeight - innerHeight * zoom;
-      const x = Math.max(0, Math.round(left + rect.x * zoom));
-      const y = Math.max(0, Math.round(top + rect.y * zoom));
-      const width = Math.round(rect.width * zoom);
-      const height = Math.round(rect.height * zoom);
-      if (width < 1 || height < 1) return {};
-      return { title: document.title, box: { x, y, width, height } };
+      const place = (value) => Math.max(0, Math.round(value));
+      return {
+        title: document.title,
+        box: {
+          x: place(left + rect.x * zoom),
+          y: place(top + rect.y * zoom),
+          width: Math.max(1, Math.round(rect.width * zoom)),
+          height: Math.max(1, Math.round(rect.height * zoom)),
+        },
+        point: [place(left + spot.x * zoom), place(top + spot.y * zoom)],
+        exact: pageOffset !== null,
+        reachable: !!over && (el.contains(over) || !!el.shadowRoot || over.closest("label")?.control === el),
+      };
     },
 
     query({ selector }) {
