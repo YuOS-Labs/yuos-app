@@ -1267,7 +1267,7 @@ impl App {
     #[cfg(feature = "desktop")]
     fn launch_desktop_entries(paths: &[impl AsRef<Path>]) {
         use cosmic::desktop::fde::DesktopEntry;
-        let locales = cosmic::desktop::fde::get_languages_from_env();
+        let locales = crate::localize::desktop_languages();
 
         for path in paths.iter().map(AsRef::as_ref) {
             match DesktopEntry::from_path::<&str>(path, None) {
@@ -1609,7 +1609,7 @@ impl App {
         for path in paths {
             // Like macOS, moving an App out of Applications uninstalls it.
             if self.applications_dir.is_some() && path.parent() == self.applications_dir.as_deref() {
-                let locales = cosmic::desktop::fde::get_languages_from_env();
+                let locales = crate::localize::desktop_languages();
                 let name = cosmic::desktop::fde::DesktopEntry::from_path(&path, Some(&locales))
                     .ok()
                     .and_then(|entry| entry.name(&locales).map(|name| name.into_owned()))
@@ -1820,6 +1820,7 @@ impl App {
                     }
                 }
 
+                log::error!("{op:?} failed: {err}");
                 // Remove from progress
                 self.progress_operations.remove(&id);
                 self.failed_operations
@@ -2083,11 +2084,11 @@ impl App {
             color_row.into(),
             divider(),
             make_btn(
-                format!("Rename \"{tag_name}\"…"),
+                fl!("tag-rename", name = crate::yuos_glue::tags::display_name(tag_name)),
                 Message::SidebarPromptRenameTag(tag_name.to_string()),
             ),
             make_btn(
-                format!("Delete Tag \"{tag_name}\""),
+                fl!("tag-delete", name = crate::yuos_glue::tags::display_name(tag_name)),
                 Message::SidebarDeleteTag(tag_name.to_string()),
             ),
             divider(),
@@ -2098,7 +2099,7 @@ impl App {
                     kind: FinderSidebarActionKind::OpenInNewTab,
                 }),
             ),
-            make_btn("New Tag…".to_string(), Message::SidebarPromptNewTag),
+            make_btn(fl!("new-tag-menu"), Message::SidebarPromptNewTag),
         ]))
         .padding(5)
         .style(crate::glass::menu)
@@ -3262,7 +3263,7 @@ impl App {
 
         list = list.push(
             widget::container(
-                widget::text::text("Favourites")
+                widget::text::text(fl!("favourites"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
                     .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94))),
@@ -3366,7 +3367,7 @@ impl App {
                 0,
                 None,
                 "applications",
-                "Applications".to_string(),
+                fl!("applications"),
                 target,
                 active,
             ));
@@ -3473,7 +3474,7 @@ impl App {
 
         list = list.push(
             widget::container(
-                widget::text::text("Locations")
+                widget::text::text(fl!("locations"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
                     .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94))),
@@ -3487,7 +3488,7 @@ impl App {
             0,
             None,
             "disk",
-            "Yu OS Disk".to_string(),
+            fl!("yuos-disk"),
             Location::Path(root_path),
             root_active,
         ));
@@ -3614,7 +3615,7 @@ impl App {
         let tags_chev_fg = cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94);
         let tags_header = widget::container(
             widget::row::with_children([
-                widget::text::text("Tags")
+                widget::text::text(fl!("tags"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
                     .class(theme::Text::Color(tags_chev_fg))
@@ -3683,7 +3684,7 @@ impl App {
                         .align_x(Alignment::Center)
                         .align_y(Alignment::Center)
                         .into(),
-                    widget::text::text(tag_def.name.clone())
+                    widget::text::text(crate::yuos_glue::tags::display_name(&tag_def.name))
                         .size(12.5)
                         .line_height(cosmic::iced::widget::text::LineHeight::Absolute(16.0.into()))
                         .font(if tag_active {
@@ -4233,17 +4234,18 @@ impl App {
                 .map(|i| i.iter().filter(|x| x.metadata.is_dir()).count())
                 .unwrap_or(0);
             let files = total.saturating_sub(dirs);
-            let mut summary = format!(
-                "{folder_name} contains {total} items ({dirs} folders, {files} files)."
+            let mut summary = fl!(
+                "agent-folder-summary",
+                name = folder_name.clone(),
+                total = total,
+                folders = dirs,
+                files = files
             );
+            summary.push_str("\n\n");
             if let Some(ref sel) = selected_file {
-                summary.push_str(&format!(
-                    "\n\nCurrently focused on \"{sel}\". Ask a question below or pick a quick action."
-                ));
+                summary.push_str(&fl!("agent-focused", name = sel.clone()));
             } else {
-                summary.push_str(
-                    "\n\nSelect any item in the list or ask a question below.",
-                );
+                summary.push_str(&fl!("agent-select-hint"));
             }
             summary
         };
@@ -4326,13 +4328,13 @@ impl App {
 
         if self.agent.busy {
             thread_items.push(step_text(
-                "Thinking…".to_string(),
+                fl!("agent-thinking"),
                 iced::Color::from_rgb8(0x64, 0x74, 0x8b),
             ));
         }
 
         // Soft rounded pill suggestion chips
-        let chip = |label: &'static str, msg: Message| -> Element<'_, Message> {
+        let chip = |label: String, msg: Message| -> Element<'_, Message> {
             widget::button::custom(
                 widget::text::text(label)
                     .size(11.0)
@@ -4349,10 +4351,10 @@ impl App {
         let chips: Element<'_, Message> = if drawer_w >= 360.0 {
             widget::container(
                 widget::row::with_children([
-                    chip("Summarize", Message::AiSummarize(None)),
-                    chip("Explain", Message::AiExplain(None)),
-                    chip("Find Similar", Message::AiAssistFindSimilar),
-                    chip("Open in Yu Agent ↗", Message::AskYu),
+                    chip(fl!("agent-summarize"), Message::AiSummarize(None)),
+                    chip(fl!("agent-explain"), Message::AiExplain(None)),
+                    chip(fl!("agent-find-similar"), Message::AiAssistFindSimilar),
+                    chip(format!("{} ↗", fl!("agent-open")), Message::AskYu),
                 ])
                 .spacing(6),
             )
@@ -4361,14 +4363,14 @@ impl App {
         } else if drawer_w >= 272.0 {
             widget::column::with_children([
                 widget::row::with_children([
-                    chip("Summarize", Message::AiSummarize(None)),
-                    chip("Explain", Message::AiExplain(None)),
-                    chip("Find Similar", Message::AiAssistFindSimilar),
+                    chip(fl!("agent-summarize"), Message::AiSummarize(None)),
+                    chip(fl!("agent-explain"), Message::AiExplain(None)),
+                    chip(fl!("agent-find-similar"), Message::AiAssistFindSimilar),
                 ])
                 .spacing(6)
                 .into(),
                 widget::row::with_children([
-                    chip("Open in Yu Agent ↗", Message::AskYu),
+                    chip(format!("{} ↗", fl!("agent-open")), Message::AskYu),
                 ])
                 .spacing(6)
                 .into(),
@@ -4379,14 +4381,14 @@ impl App {
         } else {
             widget::column::with_children([
                 widget::row::with_children([
-                    chip("Summarize", Message::AiSummarize(None)),
-                    chip("Explain", Message::AiExplain(None)),
+                    chip(fl!("agent-summarize"), Message::AiSummarize(None)),
+                    chip(fl!("agent-explain"), Message::AiExplain(None)),
                 ])
                 .spacing(6)
                 .into(),
                 widget::row::with_children([
-                    chip("Find Similar", Message::AiAssistFindSimilar),
-                    chip("Open in Yu Agent ↗", Message::AskYu),
+                    chip(fl!("agent-find-similar"), Message::AiAssistFindSimilar),
+                    chip(format!("{} ↗", fl!("agent-open")), Message::AskYu),
                 ])
                 .spacing(6)
                 .into(),
@@ -4466,15 +4468,12 @@ impl App {
             folder_pill
         };
 
-        let composer_inner = widget::text_input(
-            "Ask Yu Agent…",
-            &self.ai_assist_input,
-        )
-        .size(12.0)
-        .style(theme::TextInput::EditableText)
-        .on_input(Message::AiAssistInput)
-        .on_submit(|_| Message::AiAssistSubmit)
-        .width(Length::Fill);
+        let composer_inner = widget::text_input(fl!("agent-ask"), &self.ai_assist_input)
+            .size(12.0)
+            .style(theme::TextInput::EditableText)
+            .on_input(Message::AiAssistInput)
+            .on_submit(|_| Message::AiAssistSubmit)
+            .width(Length::Fill);
 
         let (send_icon, send_msg) = if self.agent.busy {
             ("win-close", Message::AgentStop)
@@ -4557,11 +4556,7 @@ impl App {
             let total = visible.clone().count();
             let selected = visible.filter(|i| i.selected).count();
             let counts = if selected > 0 {
-                format!(
-                    "{}, {}",
-                    fl!("status-bar-selected", count = selected),
-                    fl!("status-bar-items", count = total)
-                )
+                fl!("status-bar-selected", count = selected, total = total)
             } else {
                 fl!("status-bar-items", count = total)
             };
@@ -4571,9 +4566,10 @@ impl App {
                     .filter(|(cached, _)| cached == path)
                     .map(|(_, bytes)| *bytes)
             }) {
-                Some(bytes) => format!(
-                    "{counts}, {}",
-                    fl!("status-bar-available", size = tab::format_size(bytes))
+                Some(bytes) => fl!(
+                    "status-bar-available",
+                    counts = counts,
+                    size = tab::format_size(bytes)
                 ),
                 None => counts,
             };
@@ -5037,6 +5033,11 @@ impl App {
 /// for our display purpose.
 fn finder_free_space(path: &std::path::Path) -> Option<u64> {
     finder_storage_usage(path).map(|storage| storage.available)
+}
+
+fn failure_text(operation: &Operation, controller: &Controller, err: &str) -> String {
+    let progress = controller.progress();
+    format!("{}\n{err}", operation.pending_text(progress, controller.state()))
 }
 
 fn is_home_location(location: &Location) -> bool {
@@ -5746,8 +5747,8 @@ impl Application for App {
             Message::AiSummarize(entity_opt) => {
                 let selected: Vec<PathBuf> = self.selected_paths(entity_opt).collect();
                 let text = match selected.first() {
-                    Some(path) => format!("Summarize \"{}\"", path.display()),
-                    None => "Summarize this folder".to_string(),
+                    Some(path) => fl!("agent-summarize-file", path = path.display().to_string()),
+                    None => fl!("agent-summarize-folder"),
                 };
                 return self.agent_send(text, selected);
             }
@@ -5993,8 +5994,8 @@ impl Application for App {
             Message::AiExplain(entity_opt) => {
                 let selected: Vec<PathBuf> = self.selected_paths(entity_opt).collect();
                 let text = match selected.first() {
-                    Some(path) => format!("Explain \"{}\"", path.display()),
-                    None => "Explain this folder".to_string(),
+                    Some(path) => fl!("agent-explain-file", path = path.display().to_string()),
+                    None => fl!("agent-explain-folder"),
                 };
                 return self.agent_send(text, selected);
             }
@@ -6014,7 +6015,7 @@ impl Application for App {
                 if output.tool_calls.is_empty() {
                     self.agent.busy = false;
                     if output.text.trim().is_empty() {
-                        self.agent.entries.push(AgentEntry::Note("No reply.".to_string()));
+                        self.agent.entries.push(AgentEntry::Note(fl!("agent-no-reply")));
                     } else {
                         self.agent.entries.push(AgentEntry::Reply(
                             output.text.clone(),
@@ -6029,9 +6030,9 @@ impl Application for App {
                 }
                 if self.agent.turns.len() >= crate::yuos_glue::agent::MAX_ROUNDS {
                     self.agent.busy = false;
-                    self.agent.entries.push(AgentEntry::Note(
-                        "Stopped: the step limit was reached.".to_string(),
-                    ));
+                    self.agent
+                        .entries
+                        .push(AgentEntry::Note(fl!("agent-step-limit")));
                     self.agent.save();
                     return Task::none();
                 }
@@ -6068,7 +6069,7 @@ impl Application for App {
                 if self.agent.busy {
                     self.agent.run += 1;
                     self.agent.busy = false;
-                    self.agent.entries.push(AgentEntry::Note("Stopped.".to_string()));
+                    self.agent.entries.push(AgentEntry::Note(fl!("agent-stopped")));
                     self.agent.save();
                 }
             }
@@ -6087,8 +6088,8 @@ impl Application for App {
             Message::AiAssistFindSimilar => {
                 let selected: Vec<PathBuf> = self.selected_paths(None).collect();
                 let text = match selected.first() {
-                    Some(path) => format!("Find files related to \"{}\"", path.display()),
-                    None => "Find files related to this folder".to_string(),
+                    Some(path) => fl!("agent-similar-file", path = path.display().to_string()),
+                    None => fl!("agent-similar-folder"),
                 };
                 return self.agent_send(text, selected);
             }
@@ -9402,12 +9403,12 @@ impl Application for App {
                 ),
             DialogPage::FailedOperation(id) => {
                 //TODO: try next dialog page (making sure index is used by Dialog messages)?
-                let (operation, _, err) = self.failed_operations.get(id)?;
+                let (operation, controller, err) = self.failed_operations.get(id)?;
 
                 //TODO: nice description of error
                 crate::sheet::dialog()
-                    .title("Failed operation")
-                    .body(format!("{operation:#?}\n{err}"))
+                    .title(fl!("failed-operation"))
+                    .body(failure_text(operation, controller, err))
                     .icon(icon::from_name("dialog-error").size(64))
                     //TODO: retry action
                     .primary_action(
@@ -9420,14 +9421,16 @@ impl Application for App {
                 let errors: Vec<String> = ids
                     .iter()
                     .filter_map(|id| match self.failed_operations.get(id) {
-                        Some((operation, _, err)) => Some(format!("{operation:#?}\n{err}")),
+                        Some((operation, controller, err)) => {
+                            Some(failure_text(operation, controller, err))
+                        }
                         _ => None,
                     })
                     .collect();
 
                 //TODO: nice description of error
                 crate::sheet::dialog()
-                    .title("Failed operations")
+                    .title(fl!("failed-operations"))
                     .body(errors.join("\n\n"))
                     .icon(icon::from_name("dialog-error").size(64))
                     //TODO: retry action
@@ -9697,11 +9700,10 @@ impl Application for App {
                     );
                 }
 
-                let mut dialog = crate::sheet::dialog().title("New Tag");
+                let mut dialog = crate::sheet::dialog().title(fl!("new-tag"));
                 if duplicate {
-                    dialog = dialog.tertiary_action(widget::text::body(
-                        "Updates existing tag color and applies it",
-                    ));
+                    dialog =
+                        dialog.tertiary_action(widget::text::body(fl!("tag-updates-existing")));
                 }
                 let cur_color = *color;
                 let cur_paths = apply_to.clone();
@@ -9718,7 +9720,7 @@ impl Application for App {
                     )
                     .control(
                         widget::column::with_children([
-                            widget::text_input("Tag name", name.as_str())
+                            widget::text_input(fl!("tag-name"), name.as_str())
                                 .style(crate::glass::sheet_input())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
@@ -9749,12 +9751,12 @@ impl Application for App {
                 let conflict = !trimmed.is_empty()
                     && trimmed != old_name
                     && tags::all_tags().iter().any(|t| t.name == trimmed);
-                let mut dialog = crate::sheet::dialog().title(format!("Edit Tag \"{old_name}\""));
+                let mut dialog = crate::sheet::dialog().title(fl!("tag-edit-title", name = crate::yuos_glue::tags::display_name(old_name)));
                 if conflict {
-                    dialog = dialog.tertiary_action(widget::text::body("Tag already exists"));
+                    dialog = dialog.tertiary_action(widget::text::body(fl!("tag-exists")));
                 } else {
                     dialog = dialog.tertiary_action(
-                        widget::button::destructive("Delete")
+                        widget::button::destructive(fl!("delete"))
                             .class(crate::glass::sheet_destructive_button())
                             .on_press(Message::DialogDeleteTag(old_name.clone())),
                     );
@@ -9805,7 +9807,7 @@ impl Application for App {
                     )
                     .control(
                         widget::column::with_children([
-                            widget::text_input("Tag name", name.as_str())
+                            widget::text_input(fl!("tag-name"), name.as_str())
                                 .style(crate::glass::sheet_input())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
@@ -9830,9 +9832,9 @@ impl Application for App {
                 let complete_maybe = (!trimmed.is_empty()).then_some(Message::DialogComplete);
                 let cur_paths = paths.clone();
                 crate::sheet::dialog()
-                    .title("New Workspace")
+                    .title(fl!("new-workspace"))
                     .primary_action(
-                        widget::button::suggested("Create")
+                        widget::button::suggested(fl!("create"))
                             .class(crate::glass::sheet_primary_button())
                             .on_press_maybe(complete_maybe.clone()),
                     )
@@ -9843,7 +9845,7 @@ impl Application for App {
                     )
                     .control(
                         widget::column::with_children([widget::text_input(
-                            "Workspace name",
+                            fl!("workspace-name"),
                             name.as_str(),
                         )
                         .style(crate::glass::sheet_input())
@@ -9989,9 +9991,9 @@ impl Application for App {
             }
             DialogPage::PermanentlyDelete { paths } => {
                 let target = if paths.len() == 1 {
-                    format!(
-                        "\"{}\"",
-                        paths[0].file_name().map_or_else(
+                    fl!(
+                        "selected-item",
+                        name = paths[0].file_name().map_or_else(
                             || paths[0].to_string_lossy(),
                             std::ffi::OsStr::to_string_lossy
                         )
@@ -10050,7 +10052,7 @@ impl Application for App {
                 .control(widget::text(error.as_str())),
             DialogPage::DeleteTrash { items } => {
                 let target = if items.len() == 1 {
-                    format!("\"{}\"", items[0].name.to_string_lossy())
+                    fl!("selected-item", name = items[0].name.to_string_lossy())
                 } else {
                     fl!("selected-items", items = items.len())
                 };

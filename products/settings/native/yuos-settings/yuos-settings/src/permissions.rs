@@ -10,9 +10,7 @@ pub async fn call(request: Value) -> Result<Value, String> {
             "manage",
             vec!["__app-permissions".into(), request.to_string()],
         )
-        .map_err(|error| {
-            format!("App permission service: {error}. Update the OS service and refresh Settings.")
-        })
+        .map_err(|error| crate::fl!("app-permissions-service", error = error.to_string()))
     })
     .await
     .map_err(|error| error.to_string())?

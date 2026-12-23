@@ -1,3 +1,4 @@
+use crate::fl;
 use crate::mime_icon::mime_for_path;
 use crate::operation::{Controller, OpReader, OperationError, OperationErrorType, sync_to_disk};
 use cosmic::iced::futures;
@@ -96,7 +97,7 @@ pub fn extract(
                 .map_err(|e| OperationError::from_err(e, controller))?;
         }
         _ => Err(OperationError::from_err(
-            format!("unsupported mime type {mime:?}"),
+            fl!("error-archive-type", kind = mime.essence_str()),
             controller,
         ))?,
     }

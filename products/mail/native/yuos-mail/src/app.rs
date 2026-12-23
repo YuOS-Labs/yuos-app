@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use crate::backend::{self, Account, Folder, FullMessage, MessageSummary, OAuthStatuses};
+use crate::fl;
 use crate::glass;
 use cosmic::app::{Core, Task};
 use cosmic::iced::alignment::{Horizontal, Vertical};
@@ -34,8 +35,6 @@ const ICON_REPLY: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16"
 const ICON_FORWARD: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>"#;
 const ICON_AI: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>"#;
 
-const AI_STYLES: [&str; 3] = ["Formal", "Casual", "Short"];
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
     Google,
@@ -47,25 +46,25 @@ pub enum Provider {
 }
 
 impl Provider {
-    fn title(self) -> &'static str {
+    fn title(self) -> String {
         match self {
-            Self::Google => "Google",
-            Self::Outlook => "Outlook",
-            Self::ICloud => "iCloud",
-            Self::Qq => "QQ Mail",
-            Self::NetEase163 => "163 Mail",
-            Self::Imap => "IMAP",
+            Self::Google => "Google".into(),
+            Self::Outlook => "Outlook".into(),
+            Self::ICloud => "iCloud".into(),
+            Self::Qq => fl!("provider-qq"),
+            Self::NetEase163 => fl!("provider-163"),
+            Self::Imap => "IMAP".into(),
         }
     }
 
-    fn subtitle(self) -> &'static str {
+    fn subtitle(self) -> String {
         match self {
-            Self::Google => "Gmail",
-            Self::Outlook => "Microsoft 365",
-            Self::ICloud => "iCloud Mail",
-            Self::Qq => "qq.com",
-            Self::NetEase163 => "163.com",
-            Self::Imap => "Custom",
+            Self::Google => "Gmail".into(),
+            Self::Outlook => "Microsoft 365".into(),
+            Self::ICloud => fl!("provider-icloud"),
+            Self::Qq => "qq.com".into(),
+            Self::NetEase163 => "163.com".into(),
+            Self::Imap => fl!("provider-custom"),
         }
     }
 
@@ -225,6 +224,7 @@ pub struct MailApp {
     notice: Option<String>,
     oauth: OAuthStatuses,
     ai_menu_open: bool,
+    ai_styles: Vec<String>,
     ai_loading: bool,
     ai_output: Option<String>,
     add_account: Option<AddAccountState>,
@@ -233,6 +233,18 @@ pub struct MailApp {
 
 fn sym_icon(bytes: &'static [u8], size: u16) -> icon::Icon {
     icon::icon(icon::from_svg_bytes(bytes).symbolic(true)).size(size)
+}
+
+fn folder_label(folder: &Folder) -> String {
+    match folder.id.as_str() {
+        "INBOX" => fl!("folder-inbox"),
+        "Drafts" => fl!("folder-drafts"),
+        "Sent" => fl!("folder-sent"),
+        "Archive" => fl!("folder-archive"),
+        "Trash" => fl!("folder-trash"),
+        _ if folder.name.is_empty() => folder.id.clone(),
+        _ => folder.name.clone(),
+    }
 }
 
 fn folder_svg(folder: &Folder) -> &'static [u8] {
@@ -259,7 +271,7 @@ fn folder_svg(folder: &Folder) -> &'static [u8] {
 fn parse_sender(raw: &str) -> (String, String) {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return ("Unknown".into(), String::new());
+        return (fl!("unknown-sender"), String::new());
     }
     if let (Some(lt), Some(gt)) = (trimmed.find('<'), trimmed.rfind('>'))
         && lt < gt
@@ -302,18 +314,12 @@ fn format_recipients(val: &serde_json::Value) -> String {
 impl MailApp {
     fn active_folder_name(&self) -> String {
         if !self.search_query.trim().is_empty() {
-            return "Search".into();
+            return fl!("search");
         }
         self.folders
             .iter()
             .find(|f| f.id == self.active_folder)
-            .map(|f| {
-                if f.name.is_empty() {
-                    f.id.clone()
-                } else {
-                    f.name.clone()
-                }
-            })
+            .map(folder_label)
             .unwrap_or_else(|| self.active_folder.clone())
     }
 
@@ -379,7 +385,7 @@ impl MailApp {
             container(
                 row![
                     icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(24),
-                    text::body("Email").size(15).font(font::semibold()),
+                    text::body(fl!("app-title")).size(15).font(font::semibold()),
                 ]
                 .spacing(9)
                 .align_y(Alignment::Center),
@@ -409,11 +415,7 @@ impl MailApp {
 
             for folder in &self.folders {
                 let active = folder.id == self.active_folder && self.search_query.trim().is_empty();
-                let label = if folder.name.is_empty() {
-                    folder.id.clone()
-                } else {
-                    folder.name.clone()
-                };
+                let label = folder_label(folder);
                 let mut item_row = row![
                     sym_icon(folder_svg(folder), 15),
                     text::body(label)
@@ -444,7 +446,7 @@ impl MailApp {
             button::custom(
                 row![
                     sym_icon(ICON_PLUS, 15),
-                    text::body("Add Account").size(13.5),
+                    text::body(fl!("add-account")).size(13.5),
                 ]
                 .spacing(8)
                 .align_y(Alignment::Center),
@@ -505,7 +507,7 @@ impl MailApp {
         .height(Length::Fixed(52.0))
         .padding([0, 8, 0, 14]);
 
-        let mut search = text_input::search_input("Search", &self.search_query)
+        let mut search = text_input::search_input(fl!("search"), &self.search_query)
             .on_input(Message::SearchChanged)
             .width(Length::Fill);
         if !self.search_query.is_empty() {
@@ -517,7 +519,7 @@ impl MailApp {
             let selected = self.selected_id.as_deref() == Some(msg.id.as_str());
             let (sender_name, _) = parse_sender(&msg.sender);
             let subject = if msg.subject.trim().is_empty() {
-                "(No subject)".to_string()
+                fl!("no-subject")
             } else {
                 msg.subject.clone()
             };
@@ -604,9 +606,12 @@ impl MailApp {
         if !self.accounts.is_empty() {
             left = left.push(
                 button::custom(
-                    row![sym_icon(ICON_DRAFTS, 14), text::body("Compose").size(13.0)]
-                        .spacing(6)
-                        .align_y(Alignment::Center),
+                    row![
+                        sym_icon(ICON_DRAFTS, 14),
+                        text::body(fl!("compose")).size(13.0)
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
                 )
                 .padding([6, 12])
                 .class(glass::primary_button())
@@ -687,7 +692,7 @@ impl MailApp {
         }
 
         if self.ai_menu_open && self.selected_message.is_some() {
-            let chip = |label: &'static str, act: AiAction| {
+            let chip = |label: String, act: AiAction| {
                 button::custom(text::caption(label).size(12.5))
                     .padding([5, 10])
                     .class(glass::secondary_button())
@@ -697,10 +702,10 @@ impl MailApp {
                 .push(
                     container(
                         row![
-                            chip("Summarize", AiAction::Summarize),
-                            chip("Smart Reply", AiAction::SmartReply),
-                            chip("Translate EN", AiAction::TranslateEn),
-                            chip("Translate 中文", AiAction::TranslateZh),
+                            chip(fl!("summarize"), AiAction::Summarize),
+                            chip(fl!("smart-reply"), AiAction::SmartReply),
+                            chip(fl!("translate-en"), AiAction::TranslateEn),
+                            chip(fl!("translate-zh"), AiAction::TranslateZh),
                         ]
                         .spacing(6),
                     )
@@ -728,7 +733,7 @@ impl MailApp {
 
             let mut content = column![
                 text::body(if msg.subject.trim().is_empty() {
-                    "(No subject)".to_string()
+                    fl!("no-subject")
                 } else {
                     msg.subject.clone()
                 })
@@ -767,7 +772,7 @@ impl MailApp {
 
             if self.ai_loading || self.ai_output.is_some() {
                 let ai_body = if self.ai_loading {
-                    "Thinking…".to_string()
+                    fl!("thinking")
                 } else {
                     self.ai_output.clone().unwrap_or_default()
                 };
@@ -809,11 +814,11 @@ impl MailApp {
             if self.active_folder == "Drafts" {
                 content = content.push(
                     row![
-                        button::custom(text::body("Edit Draft").size(13.0))
+                        button::custom(text::body(fl!("edit-draft")).size(13.0))
                             .padding([7, 14])
                             .class(glass::secondary_button())
                             .on_press(Message::EditSelectedDraft),
-                        button::custom(text::body("Send").size(13.0))
+                        button::custom(text::body(fl!("send")).size(13.0))
                             .padding([7, 14])
                             .class(glass::primary_button())
                             .on_press(Message::SendSelectedDraft),
@@ -851,7 +856,7 @@ impl MailApp {
                     container(
                         row![
                             icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(24),
-                            text::body("Email").size(15).font(font::semibold()),
+                            text::body(fl!("app-title")).size(15).font(font::semibold()),
                         ]
                         .spacing(9)
                         .align_y(Alignment::Center),
@@ -873,11 +878,13 @@ impl MailApp {
         let center = container(
             column![
                 icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(64),
-                text::body("Email").size(20.0).font(font::semibold()),
+                text::body(fl!("app-title"))
+                    .size(20.0)
+                    .font(font::semibold()),
                 button::custom(
                     row![
                         sym_icon(ICON_PLUS, 15),
-                        text::body("Add Account").size(14.0)
+                        text::body(fl!("add-account")).size(14.0)
                     ]
                     .spacing(8)
                     .align_y(Alignment::Center),
@@ -907,7 +914,7 @@ impl MailApp {
 
     fn add_account_modal<'a>(&'a self, state: &'a AddAccountState) -> Element<'a, Message> {
         let header = row![
-            text::body("Add Account")
+            text::body(fl!("add-account"))
                 .size(16.0)
                 .font(font::semibold())
                 .width(Length::Fill),
@@ -963,14 +970,14 @@ impl MailApp {
 
         if oauth_ready && !state.force_imap {
             let label = match state.provider {
-                Provider::Google if self.oauth.google.signed_in => "Connect Google",
-                Provider::Google => "Sign in with Google",
-                Provider::Outlook if self.oauth.microsoft.signed_in => "Connect Outlook",
-                _ => "Sign in with Microsoft",
+                Provider::Google if self.oauth.google.signed_in => fl!("connect-google"),
+                Provider::Google => fl!("sign-in-google"),
+                Provider::Outlook if self.oauth.microsoft.signed_in => fl!("connect-outlook"),
+                _ => fl!("sign-in-microsoft"),
             };
             form = form.push(
                 button::custom(
-                    text::body(if state.busy { "Signing in…" } else { label })
+                    text::body(if state.busy { fl!("signing-in") } else { label })
                         .size(14.0)
                         .align_x(Horizontal::Center)
                         .width(Length::Fill),
@@ -985,7 +992,7 @@ impl MailApp {
             if state.provider == Provider::Google {
                 form = form.push(
                     button::custom(
-                        text::caption("Use App Password")
+                        text::caption(fl!("use-app-password"))
                             .align_x(Horizontal::Center)
                             .width(Length::Fill),
                     )
@@ -998,19 +1005,19 @@ impl MailApp {
         } else {
             form = form
                 .push(
-                    text_input::text_input("Email address", &state.email)
+                    text_input::text_input(fl!("email-address"), &state.email)
                         .on_input(Message::AddEmailChanged)
                         .width(Length::Fill),
                 )
                 .push(
-                    text_input::text_input("App password", &state.password)
+                    text_input::text_input(fl!("app-password"), &state.password)
                         .password()
                         .on_input(Message::AddPasswordChanged)
                         .on_submit(|_| Message::SubmitImapAccount)
                         .width(Length::Fill),
                 )
                 .push(
-                    text_input::text_input("Display name", &state.name)
+                    text_input::text_input(fl!("display-name"), &state.name)
                         .on_input(Message::AddNameChanged)
                         .width(Length::Fill),
                 );
@@ -1018,10 +1025,10 @@ impl MailApp {
             if state.provider == Provider::Imap {
                 form = form.push(
                     row![
-                        text_input::text_input("IMAP host:993", &state.imap)
+                        text_input::text_input(fl!("imap-host"), &state.imap)
                             .on_input(Message::AddImapChanged)
                             .width(Length::Fill),
-                        text_input::text_input("SMTP host:587", &state.smtp)
+                        text_input::text_input(fl!("smtp-host"), &state.smtp)
                             .on_input(Message::AddSmtpChanged)
                             .width(Length::Fill),
                     ]
@@ -1032,9 +1039,9 @@ impl MailApp {
             form = form.push(
                 button::custom(
                     text::body(if state.busy {
-                        "Connecting…"
+                        fl!("connecting")
                     } else {
-                        "Connect"
+                        fl!("connect")
                     })
                     .size(14.0)
                     .align_x(Horizontal::Center)
@@ -1073,7 +1080,7 @@ impl MailApp {
 
     fn compose_modal<'a>(&'a self, state: &'a ComposeState) -> Element<'a, Message> {
         let header = row![
-            text::body("New Message")
+            text::body(fl!("new-message"))
                 .size(15.5)
                 .font(font::semibold())
                 .width(Length::Fill),
@@ -1095,13 +1102,13 @@ impl MailApp {
 
         let mut col = column![
             header,
-            text_input::text_input("To", &state.to)
+            text_input::text_input(fl!("to"), &state.to)
                 .on_input(Message::ComposeToChanged)
                 .width(Length::Fill),
-            text_input::text_input("Cc", &state.cc)
+            text_input::text_input(fl!("cc"), &state.cc)
                 .on_input(Message::ComposeCcChanged)
                 .width(Length::Fill),
-            text_input::text_input("Subject", &state.subject)
+            text_input::text_input(fl!("subject"), &state.subject)
                 .on_input(Message::ComposeSubjectChanged)
                 .width(Length::Fill),
         ]
@@ -1110,16 +1117,16 @@ impl MailApp {
         if state.show_ai {
             col = col.push(
                 row![
-                    text_input::text_input("What should Yu write?", &state.ai_intent)
+                    text_input::text_input(fl!("ai-intent"), &state.ai_intent)
                         .on_input(Message::ComposeAiIntentChanged)
                         .on_submit(|_| Message::ComposeAiGenerate)
                         .width(Length::Fill),
                     dropdown(
-                        &AI_STYLES,
+                        &self.ai_styles,
                         Some(state.ai_style),
                         Message::ComposeAiStyleChanged,
                     ),
-                    button::custom(text::body("Generate").size(13.0))
+                    button::custom(text::body(fl!("generate")).size(13.0))
                         .padding([6, 12])
                         .class(glass::primary_button())
                         .on_press_maybe((!state.busy).then_some(Message::ComposeAiGenerate)),
@@ -1131,7 +1138,7 @@ impl MailApp {
 
         col = col.push(
             text_editor(&state.body)
-                .placeholder("Write your message…")
+                .placeholder(fl!("write-message"))
                 .on_action(Message::ComposeBodyAction)
                 .height(Length::Fixed(240.0)),
         );
@@ -1143,12 +1150,17 @@ impl MailApp {
         col = col.push(
             row![
                 horizontal_space().width(Length::Fill),
-                button::custom(text::body("Save Draft").size(13.0))
+                button::custom(text::body(fl!("save-draft")).size(13.0))
                     .padding([7, 14])
                     .class(glass::secondary_button())
                     .on_press_maybe((!state.busy).then_some(Message::ComposeSaveDraft)),
                 button::custom(
-                    text::body(if state.busy { "Sending…" } else { "Send" }).size(13.0),
+                    text::body(if state.busy {
+                        fl!("sending")
+                    } else {
+                        fl!("send")
+                    })
+                    .size(13.0),
                 )
                 .padding([7, 16])
                 .class(glass::primary_button())
@@ -1214,6 +1226,7 @@ impl Application for MailApp {
             notice: None,
             oauth: OAuthStatuses::default(),
             ai_menu_open: false,
+            ai_styles: vec![fl!("style-formal"), fl!("style-casual"), fl!("style-short")],
             ai_loading: false,
             ai_output: None,
             add_account: None,
@@ -1221,7 +1234,7 @@ impl Application for MailApp {
         };
 
         let title_task = if let Some(id) = app.core.main_window_id() {
-            app.set_window_title("Email".to_string(), id)
+            app.set_window_title(fl!("app-title"), id)
         } else {
             Task::none()
         };
@@ -1500,7 +1513,7 @@ impl Application for MailApp {
                     || st.imap.trim().is_empty()
                     || st.smtp.trim().is_empty()
                 {
-                    st.error = Some("Enter email, app password, and server addresses.".into());
+                    st.error = Some(fl!("error-account-fields"));
                     return Task::none();
                 }
                 st.busy = true;
@@ -1556,7 +1569,7 @@ impl Application for MailApp {
                     } else {
                         format!("Fwd: {}", msg.subject)
                     };
-                    let body = format!("\n\n--- Forwarded ---\n{}", msg.body);
+                    let body = format!("\n\n--- {} ---\n{}", fl!("forwarded"), msg.body);
                     self.compose = Some(ComposeState::new(
                         String::new(),
                         String::new(),
@@ -1672,7 +1685,7 @@ impl Application for MailApp {
                     return Task::none();
                 };
                 if c.to.trim().is_empty() || c.subject.trim().is_empty() {
-                    c.error = Some("To and Subject are required.".into());
+                    c.error = Some(fl!("error-draft-fields"));
                     return Task::none();
                 }
                 c.busy = true;
@@ -1698,7 +1711,7 @@ impl Application for MailApp {
                 };
                 let body = c.body.text();
                 if c.to.trim().is_empty() || c.subject.trim().is_empty() || body.trim().is_empty() {
-                    c.error = Some("To, Subject, and message body are required.".into());
+                    c.error = Some(fl!("error-send-fields"));
                     return Task::none();
                 }
                 c.busy = true;

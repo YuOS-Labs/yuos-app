@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use std::collections::{BTreeMap, HashMap};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{button, icon};
@@ -10,6 +10,7 @@ use slotmap::{Key, SlotMap};
 use yuos_settings_page::section::Entity;
 use yuos_settings_page::{self as page, Content, Info, Section};
 
+use crate::localize::manifest_text;
 use crate::widget::text;
 
 #[derive(Clone, Debug)]
@@ -19,6 +20,14 @@ pub struct App {
     package: String,
     also: Vec<String>,
     removable: bool,
+}
+
+/// A Yu OS App that has a window.
+#[derive(Clone, Debug)]
+pub struct DesktopApp {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
 }
 
 #[derive(Clone, Debug)]
@@ -143,7 +152,7 @@ fn reload() -> Task<crate::pages::Message> {
 
 /// `target` is `<user|system>:<flatpak app id>`.
 fn uninstall_flatpak(target: &str) -> Result<(), String> {
-    let (scope, id) = target.split_once(':').ok_or("Invalid Flatpak app")?;
+    let (scope, id) = target.split_once(':').ok_or_else(|| fl!("error-response", error = target))?;
     let output = std::process::Command::new("flatpak")
         .args(["uninstall", "--noninteractive", &format!("--{scope}"), id])
         .output()
@@ -155,7 +164,7 @@ fn uninstall_flatpak(target: &str) -> Result<(), String> {
     }
 }
 
-fn app_icon(name: &str, size: u16) -> icon::Icon {
+pub fn app_icon(name: &str, size: u16) -> icon::Icon {
     if name.starts_with('/') {
         icon::icon(icon::from_path(PathBuf::from(name))).size(size)
     } else {
@@ -197,10 +206,59 @@ fn list() -> Section<crate::pages::Message> {
         })
 }
 
+const YUOS_APPS: &str = "/usr/lib/yuos/apps";
+
+fn manifest(dir: &Path) -> Option<serde_json::Value> {
+    serde_json::from_slice(&std::fs::read(dir.join("app.json")).ok()?).ok()
+}
+
+/// The installed Yu OS Apps with their folders and manifests.
+fn yuos_apps() -> Vec<(PathBuf, serde_json::Value)> {
+    std::fs::read_dir(YUOS_APPS)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|dir| Some((dir.path(), manifest(&dir.path())?)))
+        .collect()
+}
+
+/// The App's id and its name in the user's language.
+fn id_and_name(dir: &Path, manifest: &serde_json::Value) -> (String, String) {
+    let id = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let name = manifest_text(&manifest["name"]).unwrap_or(&id).to_owned();
+    (id, name)
+}
+
+/// The name of an installed Yu OS App in the user's language, or the id of any other App.
+pub fn app_name(id: &str) -> String {
+    let dir = Path::new(YUOS_APPS).join(id);
+    manifest(&dir).map_or_else(|| id.to_owned(), |manifest| id_and_name(&dir, &manifest).1)
+}
+
+/// The installed Yu OS Apps that have a window, by name.
+pub fn desktop_apps() -> Vec<DesktopApp> {
+    let mut apps: Vec<DesktopApp> = yuos_apps()
+        .into_iter()
+        .filter(|(_, manifest)| manifest["desktop"].is_object())
+        .map(|(dir, manifest)| {
+            let (id, name) = id_and_name(&dir, &manifest);
+            let entries = dir.join("resources/usr/share/applications");
+            let icon = freedesktop_desktop_entry::Iter::new(std::iter::once(entries))
+                .entries(None::<&[&str]>)
+                .min_by_key(|entry| entry.appid.len())
+                .and_then(|entry| entry.icon().map(str::to_owned))
+                .unwrap_or_else(|| "application-x-executable".into());
+            DesktopApp { id, name, icon }
+        })
+        .collect();
+    apps.sort_by_key(|app| app.name.to_lowercase());
+    apps
+}
+
 /// Every installed app, with or without a window, grouped by the package that
 /// installed it.
 fn load() -> Vec<App> {
-    let locales = freedesktop_desktop_entry::get_languages_from_env();
+    let locales = crate::localize::desktop_languages();
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let flatpak_dirs = [
         ("user", home.join(".local/share/flatpak/exports/share/applications")),
@@ -227,18 +285,9 @@ fn load() -> Vec<App> {
         found.push((entry.path.clone(), entry.appid.clone(), name.into_owned(), icon));
     }
     let desktop = found.len();
-    if let Ok(dirs) = std::fs::read_dir("/usr/lib/yuos/apps") {
-        for dir in dirs.flatten() {
-            let Ok(bytes) = std::fs::read(dir.path().join("app.json")) else { continue };
-            let Ok(manifest) = serde_json::from_slice::<serde_json::Value>(&bytes) else { continue };
-            let id = dir.file_name().to_string_lossy().into_owned();
-            let name = &manifest["name"];
-            let name = name.as_str()
-                .or_else(|| locales.iter().find_map(|locale| name[locale.as_str()].as_str()))
-                .or_else(|| name["en"].as_str())
-                .map_or_else(|| id.clone(), str::to_owned);
-            found.push((dir.path(), id, name, "application-x-executable".into()));
-        }
+    for (dir, manifest) in yuos_apps() {
+        let (id, name) = id_and_name(&dir, &manifest);
+        found.push((dir, id, name, "application-x-executable".into()));
     }
 
     let packaged: Vec<PathBuf> = found.iter().map(|app| app.0.clone()).filter(|path| !flatpak.contains_key(path)).collect();

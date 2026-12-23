@@ -2,6 +2,7 @@
 
 use crate::config::{AppTheme, Config};
 use crate::features::accounts::{self as accounts_feature, AccountsAction};
+use crate::features::calendar::month::month_name;
 use crate::features::calendar::{
     CalendarAction, CalendarAnchor, CalendarMessage, CalendarSlot, EventSelection, LocalCalendar,
 };
@@ -470,7 +471,7 @@ impl cosmic::Application for AppModel {
                 self.calendar
                     .days()
                     .iter()
-                    .map(|m| m.to_string())
+                    .map(|day| fl!("calendar-day", day = (*day)))
                     .collect::<Vec<String>>(),
                 self.calendar
                     .days()
@@ -495,8 +496,8 @@ impl cosmic::Application for AppModel {
             widget::dropdown(
                 self.calendar
                     .months()
-                    .iter()
-                    .map(|m| m.to_string())
+                    .into_iter()
+                    .map(month_name)
                     .collect::<Vec<String>>(),
                 self.calendar
                     .months()
@@ -522,7 +523,7 @@ impl cosmic::Application for AppModel {
                 self.calendar
                     .years()
                     .iter()
-                    .map(|m| m.to_string())
+                    .map(|year| fl!("calendar-year", year = (*year)))
                     .collect::<Vec<String>>(),
                 self.calendar
                     .years()
@@ -748,7 +749,7 @@ impl cosmic::Application for AppModel {
                         self.calendar.day_view(&storage, self).into()
                     }
                 }
-                None => widget::text::title1("Welcome")
+                None => widget::text::title1(fl!("welcome"))
                     .apply(widget::container)
                     .width(Length::Fill)
                     .height(Length::Fill)

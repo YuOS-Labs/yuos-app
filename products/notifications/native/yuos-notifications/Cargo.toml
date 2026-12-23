@@ -6,6 +6,9 @@ edition = "2024"
 rust-version = "1.93"
 
 [dependencies]
+i18n-embed = { version = "0.16", features = ["fluent-system"] }
+i18n-embed-fl = "0.10"
+rust-embed = "8"
 libcosmic = { git = "https://github.com/pop-os/libcosmic", default-features = false, features = [
     "autosize",
     "dbus-config",

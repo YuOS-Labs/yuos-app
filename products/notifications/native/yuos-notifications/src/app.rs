@@ -569,7 +569,7 @@ impl cosmic::Application for YuOsNotifications {
                 }
             }
             Message::ReportIssue(id, summary, body) => {
-                let hint = format!("Notification error — {summary}: {body}");
+                let hint = crate::fl!("error-report", summary = summary, body = body);
                 std::thread::spawn(move || {
                     let ctx = yuos_sdk::gui::Context {
                         app_id: "yuos-notifications".to_string(),

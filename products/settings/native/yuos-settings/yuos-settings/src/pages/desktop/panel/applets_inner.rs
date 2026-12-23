@@ -578,7 +578,7 @@ impl<'a> TryFrom<Cow<'a, Path>> for Applet<'static> {
 
     fn try_from(path: Cow<'a, Path>) -> Result<Self, Self::Error> {
         let content = std::fs::read_to_string(path.as_ref())?;
-        let languages = freedesktop_desktop_entry::get_languages_from_env();
+        let languages = crate::localize::desktop_languages();
         let entry = DesktopEntry::from_str(path.as_ref(), &content, Some(&languages))?;
         if entry.desktop_entry("X-CosmicApplet").is_none() {
             anyhow::bail!("Not an applet");

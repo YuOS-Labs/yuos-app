@@ -1469,7 +1469,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                         &descriptions[additional_scale_options],
                         widget::spin_button(
                             format!("{}%", page.adjusted_scale),
-                            "additional display scale",
+                            &descriptions[additional_scale_options],
                             page.adjusted_scale,
                             5,
                             0,

@@ -7,6 +7,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, RwLock};
 
+use crate::fl;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -86,6 +87,20 @@ impl TagColor {
             "gray" | "grey" | "archive" | "灰" | "灰色" => Self::Gray,
             _ => Self::Blue,
         }
+    }
+}
+
+/// The label shown for a tag; the built-in color tags are translated.
+pub fn display_name(name: &str) -> String {
+    match name {
+        "Red" => fl!("tag-red"),
+        "Orange" => fl!("tag-orange"),
+        "Yellow" => fl!("tag-yellow"),
+        "Green" => fl!("tag-green"),
+        "Blue" => fl!("tag-blue"),
+        "Purple" => fl!("tag-purple"),
+        "Gray" => fl!("tag-gray"),
+        _ => name.to_string(),
     }
 }
 
@@ -217,13 +232,13 @@ fn with_write<R>(
 fn validate_tag_name(raw: &str) -> Result<String, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err("Tag name cannot be empty".into());
+        return Err(fl!("tag-name-empty"));
     }
     if trimmed.chars().count() > 64 {
-        return Err("Tag name is too long".into());
+        return Err(fl!("tag-name-long"));
     }
     if trimmed.chars().any(char::is_control) {
-        return Err("Tag name cannot contain control characters".into());
+        return Err(fl!("tag-name-control"));
     }
     Ok(trimmed.to_string())
 }
@@ -539,7 +554,7 @@ pub fn create_tag(
 pub fn set_tag_color(name: &str, color: TagColor) -> Result<(), String> {
     with_write(|store| {
         let Some(tag) = store.tags.iter_mut().find(|t| t.name == name) else {
-            return Err(format!("Tag `{name}` not found"));
+            return Err(fl!("tag-not-found", name = name));
         };
         if tag.color == color {
             return Ok(((), false));
@@ -558,10 +573,10 @@ pub fn rename_tag(old_name: &str, new_name: &str, color: TagColor) -> Result<Str
                 .iter()
                 .any(|t| t.name != old_name && t.name.to_lowercase() == clean.to_lowercase())
         {
-            return Err(format!("Tag `{clean}` already exists"));
+            return Err(fl!("tag-exists"));
         }
         let Some(tag) = store.tags.iter_mut().find(|t| t.name == old_name) else {
-            return Err(format!("Tag `{old_name}` not found"));
+            return Err(fl!("tag-not-found", name = old_name));
         };
         tag.name = clean.clone();
         tag.color = color;

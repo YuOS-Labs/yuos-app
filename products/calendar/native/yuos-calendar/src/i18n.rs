@@ -6,16 +6,20 @@ use std::sync::LazyLock;
 
 use i18n_embed::{
     fluent::{fluent_language_loader, FluentLanguageLoader},
-    unic_langid::LanguageIdentifier,
     DefaultLocalizer, LanguageLoader, Localizer,
 };
 use rust_embed::RustEmbed;
 
-/// Applies the requested language(s) to requested translations from the `fl!()` macro.
-pub fn init(requested_languages: &[LanguageIdentifier]) {
-    if let Err(why) = localizer().select(requested_languages) {
+/// Shows the texts of the `fl!()` macro in the user's language.
+pub fn init() {
+    let requested: Vec<_> = yuos_sdk::i18n::preferred_languages()
+        .iter()
+        .filter_map(|tag| tag.parse().ok())
+        .collect();
+    if let Err(why) = localizer().select(&requested) {
         eprintln!("error while loading fluent localizations: {why}");
     }
+    LANGUAGE_LOADER.set_use_isolating(false);
 }
 
 // Get the `Localizer` to be used for localizing this library.
@@ -46,6 +50,6 @@ macro_rules! fl {
     }};
 
     ($message_id:literal, $($args:expr),*) => {{
-        i18n_embed_fl::fl!($crate::i18n::LANGUAGE_LOADER, $message_id, $($args) *)
+        i18n_embed_fl::fl!($crate::i18n::LANGUAGE_LOADER, $message_id, $($args),*)
     }};
 }

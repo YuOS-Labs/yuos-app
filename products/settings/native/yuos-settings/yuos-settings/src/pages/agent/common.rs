@@ -1505,6 +1505,14 @@ enum CredentialArg {
     KeepExisting,
 }
 
+fn unexpected(error: impl std::fmt::Display) -> String {
+    crate::fl!("error-response", error = error.to_string())
+}
+
+fn not_run(error: std::io::Error) -> String {
+    crate::fl!("error-command", command = "yu", error = error.to_string())
+}
+
 pub async fn load(modality: Modality) -> Loaded {
     let providers_fut = providers(modality);
     let status_fut = status(modality);
@@ -1514,7 +1522,7 @@ pub async fn load(modality: Modality) -> Loaded {
 
 async fn providers(modality: Modality) -> Result<ProvidersDoc, String> {
     let stdout = yu_setup(&["--providers", modality.as_arg()], None).await?;
-    serde_json::from_str(&stdout).map_err(|e| format!("invalid providers JSON: {e}"))
+    serde_json::from_str(&stdout).map_err(unexpected)
 }
 
 async fn status(modality: Modality) -> Result<Status, String> {
@@ -1522,7 +1530,7 @@ async fn status(modality: Modality) -> Result<Status, String> {
         return decision_settings("decision-status", None).await;
     }
     let stdout = yu_setup(&[modality.as_arg(), "--status"], None).await?;
-    serde_json::from_str(&stdout).map_err(|e| format!("invalid status JSON: {e}"))
+    serde_json::from_str(&stdout).map_err(unexpected)
 }
 
 async fn apply(modality: Modality, args: ApplyArgs) -> Result<ApplyResult, String> {
@@ -1565,7 +1573,7 @@ async fn apply(modality: Modality, args: ApplyArgs) -> Result<ApplyResult, Strin
     };
     let refs: Vec<&str> = argv.iter().map(String::as_str).collect();
     let stdout = yu_setup(&refs, stdin).await?;
-    serde_json::from_str(&stdout).map_err(|e| format!("invalid apply JSON: {e}"))
+    serde_json::from_str(&stdout).map_err(unexpected)
 }
 
 async fn test(modality: Modality) -> Result<TestResult, String> {
@@ -1573,7 +1581,7 @@ async fn test(modality: Modality) -> Result<TestResult, String> {
         return decision_settings("decision-test", None).await;
     }
     let stdout = yu_setup(&[modality.as_arg(), "test"], None).await?;
-    serde_json::from_str(&stdout).map_err(|e| format!("invalid test JSON: {e}"))
+    serde_json::from_str(&stdout).map_err(unexpected)
 }
 
 async fn reset(modality: Modality) -> Result<(), String> {
@@ -1606,7 +1614,7 @@ async fn decision_settings<T: serde::de::DeserializeOwned>(
     .await
     .map_err(|error| error.to_string())?;
     if value["modality"] != "decision" {
-        return Err("Invalid Decision settings response".into());
+        return Err(unexpected("decision-settings"));
     }
     serde_json::from_value(value).map_err(|error| error.to_string())
 }
@@ -1622,22 +1630,21 @@ const MIN_OAUTH_POLL_SECS: u64 = 5;
 
 async fn oauth_start(provider: &str) -> Result<DeviceCodeView, String> {
     let stdout = yu_setup(&["text", "oauth-start", "--provider", provider], None).await?;
-    let v: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| format!("invalid oauth-start JSON: {e}"))?;
+    let v: serde_json::Value = serde_json::from_str(&stdout).map_err(unexpected)?;
     let user_code = v
         .get("user_code")
         .and_then(|x| x.as_str())
-        .ok_or_else(|| "oauth-start: missing user_code".to_string())?
+        .ok_or_else(|| unexpected("user_code"))?
         .to_string();
     let verification_uri = v
         .get("verification_uri")
         .and_then(|x| x.as_str())
-        .ok_or_else(|| "oauth-start: missing verification_uri".to_string())?
+        .ok_or_else(|| unexpected("verification_uri"))?
         .to_string();
     let device_code = v
         .get("device_code")
         .and_then(|x| x.as_str())
-        .ok_or_else(|| "oauth-start: missing device_code".to_string())?
+        .ok_or_else(|| unexpected("device_code"))?
         .to_string();
     let interval = v
         .get("interval")
@@ -1665,12 +1672,11 @@ async fn oauth_poll(provider: &str, device_code: &str) -> Result<PollStatus, Str
         None,
     )
     .await?;
-    let v: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| format!("invalid oauth-poll JSON: {e}"))?;
+    let v: serde_json::Value = serde_json::from_str(&stdout).map_err(unexpected)?;
     let status = v
         .get("status")
         .and_then(|x| x.as_str())
-        .ok_or_else(|| "oauth-poll: missing status".to_string())?;
+        .ok_or_else(|| unexpected("status"))?;
     match status {
         "pending" => Ok(PollStatus::Pending),
         "slow_down" => Ok(PollStatus::SlowDown {
@@ -1688,18 +1694,17 @@ async fn oauth_poll(provider: &str, device_code: &str) -> Result<PollStatus, Str
         }),
         "expired" => Ok(PollStatus::Expired),
         "denied" => Ok(PollStatus::Denied),
-        other => Err(format!("oauth-poll: unexpected status `{other}`")),
+        other => Err(unexpected(other)),
     }
 }
 
 async fn fetch_oauth_models(provider: &str) -> Result<Vec<String>, String> {
     let stdout = yu_setup(&["text", "models", "--provider", provider], None).await?;
-    let v: serde_json::Value =
-        serde_json::from_str(&stdout).map_err(|e| format!("invalid models JSON: {e}"))?;
+    let v: serde_json::Value = serde_json::from_str(&stdout).map_err(unexpected)?;
     let arr = v
         .get("models")
         .and_then(|x| x.as_array())
-        .ok_or_else(|| "models: missing `models` array".to_string())?;
+        .ok_or_else(|| unexpected("models"))?;
     let mut out = Vec::with_capacity(arr.len());
     for entry in arr {
         if let Some(name) = entry.get("name").and_then(|x| x.as_str()) {
@@ -1724,7 +1729,11 @@ fn format_yu_setup_error(stdout: String, stderr: String, status_desc: &str) -> S
     } else if !stdout.trim().is_empty() {
         stdout
     } else {
-        format!("`yu agent setup` exited with {status_desc}")
+        crate::fl!(
+            "error-exit",
+            command = "yu agent setup",
+            status = status_desc
+        )
     };
     if let Ok(value) = serde_json::from_str::<serde_json::Value>(&message) {
         let err = value.get("error").and_then(|v| v.as_str()).unwrap_or("");
@@ -1745,10 +1754,12 @@ fn format_yu_setup_error(stdout: String, stderr: String, status_desc: &str) -> S
             combined.push_str(details);
         }
         if !fix.is_empty() {
-            if !combined.is_empty() {
-                combined.push_str("\nFix: ");
+            if combined.is_empty() {
+                combined.push_str(fix);
+            } else {
+                combined.push('\n');
+                combined.push_str(&crate::fl!("agent-error-fix", fix = fix));
             }
-            combined.push_str(fix);
         }
         if !combined.is_empty() {
             message = combined;
@@ -1777,24 +1788,16 @@ async fn yu_setup(extra_argv: &[&str], stdin_input: Option<String>) -> Result<St
         cmd.stdin(Stdio::null());
     }
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("failed to spawn `yu`: {e}"))?;
+    let mut child = cmd.spawn().map_err(not_run)?;
 
     if let Some(input) = stdin_input {
         if let Some(mut stdin) = child.stdin.take() {
-            stdin
-                .write_all(input.as_bytes())
-                .await
-                .map_err(|e| format!("failed to write stdin: {e}"))?;
+            stdin.write_all(input.as_bytes()).await.map_err(not_run)?;
             drop(stdin);
         }
     }
 
-    let output = child
-        .wait_with_output()
-        .await
-        .map_err(|e| format!("failed to wait on `yu`: {e}"))?;
+    let output = child.wait_with_output().await.map_err(not_run)?;
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
 

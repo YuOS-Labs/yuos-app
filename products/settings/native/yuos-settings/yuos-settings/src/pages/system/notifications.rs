@@ -114,7 +114,7 @@ async fn request(request: Request) -> Result<Preferences, String> {
     } = request
         && preferences != notification_preferences
     {
-        return Err("Yu OS did not confirm the requested notification preferences".into());
+        return Err(fl!("error-not-confirmed"));
     }
     Ok(preferences)
 }

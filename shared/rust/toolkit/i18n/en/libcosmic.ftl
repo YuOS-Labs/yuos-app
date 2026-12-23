@@ -37,3 +37,7 @@ saturday = Saturday
 sat = Sat
 sunday = Sunday
 sun = Sun
+
+# Spin Button
+decrease = { $name } decrease
+increase = { $name } increase

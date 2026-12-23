@@ -465,7 +465,7 @@ impl std::fmt::Display for OperationError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match &self.kind {
             OperationErrorType::Generic(s) => s.fmt(f),
-            OperationErrorType::PasswordRequired => f.write_str("Password required"),
+            OperationErrorType::PasswordRequired => f.write_str(&fl!("extract-password-required")),
         }
     }
 }
@@ -670,7 +670,7 @@ impl Operation {
                         let controller = controller_c;
                         let Some(relative_root) = to.parent() else {
                             return Err(OperationError::from_err(
-                                format!("path {} has no parent directory", to.display()),
+                                fl!("error-no-parent", path = to.display().to_string()),
                                 &controller,
                             ));
                         };
@@ -944,11 +944,7 @@ impl Operation {
 
                             // Return an error to signal partial failure
                             return Err(OperationError::from_err(
-                                format!(
-                                    "Failed to delete {} of {} items. Check log for details.",
-                                    errors.len(),
-                                    count
-                                ),
+                                fl!("error-delete-items", failed = errors.len(), count = count),
                                 &controller,
                             ));
                         }
@@ -1225,7 +1221,7 @@ fn wrap_compio_spawn_error(err: Box<dyn std::any::Any + Send>) -> OperationError
     if let Ok(err) = err.downcast() {
         *err
     } else {
-        OperationError::from_msg("compio runtime spawn failed")
+        OperationError::from_msg(fl!("error-stopped"))
     }
 }
 

@@ -19,9 +19,7 @@ use crate::owner_config::{self as cosmic_config, ConfigGet, ConfigSet};
 use cosmic_settings_config::shortcuts::SystemActions;
 use cosmic_settings_config::shortcuts::action::System;
 use yuos_settings_page::{self as page, Section, section};
-use freedesktop_desktop_entry::{
-    DesktopEntry, Iter as DesktopEntryIter, default_paths, get_languages_from_env,
-};
+use freedesktop_desktop_entry::{DesktopEntry, Iter as DesktopEntryIter, default_paths};
 use mime_apps::App;
 use slotmap::SlotMap;
 
@@ -385,7 +383,7 @@ fn assign_default_terminal(config: &cosmic_config::Config, appid: &str) {
 
     // if we find a valid .desktop file, we can grab its exec
     if let Some(resolved_path) = resolved_path {
-        let desktop_entry = DesktopEntry::from_path(resolved_path, Some(&get_languages_from_env()));
+        let desktop_entry = DesktopEntry::from_path(resolved_path, Some(&crate::localize::desktop_languages()));
 
         if let Ok(desktop_entry) = desktop_entry
             && let Some(exec) = desktop_entry.exec()

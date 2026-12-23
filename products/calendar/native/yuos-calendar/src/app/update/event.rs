@@ -8,6 +8,7 @@ use crate::features::event::recurrence::{RecurrenceEnd, RecurrenceFreq};
 use crate::features::event::state::{AlertDraft, EventEditorState, RecurrenceScope};
 use crate::features::event::EventMessage;
 use crate::fl;
+use crate::shared::error::reason;
 use crate::shared::ids::EventId;
 use cosmic::prelude::*;
 use cosmic::widget;
@@ -450,7 +451,7 @@ impl AppModel {
                 }
                 Err(err) => {
                     tracing::error!("failed to delete event: {err}");
-                    tasks.push(self.toast(fl!("event-delete-error", error = err.as_str())));
+                    tasks.push(self.toast(fl!("event-delete-error", error = reason(&err))));
                     if let Some(state) = self.editing_event.as_mut() {
                         state.writing = false;
                     }

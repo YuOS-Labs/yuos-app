@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::product;
+use crate::fl;
 
 const SYSTEM: &str = "Help the user understand a document. The user message is JSON \
     with an operation, an optional instruction and document content. Follow the operation \
@@ -27,7 +28,7 @@ pub struct SearchHit {
 }
 
 fn path_arg(path: &Path) -> Result<&str, String> {
-    path.to_str().ok_or_else(|| format!("non-UTF-8 document path: {path:?}"))
+    path.to_str().ok_or_else(|| fl!("error-file-name"))
 }
 
 pub(crate) async fn transform(
@@ -72,10 +73,10 @@ pub(crate) async fn transform(
         ).map_err(|error| error.to_string())?;
         check()?;
         if !response.output.tool_calls.is_empty() {
-            return Err("Files AI returned tool calls instead of document text".into());
+            return Err(fl!("ai-no-text"));
         }
         Ok(response.output.text)
-    }).await.map_err(|error| format!("Files AI worker: {error}"))?
+    }).await.map_err(|_| fl!("error-stopped"))?
 }
 
 pub async fn rewrite(path: PathBuf, instruction: String) -> Result<String, String> {
@@ -91,7 +92,7 @@ pub async fn search(query: String, max_results: usize) -> Result<Vec<SearchHit>,
 
 pub async fn find_similar(path: PathBuf, max_results: usize) -> Result<Vec<SearchHit>, String> {
     let query = path.file_stem().and_then(|name| name.to_str())
-        .ok_or_else(|| format!("cannot derive search query from {path:?}"))?.trim().to_string();
+        .ok_or_else(|| fl!("error-file-name"))?.trim().to_string();
     if query.is_empty() {
         return Ok(Vec::new());
     }

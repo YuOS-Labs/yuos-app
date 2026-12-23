@@ -1,6 +1,7 @@
 album = Album: {$album}
 release-year = Year: {$year}
 audio = Audio
+audio-track = Audio #{ $number }
 media-folders = Media folders
 no-video-or-audio-file-open = No video or audio file open
 loading-media = Loading media…
@@ -9,20 +10,8 @@ off = Off
 open-file = Open file
 open-folder = Open folder
 subtitles = Subtitles
+subtitle-track = Subtitle #{ $number }
 unknown-author = Unknown Author
-untitled = Untitled
-
-# Context Pages
-
-## Settings
-settings = Settings
-
-### Appearance
-appearance = Appearance
-theme = Theme
-match-desktop = Match desktop
-dark = Dark
-light = Light
 
 # Menu
 

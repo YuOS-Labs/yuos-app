@@ -557,7 +557,7 @@ impl App {
 
         tokio::task::spawn_blocking(move || {
             let desktop_id = desktop_id.strip_suffix(".desktop").unwrap_or(&desktop_id);
-            let locales = fde::get_languages_from_env();
+            let locales = localize::desktop_languages();
             let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
             let paths = fde::default_paths().chain([
                 home.join(".local/share/flatpak/exports/share/applications"),
@@ -2090,10 +2090,10 @@ impl Application for App {
 
     /// Creates the application, and optionally emits command on initialize.
     fn init(core: Core, flags: Self::Flags) -> (Self, Task<Self::Message>) {
-        let locale = sys_locale::get_locale().unwrap_or_else(|| {
-            log::warn!("failed to get system locale, falling back to en-US");
-            String::from("en-US")
-        });
+        let locale = yuos_sdk::i18n::preferred_languages()
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| "en-US".into());
 
         let app_themes = vec![fl!("match-desktop"), fl!("dark"), fl!("light")];
 
@@ -2849,7 +2849,10 @@ impl Application for App {
                                     .await
                                     .unwrap()
                                 }
-                                None => Err(format!("backend {:?} not found", op.backend_name)),
+                                None => Err(fl!(
+                                    "backend-not-found",
+                                    name = op.backend_name.to_string()
+                                )),
                             };
 
                             match res {

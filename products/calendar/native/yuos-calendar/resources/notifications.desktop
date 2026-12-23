@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Calendar Event Alerts
-Name[pl]=Alerty wydarzeń kalendarza
+Name[zh_CN]=日历日程提醒
 Exec=cosmic-ext-calendar --notification-worker
 TryExec=cosmic-ext-calendar
 Terminal=false

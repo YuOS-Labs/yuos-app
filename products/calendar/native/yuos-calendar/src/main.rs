@@ -13,7 +13,7 @@ pub use shared::error::{Error, Result};
 
 fn main() {
     if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
-        init_languages();
+        i18n::init();
         if let Err(error) = mcp::run() {
             eprintln!("{error}");
             std::process::exit(1);
@@ -37,7 +37,7 @@ fn main() {
         }
         return;
     }
-    init_languages();
+    i18n::init();
     let mut commands = yuos_sdk::app::App::new();
     for operation in service::OPERATIONS {
         commands = commands.command(operation, move |args| {
@@ -48,10 +48,6 @@ fn main() {
         eprintln!("{error}");
         std::process::exit(1);
     }
-}
-
-fn init_languages() {
-    i18n::init(&i18n_embed::DesktopLanguageRequester::requested_languages());
 }
 
 fn run_desktop() -> cosmic::iced::Result {

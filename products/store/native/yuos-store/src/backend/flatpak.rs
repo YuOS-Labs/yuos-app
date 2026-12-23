@@ -13,9 +13,7 @@ use std::{
 
 use super::{Backend, Package};
 use crate::app_info::AppUrl;
-use crate::{
-    AppId, AppInfo, AppstreamCache, Operation, OperationKind, RepositoryRemoveError,
-};
+use crate::{AppId, AppInfo, AppstreamCache, Operation, OperationKind, RepositoryRemoveError, fl};
 
 #[derive(Debug)]
 pub struct Flatpak {
@@ -591,7 +589,7 @@ impl Backend for Flatpak {
                                         ) == 0
                                         {
                                             let error_message = if error.is_null() {
-                                                "unspecified error".to_string()
+                                                fl!("unspecified-error")
                                             } else {
                                                 libflatpak::glib::Error::from_glib_ptr_borrow(
                                                     &error,
@@ -600,9 +598,11 @@ impl Backend for Flatpak {
                                                 .to_string()
                                             };
                                             //TODO: get message from error
-                                            return Err(format!(
-                                                "failed to rebase {} to {}: {}",
-                                                r_str, eol_rebase, error_message
+                                            return Err(fl!(
+                                                "flatpak-replace-failed",
+                                                old = r_str.to_string(),
+                                                new = eol_rebase.to_string(),
+                                                error = error_message
                                             )
                                             .into());
                                         }

@@ -10,7 +10,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::Operation;
+use crate::{Operation, fl};
 
 const HISTORY_LIMIT: usize = 128;
 const INTENT_BYTES: u64 = 64 * 1024;
@@ -86,10 +86,10 @@ impl Intent {
     /// directly through PackageKit or Flatpak.
     pub fn for_operation(op: &Operation) -> io::Result<Self> {
         let [info] = op.infos.as_slice() else {
-            return Err(io::Error::other("Select one Yu App"));
+            return Err(io::Error::other(fl!("package-select-one")));
         };
         let release = info.releases.first().ok_or_else(|| {
-            io::Error::other("The official App has no authenticated release version")
+            io::Error::other(fl!("package-no-version"))
         })?;
         let mut bytes = [0; 16];
         fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
@@ -172,7 +172,7 @@ impl Intent {
         let directory = history_directory()?;
         fs::create_dir_all(&directory)?;
         if fs::read_dir(&directory)?.take(HISTORY_LIMIT).count() >= HISTORY_LIMIT {
-            return Err(io::Error::other("Store's pending package handoff history is full; query Root completion/recovery for existing requests before submitting more"));
+            return Err(io::Error::other(fl!("package-history-full")));
         }
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
@@ -224,22 +224,24 @@ impl Tracked {
             _ => self.intent.packages.join(", "),
         };
         let status = match &self.state {
-            State::PermissionRequired(_) => "Waiting for approval.".into(),
-            State::PermissionReady => "Approved and ready to continue.".into(),
-            State::Accepted(_) => "Installing…".into(),
+            State::PermissionRequired(_) => fl!("package-waiting"),
+            State::PermissionReady => fl!("package-approved"),
+            State::Accepted(_) => fl!("package-installing"),
             State::Transaction(record) => {
                 if self.confirmed_applied() {
-                    "Completed.".into()
+                    fl!("package-completed")
                 } else if let Some(error) = record["error"].as_str() {
-                    format!("Failed: {error}")
+                    fl!("package-failed", error = error)
                 } else if record["phase"] == "not_applied" {
-                    "Could not complete update.".into()
+                    fl!("package-not-applied")
                 } else {
-                    "In progress…".into()
+                    fl!("package-in-progress")
                 }
             }
-            State::RecoveryRequested(_) => "Checking installation status…".into(),
-            State::Unconfirmed(error) => format!("Status unavailable: {error}"),
+            State::RecoveryRequested(_) => fl!("package-checking"),
+            State::Unconfirmed(error) => {
+                fl!("package-status-unavailable", error = error.as_str())
+            }
         };
         format!("{target}\n{status}")
     }
@@ -314,7 +316,7 @@ pub(crate) fn decode(intent: &Intent, value: Value) -> io::Result<State> {
         "unconfirmed" if reply.receipt.is_none() && reply.transaction.is_none()
             && reply.approval_requests.is_empty() =>
         {
-            Ok(State::Unconfirmed(reply.reason.unwrap_or_else(|| "Root outcome is unavailable".into())))
+            Ok(State::Unconfirmed(reply.reason.unwrap_or_else(|| fl!("package-no-outcome"))))
         }
         _ => Err(io::Error::other("Root did not provide recognized package evidence")),
     }
@@ -357,7 +359,7 @@ pub fn refresh(intent: &Intent, mode: Mode) -> Tracked {
 fn history_directory() -> io::Result<PathBuf> {
     let root = std::env::var_os("YUOS_DATA_DIR").map(PathBuf::from)
         .filter(|root| root.is_absolute())
-        .ok_or_else(|| io::Error::other("authenticated App data is unavailable; package intent was not dispatched"))?;
+        .ok_or_else(|| io::Error::other(fl!("package-no-data")))?;
     Ok(root.join("package-handoffs"))
 }
 
@@ -384,7 +386,7 @@ pub fn history() -> io::Result<Vec<Tracked>> {
         }
         result.push(Tracked {
             intent,
-            state: State::Unconfirmed("cached intent is not Root completion evidence".into()),
+            state: State::Unconfirmed(fl!("package-not-confirmed")),
         });
     }
     Ok(result)

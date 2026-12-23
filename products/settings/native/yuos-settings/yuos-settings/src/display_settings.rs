@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use crate::localize::manifest_text;
+
 fn hyprland_socket_path() -> std::io::Result<PathBuf> {
     let runtime = std::env::var("XDG_RUNTIME_DIR")
         .ok()
@@ -38,10 +40,7 @@ fn hyprland_socket_path() -> std::io::Result<PathBuf> {
         }
     }
     newest.map(|(_, path)| path).ok_or_else(|| {
-        std::io::Error::new(
-            std::io::ErrorKind::NotFound,
-            "Hyprland IPC socket not found",
-        )
+        std::io::Error::new(std::io::ErrorKind::NotFound, fl!("display-error-socket"))
     })
 }
 
@@ -68,7 +67,7 @@ async fn hypr_ipc(request: String) -> std::io::Result<String> {
 pub async fn list() -> Result<cosmic_randr_shell::List, String> {
     let raw = hypr_ipc("j/monitors all".to_string())
         .await
-        .map_err(|why| format!("hyprland ipc: {why}"))?;
+        .map_err(|why| fl!("display-error-read", error = why.to_string()))?;
     parse_monitors(&raw)
 }
 
@@ -76,7 +75,7 @@ pub(crate) fn parse_monitors(raw: &str) -> Result<cosmic_randr_shell::List, Stri
     let monitors: serde_json::Value = serde_json::from_str(raw).map_err(|why| {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
-            format!("hyprland ipc: {why}")
+            fl!("display-error-read", error = why.to_string())
         } else {
             trimmed.to_string()
         }
@@ -234,7 +233,7 @@ pub async fn apply_monitor_config(config: serde_json::Value) -> std::io::Result<
         return Ok(());
     }
     Err(std::io::Error::other(if trimmed.is_empty() {
-        "empty response from Hyprland IPC".to_string()
+        fl!("display-error-no-answer")
     } else {
         trimmed.to_string()
     }))
@@ -336,7 +335,7 @@ pub async fn set_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
             return Ok(());
         }
         if tokio::time::Instant::now() >= deadline {
-            return Err("Hyprland did not apply the requested display layout".into());
+            return Err(fl!("display-error-not-applied"));
         }
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
@@ -344,14 +343,12 @@ pub async fn set_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
 
 pub async fn apply_layout(before: &[LayoutOutput], after: &[LayoutOutput]) -> Result<(), String> {
     if layout(&list().await?) != before {
-        return Err("Display configuration changed; discard the preview and try again".into());
+        return Err(fl!("display-error-changed"));
     }
     if let Err(error) = set_layout(after).await {
         return match set_layout(before).await {
             Ok(()) => Err(error),
-            Err(revert) => Err(format!(
-                "{error}; could not restore the previous layout: {revert}"
-            )),
+            Err(revert) => Err(fl!("display-error-restore", error = error, reason = revert)),
         };
     }
     Ok(())
@@ -359,7 +356,7 @@ pub async fn apply_layout(before: &[LayoutOutput], after: &[LayoutOutput]) -> Re
 
 pub fn save_layout(outputs: &[LayoutOutput]) -> Result<(), String> {
     let dir = dirs::config_dir()
-        .ok_or("User configuration directory not found")?
+        .ok_or_else(|| fl!("error-home"))?
         .join("hypr");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let config = dir.join("hyprland.lua");
@@ -551,7 +548,7 @@ pub async fn sync_wallpaper_path(selected_path: PathBuf) -> std::io::Result<()> 
     let home = owner_home().ok_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "Home directory is unavailable",
+            fl!("error-home"),
         )
     })?;
     let target_in_shell = shell_wallpaper_path(&home, &selected_path);
@@ -713,27 +710,6 @@ pub struct InstalledAppWidget {
 }
 
 pub fn discover_installed_app_widgets() -> Vec<InstalledAppWidget> {
-    let zh = std::env::var("LANG")
-        .or_else(|_| std::env::var("LC_MESSAGES"))
-        .map(|v| v.starts_with("zh"))
-        .unwrap_or(false);
-    let pick_localized = |val: Option<&serde_json::Value>, fallback: &str| -> String {
-        if let Some(obj) = val.and_then(|v| v.as_object()) {
-            if zh
-                && let Some(s) = obj.get("zh-CN").and_then(|v| v.as_str())
-                && !s.trim().is_empty()
-            {
-                return s.trim().to_string();
-            }
-            if let Some(s) = obj.get("en").and_then(|v| v.as_str())
-                && !s.trim().is_empty()
-            {
-                return s.trim().to_string();
-            }
-        }
-        fallback.to_string()
-    };
-
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir("/usr/lib/yuos/apps") else {
         return out;
@@ -752,13 +728,13 @@ pub fn discover_installed_app_widgets() -> Vec<InstalledAppWidget> {
         let Some(widgets_obj) = doc.get("widgets").and_then(|v| v.as_object()) else {
             continue;
         };
-        let app_name = pick_localized(doc.get("name"), app_id);
+        let app_name = manifest_text(&doc["name"]).unwrap_or(app_id).to_string();
         for (wid, wval) in widgets_obj {
             let key = format!("{app_id}:{wid}");
             if normalize_widget_key(&key).is_none() {
                 continue;
             }
-            let label = pick_localized(wval.get("label"), wid);
+            let label = manifest_text(&wval["label"]).unwrap_or(wid).to_string();
             let mut sizes: Vec<String> = wval
                 .get("sizes")
                 .and_then(|v| v.as_array())

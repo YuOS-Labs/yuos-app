@@ -8,6 +8,7 @@ isolated at runtime with no shared App process or runtime library.
 | --- | --- |
 | `rust/toolkit/` | Vendored `libcosmic`/`iced` GUI toolkit fork used at compile time by native Apps |
 | `web/` | Static Web UI presentation helpers (`client.js`, `ui.js`, `ui.css`) copied into each product's own `web/shared/` during staging |
+| `craft-i18n/` | Simplified Chinese interface catalogs and English proofing data that WordCraft and PdfCraft embed when they are built |
 
 Product-specific dependencies live inside their owning product (for example,
 `products/launcher/native/launcher-backend/`), and each native App handles its

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use super::{Controller, OperationSelection, ReplaceResult, copy_unique_path};
+use crate::fl;
 use crate::operation::{OperationError, sync_to_disk};
 use anyhow::Context as AnyhowContext;
 use compio::BufResult;
@@ -103,10 +104,10 @@ impl Context {
 
                 let entry = entry.map_err(|err| {
                     OperationError::from_err(
-                        format!(
-                            "failed to walk directory {}: {}",
-                            from_parent.display(),
-                            err
+                        fl!(
+                            "error-read-folder",
+                            path = from_parent.display().to_string(),
+                            error = err.to_string()
                         ),
                         &self.controller,
                     )
@@ -123,7 +124,11 @@ impl Context {
                 } else if file_type.is_symlink() {
                     let target = fs::read_link(&from).map_err(|err| {
                         OperationError::from_err(
-                            format!("failed to read link {}: {}", from_parent.display(), err),
+                            fl!(
+                                "error-read-link",
+                                path = from.display().to_string(),
+                                error = err.to_string()
+                            ),
                             &self.controller,
                         )
                     })?;
@@ -131,7 +136,7 @@ impl Context {
                 } else {
                     //TODO: present dialog and allow continue
                     return Err(OperationError::from_err(
-                        format!("{} is not a known file type", from.display()),
+                        fl!("error-file-type", path = from.display().to_string()),
                         &self.controller,
                     ));
                 };
@@ -141,11 +146,10 @@ impl Context {
                 } else {
                     let relative = from.strip_prefix(&from_parent).map_err(|err| {
                         OperationError::from_err(
-                            format!(
-                                "failed to remove prefix {} from {}: {}",
-                                from_parent.display(),
-                                from.display(),
-                                err
+                            fl!(
+                                "error-read-folder",
+                                path = from_parent.display().to_string(),
+                                error = err.to_string()
                             ),
                             &self.controller,
                         )
@@ -208,12 +212,11 @@ impl Context {
             (self.on_progress)(&op, &progress);
             if op.run(self, progress).await.map_err(|err| {
                 OperationError::from_err(
-                    format!(
-                        "failed to {:?} {} to {}: {}",
-                        op.kind,
-                        op.from.display(),
-                        op.to.display(),
-                        err
+                    fl!(
+                        "error-transfer",
+                        from = op.from.display().to_string(),
+                        to = op.to.display().to_string(),
+                        error = err.to_string()
                     ),
                     &self.controller,
                 )
@@ -270,7 +273,7 @@ impl Context {
             }
             ReplaceResult::KeepBoth => match op.to.parent() {
                 Some(to_parent) => Ok(ControlFlow::Continue(copy_unique_path(&op.from, to_parent))),
-                None => Err(format!("failed to get parent of {}", op.to.display()).into()),
+                None => Err(fl!("error-no-parent", path = op.to.display().to_string()).into()),
             },
             ReplaceResult::Skip(apply_to_all) => {
                 if apply_to_all {
@@ -459,7 +462,9 @@ impl Op {
                     .read(true)
                     .open(&self.from)
                     .await
-                    .with_context(|| format!("failed to open {} for reading", self.from.display(),))
+                    .with_context(|| {
+                        fl!("error-open-reading", path = self.from.display().to_string())
+                    })
             },
             async { compio::fs::metadata(&self.from).await.ok() },
             // This is atomic and ensures `to` is not created by any other process
@@ -469,7 +474,9 @@ impl Op {
                     .write(true)
                     .open(&self.to)
                     .await
-                    .with_context(|| format!("failed to open {} for writing", self.to.display()))
+                    .with_context(|| {
+                        fl!("error-open-writing", path = self.to.display().to_string())
+                    })
             }
         );
 
@@ -507,7 +514,7 @@ impl Op {
                     ctx.buf = buf_out;
                     tracing::error!("failed to read: {:?}", why);
                     _ = futures::future::join(from_file.close(), to_file.close()).await;
-                    return Err(why).context("failed to read")?;
+                    return Err(why).context(fl!("error-reading"))?;
                 }
             };
 
@@ -530,7 +537,7 @@ impl Op {
                 tracing::error!("failed to write: {:?}", why);
                 ctx.buf = buf_out;
                 _ = futures::future::join(from_file.close(), to_file.close()).await;
-                return Err(why).context("failed to write")?;
+                return Err(why).context(fl!("error-writing"))?;
             }
 
             progress.current_bytes += count as u64;

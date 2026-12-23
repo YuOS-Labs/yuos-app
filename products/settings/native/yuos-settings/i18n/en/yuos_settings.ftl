@@ -1,6 +1,14 @@
 dbus-connection-error = Failed to connect to DBus
 ok = OK
 unknown = Unknown
+search = Search
+error-response = Yu OS gave an unexpected answer ({ $error }).
+error-command = { $command } couldn't run: { $error }
+error-exit = { $command } stopped with an error ({ $status }).
+error-not-confirmed = Yu OS didn't confirm the change. Try again.
+error-home = Your home folder can't be found.
+error-shell-config = The desktop's settings file is damaged.
+error-not-local = { $url } isn't a file on this computer.
 
 number = { $number }
 
@@ -18,7 +26,6 @@ xdg-entry-a11y = Accessibility
 xdg-entry-a11y-comment = Screen reader, magnifier, high contrast, and color filters
 xdg-entry-a11y-keywords = Yu OS;Accessibility;A11y;Screen;Reader;Magnifier;Contrast;Color;
 
-xdg-entry-appearance = Appearance
 xdg-entry-appearance-comment = Accent colors and theming
 xdg-entry-appearance-keywords = Yu OS;Accent;Color;Icon;Font;Theme
 
@@ -136,9 +143,7 @@ xdg-entry-x11-applications-keywords = Yu OS;X11;Application;Game;Compatibility;
 
 add-network = Add network
     .profile = Add profile
-add-vpn = Add VPN
 airplane-on = Airplane mode is on.
-cable-unplugged = Cable unplugged
 connect = Connect
 connected = Connected
 connecting = Connecting…
@@ -194,14 +199,12 @@ remove-connection-dialog = Remove connection profile?
 
 vpn = VPN
     .connections = VPN connections
-    .error = Failed to add VPN config
     .remove = Remove connection profile
     .select-file = Select a VPN configuration file
 
 vpn-error = VPN Error
     .config = Failed to add VPN config
     .connect = Failed to connect to VPN
-    .connection-editor = Connection editor failed
     .connection-settings = Failed to get settings for active connections
     .updating-state = Failed to update network manager state
     .wireguard-config-path = Invalid file path for WireGuard config
@@ -216,7 +219,6 @@ vpn-error = VPN Error
 wired = Wired
     .adapter = Wired adapter { $id }
     .connections = Wired connections
-    .devices = Wired devices
     .remove = Remove connection profile
 
 wifi = Wi-Fi
@@ -227,9 +229,6 @@ wireguard-dialog = Add WireGuard device
     .description = Choose a device name for the WireGuard config.
 
 ## Networking: Online accounts
-
-online-accounts = Online accounts
-    .desc = Add accounts, IMAP and SMTP, enterprise logins
 
 # Bluetooth
 
@@ -251,7 +250,6 @@ bluetooth = Bluetooth
     .unknown = The Bluetooth service could not be activated. Is BlueZ installed?
 
 bluetooth-paired = Previously connected devices
-    .connect = Connect
     .battery = { $percentage }% battery
 
 bluetooth-confirm-pin = Confirm Bluetooth PIN
@@ -356,6 +354,7 @@ dark = Dark
 export = Export
 hex = Hex
 import = Import
+theme-files = Theme files
 light = Light
 mode-and-colors = Mode and colors
 recent-colors = Recent colors
@@ -384,14 +383,10 @@ container-background = Container background
 control-tint = Control component tint
     .desc = Used for backgrounds of standard buttons, search inputs, text inputs, and similar components
 
-frosted = Frosted glass effect on system interface
-    .desc = Applies background blur to panel, dock, applets, launcher, and application library
-
 enable-export = Apply current theme to GNOME apps
     .desc = Not all toolkits support auto-switching. Non-Yu OS apps may need to be restarted after a theme change.
 
 icon-theme = Icon theme
-    .desc = Applies a different set of icons to applications
 
 text-tint = Interface text tint
     .desc = Used to derive interface text colors that have sufficient contrast on various surfaces
@@ -421,15 +416,12 @@ shadow-and-corners = Window shadow and corners
 
 ## Desktop: Notifications
 
-notifications = Notifications
-
 ## Desktop: Panel
 
 panel = Panel
 
 add = Add
 add-applet = Add applet
-all = All
 applets = Applets
 center-segment = Center segment
 place-here = Place applets here
@@ -497,13 +489,18 @@ panel-dock-widgets = Widgets
     .quick-actions = Quick actions
     .dock = Dock
     .desktop = Desktop
-    .add = Add
-    .remove = Remove
     .auto-location = Auto location
     .ram = Memory
     .year = Year
     .month = Month
     .day = Day
+    .minutes = { $minutes }m
+    .size-small = S
+    .size-medium = M
+    .size-large = L
+    .sample-date = MON 14
+    .sample-month = DEC
+    .sample-song = Starlight
 
 panel-items = Panel items
     .agent = Yu Agent button
@@ -518,8 +515,6 @@ panel-applets = Configuration
     .desc = Configure panel applets
 
 panel-missing = Panel configuration is missing
-    .desc = The panel configuration file is missing due to use of a custom configuration or it is corrupted.
-    .fix = Reset to default
 
 ## Desktop: Dock
 
@@ -550,31 +545,10 @@ focus-navigation = Focus navigation
 
 workspaces = Workspaces
 
-workspaces-behavior = Workspace behavior
-    .dynamic = Dynamic workspaces
-    .dynamic-desc = Automatically removes empty workspaces.
-    .fixed = Fixed number of Workspaces
-    .fixed-desc = Add or remove workspaces in the overview.
-
-workspaces-overview-thumbnails = Workspace overview thumbnails
-    .show-number = Show workspace number
-    .show-name = Show workspace name
-
-hot-corner = Hot Corner
-    .top-left-corner = Enable top-left hot corner for Workspaces
-
 workspaces-navigation = Navigation
     .wraparound = Move between first and last workspace using keyboard shortcuts and gestures
 
 ## Displays
-
--requires-restart = Requires restart
-
-color = Color
-    .depth = Color depth
-    .profile = Color profile
-    .sidebar = Color Profiles
-    .temperature = Color temperature
 
 display = Displays
     .arrangement = Display arrangement
@@ -588,30 +562,27 @@ display = Displays
     .enable = Enable display
     .primary = Make this my main display
     .primary-save-failed = Couldn't save the main display preference.
-    .external = { $size } { $output } external display
-    .laptop = { $size } laptop display
     .options = Display options
     .refresh-rate = Refresh rate
     .resolution = Resolution
     .scale = Scale
     .additional-scale-options = Additional scale options
+display-error-socket = The window manager isn't running.
+display-error-read = The displays couldn't be read: { $error }
+display-error-no-answer = The window manager didn't answer.
+display-error-not-applied = The new arrangement wasn't applied.
+display-error-changed = The displays have changed. Discard the arrangement and try again.
+display-error-restore = { $error } The previous arrangement couldn't be restored: { $reason }
 
 mirroring = Mirroring
-    .id = Mirroring { $id }
     .dont = Don't mirror
     .mirror = Mirror { $display }
     .project = Project to { $display ->
         [all] all displays
         *[other] { $display }
     }
-    .project-count = Projecting to { $count} other { $count ->
-        [1] display
-        *[other] displays
-    }
 
 night-light = Night light
-    .auto = Automatic (sunset to sunrise)
-    .desc = Reduce blue light with warmer colors
 
 orientation = Orientation
     .standard = Standard
@@ -624,9 +595,6 @@ vrr = Variable refresh rate
     .force = Always
     .auto = Automatic
     .disabled = Disabled
-
-scheduling = Scheduling
-    .manual = Manual schedule
 
 dialog = Dialog
     .title = Keep these display settings?
@@ -641,7 +609,6 @@ sound-output = Output
     .volume = Output volume
     .device = Output device
     .level = Output level
-    .config = Configuration
     .balance = Balance
     .left = Left
     .right = Right
@@ -653,13 +620,6 @@ sound-input = Input
 
 amplification = Amplification
     .desc = Allows raising the volume to 150%
-
-sound-alerts = Alerts
-    .volume = Alerts volume
-    .sound = Alerts sound
-
-sound-applications = Applications
-    .desc = Application volumes and settings
 
 # No speaker, headphones, or microphone plugged into sound card port
 sound-device-port-unplugged = Unplugged
@@ -686,11 +646,12 @@ battery = Battery
        *[other] days
   }
   .less-than-minute = Less than a minute
-  .and = and
   .remaining-time = { $time } until { $action ->
         [full] full
        *[other] empty
    }
+    .two-parts = { $first } and { $second }
+    .three-parts = { $first }, { $second } and { $third }
 
 connected-devices = Connected devices
   .unknown = Unknown device
@@ -730,7 +691,6 @@ disable-while-typing = Disable while typing
 input-devices = Input devices
 
 primary-button = Primary button
-    .desc = Sets the order of physical buttons
     .left = Left
     .right = Right
 
@@ -770,7 +730,6 @@ long = Long
 keyboard = Keyboard
 
 keyboard-sources = Input Sources
-    .desc = Input sources can be switched using Super+Space key combination. This can be customized in the keyboard shortcut settings.
     .move-up = Move up
     .move-down = Move down
     .settings = Settings
@@ -783,6 +742,15 @@ keyboard-special-char = Special Character Entry
     .compose = Compose key
     .compose-desc = The compose key allows a wide variety of characters to be entered. To use it, press compose and then a sequence of characters. For example, compose key followed by C and o will enter ©, while compose key followed by a and ‘ will enter á.
     .caps = Caps Lock key
+key-none = None
+key-left-alt = Left Alt
+key-right-alt = Right Alt
+key-left-super = Left Super
+key-right-super = Right Super
+key-right-ctrl = Right Ctrl
+key-menu = Menu key
+key-swap-escape = Swap with Escape
+key-swap-control = Swap with Control
 
 keyboard-typing-assist = Typing
     .repeat-rate = Repeat rate
@@ -796,7 +764,6 @@ keyboard-numlock-boot = Numlock
     .set = Set numlock boot state
 
 added = Added
-type-to-search = Type to search...
 no-search-results = No networks match your search.
 show-extended-input-sources = Show extended input sources
 
@@ -812,12 +779,9 @@ custom = Custom
 debug = Debug
 disabled = Disabled
 input-source-switch = Switch keyboard language input source
-navigate = Navigate
 replace = Replace
 shortcut-name = Shortcut name
-system-controls = System controls
 terminate = Terminate
-toggle-stacking = Toggle window stacking
 type-key-combination = Type key combination
 
 custom-shortcuts = Custom shortcuts
@@ -871,20 +835,12 @@ move-windows = Move windows
         [right] right
         [up] up
     }
-    .workspace = Move window one workspace { $direction ->
-        *[below] below
-        [left] left
-        [right] right
-        [above] above
-    }
     .workspace-num = Move window to workspace { $num }
     .prev-workspace = Move window to prev workspace
     .next-workspace = Move window to next workspace
     .last-workspace = Move window to last workspace
     .next-display = Move window to next display
     .prev-display = Move window to prev display
-    .send-to-prev-workspace = Move window to previous workspace
-    .send-to-next-workspace = Move window to next workspace
 
 system-shortcut = System
     .app-library = Open the app library
@@ -960,11 +916,7 @@ click-behavior = Click Behavior
     .click-finger = Click or tap with two fingers (Secondary click)
     .button-areas = Click in bottom right corner (Secondary click)
 
-pinch-to-zoom = Pinch to zoom
-    .desc = Use two fingers to zoom into content, for applications that support zoom
-
 tap-to-click = Tap to click
-    .desc = Enables single-finger tap for primary click, two-finger tap for secondary click, and three-finger tap for middle click
 tap-and-drag = Tap and drag
 drag-lock = Drag lock
 three-finger-drag = Three-finger drag
@@ -976,11 +928,6 @@ touchpad = Touchpad
 ## Input: Gestures
 
 gestures = More Gestures
-    .four-finger-down = Four-finger swipe down
-    .four-finger-left = Four-finger swipe left
-    .four-finger-right = Four-finger swipe right
-    .four-finger-up = Four-finger swipe up
-    .three-finger-any = Three-finger swipe any direction
 
 gesture-fingers = Fingers
     .off = Off
@@ -992,23 +939,13 @@ gesture-switch-spaces = Swipe between desktops
 gesture-mission-control = Mission Control
 gesture-launcher-pinch = App Launcher (4-finger pinch)
 
-switch-workspaces = Switch workspaces
-    .horizontal = Four-finger swipe left/right
-    .vertical = Four-finger swipe up/down
-
-switch-between-windows = Switch between windows
-open-application-library = Open Application Library
-open-workspaces-view = Open Workspaces Overview
-
 ## Time & language
 
 time-date = Date & time
-    .auto = Set automatically
     .auto-ntp = Date & time will update automatically when the time zone is set
 
 time-zone = Time zone
     .auto = Automatic time zone
-    .auto-info = Requires location services and internet access
 
 time-format = Date & time format
     .twenty-four = 24-hour time
@@ -1027,20 +964,23 @@ keyboard-system-defaults-apply = Apply system defaults
 keyboard-system-defaults-description = Sets the keyboard layout of the login screen and console through systemd-localed. Administrator authentication may be required.
 
 formatting = Formatting
-    .dates = Dates
-    .time = Time
-    .date-and-time = Date & time
-    .numbers = Numbers
-    .measurement = Measurement
-    .paper = Paper
+    .dates = Dates:
+    .time = Time:
+    .date-and-time = Date & time:
+    .numbers = Numbers:
 
 preferred-languages = Preferred languages
-    .desc = The order of languages determines which language is used for the user interface. Changes take effect on next login.
+    .desc = Yu OS uses the first language in the list. An app changes when you open it again; the desktop changes the next time you sign in.
 
 add-language = Add language
     .context = Add Language
-install-additional-languages = Install additional languages
+app-languages = Apps
+    .desc = Choose the language of a single App. All others follow the system. A change applies the next time you open the App.
+    .add = Add App
 region = Region
+region-name = { $region } ({ $language })
+region-error-read = The language and region settings couldn't be read
+region-error-save = The language and region settings couldn't be saved
 
 ## Applications
 
@@ -1054,22 +994,18 @@ app-permissions-refresh = Refresh
 app-permissions-cancel = Cancel loading
 app-permissions-loading = Loading OS permission state…
 app-permissions-cancelled = Loading cancelled. An in-flight change may have completed; refresh to check.
+app-permissions-service = App permission service: { $error }. Update the OS service and refresh Settings.
+app-permissions-invalid-catalog = Invalid permission catalog: { $error }
+app-permissions-invalid-state = Invalid permission state: { $error }
+app-permissions-other-app = OS permission state belongs to a different App; refresh Settings.
+app-permissions-unexpected = Unexpected App permission service action; refresh Settings.
 app-permissions-unsupported = This permission cannot safely be changed here.
 app-permissions-truncated = The catalog was truncated by the OS service limit.
-app-permissions-pending = Restoration request submitted for OS review. No execution grant was created; refresh to check owner policy.
 app-permissions-refresh-after-change = Choice saved. Reopen the app to use it with the new setting.
 app-permissions-empty = No verified Apps available.
 app-permissions-quarantined = Quarantined package
-app-permissions-enabled = Owner policy enabled
-app-permissions-live = Current daemon grant
 app-permissions-revoke = Don't allow
 app-permissions-request = Always allow
-app-permissions-pending-title = Pending requests
-app-permissions-review-in-os = These requests remain pending until reviewed in the OS approval gate or with yu review, not in Settings. Refresh to see the OS decision. Cancelling OS authentication leaves the request pending.
-app-permissions-recent = Recent decisions
-app-permissions-yes = Yes
-app-permissions-no = No
-app-permissions-unknown = No choice saved
 
 ## Applications: Default applications
 
@@ -1082,7 +1018,6 @@ default-apps = Default Applications
     .photos = Photos
     .calendar = Calendar
     .terminal = Terminal
-    .other-associations = Other associations
     .text-editor = Text Editor
     .not-installed = Not installed
 
@@ -1189,6 +1124,7 @@ about = About
 
 about-device = Device name
     .desc = This name appears to other network or Bluetooth devices
+    .error = The device name couldn't be changed: { $error }
 
 about-hardware = Hardware
     .model = Hardware model
@@ -1196,6 +1132,7 @@ about-hardware = Hardware
     .processor = Processor
     .graphics = Graphics
     .disk-capacity = Disk capacity
+kernel-label = Kernel { $version }
 
 about-os = Operating system
     .os = Operating system
@@ -1204,12 +1141,7 @@ about-os = Operating system
     .desktop-environment = Desktop environment
     .windowing-system = Windowing system
 
-about-related = Related settings
-    .support = Get support
-
 ## System: Firmware
-
-firmware = Firmware
 
 ## System: Users
 
@@ -1265,8 +1197,6 @@ agent-models-error-disk = Not enough disk space
 agent-models-error-unknown = Download failed
 
 agent-status = Status
-agent-configuration = Configuration
-agent-actions = Actions
 
 agent-status-ready = Ready
 agent-status-not-ready = Not configured
@@ -1277,6 +1207,7 @@ agent-providers-loading = Loading provider list…
 agent-providers-empty = No providers are available in this build.
 
 agent-provider = Provider
+agent-error-fix = Fix: { $fix }
 agent-model = Model
 agent-model-custom = Custom model
 agent-model-custom-option = Custom…
@@ -1372,9 +1303,15 @@ battery-page-description = Battery health, low battery warnings and charger aler
 battery-health = Maximum capacity
 battery-cycles = Charge cycles
 battery-status = Status
+    .charging = Charging
+    .discharging = Discharging
+    .full = Full
+    .not-charging = Not charging
 battery-model = Battery
 battery-none = No battery detected.
 battery-warning = Low battery warning
+    .soon = Plug in the charger soon.
+    .now = Plug in the charger now.
 battery-warning-off = Off
 battery-charger-toasts = Notify when charger is connected or removed
 battery-charge-limit = Charge limit
@@ -1443,6 +1380,10 @@ night-light-warmth-max = Maximum
 storage = Storage
 storage-description = Disk usage and Trash.
 storage-usage = { $used } of { $size } used
+storage-bytes = { $count ->
+        [one] { $count } byte
+       *[other] { $count } bytes
+    }
 storage-untitled = Untitled drive
 storage-trash = Trash
 storage-trash-empty = Empty
@@ -1453,6 +1394,10 @@ printers = Printers
 printers-description = Printers, default printer and test page.
 printers-none = No printers added.
 printers-default = Default printer
+printers-state = Status
+    .idle = Idle
+    .printing = Printing
+    .paused = Paused
 printers-test-page = Print test page
 printers-no-default = No default printer.
 printers-add = Add printer…
@@ -1468,6 +1413,8 @@ security-tpm = Security chip
 security-encryption = Disk encryption
 security-apparmor = AppArmor
 security-lockdown = Kernel lockdown
+    .integrity = Integrity
+    .confidentiality = Confidentiality
 security-firmware-check = Check for firmware updates
 security-firmware-current = Firmware is up to date.
 security-firmware-updates = Updates available for: { $devices }. Run `fwupdmgr update` to install.
@@ -1513,15 +1460,9 @@ privacy-empty-category = No apps have requested this permission.
 privacy-history = File History
 privacy-clear-action = Clear
 privacy-recent = Remember recently used files
-privacy-recent-age = Keep history for
-privacy-day = 1 day
-privacy-week = 7 days
-privacy-month = 30 days
-privacy-forever = Forever
 privacy-clear-recent = Clear recent files
 privacy-clear-thumbnails = Clear thumbnail cache
 privacy-cleared = Cleared.
-privacy-permissions-note = Camera, microphone, files and other app access is managed in Applications.
 
 ## Backup page
 backup = Backup

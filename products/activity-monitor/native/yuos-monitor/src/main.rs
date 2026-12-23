@@ -2,6 +2,7 @@
 
 mod app;
 mod charts;
+mod localize;
 mod mcp;
 mod theme;
 
@@ -16,6 +17,7 @@ fn main() -> cosmic::iced::Result {
         }
         return Ok(());
     }
+    localize::localize();
     let mut settings = Settings::default()
         .antialiasing(true)
         .client_decorations(true)

@@ -8,6 +8,8 @@ const SYSTEM: &str = "You help the user edit a document. The user message is a J
     For summarize, return a concise summary. For explain, return a clear explanation. \
     For rewrite, return only the proposed complete document, without writing any file.";
 
+pub const NO_TEXT: &str = "editor AI returned tool calls instead of document text";
+
 pub async fn transform(
     path: String,
     operation: &'static str,
@@ -47,7 +49,7 @@ pub fn transform_text(
     )
     .map_err(|e| e.to_string())?;
     if !response.output.tool_calls.is_empty() {
-        return Err("editor AI returned tool calls instead of document text".into());
+        return Err(NO_TEXT.into());
     }
     Ok(response.output.text)
 }

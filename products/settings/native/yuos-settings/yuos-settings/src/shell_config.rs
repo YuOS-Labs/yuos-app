@@ -49,7 +49,7 @@ pub fn set(key: &str, value: Value) -> Result<(), String> {
     let mut node = &mut root;
     let parts: Vec<&str> = key.split('.').collect();
     for part in &parts[..parts.len() - 1] {
-        let object = node.as_object_mut().ok_or("invalid shell configuration")?;
+        let object = node.as_object_mut().ok_or_else(|| fl!("error-shell-config"))?;
         let child = object
             .entry(*part)
             .or_insert_with(|| Value::Object(Map::new()));
@@ -59,7 +59,7 @@ pub fn set(key: &str, value: Value) -> Result<(), String> {
         node = child;
     }
     node.as_object_mut()
-        .ok_or("invalid shell configuration")?
+        .ok_or_else(|| fl!("error-shell-config"))?
         .insert(parts[parts.len() - 1].to_owned(), value);
     let path = path();
     if let Some(parent) = path.parent() {

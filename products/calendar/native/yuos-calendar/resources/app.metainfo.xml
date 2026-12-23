@@ -4,10 +4,14 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <name>Calendar</name>
+  <name xml:lang="zh_CN">日历</name>
   <summary>Calendar and tasks in one place</summary>
+  <summary xml:lang="zh_CN">日历和任务，集中管理</summary>
   <description>
     <p>Organize events and to-dos in local calendars and view your schedule by month, week, or day.</p>
+    <p xml:lang="zh_CN">在本地日历中安排日程和待办事项，并按月、周或日查看。</p>
     <p>Create recurring and all-day events, add desktop reminders, and exchange calendars using iCalendar files.</p>
+    <p xml:lang="zh_CN">创建重复日程和全天日程，添加桌面提醒，并使用 iCalendar 文件交换日历。</p>
   </description>
   <developer id="com.yuos">
     <name>Yu OS</name>
@@ -35,7 +39,9 @@
   </categories>
   <keywords>
     <keyword>Tasks</keyword>
+    <keyword xml:lang="zh_CN">任务</keyword>
     <keyword>To Do</keyword>
+    <keyword xml:lang="zh_CN">待办事项</keyword>
   </keywords>
   <content_rating type="oars-1.1" />
 </component>

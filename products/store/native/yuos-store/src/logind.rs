@@ -6,15 +6,15 @@ pub async fn inhibit() -> zbus::Result<Vec<OwnedFd>> {
 
     let connection = zbus::Connection::system().await?;
     let manager = ManagerProxy::new(&connection).await?;
-    let who = "App Store";
-    let why = "App Store is performing packaging operations";
+    let who = crate::fl!("app-name");
+    let why = crate::fl!("inhibit-reason");
     let mode = "block";
     let mut fds = Vec::new();
     for what in &[InhibitType::Shutdown, InhibitType::Sleep] {
         //TODO: update logind-zbus to fix inhibit signature
         let fd: zbus::zvariant::OwnedFd = manager
             .inner()
-            .call("Inhibit", &(what, who, why, mode))
+            .call("Inhibit", &(what, &who, &why, mode))
             .await?;
         // Have to convert to std type to avoid leaking zbus dependency
         fds.push(fd.into());

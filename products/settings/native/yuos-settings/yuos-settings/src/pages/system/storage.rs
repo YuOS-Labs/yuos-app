@@ -90,8 +90,11 @@ fn drives() -> Vec<Row> {
 
 /// Decimal sizes as macOS shows them, e.g. `57.5 GB`, `1 TB`.
 fn bytes(count: u64) -> String {
-    const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
-    let mut value = count as f64;
+    const UNITS: [&str; 4] = ["KB", "MB", "GB", "TB"];
+    if count < 1000 {
+        return fl!("storage-bytes", count = count);
+    }
+    let mut value = count as f64 / 1000.0;
     let mut unit = 0;
     while value >= 1000.0 && unit < UNITS.len() - 1 {
         value /= 1000.0;

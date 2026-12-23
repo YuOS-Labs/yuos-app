@@ -5,8 +5,13 @@ use crate::shell_config;
 
 pub struct Printers;
 
+/// `lpstat` in English, because its answers are read below.
+fn lpstat(option: &str) -> Result<String, String> {
+    shell_config::run("env", &["LC_ALL=C", "lpstat", option])
+}
+
 fn printers() -> Vec<String> {
-    shell_config::run("lpstat", &["-e"])
+    lpstat("-e")
         .unwrap_or_default()
         .lines()
         .map(str::to_owned)
@@ -14,7 +19,7 @@ fn printers() -> Vec<String> {
 }
 
 fn default_printer() -> Option<String> {
-    shell_config::run("lpstat", &["-d"])
+    lpstat("-d")
         .ok()?
         .split_once(": ")
         .map(|(_, name)| name.trim().to_owned())
@@ -38,12 +43,17 @@ impl Spec for Printers {
         if names.is_empty() {
             rows.push(Row::Note(fl!("printers-none")));
         } else {
-            for line in shell_config::run("lpstat", &["-p"]).unwrap_or_default().lines() {
+            for line in lpstat("-p").unwrap_or_default().lines() {
                 if let Some(rest) = line.strip_prefix("printer ") {
                     if let Some((name, status)) = rest.split_once(' ') {
                         let status = status.split('.').next().unwrap_or(status);
-                        let status = status.trim().trim_start_matches("is ");
-                        rows.push(Row::info(name.to_owned(), status.to_owned()));
+                        let status = match status.trim().trim_start_matches("is ") {
+                            s if s.starts_with("idle") => fl!("printers-state", "idle"),
+                            s if s.starts_with("now printing") => fl!("printers-state", "printing"),
+                            s if s.starts_with("disabled") => fl!("printers-state", "paused"),
+                            s => s.to_owned(),
+                        };
+                        rows.push(Row::info(name.to_owned(), status));
                     }
                 }
             }

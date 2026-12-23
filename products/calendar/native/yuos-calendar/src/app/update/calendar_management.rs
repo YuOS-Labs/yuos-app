@@ -5,6 +5,7 @@ use crate::features::calendar_management::model::LocalCalendarMeta;
 use crate::features::calendar_management::state::CalendarForm;
 use crate::features::calendar_management::CalendarManagementMessage;
 use crate::fl;
+use crate::shared::error::reason;
 use crate::shared::ids::CalendarId;
 use cosmic::prelude::*;
 use cosmic::widget::color_picker::ColorPickerUpdate;
@@ -133,9 +134,9 @@ impl AppModel {
                         }
                         Err(err) => {
                             let notice = if editing {
-                                fl!("calendar-save-error", error = err.as_str())
+                                fl!("calendar-save-error", error = reason(&err))
                             } else {
-                                fl!("calendar-create-error", error = err.as_str())
+                                fl!("calendar-create-error", error = reason(&err))
                             };
                             tasks.push(self.toast(notice));
                         }
@@ -176,7 +177,7 @@ impl AppModel {
             CalendarManagementMessage::CalendarVisibilityToggled(result) => match result {
                 Ok(()) => self.refresh_calendar_visibility(),
                 Err(err) => {
-                    tasks.push(self.toast(fl!("calendar-visibility-error", error = err.as_str())))
+                    tasks.push(self.toast(fl!("calendar-visibility-error", error = reason(&err))))
                 }
             },
             CalendarManagementMessage::DeleteCalendar(id) => {
@@ -244,7 +245,7 @@ impl AppModel {
                         }
                     }
                     Err(err) => {
-                        tasks.push(self.toast(fl!("calendar-archive-error", error = err.as_str())))
+                        tasks.push(self.toast(fl!("calendar-archive-error", error = reason(&err))))
                     }
                 }
             }

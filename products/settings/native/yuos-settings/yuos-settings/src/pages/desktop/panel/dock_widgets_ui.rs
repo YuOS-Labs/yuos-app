@@ -90,10 +90,13 @@ fn tile_svg(
         )
     } else {
         match id {
-            "clock" => format!(
-                r#"<text x="40" y="19" text-anchor="middle" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">09:41</text>
-                <text x="40" y="30" text-anchor="middle" fill="{dim}" font-family="sans-serif" font-size="8.4" font-weight="600">MON 14</text>"#
-            ),
+            "clock" => {
+                let date = fl!("panel-dock-widgets", "sample-date");
+                format!(
+                    r#"<text x="40" y="19" text-anchor="middle" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">09:41</text>
+                <text x="40" y="30" text-anchor="middle" fill="{dim}" font-family="sans-serif" font-size="8.4" font-weight="600">{date}</text>"#
+                )
+            }
             "weather" => {
             let sun = if light { "#ea8800" } else { "#fbbf24" };
             let temp = if bar.dock_weather_unit == "f" { "70°F" } else { "21°C" };
@@ -166,9 +169,9 @@ fn tile_svg(
                 }
             }
             let tag = match bar.dock_progress_mode.as_str() {
-                "month" => "DEC",
-                "day" => "DAY",
-                _ => "2026",
+                "month" => fl!("panel-dock-widgets", "sample-month"),
+                "day" => fl!("panel-dock-widgets", "day").to_uppercase(),
+                _ => "2026".to_string(),
             };
             format!(
                 r#"{dots}
@@ -177,6 +180,8 @@ fn tile_svg(
             )
         }
         "now_playing" => {
+            let song = fl!("panel-dock-widgets", "sample-song");
+            let now_playing = fl!("panel-dock-widgets", "now-playing");
             format!(
                 r##"<defs>
                     <clipPath id="mc"><rect x="1" y="1" width="152" height="36" rx="9.5"/></clipPath>
@@ -186,8 +191,8 @@ fn tile_svg(
                     <path d="M16.5 23.5V14.2L23 12.8V21.8" fill="none" stroke="#005CFE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     <circle cx="15" cy="23.5" r="1.8" fill="#005CFE"/>
                     <circle cx="21.5" cy="21.8" r="1.8" fill="#005CFE"/>
-                    <text x="38" y="17.5" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">Starlight</text>
-                    <text x="38" y="28" fill="{dim}" font-family="sans-serif" font-size="8.2">Now Playing</text>
+                    <text x="38" y="17.5" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">{song}</text>
+                    <text x="38" y="28" fill="{dim}" font-family="sans-serif" font-size="8.2">{now_playing}</text>
                     <path d="M108 15.5L103.5 19L108 22.5Z M102.2 15.8V22.2" fill="{dim}" stroke="{dim}" stroke-width="0.9" stroke-linecap="round"/>
                     <circle cx="122" cy="19" r="9.5" fill="{subtle}"/>
                     <path d="M120 15.2L126 19L120 22.8Z" fill="{ink}"/>
@@ -552,9 +557,9 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                     if spec.sizes.len() > 1 {
                         let size_choices = spec.sizes.iter().map(|sz| {
                             let tag = match sz.as_str() {
-                                "large" => "L",
-                                "medium" => "M",
-                                _ => "S",
+                                "large" => fl!("panel-dock-widgets", "size-large"),
+                                "medium" => fl!("panel-dock-widgets", "size-medium"),
+                                _ => fl!("panel-dock-widgets", "size-small"),
                             };
                             (
                                 tag,
@@ -650,12 +655,11 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                             ]));
                         }
                         "pomodoro" => {
-                            card_col = card_col.push(segmented_control([
-                                ("15m", bar.dock_pomodoro_minutes == 15, inner::Message::DockPomodoroMinutes(15)),
-                                ("25m", bar.dock_pomodoro_minutes == 25, inner::Message::DockPomodoroMinutes(25)),
-                                ("45m", bar.dock_pomodoro_minutes == 45, inner::Message::DockPomodoroMinutes(45)),
-                                ("60m", bar.dock_pomodoro_minutes == 60, inner::Message::DockPomodoroMinutes(60)),
-                            ]));
+                            card_col = card_col.push(segmented_control([15, 25, 45, 60].map(|minutes| (
+                                fl!("panel-dock-widgets", "minutes", minutes = minutes),
+                                bar.dock_pomodoro_minutes == minutes,
+                                inner::Message::DockPomodoroMinutes(minutes),
+                            ))));
                         }
                         _ => {}
                     }

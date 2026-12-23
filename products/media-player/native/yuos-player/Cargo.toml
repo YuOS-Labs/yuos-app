@@ -29,10 +29,7 @@ clap_lex = "1.1"
 # Internationalization
 icu_collator = "2.2"
 icu_locale = "2.2"
-i18n-embed = { version = "0.16", features = [
-    "fluent-system",
-    "desktop-requester",
-] }
+i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
 rust-embed = "8"
 # Logging

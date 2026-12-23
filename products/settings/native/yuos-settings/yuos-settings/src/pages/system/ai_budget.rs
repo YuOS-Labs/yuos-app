@@ -59,11 +59,11 @@ async fn request(request: Request) -> Result<Status, String> {
             && matches!(month.as_bytes(), [b'0', b'1'..=b'9'] | [b'1', b'0'..=b'2'])
     });
     if !valid_period || status.units_used < 0 || status.monthly_units < 0 {
-        return Err("Invalid AI budget status".into());
+        return Err(fl!("error-response", error = "ai-budget"));
     }
     if let Request::AiBudgetApply { monthly_units } = request {
         if status.monthly_units != monthly_units {
-            return Err("Yu OS did not confirm the requested limit".into());
+            return Err(fl!("error-not-confirmed"));
         }
     }
     Ok(status)

@@ -40,7 +40,7 @@ uuid = { version = "1", features = ["v4", "v5", "serde"] }
 
 [dependencies.i18n-embed]
 version = "0.15"
-features = ["fluent-system", "desktop-requester"]
+features = ["fluent-system"]
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"

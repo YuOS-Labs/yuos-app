@@ -2,8 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
+use crate::pages::applications::installed_apps::{self, DesktopApp, app_icon};
 use crate::widget::selection_context_item;
 use cosmic::app::{ContextDrawer, context_drawer};
 use cosmic::iced::{Alignment, Length};
@@ -26,21 +28,27 @@ use locales_rs as locale;
 use regex::Regex;
 use slotmap::{DefaultKey, SlotMap};
 
-static GNOME_LANGUAGE_SELECTOR: &str = "gnome-language-selector";
+/// UI languages Yu OS is translated into: locale and its own name.
+const UI_LANGUAGES: [(&str, &str); 2] = [("en_US.UTF-8", "English"), ("zh_CN.UTF-8", "简体中文")];
+/// The languages a single App can have, as Yu OS reads them, and their own names.
+const APP_LANGUAGES: [&str; 2] = ["en", "zh-CN"];
+static APP_LANGUAGE_NAMES: [&str; 2] = ["English", "简体中文"];
 
 #[derive(Clone, Debug)]
 pub enum Message {
-    AddLanguage(DefaultKey),
+    AddApp(String),
+    AddAppContext,
+    AddLanguage(&'static str),
     AddLanguageContext,
-    AddLanguageSearch(String),
+    AppLanguage(String, Option<&'static str>),
+    RegionSearch(String),
     ExpandLanguagePopover(Option<usize>),
-    InstallAdditionalLanguages,
     SelectRegion(DefaultKey),
     SourceContext(SourceContext),
     Refresh(Arc<eyre::Result<PageRefresh>>),
     Error(String),
     RegionContext,
-    RemoveLanguage(DefaultKey),
+    RemoveLanguage(&'static str),
 }
 
 impl From<Message> for crate::app::Message {
@@ -56,6 +64,7 @@ impl From<Message> for crate::pages::Message {
 }
 
 enum ContextView {
+    AddApp,
     AddLanguage,
     Region,
 }
@@ -97,12 +106,13 @@ impl PartialEq for SystemLocale {
 #[derive(Debug)]
 pub struct PageRefresh {
     config: Option<(cosmic_config::Config, Vec<String>)>,
-    registry: Registry,
-    language: Option<SystemLocale>,
+    /// Locale code of the current UI language.
+    language: Option<String>,
     region: Option<SystemLocale>,
-    available_languages: SlotMap<DefaultKey, SystemLocale>,
+    available_regions: SlotMap<DefaultKey, SystemLocale>,
     system_locales: BTreeMap<String, SystemLocale>,
-    language_selector_available: bool,
+    apps: Vec<DesktopApp>,
+    app_languages: BTreeMap<String, String>,
 }
 
 #[derive(Default)]
@@ -110,15 +120,17 @@ pub struct Page {
     entity: page::Entity,
     config: Option<(cosmic_config::Config, Vec<String>)>,
     context: Option<ContextView>,
-    language: Option<SystemLocale>,
+    /// Locale code of the current UI language.
+    language: Option<String>,
     region: Option<SystemLocale>,
-    available_languages: SlotMap<DefaultKey, SystemLocale>,
+    available_regions: SlotMap<DefaultKey, SystemLocale>,
     system_locales: BTreeMap<String, SystemLocale>,
-    registry: Option<locale::Registry>,
+    /// Installed Yu OS Apps that have a window.
+    apps: Vec<DesktopApp>,
+    /// Languages of the Apps that do not follow the system, by App id.
+    app_languages: BTreeMap<String, String>,
     expanded_source_popover: Option<usize>,
-    add_language_search: String,
-    /// Whether gnome-language-selector is in the path.
-    language_selector_available: bool,
+    region_search: String,
     /// Cached LC_NUMERIC locale in icu locale format.
     numeric_locale: Option<Locale>,
     /// Cached LC_TIME locale in icu locale format.
@@ -137,6 +149,7 @@ impl page::Page<crate::pages::Message> for Page {
     ) -> Option<page::Content> {
         Some(vec![
             sections.insert(preferred_languages::section()),
+            sections.insert(app_languages::section()),
             sections.insert(formatting::section()),
         ])
     }
@@ -152,52 +165,35 @@ impl page::Page<crate::pages::Message> for Page {
     }
 
     fn on_leave(&mut self) -> cosmic::Task<crate::pages::Message> {
-        self.add_language_search = String::new();
-        self.available_languages = SlotMap::new();
+        self.region_search = String::new();
+        self.available_regions = SlotMap::new();
         self.config = None;
         self.context = None;
         self.expanded_source_popover = None;
         self.language = None;
         self.region = None;
-        self.registry = None;
         self.system_locales = BTreeMap::new();
+        self.apps = Vec::new();
+        self.app_languages = BTreeMap::new();
         cosmic::Task::none()
     }
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         Some(match self.context.as_ref()? {
-            ContextView::AddLanguage => {
-                let search = crate::widget::search_field("", &self.add_language_search)
-                    .on_input(Message::AddLanguageSearch)
-                    .on_clear(Message::AddLanguageSearch(String::new()))
-                    .apply(Element::from)
-                    .map(crate::pages::Message::from);
-                let drawer = context_drawer(
-                    self.add_language_view().map(crate::pages::Message::from),
-                    crate::pages::Message::CloseContextDrawer,
-                )
-                .title(fl!("add-language", "context"))
-                .header(search);
-
-                if self.language_selector_available {
-                    let install_additional_button =
-                        crate::widget::standard_button(fl!("install-additional-languages"))
-                            .on_press(Message::InstallAdditionalLanguages)
-                            .apply(widget::container)
-                            .width(Length::Fill)
-                            .align_x(Alignment::End)
-                            .apply(Element::from)
-                            .map(crate::pages::Message::from);
-
-                    drawer.footer(install_additional_button)
-                } else {
-                    drawer
-                }
-            }
+            ContextView::AddApp => context_drawer(
+                self.add_app_view().map(crate::pages::Message::from),
+                crate::pages::Message::CloseContextDrawer,
+            )
+            .title(fl!("app-languages", "add")),
+            ContextView::AddLanguage => context_drawer(
+                self.add_language_view().map(crate::pages::Message::from),
+                crate::pages::Message::CloseContextDrawer,
+            )
+            .title(fl!("add-language", "context")),
             ContextView::Region => {
-                let search = crate::widget::search_field("", &self.add_language_search)
-                    .on_input(Message::AddLanguageSearch)
-                    .on_clear(Message::AddLanguageSearch(String::new()))
+                let search = crate::widget::search_field("", &self.region_search)
+                    .on_input(Message::RegionSearch)
+                    .on_clear(Message::RegionSearch(String::new()))
                     .apply(Element::from)
                     .map(crate::pages::Message::from);
 
@@ -215,33 +211,44 @@ impl page::Page<crate::pages::Message> for Page {
 impl Page {
     pub fn update(&mut self, message: Message) -> cosmic::Task<crate::app::Message> {
         match message {
-            Message::AddLanguage(id) => {
-                if let Some(language) = self.available_languages.get(id)
-                    && let Some((config, locales)) = self.config.as_mut()
-                    && !locales.contains(&language.lang_code)
+            Message::AddApp(id) => {
+                let chinese = self.language.as_ref().is_some_and(|l| l.starts_with("zh"));
+                self.set_app_language(id, Some(if chinese { "en" } else { "zh-CN" }));
+                return cosmic::task::message(crate::pages::Message::CloseContextDrawer);
+            }
+
+            Message::AddAppContext => {
+                self.context = Some(ContextView::AddApp);
+                return cosmic::Task::done(crate::app::Message::OpenContextDrawer(self.entity));
+            }
+
+            Message::AppLanguage(id, language) => self.set_app_language(id, language),
+
+            Message::AddLanguage(code) => {
+                if let Some((_, locales)) = self.config.as_mut()
+                    && !locales.iter().any(|l| l == code)
                 {
-                    locales.push(language.lang_code.clone());
-                    _ = config.set("system_locales", &locales);
+                    locales.push(code.to_owned());
+                    return self.apply_languages();
                 }
             }
 
-            Message::RemoveLanguage(id) => {
-                if let Some(language) = self.available_languages.remove(id)
-                    && let Some((config, locales)) = self.config.as_mut()
-                    && let Some(pos) = locales.iter().position(|l| l == &language.lang_code)
+            Message::RemoveLanguage(code) => {
+                if let Some((_, locales)) = self.config.as_mut()
+                    && locales.len() > 1
                 {
-                    locales.remove(pos);
-                    _ = config.set("system_locales", &locales);
+                    locales.retain(|l| l != code);
+                    return self.apply_languages();
                 }
             }
 
             Message::SelectRegion(id) => {
                 if let Some((region, language)) =
-                    self.available_languages.get(id).zip(self.language.as_ref())
+                    self.available_regions.get(id).zip(self.language.as_ref())
                 {
                     self.region = Some(region.clone());
 
-                    let lang = language.lang_code.clone();
+                    let lang = language.clone();
                     let region = region.lang_code.clone();
 
                     return cosmic::task::future(async move {
@@ -261,36 +268,23 @@ impl Page {
                 return cosmic::Task::done(crate::app::Message::OpenContextDrawer(self.entity));
             }
 
-            Message::AddLanguageSearch(search) => {
-                self.add_language_search = search;
+            Message::RegionSearch(search) => {
+                self.region_search = search;
             }
 
             Message::ExpandLanguagePopover(id) => {
                 self.expanded_source_popover = id;
             }
 
-            Message::InstallAdditionalLanguages => {
-                return cosmic::task::future(async move {
-                    if let Err(why) = tokio::process::Command::new(GNOME_LANGUAGE_SELECTOR)
-                        .status()
-                        .await
-                    {
-                        return Message::Error(why.to_string());
-                    }
-
-                    Message::Refresh(Arc::new(page_reload().await))
-                });
-            }
-
             Message::Refresh(result) => match Arc::into_inner(result).unwrap() {
                 Ok(page_refresh) => {
                     self.config = page_refresh.config;
-                    self.available_languages = page_refresh.available_languages;
+                    self.available_regions = page_refresh.available_regions;
                     self.system_locales = page_refresh.system_locales;
                     self.language = page_refresh.language;
                     self.region = page_refresh.region;
-                    self.registry = Some(page_refresh.registry.0);
-                    self.language_selector_available = page_refresh.language_selector_available;
+                    self.apps = page_refresh.apps;
+                    self.app_languages = page_refresh.app_languages;
                     self.numeric_locale = self.icu_locale_from_env("LC_NUMERIC");
                     self.time_locale = self.icu_locale_from_env("LC_TIME");
                     self.error = None;
@@ -315,7 +309,7 @@ impl Page {
             Message::SourceContext(context_message) => {
                 self.expanded_source_popover = None;
 
-                if let Some((config, locales)) = self.config.as_mut() {
+                if let Some((_, locales)) = self.config.as_mut() {
                     match context_message {
                         SourceContext::MoveDown(id) => {
                             if id + 1 < locales.len() {
@@ -330,45 +324,13 @@ impl Page {
                         }
 
                         SourceContext::Remove(id) => {
-                            let _removed = locales.remove(id);
+                            if locales.len() > 1 {
+                                locales.remove(id);
+                            }
                         }
                     }
 
-                    _ = config.set("system_locales", &locales);
-
-                    // Build the LANGUAGE string for AccountsService (colon-separated locales)
-                    let language_list = build_language_list(locales);
-
-                    if let Some(language_code) = locales.first()
-                        && let Some(language) = self
-                            .available_languages
-                            .values()
-                            .find(|lang| &lang.lang_code == language_code)
-                    {
-                        let language = language.clone();
-                        self.language = Some(language.clone());
-                        let region = self.region.clone();
-
-                        return cosmic::task::future(async move {
-                            let set = async {
-                                set_locale(
-                                    language.lang_code.clone(),
-                                    region.unwrap_or(language).lang_code.clone(),
-                                )
-                                .await?;
-                                // Set the LANGUAGE variable via AccountsService
-                                set_user_language(language_list).await
-                            }
-                            .await;
-                            if let Err(why) = set
-                                && !not_authorized(&why)
-                            {
-                                return Message::Error(format!("{why:#}"));
-                            }
-
-                            Message::Refresh(Arc::new(page_reload().await))
-                        });
-                    }
+                    return self.apply_languages();
                 }
             }
         }
@@ -376,32 +338,93 @@ impl Page {
         cosmic::Task::none()
     }
 
-    fn add_language_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
-        let mut list = widget::list_column::with_capacity(self.available_languages.len());
-        let search_input = &self.add_language_search.trim().to_lowercase();
+    /// Saves the preferred languages and makes the first one the system language.
+    fn apply_languages(&mut self) -> cosmic::Task<crate::app::Message> {
+        let Some((config, locales)) = self.config.as_ref() else {
+            return cosmic::Task::none();
+        };
+        _ = config.set("system_locales", locales);
 
-        for (id, available_language) in &self.available_languages {
-            if search_input.is_empty()
-                || available_language
-                    .display_name
-                    .to_lowercase()
-                    .contains(search_input)
-            {
-                let is_installed = self
-                    .config
-                    .as_ref()
-                    .is_some_and(|(_, locales)| locales.contains(&available_language.lang_code));
+        // Build the LANGUAGE string for AccountsService (colon-separated locales)
+        let language_list = build_language_list(locales);
 
-                list = list.add(selection_context_item(
-                    &available_language.display_name,
-                    is_installed,
-                    if is_installed {
-                        Message::RemoveLanguage(id)
-                    } else {
-                        Message::AddLanguage(id)
-                    },
-                ))
+        let Some(language) = locales.first().cloned() else {
+            return cosmic::Task::none();
+        };
+        self.language = Some(language.clone());
+        let region = self
+            .region
+            .as_ref()
+            .map_or_else(|| language.clone(), |region| region.lang_code.clone());
+
+        cosmic::task::future(async move {
+            let set = async {
+                set_locale(language, region).await?;
+                // Set the LANGUAGE variable via AccountsService
+                set_user_language(language_list).await
             }
+            .await;
+            if let Err(why) = set
+                && !not_authorized(&why)
+            {
+                return Message::Error(format!("{why:#}"));
+            }
+
+            Message::Refresh(Arc::new(page_reload().await))
+        })
+    }
+
+    /// Gives an App its own language, or lets it follow the system again.
+    fn set_app_language(&mut self, id: String, language: Option<&str>) {
+        match language {
+            Some(language) => self.app_languages.insert(id, language.to_owned()),
+            None => self.app_languages.remove(&id),
+        };
+        if let Err(why) = save_app_languages(&self.app_languages) {
+            tracing::error!(?why, "failed to save the App languages");
+            self.error = Some(why.to_string());
+        }
+    }
+
+    fn add_app_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
+        let mut list = widget::list_column::with_capacity(self.apps.len());
+
+        for app in &self.apps {
+            if !self.app_languages.contains_key(&app.id) {
+                list = list.add(
+                    widget::settings::item_row(vec![
+                        app_icon(&app.icon, 24).into(),
+                        crate::widget::text::body(&app.name)
+                            .width(Length::Fill)
+                            .into(),
+                    ])
+                    .apply(widget::list::button)
+                    .on_press(Message::AddApp(app.id.clone())),
+                );
+            }
+        }
+
+        list.apply(Element::from).map(crate::pages::Message::Region)
+    }
+
+    fn add_language_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
+        let mut list = widget::list_column::with_capacity(UI_LANGUAGES.len());
+
+        for (code, name) in UI_LANGUAGES {
+            let is_added = self
+                .config
+                .as_ref()
+                .is_some_and(|(_, locales)| locales.iter().any(|l| l == code));
+
+            list = list.add(selection_context_item(
+                name,
+                is_added,
+                if is_added {
+                    Message::RemoveLanguage(code)
+                } else {
+                    Message::AddLanguage(code)
+                },
+            ))
         }
 
         list.apply(Element::from).map(crate::pages::Message::Region)
@@ -481,11 +504,11 @@ impl Page {
     }
 
     fn region_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
-        let mut list = widget::list_column::with_capacity(self.available_languages.len());
+        let mut list = widget::list_column::with_capacity(self.available_regions.len());
 
-        let search_input = &self.add_language_search.trim().to_lowercase();
+        let search_input = &self.region_search.trim().to_lowercase();
 
-        for (id, locale) in &self.available_languages {
+        for (id, locale) in &self.available_regions {
             if search_input.is_empty() || locale.display_name.to_lowercase().contains(search_input)
             {
                 let is_selected = self
@@ -512,9 +535,7 @@ impl Page {
 impl page::AutoBind<crate::pages::Message> for Page {}
 
 mod preferred_languages {
-    use crate::pages::time::region::localized_iso_codes;
-
-    use super::Message;
+    use super::{Message, UI_LANGUAGES};
     use cosmic::{
         Apply,
         iced::{Alignment, Length},
@@ -538,16 +559,12 @@ mod preferred_languages {
 
                 let mut content = crate::widget::yuos_section();
 
-                if let Some(((_config, locales), registry)) =
-                    page.config.as_ref().zip(page.registry.as_ref())
-                {
+                if let Some((_config, locales)) = page.config.as_ref() {
                     for (id, locale) in locales.iter().enumerate() {
-                        if let Some(locale) = registry.locale(locale) {
-                            let (language, country) = localized_iso_codes(&locale);
-
+                        if let Some((_, name)) = UI_LANGUAGES.iter().find(|(l, _)| l == locale) {
                             content = content.add(super::language_element(
                                 id,
-                                format!("{} ({})", language, country),
+                                (*name).to_owned(),
                                 page.expanded_source_popover,
                             ));
                         }
@@ -574,6 +591,78 @@ mod preferred_languages {
     }
 }
 
+mod app_languages {
+    use super::{APP_LANGUAGE_NAMES, APP_LANGUAGES, Message, app_icon};
+    use cosmic::{
+        Apply,
+        iced::{Alignment, Length},
+        widget,
+    };
+    use yuos_settings_page::Section;
+
+    pub fn section() -> Section<crate::pages::Message> {
+        crate::slab!(descriptions {
+            app_lang_desc = fl!("app-languages", "desc");
+            add_app_txt = fl!("app-languages", "add");
+        });
+
+        Section::default()
+            .title(fl!("app-languages"))
+            .descriptions(descriptions)
+            .view::<super::Page>(move |_binder, page, section| {
+                let spacing = cosmic::theme::spacing();
+
+                let title = crate::widget::text::body(&section.title).font(cosmic::font::bold());
+
+                let description = crate::widget::text::body(&section.descriptions[app_lang_desc]);
+
+                let mut content = None;
+
+                for app in &page.apps {
+                    let Some(language) = page.app_languages.get(&app.id) else {
+                        continue;
+                    };
+                    let id = app.id.clone();
+                    let languages = widget::dropdown(
+                        APP_LANGUAGE_NAMES.as_slice(),
+                        APP_LANGUAGES.iter().position(|tag| tag == language),
+                        move |index| Message::AppLanguage(id.clone(), Some(APP_LANGUAGES[index])),
+                    )
+                    .padding([3, 6])
+                    .text_size(13.0);
+                    let remove = crate::widget::icon_action("edit-delete-symbolic")
+                        .on_press(Message::AppLanguage(app.id.clone(), None));
+
+                    let row = widget::row::with_capacity(4)
+                        .push(app_icon(&app.icon, 24))
+                        .push(crate::widget::text::body(&app.name).width(Length::Fill))
+                        .push(languages)
+                        .push(remove)
+                        .align_y(Alignment::Center)
+                        .spacing(spacing.space_xs);
+
+                    content = Some(content.unwrap_or_else(crate::widget::yuos_section).add(row));
+                }
+
+                let add_app_button =
+                    crate::widget::standard_button(&section.descriptions[add_app_txt])
+                        .on_press(Message::AddAppContext)
+                        .apply(widget::container)
+                        .width(Length::Fill)
+                        .align_x(Alignment::End);
+
+                widget::column::with_capacity(4)
+                    .push(title)
+                    .push(description)
+                    .push_maybe(content)
+                    .push(add_app_button)
+                    .spacing(spacing.space_xxs)
+                    .apply(cosmic::Element::from)
+                    .map(Into::into)
+            })
+    }
+}
+
 mod formatting {
     use super::Message;
     use cosmic::{Apply, widget};
@@ -582,10 +671,10 @@ mod formatting {
     pub fn section() -> Section<crate::pages::Message> {
         crate::slab!(descriptions {
             formatting_txt = fl!("formatting");
-            dates_txt = [&fl!("formatting", "dates"), ":"].concat();
-            time_txt = [&fl!("formatting", "time"), ":"].concat();
-            date_and_time_txt = [&fl!("formatting", "date-and-time"), ":"].concat();
-            numbers_txt = [&fl!("formatting", "numbers"), ":"].concat();
+            dates_txt = fl!("formatting", "dates");
+            time_txt = fl!("formatting", "time");
+            date_and_time_txt = fl!("formatting", "date-and-time");
+            numbers_txt = fl!("formatting", "numbers");
             region_txt = fl!("region");
         });
 
@@ -663,27 +752,19 @@ mod formatting {
     }
 }
 
-struct Registry(locale::Registry);
-
-impl std::fmt::Debug for Registry {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Registry").finish()
-    }
-}
-
 pub async fn page_reload() -> eyre::Result<PageRefresh> {
     let conn = zbus::Connection::system()
         .await
-        .wrap_err("zbus system connection error")?;
+        .wrap_err_with(|| fl!("region-error-read"))?;
 
-    let registry = locale::Registry::new().wrap_err("failed to get locale registry")?;
+    let registry = locale::Registry::new().wrap_err_with(|| fl!("region-error-read"))?;
 
     let system_locales: BTreeMap<String, SystemLocale> = locale1::locale1Proxy::new(&conn)
         .await
-        .wrap_err("locale1 proxy connect error")?
+        .wrap_err_with(|| fl!("region-error-read"))?
         .locale()
         .await
-        .wrap_err("could not get locale from locale1")?
+        .wrap_err_with(|| fl!("region-error-read"))?
         .into_iter()
         .filter_map(|expression| {
             let mut fields = expression.split('=');
@@ -701,32 +782,30 @@ pub async fn page_reload() -> eyre::Result<PageRefresh> {
     let config = cosmic_config::Config::new("com.yuos.Settings", 1)
         .ok()
         .map(|context| {
-            let locales = context
+            let saved = context
                 .get::<Vec<String>>("system_locales")
-                .ok()
-                .unwrap_or_else(|| {
-                    let current = system_locales
+                .unwrap_or_else(|_| {
+                    system_locales
                         .get("LANG")
-                        .map_or("en_US.UTF-8", |l| l.lang_code.as_str())
-                        .to_owned();
-
-                    vec![current]
+                        .map(|l| l.lang_code.clone())
+                        .into_iter()
+                        .collect()
                 });
 
-            (context, locales)
+            (context, ui_languages(&saved))
         });
 
     let language = system_locales
         .get("LC_ALL")
         .or_else(|| system_locales.get("LANG"))
-        .cloned();
+        .map(|l| l.lang_code.clone());
 
     let region = system_locales
         .get("LC_TIME")
         .or_else(|| system_locales.get("LANG"))
         .cloned();
 
-    let mut available_languages_set = BTreeSet::new();
+    let mut regions = BTreeSet::new();
 
     // Use 'locale -a' instead of 'localectl list-locales' for OpenRC compatibility
     let output_result = tokio::process::Command::new("locale")
@@ -744,26 +823,68 @@ pub async fn page_reload() -> eyre::Result<PageRefresh> {
 
     for line in locale_list {
         if let Some(locale) = registry.locale(&line) {
-            available_languages_set.insert(localized_locale(&locale, line));
+            regions.insert(localized_locale(&locale, line));
         }
     }
 
-    let mut available_languages = SlotMap::new();
-    for language in available_languages_set {
-        available_languages.insert(language);
+    let mut available_regions = SlotMap::new();
+    for region in regions {
+        available_regions.insert(region);
     }
 
-    let language_selector_available = which::which(GNOME_LANGUAGE_SELECTOR).is_ok();
+    let apps = tokio::task::spawn_blocking(installed_apps::desktop_apps)
+        .await
+        .unwrap_or_default();
 
     Ok(PageRefresh {
         config,
-        registry: Registry(registry),
         language,
         region,
-        available_languages,
+        available_regions,
         system_locales,
-        language_selector_available,
+        apps,
+        app_languages: load_app_languages(),
     })
+}
+
+/// Yu OS reads this file when it starts an App; Apps without an entry follow the system.
+fn app_languages_path() -> PathBuf {
+    dirs::home_dir()
+        .unwrap_or_default()
+        .join(".config/yuos/app-languages.json")
+}
+
+fn load_app_languages() -> BTreeMap<String, String> {
+    std::fs::read(app_languages_path())
+        .ok()
+        .and_then(|file| serde_json::from_slice(&file).ok())
+        .unwrap_or_default()
+}
+
+fn save_app_languages(languages: &BTreeMap<String, String>) -> std::io::Result<()> {
+    let path = app_languages_path();
+    let temporary = path.with_extension("json.tmp");
+    if let Some(directory) = path.parent() {
+        std::fs::create_dir_all(directory)?;
+    }
+    std::fs::write(&temporary, serde_json::to_vec_pretty(languages)?)?;
+    std::fs::rename(&temporary, &path)
+}
+
+/// Maps saved locales to the supported UI languages, one entry each, in order.
+fn ui_languages(saved: &[String]) -> Vec<String> {
+    let mut languages = Vec::new();
+    for locale in saved {
+        for (code, _) in UI_LANGUAGES {
+            if locale.get(..2) == code.get(..2) && !languages.iter().any(|l| l == code) {
+                languages.push(code.to_owned());
+            }
+        }
+    }
+    if languages.is_empty() {
+        languages.push(UI_LANGUAGES[0].0.to_owned());
+    }
+    languages
 }
 
 fn language_element(
@@ -795,7 +916,7 @@ fn localized_locale(locale: &locale::Locale, lang_code: String) -> SystemLocale 
     SystemLocale {
         lang_code,
         display_name: format!("{language} ({country})"),
-        region_name: format!("{country} ({language})"),
+        region_name: fl!("region-name", region = country, language = language),
     }
 }
 
@@ -873,11 +994,11 @@ pub async fn set_locale(lang: String, region: String) -> eyre::Result<()> {
 
     let conn = zbus::Connection::system()
         .await
-        .wrap_err("failed to connect to system D-Bus")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     let proxy = locale1::locale1Proxy::new(&conn)
         .await
-        .wrap_err("failed to create locale1 D-Bus proxy")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     let locale_settings = build_locale_settings(&lang, &region);
     let locale_strs: Vec<&str> = locale_settings.iter().map(|s| s.as_str()).collect();
@@ -885,7 +1006,7 @@ pub async fn set_locale(lang: String, region: String) -> eyre::Result<()> {
     proxy
         .set_locale(&locale_strs, true)
         .await
-        .wrap_err("failed to set locale via D-Bus")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     tracing::debug!("successfully set locale via D-Bus");
     Ok(())
@@ -893,22 +1014,22 @@ pub async fn set_locale(lang: String, region: String) -> eyre::Result<()> {
 
 /// Sets the user's preferred language list via AccountsService D-Bus.
 /// This updates the LANGUAGE environment variable for gettext-based applications.
-/// The language_list should be a colon-separated string like "de_DE:de:en_US:en".
+/// The language_list should be a colon-separated string like "zh_CN:zh:en_US:en".
 pub async fn set_user_language(language_list: String) -> eyre::Result<()> {
     let conn = zbus::Connection::system()
         .await
-        .wrap_err("zbus system connection error")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     let uid = rustix::process::getuid().as_raw() as u64;
 
     let user_proxy = accounts_zbus::UserProxy::from_uid(&conn, uid)
         .await
-        .wrap_err("failed to create AccountsService user proxy")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     user_proxy
         .set_language(&language_list)
         .await
-        .wrap_err("failed to set language via AccountsService")?;
+        .wrap_err_with(|| fl!("region-error-save"))?;
 
     tracing::debug!("set user language via AccountsService: {language_list}");
     Ok(())
@@ -997,7 +1118,7 @@ fn update_time_settings_after_region_change(region: String) {
 }
 
 /// Builds a colon-separated language list for the LANGUAGE environment variable.
-/// Converts locales like ["de_DE.UTF-8", "en_US.UTF-8"] to "de_DE:de:en_US:en".
+/// Converts locales like ["zh_CN.UTF-8", "en_US.UTF-8"] to "zh_CN:zh:en_US:en".
 ///
 /// Important: The list stops at English locales since English is typically the
 /// source language and doesn't need translation files. This prevents fallback
@@ -1010,10 +1131,10 @@ fn build_language_list(locales: &[String]) -> String {
         // We want to extract "language_TERRITORY" without codeset or modifier
         let base = strip_locale_suffix(locale);
 
-        // Get the language-only code (e.g., "de" from "de_DE")
+        // Get the language-only code (e.g., "zh" from "zh_CN")
         let lang = base.split('_').next().unwrap_or(&base);
 
-        // Add the full locale code (e.g., "de_DE")
+        // Add the full locale code (e.g., "zh_CN")
         parts.push(base.clone());
 
         // Add the language-only code as fallback if different
@@ -1022,7 +1143,6 @@ fn build_language_list(locales: &[String]) -> String {
         }
 
         // Stop after English - it's the source language and needs no translation
-        // This matches gnome-language-selector's behavior
         if lang == "en" {
             break;
         }

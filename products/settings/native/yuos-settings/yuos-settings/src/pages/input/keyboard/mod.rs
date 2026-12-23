@@ -18,38 +18,46 @@ use yuos_settings_page::{self as page, Section, section};
 use itertools::Itertools;
 use slotmap::{DefaultKey, Key, SlotMap};
 
-static COMPOSE_OPTIONS: &[(&str, &str)] = &[
-    // ("Left Alt", "compose:lalt"), XXX?
-    ("Right Alt", "compose:ralt"),
-    ("Left Super", "compose:lwin"),
-    ("Right Super", "compose:rwin"),
-    ("Menu key", "compose:menu"),
-    ("Right Ctrl", "compose:rctrl"),
-    ("Caps Lock", "compose:caps"),
-    ("Scroll Lock", "compose:sclk"),
-    ("Print Screen", "compose:prsc"),
-];
+// Names printed on the keys, such as "Caps Lock", are the same in every language.
 
-static ALTERNATE_CHARACTER_OPTIONS: &[(&str, &str)] = &[
-    ("Left Alt", "lv3:lalt_switch"),
-    ("Right Alt", "lv3:ralt_switch"),
-    ("Left Super", "lv3:lwin_switch"),
-    ("Right Super", "lv3:rwin_switch"),
-    ("Menu key", "lv3:menu_switch"),
-    // ("Right Ctrl", "lv3:"), XXX
-    ("Caps Lock", "lv3:caps_switch"),
-    // ("Scroll Lock", "lv3:"), XXX
-    // ("Print Screen", "lv3"), XXX
-];
+fn compose_options() -> Vec<(String, &'static str)> {
+    vec![
+        // ("Left Alt", "compose:lalt"), XXX?
+        (fl!("key-right-alt"), "compose:ralt"),
+        (fl!("key-left-super"), "compose:lwin"),
+        (fl!("key-right-super"), "compose:rwin"),
+        (fl!("key-menu"), "compose:menu"),
+        (fl!("key-right-ctrl"), "compose:rctrl"),
+        ("Caps Lock".into(), "compose:caps"),
+        ("Scroll Lock".into(), "compose:sclk"),
+        ("Print Screen".into(), "compose:prsc"),
+    ]
+}
 
-static CAPS_LOCK_OPTIONS: &[(&str, &str)] = &[
-    ("Escape", "caps:escape"),
-    ("Swap with Escape", "caps:swapescape"),
-    ("Backspace", "caps:backspace"),
-    ("Super", "caps:super"),
-    ("Control", "caps:ctrl_modifier"),
-    ("Swap with Control", "ctrl:swapcaps"),
-];
+fn alternate_character_options() -> Vec<(String, &'static str)> {
+    vec![
+        (fl!("key-left-alt"), "lv3:lalt_switch"),
+        (fl!("key-right-alt"), "lv3:ralt_switch"),
+        (fl!("key-left-super"), "lv3:lwin_switch"),
+        (fl!("key-right-super"), "lv3:rwin_switch"),
+        (fl!("key-menu"), "lv3:menu_switch"),
+        // ("Right Ctrl", "lv3:"), XXX
+        ("Caps Lock".into(), "lv3:caps_switch"),
+        // ("Scroll Lock", "lv3:"), XXX
+        // ("Print Screen", "lv3"), XXX
+    ]
+}
+
+fn caps_lock_options() -> Vec<(String, &'static str)> {
+    vec![
+        ("Escape".into(), "caps:escape"),
+        (fl!("key-swap-escape"), "caps:swapescape"),
+        ("Backspace".into(), "caps:backspace"),
+        ("Super".into(), "caps:super"),
+        ("Control".into(), "caps:ctrl_modifier"),
+        (fl!("key-swap-control"), "ctrl:swapcaps"),
+    ]
+}
 
 #[derive(Clone, Debug)]
 pub enum Message {
@@ -152,9 +160,9 @@ pub enum SpecialKey {
 impl SpecialKey {
     pub fn title(self) -> String {
         match self {
-            Self::Compose => "Compose".to_string(),
-            Self::AlternateCharacters => "Alternate Characters".to_string(),
-            Self::CapsLock => "Caps Lock".to_string(),
+            Self::Compose => fl!("keyboard-special-char", "compose"),
+            Self::AlternateCharacters => fl!("keyboard-special-char", "alternate"),
+            Self::CapsLock => fl!("keyboard-special-char", "caps"),
         }
     }
 
@@ -247,7 +255,7 @@ fn input_source(
 }
 
 fn special_char_radio_row<'a>(
-    desc: &'a str,
+    desc: String,
     value: Option<&'static str>,
     current_value: Option<&'a str>,
 ) -> list::ListButton<'a, Message> {
@@ -662,11 +670,11 @@ impl Page {
     fn special_character_key_view(&self, special_key: SpecialKey) -> cosmic::Element<'_, Message> {
         let (options, description) = match special_key {
             SpecialKey::Compose => (
-                COMPOSE_OPTIONS,
+                compose_options(),
                 Some(fl!("keyboard-special-char", "compose-desc")),
             ),
-            SpecialKey::AlternateCharacters => (ALTERNATE_CHARACTER_OPTIONS, None),
-            SpecialKey::CapsLock => (CAPS_LOCK_OPTIONS, None),
+            SpecialKey::AlternateCharacters => (alternate_character_options(), None),
+            SpecialKey::CapsLock => (caps_lock_options(), None),
         };
         let prefixes = special_key.prefixes();
         let current = self
@@ -681,13 +689,13 @@ impl Page {
         let mut list = crate::widget::yuos_list_column();
 
         if matches!(special_key, SpecialKey::CapsLock) {
-            list = list.add(special_char_radio_row("Caps Lock", None, current));
+            list = list.add(special_char_radio_row("Caps Lock".into(), None, current));
         } else {
-            list = list.add(special_char_radio_row("None", None, current));
+            list = list.add(special_char_radio_row(fl!("key-none"), None, current));
         }
 
         list = options
-            .iter()
+            .into_iter()
             .map(|(desc, id)| special_char_radio_row(desc, Some(id), current))
             .fold(list, ListColumn::add);
 

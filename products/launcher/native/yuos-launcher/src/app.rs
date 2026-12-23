@@ -2,7 +2,7 @@ use crate::app::iced::event::listen_raw;
 use crate::argparse::{self, Args, LauncherTasks};
 use crate::search::{self, ContentHit, FileHit, FilePreview, IndexedFile};
 use crate::subscriptions::launcher;
-use crate::{components, fl};
+use crate::{backend_text, components, fl};
 use cosmic::app::{Core, CosmicFlags, Settings, Task};
 use cosmic::cctk::sctk;
 use cosmic::cctk::sctk::shell::wlr_layer;
@@ -2518,10 +2518,11 @@ impl cosmic::Application for YuOsLauncher {
                         return self.hide();
                     }
                     #[allow(clippy::cast_possible_truncation)]
-                    pop_launcher::Response::Context { id, options } => {
+                    pop_launcher::Response::Context { id, mut options } => {
                         if options.is_empty() {
                             return Task::none();
                         }
+                        options.iter_mut().for_each(backend_text::localize_option);
 
                         self.menu = Some((id, options));
                         let Some(pos) = self.cursor_position.as_ref() else {
@@ -2588,6 +2589,7 @@ impl cosmic::Application for YuOsLauncher {
                     }
                     pop_launcher::Response::Update(mut list) => {
                         self.is_loading = false;
+                        list.iter_mut().for_each(backend_text::localize_result);
                         if self.alt_tab {
                             list.retain(|item| item.window.is_some());
                             if list.is_empty() {

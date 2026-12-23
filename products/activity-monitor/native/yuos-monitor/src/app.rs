@@ -15,6 +15,7 @@ use cosmic::{Application, ApplicationExt, Element, action, font, theme};
 use yuos_sdk::process::{self, ProcessDetail, ProcessEntry, ProcessSnapshot, Signal};
 
 use crate::charts::{CpuLoadGraph, DualRateGraph, PressureGraph};
+use crate::fl;
 use crate::theme as ui;
 
 const HISTORY_LEN: usize = 60;
@@ -48,13 +49,13 @@ impl Tab {
         Tab::Network,
     ];
 
-    fn label(self) -> &'static str {
+    fn label(self) -> String {
         match self {
-            Tab::Cpu => "CPU",
-            Tab::Memory => "Memory",
-            Tab::Energy => "Energy",
-            Tab::Disk => "Disk",
-            Tab::Network => "Network",
+            Tab::Cpu => fl!("tab-cpu"),
+            Tab::Memory => fl!("memory"),
+            Tab::Energy => fl!("energy"),
+            Tab::Disk => fl!("disk"),
+            Tab::Network => fl!("network"),
         }
     }
 
@@ -209,7 +210,7 @@ async fn send_process_signals(pids: Vec<u32>, sig: Signal) -> Result<(Vec<u32>, 
         if any_ok || first_err.is_none() {
             Ok((pids, sig))
         } else {
-            Err(first_err.unwrap_or_else(|| "Failed to signal process".into()))
+            Err(first_err.unwrap_or_else(|| fl!("error-signal")))
         }
     })
     .await
@@ -398,7 +399,7 @@ impl MonitorApp {
                 let subtitle = if pids.len() == 1 {
                     format!("PID {}", pids[0])
                 } else {
-                    format!("{} processes", pids.len())
+                    fl!("process-count", count = pids.len())
                 };
                 Some(QuitTarget {
                     title: name.clone(),
@@ -461,7 +462,7 @@ impl MonitorApp {
 
         let title = mouse_area(
             container(
-                text::body("Activity Monitor")
+                text::body(fl!("app-title"))
                     .size(13.5)
                     .font(font::semibold()),
             )
@@ -503,7 +504,7 @@ impl MonitorApp {
             .padding(2)
             .class(theme::Container::custom(ui::segmented_track));
 
-        let search_box = text_input::search_input("Search", &self.search)
+        let search_box = text_input::search_input(fl!("search"), &self.search)
             .on_input(Message::SearchChanged)
             .on_clear(Message::SearchChanged(String::new()))
             .width(Length::Fixed(180.0));
@@ -548,7 +549,7 @@ impl MonitorApp {
 
     fn header_cell(
         &self,
-        title: &'static str,
+        title: String,
         key: SortKey,
         width: Length,
         align: Horizontal,
@@ -557,7 +558,7 @@ impl MonitorApp {
         let label = if active {
             format!("{} {}", title, if self.sort_desc { "▾" } else { "▴" })
         } else {
-            title.to_string()
+            title
         };
         let txt = if active {
             text::caption(label)
@@ -582,46 +583,46 @@ impl MonitorApp {
     fn table_header_view(&self) -> Element<'_, Message> {
         let r = match self.tab {
             Tab::Cpu => row![
-                self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
-                self.header_cell("CPU Time", SortKey::CpuTime, Length::Fixed(100.0), Horizontal::Right),
-                self.header_cell("Threads", SortKey::Threads, Length::Fixed(80.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
+                self.header_cell(fl!("process-name"), SortKey::Name, Length::FillPortion(4), Horizontal::Left),
+                self.header_cell(fl!("cpu-percent"), SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell(fl!("cpu-time"), SortKey::CpuTime, Length::Fixed(100.0), Horizontal::Right),
+                self.header_cell(fl!("threads"), SortKey::Threads, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell(fl!("pid"), SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell(fl!("user"), SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
             Tab::Memory => row![
-                self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Memory", SortKey::Memory, Length::Fixed(104.0), Horizontal::Right),
-                self.header_cell("Private", SortKey::PrivateMem, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("Shared", SortKey::SharedMem, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("Swap", SortKey::Swap, Length::Fixed(82.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(104.0), Horizontal::Left),
+                self.header_cell(fl!("process-name"), SortKey::Name, Length::FillPortion(4), Horizontal::Left),
+                self.header_cell(fl!("memory"), SortKey::Memory, Length::Fixed(104.0), Horizontal::Right),
+                self.header_cell(fl!("private"), SortKey::PrivateMem, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell(fl!("shared"), SortKey::SharedMem, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell(fl!("swap"), SortKey::Swap, Length::Fixed(82.0), Horizontal::Right),
+                self.header_cell(fl!("pid"), SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
+                self.header_cell(fl!("user"), SortKey::User, Length::Fixed(104.0), Horizontal::Left),
             ],
             Tab::Energy => row![
-                self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Energy Impact", SortKey::Energy, Length::Fixed(120.0), Horizontal::Right),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
-                self.header_cell("Disk I/O", SortKey::DiskWriteRate, Length::Fixed(110.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
+                self.header_cell(fl!("process-name"), SortKey::Name, Length::FillPortion(4), Horizontal::Left),
+                self.header_cell(fl!("energy-impact"), SortKey::Energy, Length::Fixed(120.0), Horizontal::Right),
+                self.header_cell(fl!("cpu-percent"), SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell(fl!("disk-io"), SortKey::DiskWriteRate, Length::Fixed(110.0), Horizontal::Right),
+                self.header_cell(fl!("pid"), SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell(fl!("user"), SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
             Tab::Disk => row![
-                self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Bytes Written", SortKey::DiskWrite, Length::Fixed(112.0), Horizontal::Right),
-                self.header_cell("Bytes Read", SortKey::DiskRead, Length::Fixed(108.0), Horizontal::Right),
-                self.header_cell("Write /s", SortKey::DiskWriteRate, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("Read /s", SortKey::DiskReadRate, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(100.0), Horizontal::Left),
+                self.header_cell(fl!("process-name"), SortKey::Name, Length::FillPortion(4), Horizontal::Left),
+                self.header_cell(fl!("bytes-written"), SortKey::DiskWrite, Length::Fixed(112.0), Horizontal::Right),
+                self.header_cell(fl!("bytes-read"), SortKey::DiskRead, Length::Fixed(108.0), Horizontal::Right),
+                self.header_cell(fl!("write-rate"), SortKey::DiskWriteRate, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell(fl!("read-rate"), SortKey::DiskReadRate, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell(fl!("pid"), SortKey::Pid, Length::Fixed(76.0), Horizontal::Right),
+                self.header_cell(fl!("user"), SortKey::User, Length::Fixed(100.0), Horizontal::Left),
             ],
             Tab::Network => row![
-                self.header_cell("Process Name", SortKey::Name, Length::FillPortion(4), Horizontal::Left),
-                self.header_cell("Open FDs", SortKey::Fds, Length::Fixed(96.0), Horizontal::Right),
-                self.header_cell("% CPU", SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
-                self.header_cell("Memory", SortKey::Memory, Length::Fixed(108.0), Horizontal::Right),
-                self.header_cell("PID", SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
-                self.header_cell("User", SortKey::User, Length::Fixed(110.0), Horizontal::Left),
+                self.header_cell(fl!("process-name"), SortKey::Name, Length::FillPortion(4), Horizontal::Left),
+                self.header_cell(fl!("open-fds"), SortKey::Fds, Length::Fixed(96.0), Horizontal::Right),
+                self.header_cell(fl!("cpu-percent"), SortKey::Cpu, Length::Fixed(90.0), Horizontal::Right),
+                self.header_cell(fl!("memory"), SortKey::Memory, Length::Fixed(108.0), Horizontal::Right),
+                self.header_cell(fl!("pid"), SortKey::Pid, Length::Fixed(80.0), Horizontal::Right),
+                self.header_cell(fl!("user"), SortKey::User, Length::Fixed(110.0), Horizontal::Left),
             ],
         };
 
@@ -718,7 +719,7 @@ impl MonitorApp {
         line.align_y(Alignment::Center).into()
     }
 
-    fn section_header_view(&self, title: &'static str, count: usize, open: bool, msg: Message) -> Element<'_, Message> {
+    fn section_header_view(&self, title: String, count: usize, open: bool, msg: Message) -> Element<'_, Message> {
         let arrow = if open { "▾" } else { "▸" };
         let label = format!("{arrow}  {title} ({count})");
         mouse_area(
@@ -870,7 +871,7 @@ impl MonitorApp {
         let mut row_idx = 0usize;
 
         rows = rows.push(self.section_header_view(
-            "Apps",
+            fl!("apps"),
             apps.len(),
             apps_open,
             Message::ToggleAppsSection,
@@ -881,7 +882,7 @@ impl MonitorApp {
             if apps.is_empty() {
                 rows = rows.push(
                     container(
-                        text::caption("No running apps")
+                        text::caption(fl!("no-running-apps"))
                             .size(12.0)
                             .class(ui::secondary_text()),
                     )
@@ -905,7 +906,7 @@ impl MonitorApp {
 
         rows = rows.push(ui::hairline());
         rows = rows.push(self.section_header_view(
-            "Background Processes",
+            fl!("background-processes"),
             background.len(),
             bg_open,
             Message::ToggleBackgroundSection,
@@ -940,7 +941,7 @@ impl MonitorApp {
         col.into()
     }
 
-    fn kv_line<'a>(label: &'static str, value: String, swatch: Option<Color>) -> Element<'a, Message> {
+    fn kv_line<'a>(label: String, value: String, swatch: Option<Color>) -> Element<'a, Message> {
         let mut left = row![].spacing(6).align_y(Alignment::Center);
         if let Some(c) = swatch {
             left = left.push(
@@ -967,16 +968,16 @@ impl MonitorApp {
             Tab::Cpu => {
                 let c = &self.snapshot.cpu;
                 let left = column![
-                    Self::kv_line("System:", format!("{:.1}%", c.system_pct), Some(ui::APPLE_RED)),
-                    Self::kv_line("User:", format!("{:.1}%", c.user_pct), Some(ui::APPLE_BLUE)),
-                    Self::kv_line("Idle:", format!("{:.1}%", c.idle_pct), None),
+                    Self::kv_line(fl!("label-system"), format!("{:.1}%", c.system_pct), Some(ui::APPLE_RED)),
+                    Self::kv_line(fl!("label-user"), format!("{:.1}%", c.user_pct), Some(ui::APPLE_BLUE)),
+                    Self::kv_line(fl!("label-idle"), format!("{:.1}%", c.idle_pct), None),
                 ]
                 .spacing(8)
                 .width(Length::Fixed(185.0));
 
                 let samples = self.cpu_history.as_slices().0;
                 let graph = column![
-                    text::caption("CPU LOAD")
+                    text::caption(fl!("cpu-load"))
                         .size(10.5)
                         .font(font::semibold())
                         .class(ui::secondary_text())
@@ -999,20 +1000,20 @@ impl MonitorApp {
                 .width(Length::Fill);
 
                 let mut right = column![
-                    Self::kv_line("Threads:", c.total_threads.to_string(), None),
-                    Self::kv_line("Processes:", c.total_processes.to_string(), None),
+                    Self::kv_line(fl!("label-threads"), c.total_threads.to_string(), None),
+                    Self::kv_line(fl!("label-processes"), c.total_processes.to_string(), None),
                     Self::kv_line(
-                        "Load Avg:",
+                        fl!("label-load-avg"),
                         format!("{:.2}, {:.2}, {:.2}", c.load_avg[0], c.load_avg[1], c.load_avg[2]),
                         None,
                     ),
-                    Self::kv_line("Uptime:", fmt_uptime(c.uptime_secs), None),
+                    Self::kv_line(fl!("label-uptime"), fmt_uptime(c.uptime_secs), None),
                 ]
                 .spacing(5)
                 .width(Length::Fixed(235.0));
 
                 if let Some(gpu_busy) = self.snapshot.gpu.busy_pct {
-                    right = right.push(Self::kv_line("GPU:", format!("{:.0}%", gpu_busy), None));
+                    right = right.push(Self::kv_line(fl!("label-gpu"), format!("{:.0}%", gpu_busy), None));
                 }
 
                 row![left, ui::v_hairline(), graph, ui::v_hairline(), right]
@@ -1024,7 +1025,7 @@ impl MonitorApp {
                 let m = &self.snapshot.memory;
                 let samples = self.mem_history.as_slices().0;
                 let graph = column![
-                    text::caption("MEMORY PRESSURE")
+                    text::caption(fl!("memory-pressure"))
                         .size(10.5)
                         .font(font::semibold())
                         .class(ui::secondary_text())
@@ -1049,18 +1050,18 @@ impl MonitorApp {
                 .width(Length::Fill);
 
                 let mid = column![
-                    Self::kv_line("Physical Memory:", fmt_bytes(m.total_bytes), None),
-                    Self::kv_line("Memory Used:", fmt_bytes(m.used_bytes), None),
-                    Self::kv_line("Cached Files:", fmt_bytes(m.cached_bytes), None),
-                    Self::kv_line("Swap Used:", fmt_bytes(m.swap_used_bytes), None),
+                    Self::kv_line(fl!("label-physical-memory"), fmt_bytes(m.total_bytes), None),
+                    Self::kv_line(fl!("label-memory-used"), fmt_bytes(m.used_bytes), None),
+                    Self::kv_line(fl!("label-cached-files"), fmt_bytes(m.cached_bytes), None),
+                    Self::kv_line(fl!("label-swap-used"), fmt_bytes(m.swap_used_bytes), None),
                 ]
                 .spacing(6)
                 .width(Length::Fixed(225.0));
 
                 let right = column![
-                    Self::kv_line("App Memory:", fmt_bytes(m.app_bytes), None),
-                    Self::kv_line("Wired Memory:", fmt_bytes(m.wired_bytes), None),
-                    Self::kv_line("Compressed:", fmt_bytes(m.compressed_bytes), None),
+                    Self::kv_line(fl!("label-app-memory"), fmt_bytes(m.app_bytes), None),
+                    Self::kv_line(fl!("label-wired-memory"), fmt_bytes(m.wired_bytes), None),
+                    Self::kv_line(fl!("label-compressed"), fmt_bytes(m.compressed_bytes), None),
                 ]
                 .spacing(6)
                 .width(Length::Fixed(215.0));
@@ -1074,7 +1075,7 @@ impl MonitorApp {
                 let e = &self.snapshot.energy;
                 let samples = self.energy_history.as_slices().0;
                 let graph = column![
-                    text::caption("ENERGY IMPACT")
+                    text::caption(fl!("energy-impact-graph"))
                         .size(10.5)
                         .font(font::semibold())
                         .class(ui::secondary_text())
@@ -1099,9 +1100,9 @@ impl MonitorApp {
                 .width(Length::Fill);
 
                 let bat_str = match (e.battery_pct, e.charging) {
-                    (Some(pct), Some(true)) => format!("{:.0}% (Charging)", pct),
+                    (Some(pct), Some(true)) => fl!("battery-charging", percent = format!("{pct:.0}")),
                     (Some(pct), _) => format!("{:.0}%", pct),
-                    (None, _) => "AC Power".into(),
+                    (None, _) => fl!("ac-power"),
                 };
                 let pwr_str = e
                     .power_watts
@@ -1109,10 +1110,10 @@ impl MonitorApp {
                     .unwrap_or_else(|| "—".into());
 
                 let mid = column![
-                    Self::kv_line("Power Source:", bat_str, Some(ui::APPLE_GREEN)),
-                    Self::kv_line("Power Draw:", pwr_str, None),
+                    Self::kv_line(fl!("label-power-source"), bat_str, Some(ui::APPLE_GREEN)),
+                    Self::kv_line(fl!("label-power-draw"), pwr_str, None),
                     Self::kv_line(
-                        "CPU Active:",
+                        fl!("label-cpu-active"),
                         format!("{:.1}%", self.snapshot.cpu.user_pct + self.snapshot.cpu.system_pct),
                         None,
                     ),
@@ -1129,9 +1130,9 @@ impl MonitorApp {
                     .unwrap_or_else(|| "—".into());
 
                 let right = column![
-                    Self::kv_line("Processes:", self.snapshot.cpu.total_processes.to_string(), None),
-                    Self::kv_line("Threads:", self.snapshot.cpu.total_threads.to_string(), None),
-                    Self::kv_line("Top Consumer:", top, None),
+                    Self::kv_line(fl!("label-processes"), self.snapshot.cpu.total_processes.to_string(), None),
+                    Self::kv_line(fl!("label-threads"), self.snapshot.cpu.total_threads.to_string(), None),
+                    Self::kv_line(fl!("label-top-consumer"), top, None),
                 ]
                 .spacing(8)
                 .width(Length::Fixed(215.0));
@@ -1144,17 +1145,17 @@ impl MonitorApp {
             Tab::Disk => {
                 let d = &self.snapshot.disk;
                 let left = column![
-                    Self::kv_line("Reads in:", fmt_count(d.read_ops_total), None),
-                    Self::kv_line("Writes out:", fmt_count(d.write_ops_total), None),
-                    Self::kv_line("Reads/sec:", d.read_ops_per_sec.to_string(), None),
-                    Self::kv_line("Writes/sec:", d.write_ops_per_sec.to_string(), None),
+                    Self::kv_line(fl!("label-reads-in"), fmt_count(d.read_ops_total), None),
+                    Self::kv_line(fl!("label-writes-out"), fmt_count(d.write_ops_total), None),
+                    Self::kv_line(fl!("label-reads-per-sec"), d.read_ops_per_sec.to_string(), None),
+                    Self::kv_line(fl!("label-writes-per-sec"), d.write_ops_per_sec.to_string(), None),
                 ]
                 .spacing(5)
                 .width(Length::Fixed(205.0));
 
                 let samples = self.disk_history.as_slices().0;
                 let graph = column![
-                    text::caption("DISK ACTIVITY")
+                    text::caption(fl!("disk-activity"))
                         .size(10.5)
                         .font(font::semibold())
                         .class(ui::secondary_text())
@@ -1177,10 +1178,10 @@ impl MonitorApp {
                 .width(Length::Fill);
 
                 let right = column![
-                    Self::kv_line("Data read:", fmt_bytes(d.read_bytes_total), Some(ui::APPLE_BLUE)),
-                    Self::kv_line("Data written:", fmt_bytes(d.write_bytes_total), Some(ui::APPLE_RED)),
-                    Self::kv_line("Data read/sec:", fmt_rate(d.read_bytes_per_sec), None),
-                    Self::kv_line("Data written/sec:", fmt_rate(d.write_bytes_per_sec), None),
+                    Self::kv_line(fl!("label-data-read"), fmt_bytes(d.read_bytes_total), Some(ui::APPLE_BLUE)),
+                    Self::kv_line(fl!("label-data-written"), fmt_bytes(d.write_bytes_total), Some(ui::APPLE_RED)),
+                    Self::kv_line(fl!("label-data-read-per-sec"), fmt_rate(d.read_bytes_per_sec), None),
+                    Self::kv_line(fl!("label-data-written-per-sec"), fmt_rate(d.write_bytes_per_sec), None),
                 ]
                 .spacing(5)
                 .width(Length::Fixed(225.0));
@@ -1193,17 +1194,17 @@ impl MonitorApp {
             Tab::Network => {
                 let n = &self.snapshot.network;
                 let left = column![
-                    Self::kv_line("Packets in:", fmt_count(n.rx_packets_total), None),
-                    Self::kv_line("Packets out:", fmt_count(n.tx_packets_total), None),
-                    Self::kv_line("Packets in/sec:", n.rx_packets_per_sec.to_string(), None),
-                    Self::kv_line("Packets out/sec:", n.tx_packets_per_sec.to_string(), None),
+                    Self::kv_line(fl!("label-packets-in"), fmt_count(n.rx_packets_total), None),
+                    Self::kv_line(fl!("label-packets-out"), fmt_count(n.tx_packets_total), None),
+                    Self::kv_line(fl!("label-packets-in-per-sec"), n.rx_packets_per_sec.to_string(), None),
+                    Self::kv_line(fl!("label-packets-out-per-sec"), n.tx_packets_per_sec.to_string(), None),
                 ]
                 .spacing(5)
                 .width(Length::Fixed(210.0));
 
                 let samples = self.net_history.as_slices().0;
                 let graph = column![
-                    text::caption("NETWORK ACTIVITY")
+                    text::caption(fl!("network-activity"))
                         .size(10.5)
                         .font(font::semibold())
                         .class(ui::secondary_text())
@@ -1226,10 +1227,10 @@ impl MonitorApp {
                 .width(Length::Fill);
 
                 let right = column![
-                    Self::kv_line("Data received:", fmt_bytes(n.rx_bytes_total), Some(ui::APPLE_BLUE)),
-                    Self::kv_line("Data sent:", fmt_bytes(n.tx_bytes_total), Some(ui::APPLE_RED)),
-                    Self::kv_line("Data received/sec:", fmt_rate(n.rx_bytes_per_sec), None),
-                    Self::kv_line("Data sent/sec:", fmt_rate(n.tx_bytes_per_sec), None),
+                    Self::kv_line(fl!("label-data-received"), fmt_bytes(n.rx_bytes_total), Some(ui::APPLE_BLUE)),
+                    Self::kv_line(fl!("label-data-sent"), fmt_bytes(n.tx_bytes_total), Some(ui::APPLE_RED)),
+                    Self::kv_line(fl!("label-data-received-per-sec"), fmt_rate(n.rx_bytes_per_sec), None),
+                    Self::kv_line(fl!("label-data-sent-per-sec"), fmt_rate(n.tx_bytes_per_sec), None),
                 ]
                 .spacing(5)
                 .width(Length::Fixed(235.0));
@@ -1260,7 +1261,7 @@ impl MonitorApp {
                     row![
                         icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(40),
                         column![
-                            text::body(format!("Quit \"{}\"?", target.title))
+                            text::body(fl!("quit-title", name = target.title.as_str()))
                                 .size(15.0)
                                 .font(font::semibold()),
                             text::caption(target.subtitle.clone())
@@ -1272,16 +1273,16 @@ impl MonitorApp {
                     .spacing(14)
                     .align_y(Alignment::Center),
                     row![
-                        button::custom(text::body("Cancel").size(13.0))
+                        button::custom(text::body(fl!("cancel")).size(13.0))
                             .padding([7, 16])
                             .class(ui::secondary_button())
                             .on_press(Message::CloseModal),
                         horizontal_space().width(Length::Fill),
-                        button::custom(text::body("Force Quit").size(13.0))
+                        button::custom(text::body(fl!("force-quit")).size(13.0))
                             .padding([7, 16])
                             .class(ui::danger_button())
                             .on_press(Message::SendSignals(target.pids.clone(), Signal::Kill)),
-                        button::custom(text::body("Quit").size(13.0))
+                        button::custom(text::body(fl!("quit")).size(13.0))
                             .padding([7, 18])
                             .class(ui::primary_button())
                             .on_press(Message::SendSignals(target.pids.clone(), Signal::Term)),
@@ -1320,15 +1321,15 @@ impl MonitorApp {
 
         let tabs = container(
             row![
-                button::custom(text::caption("Memory").size(12.0))
+                button::custom(text::caption(fl!("memory")).size(12.0))
                     .padding([4, 14])
                     .class(ui::segment_button(self.inspector_tab == InspectorTab::Memory))
                     .on_press(Message::SelectInspectorTab(InspectorTab::Memory)),
-                button::custom(text::caption("Statistics").size(12.0))
+                button::custom(text::caption(fl!("statistics")).size(12.0))
                     .padding([4, 14])
                     .class(ui::segment_button(self.inspector_tab == InspectorTab::Statistics))
                     .on_press(Message::SelectInspectorTab(InspectorTab::Statistics)),
-                button::custom(text::caption("Open Files and Ports").size(12.0))
+                button::custom(text::caption(fl!("open-files")).size(12.0))
                     .padding([4, 14])
                     .class(ui::segment_button(self.inspector_tab == InspectorTab::OpenFiles))
                     .on_press(Message::SelectInspectorTab(InspectorTab::OpenFiles)),
@@ -1341,24 +1342,24 @@ impl MonitorApp {
         let body: Element<'_, Message> = if let Some(d) = self.inspector_detail.as_ref().filter(|d| d.pid == pid) {
             match self.inspector_tab {
                 InspectorTab::Memory => column![
-                    Self::kv_line("Real Memory Size:", fmt_bytes(d.rss_bytes), None),
-                    Self::kv_line("Virtual Memory Size:", fmt_bytes(d.virtual_bytes), None),
-                    Self::kv_line("Private Memory Size:", fmt_bytes(d.private_bytes), None),
-                    Self::kv_line("Shared Memory Size:", fmt_bytes(d.shared_bytes), None),
-                    Self::kv_line("Swap Memory:", fmt_bytes(d.swap_bytes), None),
+                    Self::kv_line(fl!("label-real-memory-size"), fmt_bytes(d.rss_bytes), None),
+                    Self::kv_line(fl!("label-virtual-memory-size"), fmt_bytes(d.virtual_bytes), None),
+                    Self::kv_line(fl!("label-private-memory-size"), fmt_bytes(d.private_bytes), None),
+                    Self::kv_line(fl!("label-shared-memory-size"), fmt_bytes(d.shared_bytes), None),
+                    Self::kv_line(fl!("label-swap-memory"), fmt_bytes(d.swap_bytes), None),
                     ui::hairline(),
-                    Self::kv_line("OOM Score:", d.oom_score.to_string(), None),
+                    Self::kv_line(fl!("label-oom-score"), d.oom_score.to_string(), None),
                 ]
                 .spacing(9)
                 .into(),
                 InspectorTab::Statistics => column![
-                    Self::kv_line("Parent Process:", format!("{} ({})", d.parent_name, d.ppid), None),
-                    Self::kv_line("User / Group:", format!("{} / {}", d.user, d.group), None),
-                    Self::kv_line("State / Nice:", format!("{} / {}", d.state, d.nice), None),
-                    Self::kv_line("Threads:", d.threads.to_string(), None),
-                    Self::kv_line("Open File Descriptors:", d.fds.to_string(), None),
-                    Self::kv_line("Voluntary Context Switches:", fmt_count(d.voluntary_ctxt_switches), None),
-                    Self::kv_line("Involuntary Context Switches:", fmt_count(d.nonvoluntary_ctxt_switches), None),
+                    Self::kv_line(fl!("label-parent-process"), format!("{} ({})", d.parent_name, d.ppid), None),
+                    Self::kv_line(fl!("label-user-group"), format!("{} / {}", d.user, d.group), None),
+                    Self::kv_line(fl!("label-state-nice"), format!("{} / {}", d.state, d.nice), None),
+                    Self::kv_line(fl!("label-threads"), d.threads.to_string(), None),
+                    Self::kv_line(fl!("label-open-file-descriptors"), d.fds.to_string(), None),
+                    Self::kv_line(fl!("label-voluntary-context-switches"), fmt_count(d.voluntary_ctxt_switches), None),
+                    Self::kv_line(fl!("label-involuntary-context-switches"), fmt_count(d.nonvoluntary_ctxt_switches), None),
                     ui::hairline(),
                     text::caption(if d.exe.is_empty() { "—" } else { d.exe.as_str() })
                         .size(11.5)
@@ -1389,7 +1390,7 @@ impl MonitorApp {
                 }
             }
         } else {
-            container(text::caption("Loading…").size(12.5).class(ui::secondary_text()))
+            container(text::caption(fl!("loading")).size(12.5).class(ui::secondary_text()))
                 .center_x(Length::Fill)
                 .center_y(Length::Fill)
                 .height(Length::Fixed(210.0))
@@ -1417,16 +1418,16 @@ impl MonitorApp {
                         .padding(14)
                         .class(theme::Container::custom(ui::inspector_well)),
                     row![
-                        button::custom(text::body("Force Quit").size(12.5))
+                        button::custom(text::body(fl!("force-quit")).size(12.5))
                             .padding([6, 14])
                             .class(ui::danger_button())
                             .on_press(Message::SendSignals(vec![pid], Signal::Kill)),
-                        button::custom(text::body("Quit").size(12.5))
+                        button::custom(text::body(fl!("quit")).size(12.5))
                             .padding([6, 14])
                             .class(ui::secondary_button())
                             .on_press(Message::SendSignals(vec![pid], Signal::Term)),
                         horizontal_space().width(Length::Fill),
-                        button::custom(text::body("Done").size(12.5))
+                        button::custom(text::body(fl!("done")).size(12.5))
                             .padding([6, 16])
                             .class(ui::primary_button())
                             .on_press(Message::CloseModal),
@@ -1499,7 +1500,7 @@ impl Application for MonitorApp {
         };
 
         let title_task = if let Some(id) = app.core.main_window_id() {
-            app.set_window_title("Activity Monitor".to_string(), id)
+            app.set_window_title(fl!("app-title"), id)
         } else {
             Task::none()
         };
@@ -1775,10 +1776,10 @@ fn fmt_uptime(secs: u64) -> String {
     let h = (secs % 86400) / 3600;
     let m = (secs % 3600) / 60;
     if d > 0 {
-        format!("{d}d {h}h {m}m")
+        fl!("uptime-days", days = d, hours = h, minutes = m)
     } else if h > 0 {
-        format!("{h}h {m}m")
+        fl!("uptime-hours", hours = h, minutes = m)
     } else {
-        format!("{m}m")
+        fl!("uptime-minutes", minutes = m)
     }
 }

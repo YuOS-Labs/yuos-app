@@ -6289,7 +6289,10 @@ dependencies = [
 name = "yuos-mail"
 version = "0.1.0"
 dependencies = [
+ "i18n-embed",
+ "i18n-embed-fl",
  "libcosmic",
+ "rust-embed",
  "serde",
  "serde_json",
  "tokio",

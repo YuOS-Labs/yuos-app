@@ -216,12 +216,11 @@ impl MimeAppCache {
         self.icons.clear();
         self.terminals.clear();
 
-        //TODO: get proper locale?
-        let locale = &[];
+        let locales = crate::localize::desktop_languages();
 
         // Load desktop applications by supported mime types
         //TODO: hashmap for all apps by id?
-        let all_apps: Box<[_]> = desktop::load_applications(locale, true, None).collect();
+        let all_apps: Box<[_]> = desktop::load_applications(&locales, true, None).collect();
         for app in &all_apps {
             //TODO: just collect apps that can be executed with a file argument?
             if !app.no_display && !app.mime_types.is_empty() {

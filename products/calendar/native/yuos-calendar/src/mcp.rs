@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use serde_json::Value;
 use yuos_sdk::mcp::{App, CallContext, Tool, ToolResult};
 
-use crate::service;
+use crate::{fl, service};
 
 struct Operation {
     name: String,
@@ -63,7 +63,7 @@ fn widget_snapshot(value: Value) -> ToolResult {
         .take(12)
         .map(|event| {
             serde_json::json!({
-                "title": event["title"].as_str().filter(|title| !title.is_empty()).unwrap_or("Untitled event"),
+                "title": event["title"].as_str().filter(|title| !title.is_empty()).map_or_else(|| fl!("notification-untitled-event"), str::to_string),
                 "detail": event["start"].as_str().unwrap_or(""),
                 "link": event["object"]
             })
@@ -74,8 +74,8 @@ fn widget_snapshot(value: Value) -> ToolResult {
         .and_then(Value::as_u64)
         .unwrap_or(events.len() as u64);
     result(serde_json::json!({
-        "title": "Today's agenda",
-        "detail": if count == 0 { "No events today".to_string() } else { format!("{count} events today") },
+        "title": fl!("widget-agenda"),
+        "detail": if count == 0 { fl!("widget-agenda-empty") } else { fl!("widget-agenda-count", count = count) },
         "items": items,
         "actions": [{"id": "new-event", "arguments": {}}],
         "refresh_seconds": 120
@@ -116,15 +116,15 @@ impl Tool for WidgetTasks {
             .take(12)
             .map(|task| {
                 serde_json::json!({
-                    "title": task["title"].as_str().filter(|title| !title.is_empty()).unwrap_or("Untitled task"),
+                    "title": task["title"].as_str().filter(|title| !title.is_empty()).map_or_else(|| fl!("widget-untitled-task"), str::to_string),
                     "detail": task["due"].as_str().unwrap_or(""),
                     "link": task["object"]
                 })
             })
             .collect::<Vec<_>>();
         result(serde_json::json!({
-            "title": "Today's tasks",
-            "detail": if tasks.is_empty() { "All done".to_string() } else { format!("{} open", tasks.len()) },
+            "title": fl!("widget-tasks"),
+            "detail": if tasks.is_empty() { fl!("widget-tasks-empty") } else { fl!("widget-tasks-count", count = tasks.len()) },
             "items": items,
             "actions": [{"id": "new-task", "arguments": {}}],
             "refresh_seconds": 120

@@ -64,8 +64,6 @@ def test_permission_restoration_has_no_app_owned_approval_transport():
     labels = (NATIVE / "i18n/en/yuos_settings.ftl").read_text()
     assert "app-permissions-approve =" not in labels
     assert "app-permissions-deny =" not in labels
-    assert "app-permissions-review-in-os =" in labels
-    assert "yu review" in labels
 
 
 

@@ -30,7 +30,7 @@ def test_native_staging_keeps_original_resources_modes_and_separate_renderer(tmp
             assert copied.read_bytes() == source.read_bytes()
             assert copied.stat().st_mode & 0o777 == source.stat().st_mode & 0o777
     assert (target / "LICENSE").read_bytes() == (PRODUCT / "native/LICENSE").read_bytes()
-    assert len(list((target / "i18n").glob("*/*.ftl"))) == 72
+    assert sorted(path.name for path in (target / "i18n").iterdir()) == ["en", "zh-CN"]
     for relative in (
         "res/com.yuos.Player.desktop", "res/com.yuos.Player.metainfo.xml",
         "res/com.yuos.Player.thumbnailer", "res/icons/hicolor/scalable/apps/com.yuos.Player.svg",

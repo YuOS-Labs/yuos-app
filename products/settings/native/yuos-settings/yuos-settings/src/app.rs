@@ -125,7 +125,7 @@ impl SettingsApp {
         .class(crate::theme::tool_button())
         .on_press(Message::AskYu);
 
-        let mut search = crate::widget::search_field("Search", &self.search_input)
+        let mut search = crate::widget::search_field(crate::fl!("search"), &self.search_input)
             .id(self.search_id.clone())
             .size(12.5)
             .on_input(Message::SearchChanged)
@@ -310,7 +310,7 @@ impl SettingsApp {
         };
 
         let left: Element<'_, Message> = if self.search_active && !self.search_input.is_empty() {
-            title("Search").into()
+            title(Cow::from(crate::fl!("search"))).into()
         } else if let Some(parent) = page_info
             .parent
             .filter(|_| self.sidebar_entry_for(self.active_page) != Some(self.active_page))
@@ -349,12 +349,12 @@ impl SettingsApp {
                 .push(back)
                 .push(crumb)
                 .push(text::body("/").size(13.0).class(crate::theme::tertiary_text()))
-                .push(title(current_title))
+                .push(title(Cow::from(current_title)))
                 .spacing(4)
                 .align_y(Alignment::Center)
                 .into()
         } else {
-            title(page_info.title.as_str()).into()
+            title(Cow::from(page_info.title.as_str())).into()
         };
 
         let is_dark = cosmic::theme::is_dark();
@@ -2105,7 +2105,7 @@ fn detect_host_profile() -> (
         .ok()
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .map(|v| format!("Kernel {v}"))
+        .map(|v| crate::fl!("kernel-label", version = v))
         .unwrap_or_default();
 
     (user_name, user_initials, user_avatar, device_label, kernel_label)

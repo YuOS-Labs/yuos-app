@@ -1235,7 +1235,6 @@ dependencies = [
  "serde_yaml",
  "spdx",
  "switcheroo-control",
- "sys-locale",
  "tokio",
  "xdg",
  "xdgen",

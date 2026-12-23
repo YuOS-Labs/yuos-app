@@ -3,16 +3,24 @@ use appstream::{
     enums::{Bundle, ComponentKind, Icon, ImageKind, Launchable, ProjectUrl, Provide},
     xmltree,
 };
-use std::{error::Error, fmt::Write};
+use std::{collections::BTreeMap, error::Error, fmt::Write};
+
+/// AppStream data spells Simplified Chinese in all of these ways.
+const SIMPLIFIED_CHINESE: [&str; 5] = ["zh-CN", "zh-Hans-CN", "zh_CN", "zh-Hans", "zh"];
+
+fn in_locale<'a>(texts: &'a BTreeMap<String, String>, locale: &str) -> &'a str {
+    let translated = if SIMPLIFIED_CHINESE.contains(&locale) {
+        SIMPLIFIED_CHINESE.iter().find_map(|tag| texts.get(*tag))
+    } else {
+        texts.get(locale)
+    };
+    translated
+        .or_else(|| texts.get("C"))
+        .map_or("", String::as_str)
+}
 
 fn get_translatable<'a>(translatable: &'a appstream::TranslatableString, locale: &str) -> &'a str {
-    match translatable.get_for_locale(locale) {
-        Some(some) => some.as_str(),
-        None => match translatable.get_default() {
-            Some(some) => some.as_str(),
-            None => "",
-        },
-    }
+    in_locale(&translatable.0, locale)
 }
 
 //TODO: handle p tags with xml:lang
@@ -20,13 +28,7 @@ fn get_markup_translatable<'a>(
     translatable: &'a appstream::MarkupTranslatableString,
     locale: &str,
 ) -> &'a str {
-    match translatable.get_for_locale(locale) {
-        Some(some) => some.as_str(),
-        None => match translatable.get_default() {
-            Some(some) => some.as_str(),
-            None => "",
-        },
-    }
+    in_locale(&translatable.0, locale)
 }
 
 fn write_node(

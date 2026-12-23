@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use yuos_sdk::{ask_yu, workspaces};
+use crate::fl;
 
 /// Maximum selected items supported by a single Workspace context-menu action.
 pub const MAX_PATHS: usize = workspaces::MAX_OFFER_ITEMS;
@@ -108,7 +109,7 @@ pub fn toggle_membership(
                 workspaces::unshare_path(workspace_id, &tag.id).map_err(|e| e.to_string())?;
             }
         }
-        format!("Removed from Workspace \"{ws_name}\"")
+        fl!("removed-from-workspace", name = ws_name)
     } else {
         for p in &norm_paths {
             let p_str = p.to_string_lossy();
@@ -116,7 +117,7 @@ pub fn toggle_membership(
                 workspaces::share_path(workspace_id, &p_str).map_err(|e| e.to_string())?;
             }
         }
-        format!("Added to Workspace \"{ws_name}\"")
+        fl!("added-to-workspace", name = ws_name)
     };
     Ok((list_active()?, notice))
 }
@@ -127,7 +128,7 @@ pub fn create_and_share(
 ) -> Result<(Vec<WorkspaceEntry>, String), String> {
     let clean = name.trim();
     if clean.is_empty() {
-        return Err("Workspace name cannot be empty".into());
+        return Err(fl!("workspace-name-empty"));
     }
     let existing = workspaces::list_workspaces()
         .unwrap_or_default()
@@ -148,7 +149,7 @@ pub fn create_and_share(
             workspaces::share_path(&ws_id, &p_str).map_err(|e| e.to_string())?;
         }
     }
-    Ok((list_active()?, format!("Added to Workspace \"{ws_name}\"")))
+    Ok((list_active()?, fl!("added-to-workspace", name = ws_name)))
 }
 
 pub fn open_app(paths: &[PathBuf]) -> Result<(), String> {
@@ -173,7 +174,7 @@ pub fn open_app(paths: &[PathBuf]) -> Result<(), String> {
         .stderr(Stdio::null())
         .spawn()
         .map(|_| ())
-        .map_err(|e| format!("launch Workspace app: {e}"))
+        .map_err(|e| fl!("workspace-open-failed", error = e.to_string()))
 }
 
 #[cfg(test)]

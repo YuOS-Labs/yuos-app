@@ -5,7 +5,7 @@ use yuos_sdk::BridgeError;
 
 pub fn user_message(err: &BridgeError) -> String {
     if err.is_denied() {
-        format!("This action requires permission ({err}). Ask the Agent to explain the request.")
+        crate::fl!("permission-required", error = err.to_string())
     } else {
         err.to_string()
     }

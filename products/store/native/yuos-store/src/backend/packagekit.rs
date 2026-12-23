@@ -14,7 +14,7 @@ use std::{collections::HashMap, error::Error, fmt::Write, sync::Arc};
 use super::{Backend, Package};
 use crate::app_info::AppUrl;
 use crate::{
-    AppId, AppInfo, AppstreamCache, GStreamerCodec, Operation, OperationKind,
+    AppId, AppInfo, AppstreamCache, GStreamerCodec, Operation, OperationKind, fl,
     product::yuos_app_package,
 };
 
@@ -94,7 +94,7 @@ fn transaction_handle(
                     // https://www.freedesktop.org/software/PackageKit/gtk-doc/Transaction.html#Transaction::ErrorCode
                     let (code, details) = signal.body().deserialize::<(u32, String)>()?;
                     if code != 48 {
-                        return Err(format!("{details} (code {code})").into());
+                        return Err(fl!("package-error", details = details, code = code).into());
                     }
                 }
                 "ItemProgress" => {
@@ -178,13 +178,11 @@ impl Packagekit {
         //TODO: cache more zbus stuff?
         let connection = Connection::system()?;
         let source_id = "packagekit";
-        //TODO: translate?
-        let source_name = "System";
         Ok(Self {
             connection,
             appstream_caches: vec![AppstreamCache::system(
                 source_id.to_string(),
-                source_name.to_string(),
+                fl!("source-system"),
                 locale,
             )],
         })
@@ -225,7 +223,7 @@ impl Packagekit {
                 }
                 Some("ErrorCode") => {
                     let (code, details) = signal.body().deserialize::<(u32, String)>()?;
-                    return Err(format!("{details} (code {code})").into());
+                    return Err(fl!("package-error", details = details, code = code).into());
                 }
                 Some("Finished") => break,
                 _ => {}

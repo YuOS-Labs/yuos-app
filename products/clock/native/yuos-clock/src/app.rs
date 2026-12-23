@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::fl;
 use cosmic::app::{Core, Task};
 use cosmic::iced::widget::{canvas, column, container, row, scrollable};
 use cosmic::iced::{Alignment, Color, Length, Point, Rectangle, Subscription, time};
@@ -37,6 +38,17 @@ struct Alarm {
     last_fired_minute: Option<u64>,
 }
 
+impl Alarm {
+    /// An alarm added over MCP without a label is stored as "Alarm".
+    fn shown_label(&self) -> String {
+        if self.label == "Alarm" {
+            fl!("alarm")
+        } else {
+            self.label.clone()
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Persisted {
     cities: Vec<City>,
@@ -67,20 +79,33 @@ pub enum Message {
     StopwatchReset,
 }
 
-const CITY_CATALOG: &[(&str, &str, &str)] = &[
-    ("Beijing", "北京", "Asia/Shanghai"),
-    ("Tokyo", "东京", "Asia/Tokyo"),
-    ("Singapore", "新加坡", "Asia/Singapore"),
-    ("London", "伦敦", "Europe/London"),
-    ("Paris", "巴黎", "Europe/Paris"),
-    ("New York", "纽约", "America/New_York"),
-    ("Los Angeles", "洛杉矶", "America/Los_Angeles"),
-    ("Sydney", "悉尼", "Australia/Sydney"),
+const CITY_CATALOG: &[&str] = &[
+    "Asia/Shanghai",
+    "Asia/Tokyo",
+    "Asia/Singapore",
+    "Europe/London",
+    "Europe/Paris",
+    "America/New_York",
+    "America/Los_Angeles",
+    "Australia/Sydney",
 ];
+
+fn city_name(tz: &str) -> Option<String> {
+    Some(match tz {
+        "Asia/Shanghai" => fl!("city-beijing"),
+        "Asia/Tokyo" => fl!("city-tokyo"),
+        "Asia/Singapore" => fl!("city-singapore"),
+        "Europe/London" => fl!("city-london"),
+        "Europe/Paris" => fl!("city-paris"),
+        "America/New_York" => fl!("city-new-york"),
+        "America/Los_Angeles" => fl!("city-los-angeles"),
+        "Australia/Sydney" => fl!("city-sydney"),
+        _ => return None,
+    })
+}
 
 pub struct ClockApp {
     core: Core,
-    zh: bool,
     tab: Tab,
     now_unix: u64,
     local_offset_secs: i64,
@@ -102,14 +127,6 @@ pub struct ClockApp {
     sw_running: bool,
     sw_last_tick: Option<Instant>,
     sw_laps: Vec<u64>,
-}
-
-fn is_zh() -> bool {
-    std::env::var("LC_ALL")
-        .or_else(|_| std::env::var("LANG"))
-        .unwrap_or_default()
-        .to_ascii_lowercase()
-        .starts_with("zh")
 }
 
 fn state_path() -> PathBuf {
@@ -167,7 +184,7 @@ fn fire_notification(title: &str, body: &str) {
             "/org/freedesktop/Notifications",
             "--method",
             "org.freedesktop.Notifications.Notify",
-            "Clock",
+            &fl!("app-title"),
             "0",
             "com.yuos.Clock",
             title,
@@ -309,30 +326,21 @@ impl Application for ClockApp {
     }
 
     fn init(core: Core, _flags: ()) -> (Self, Task<Message>) {
-        let zh = is_zh();
         let saved: Persisted = fs::read_to_string(state_path())
             .ok()
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_else(|| Persisted {
-                cities: vec![
-                    City {
-                        label: if zh { "北京" } else { "Beijing" }.into(),
-                        tz: "Asia/Shanghai".into(),
-                    },
-                    City {
-                        label: if zh { "纽约" } else { "New York" }.into(),
-                        tz: "America/New_York".into(),
-                    },
-                    City {
-                        label: if zh { "伦敦" } else { "London" }.into(),
-                        tz: "Europe/London".into(),
-                    },
-                ],
+                cities: ["Asia/Shanghai", "America/New_York", "Europe/London"]
+                    .into_iter()
+                    .map(|tz| City {
+                        label: city_name(tz).unwrap_or_default(),
+                        tz: tz.into(),
+                    })
+                    .collect(),
                 alarms: Vec::new(),
             });
         let mut app = Self {
             core,
-            zh,
             tab: Tab::World,
             now_unix: unix_now(),
             local_offset_secs: 0,
@@ -382,14 +390,14 @@ impl Application for ClockApp {
                         && alarm.last_fired_minute != Some(minute_key)
                     {
                         alarm.last_fired_minute = Some(minute_key);
-                        let title = if self.zh { "闹钟" } else { "Alarm" };
+                        let title = fl!("alarm");
                         let body = if alarm.label.is_empty() {
                             format!("{:02}:{:02}", alarm.hour, alarm.minute)
                         } else {
-                            format!("{:02}:{:02} · {}", alarm.hour, alarm.minute, alarm.label)
+                            format!("{:02}:{:02} · {}", alarm.hour, alarm.minute, alarm.shown_label())
                         };
                         self.active_alert = Some(body.clone());
-                        fire_notification(title, &body);
+                        fire_notification(&title, &body);
                     }
                 }
                 if self.timer_running {
@@ -399,9 +407,9 @@ impl Application for ClockApp {
                             self.timer_remaining_ms = 0;
                             self.timer_running = false;
                             self.timer_last_tick = None;
-                            let title = if self.zh { "计时结束" } else { "Timer finished" };
-                            self.active_alert = Some(title.into());
-                            fire_notification(title, &format_ms_clock(self.timer_total_ms, false));
+                            let title = fl!("timer-finished");
+                            self.active_alert = Some(title.clone());
+                            fire_notification(&title, &format_ms_clock(self.timer_total_ms, false));
                         } else {
                             self.timer_remaining_ms -= dt;
                         }
@@ -415,10 +423,10 @@ impl Application for ClockApp {
             }
             Message::SelectTab(tab) => self.tab = tab,
             Message::AddCity(idx) => {
-                if let Some(&(en, zh, tz)) = CITY_CATALOG.get(idx) {
+                if let Some(&tz) = CITY_CATALOG.get(idx) {
                     if !self.cities.iter().any(|c| c.tz == tz) {
                         self.cities.push(City {
-                            label: if self.zh { zh } else { en }.into(),
+                            label: city_name(tz).unwrap_or_default(),
                             tz: tz.into(),
                         });
                         self.refresh_offsets();
@@ -535,10 +543,10 @@ impl Application for ClockApp {
 
     fn view(&self) -> Element<'_, Message> {
         let tabs = [
-            (Tab::World, if self.zh { "世界时钟" } else { "World Clock" }),
-            (Tab::Alarms, if self.zh { "闹钟" } else { "Alarms" }),
-            (Tab::Timer, if self.zh { "计时器" } else { "Timer" }),
-            (Tab::Stopwatch, if self.zh { "秒表" } else { "Stopwatch" }),
+            (Tab::World, fl!("world-clock")),
+            (Tab::Alarms, fl!("alarms")),
+            (Tab::Timer, fl!("timer")),
+            (Tab::Stopwatch, fl!("stopwatch")),
         ];
         let mut tab_bar = row![].spacing(8).align_y(Alignment::Center);
         for (tab, label) in tabs {
@@ -573,15 +581,17 @@ impl Application for ClockApp {
                     let (ch, cm, _) = hms_for_offset(self.now_unix, off);
                     let diff_h = (off - self.local_offset_secs) as f32 / 3600.0;
                     let diff_str = if (diff_h - diff_h.round()).abs() < 0.01 {
-                        format!("{:+.0}h", diff_h)
+                        fl!("offset-hours", hours = format!("{diff_h:+.0}"))
                     } else {
-                        format!("{:+.1}h", diff_h)
+                        fl!("offset-hours", hours = format!("{diff_h:+.1}"))
                     };
                     list = list.push(
                         container(
                             row![
                                 column![
-                                    text::title4(&city.label),
+                                    text::title4(
+                                        city_name(&city.tz).unwrap_or_else(|| city.label.clone()),
+                                    ),
                                     text::caption(diff_str),
                                 ]
                                 .width(Length::Fill),
@@ -598,12 +608,12 @@ impl Application for ClockApp {
                 }
 
                 let mut add_row = row![].spacing(6);
-                for (i, &(en, zh, tz)) in CITY_CATALOG.iter().enumerate() {
+                for (i, &tz) in CITY_CATALOG.iter().enumerate() {
                     if self.cities.iter().any(|c| c.tz == tz) {
                         continue;
                     }
                     add_row = add_row.push(
-                        button::standard(format!("+ {}", if self.zh { zh } else { en }))
+                        button::standard(format!("+ {}", city_name(tz).unwrap_or_default()))
                             .on_press(Message::AddCity(i)),
                     );
                 }
@@ -615,21 +625,17 @@ impl Application for ClockApp {
             Tab::Alarms => {
                 let mut col = column![
                     row![
-                        text_input::text_input("HH", &self.alarm_hour)
+                        text_input::text_input(fl!("hour-placeholder"), &self.alarm_hour)
                             .on_input(Message::AlarmHour)
                             .width(Length::Fixed(56.0)),
                         text::title4(":"),
-                        text_input::text_input("MM", &self.alarm_minute)
+                        text_input::text_input(fl!("minute-placeholder"), &self.alarm_minute)
                             .on_input(Message::AlarmMinute)
                             .width(Length::Fixed(56.0)),
-                        text_input::text_input(
-                            if self.zh { "标签" } else { "Label" },
-                            &self.alarm_label,
-                        )
-                        .on_input(Message::AlarmLabel)
-                        .width(Length::Fill),
-                        button::suggested(if self.zh { "添加" } else { "Add" })
-                            .on_press(Message::AddAlarm),
+                        text_input::text_input(fl!("label"), &self.alarm_label)
+                            .on_input(Message::AlarmLabel)
+                            .width(Length::Fill),
+                        button::suggested(fl!("add")).on_press(Message::AddAlarm),
                     ]
                     .spacing(8)
                     .align_y(Alignment::Center),
@@ -644,7 +650,7 @@ impl Application for ClockApp {
                                 column![
                                     text::title2(format!("{:02}:{:02}", alarm.hour, alarm.minute))
                                         .font(font::semibold()),
-                                    text::caption(&alarm.label),
+                                    text::caption(alarm.shown_label()),
                                 ]
                                 .width(Length::Fill),
                                 toggler(alarm.enabled)
@@ -668,23 +674,23 @@ impl Application for ClockApp {
                     0.0
                 };
                 let presets = row![
-                    button::standard("1m").on_press(Message::TimerPreset(60)),
-                    button::standard("5m").on_press(Message::TimerPreset(5 * 60)),
-                    button::standard("15m").on_press(Message::TimerPreset(15 * 60)),
-                    button::standard("25m").on_press(Message::TimerPreset(25 * 60)),
+                    button::standard(fl!("timer-minutes", count = 1)).on_press(Message::TimerPreset(60)),
+                    button::standard(fl!("timer-minutes", count = 5)).on_press(Message::TimerPreset(5 * 60)),
+                    button::standard(fl!("timer-minutes", count = 15)).on_press(Message::TimerPreset(15 * 60)),
+                    button::standard(fl!("timer-minutes", count = 25)).on_press(Message::TimerPreset(25 * 60)),
                 ]
                 .spacing(8);
 
                 let inputs = row![
-                    text_input::text_input("H", &self.timer_h)
+                    text_input::text_input(fl!("hours-placeholder"), &self.timer_h)
                         .on_input(Message::TimerHours)
                         .width(Length::Fixed(56.0)),
                     text::body(":"),
-                    text_input::text_input("M", &self.timer_m)
+                    text_input::text_input(fl!("minutes-placeholder"), &self.timer_m)
                         .on_input(Message::TimerMinutes)
                         .width(Length::Fixed(56.0)),
                     text::body(":"),
-                    text_input::text_input("S", &self.timer_s)
+                    text_input::text_input(fl!("seconds-placeholder"), &self.timer_s)
                         .on_input(Message::TimerSeconds)
                         .width(Length::Fixed(56.0)),
                 ]
@@ -692,11 +698,9 @@ impl Application for ClockApp {
                 .align_y(Alignment::Center);
 
                 let start_label = if self.timer_running {
-                    if self.zh { "暂停" } else { "Pause" }
-                } else if self.zh {
-                    "开始"
+                    fl!("pause")
                 } else {
-                    "Start"
+                    fl!("start")
                 };
 
                 column![
@@ -709,8 +713,7 @@ impl Application for ClockApp {
                     presets,
                     row![
                         button::suggested(start_label).on_press(Message::TimerToggle),
-                        button::standard(if self.zh { "重置" } else { "Reset" })
-                            .on_press(Message::TimerReset),
+                        button::standard(fl!("reset")).on_press(Message::TimerReset),
                     ]
                     .spacing(12),
                 ]
@@ -721,11 +724,9 @@ impl Application for ClockApp {
             }
             Tab::Stopwatch => {
                 let start_label = if self.sw_running {
-                    if self.zh { "暂停" } else { "Pause" }
-                } else if self.zh {
-                    "开始"
+                    fl!("pause")
                 } else {
-                    "Start"
+                    fl!("start")
                 };
                 let mut laps = column![].spacing(6);
                 let total = self.sw_laps.len();
@@ -743,10 +744,10 @@ impl Application for ClockApp {
                         .font(font::semibold()),
                     row![
                         button::suggested(start_label).on_press(Message::StopwatchToggle),
-                        button::standard(if self.zh { "计次" } else { "Lap" })
-                            .on_press_maybe((self.sw_elapsed_ms > 0).then_some(Message::StopwatchLap)),
-                        button::standard(if self.zh { "重置" } else { "Reset" })
-                            .on_press(Message::StopwatchReset),
+                        button::standard(fl!("lap")).on_press_maybe(
+                            (self.sw_elapsed_ms > 0).then_some(Message::StopwatchLap)
+                        ),
+                        button::standard(fl!("reset")).on_press(Message::StopwatchReset),
                     ]
                     .spacing(12),
                     scrollable(laps).height(Length::Fill),
@@ -773,8 +774,7 @@ impl Application for ClockApp {
                 container(
                     row![
                         text::title4(alert).width(Length::Fill),
-                        button::destructive(if self.zh { "关闭" } else { "Dismiss" })
-                            .on_press(Message::DismissAlert),
+                        button::destructive(fl!("dismiss")).on_press(Message::DismissAlert),
                     ]
                     .align_y(Alignment::Center)
                     .spacing(12),

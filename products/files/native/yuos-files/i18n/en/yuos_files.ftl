@@ -15,13 +15,12 @@ notification-in-progress = File operations are in progress
 trash = Trash
 recents = Recents
 undo = Undo
-today = Today
+today = Today, {$time}
 
 # Home dashboard
 home-dashboard-welcome = Welcome home
 home-dashboard-subtitle = Everything you need, organized at a glance.
 home-dashboard-browse = Browse Home files
-home-dashboard-show-overview = Show Home overview
 home-dashboard-folders = Your folders
 home-dashboard-documents = Documents
 home-dashboard-downloads = Downloads
@@ -47,13 +46,6 @@ home-dashboard-unavailable = Storage information unavailable
 # Desktop view options
 auto-arrange-icons = Auto arrange icons
 desktop-view-options = Desktop view options...
-show-on-desktop = Show on Desktop
-desktop-folder-content = Desktop folder content
-mounted-drives = Mounted drives
-trash-folder-icon = Trash folder icon
-icon-size-and-spacing = Icon size and spacing
-icon-size = Icon size
-grid-spacing = Grid spacing
 
 # List view
 name = Name
@@ -96,6 +88,7 @@ empty-trash-warning = Items in the Trash folder will be permanently deleted
 
 ## Mount Error Dialog
 mount-error = Unable to access drive
+drive-unavailable = This drive is no longer available
 
 ## Move To Dialog
 move-to-title = Select move destination
@@ -143,6 +136,7 @@ run = Run
 
 ## Permanently delete Dialog
 selected-items = The {$items} selected items
+selected-item = "{$name}"
 uninstall-app = Uninstall
 uninstall-app-question = Uninstall "{$name}"?
 uninstall-app-warning = "{$name}" will be removed from this computer. It can't be restored from the Trash.
@@ -333,6 +327,21 @@ restored = Restored {$items} {$items ->
     } from {trash}
 unknown-folder = unknown folder
 
+### Errors
+error-no-parent = "{$path}" has no parent folder
+error-read-folder = Couldn't read the folder "{$path}": {$error}
+error-read-link = Couldn't read the link "{$path}": {$error}
+error-file-type = "{$path}" isn't a file, folder or link
+error-transfer = Couldn't transfer "{$from}" to "{$to}": {$error}
+error-open-reading = Couldn't open "{$path}" for reading
+error-open-writing = Couldn't open "{$path}" for writing
+error-reading = Couldn't read the file
+error-writing = Couldn't write the file
+error-delete-items = Couldn't delete {$failed} of {$count} items
+error-archive-type = Archives of the type {$kind} aren't supported
+error-file-name = This file's name can't be read
+error-stopped = The operation stopped unexpectedly
+
 ## Open with
 menu-open-with = Open with...
 default-app = {$name} (default)
@@ -354,10 +363,12 @@ status-bar-items = {$count ->
     [one] {$count} item
    *[other] {$count} items
 }
-status-bar-selected = {$count} selected
-status-bar-available = {$size} available
+status-bar-selected = {$count} selected, {$total ->
+        [one] {$total} item
+       *[other] {$total} items
+    }
+status-bar-available = {$counts}, {$size} available
 finder-toolbar-search = Search
-ask-yu = Ask Yu…
 
 ## Settings
 settings = Settings
@@ -379,7 +390,6 @@ type-to-search-select = Selects the first matching file or folder
 
 # Context menu
 add-to-sidebar = Add to sidebar
-add-to-workspace = Add to Workspace…
 clear-recents-history = Clear Recents history
 compress = Compress...
 copy-to = Copy to...
@@ -447,7 +457,6 @@ sort-oldest-first = Oldest first
 sort-smallest-to-largest = Smallest to largest
 sort-largest-to-smallest = Largest to smallest
 
-
 ## AI summary
 ai-summarize = AI summary
 ai-summary-title = AI summary — {$name}
@@ -486,5 +495,124 @@ ai-rewrite-copy = Copy
 
 ## AI find similar
 ai-find-similar = AI find similar
+ai-no-text = The AI answered without text
 
 close = Close
+
+## Sidebar, tags and workspaces
+favourites = Favourites
+applications = Applications
+locations = Locations
+yuos-disk = Yu OS Disk
+tags = Tags
+tags-menu = Tags…
+new-tag = New Tag
+new-tag-menu = New Tag…
+tag-name = Tag name
+tag-rename = Rename "{$name}"…
+tag-delete = Delete Tag "{$name}"
+tag-edit-title = Edit Tag "{$name}"
+tag-exists = Tag already exists
+tag-name-empty = Enter a tag name
+tag-name-long = Tag names can't be longer than 64 characters
+tag-name-control = Tag names can't contain control characters
+tag-not-found = Tag "{$name}" not found
+tag-updates-existing = Updates existing tag color and applies it
+tag-add = Add "{$name}"
+tag-remove = Remove "{$name}"
+tag-red = Red
+tag-orange = Orange
+tag-yellow = Yellow
+tag-green = Green
+tag-blue = Blue
+tag-purple = Purple
+tag-gray = Gray
+add-to-workspace-menu = Add to Workspace
+add-to-workspace-count = Add to Workspace ({$count})
+added-to-workspace = Added to Workspace "{$name}"
+removed-from-workspace = Removed from Workspace "{$name}"
+new-workspace = New Workspace
+new-workspace-menu = New Workspace…
+workspace-name = Workspace name
+workspace-name-empty = Enter a workspace name
+open-in-workspace = Open in Workspace
+workspace-open-failed = Couldn't open Workspace: {$error}
+failed-operation = Failed operation
+failed-operations = Failed operations
+search-title = Search "{$term}": {$name}
+loading-higher-resolution = Loading higher resolution…
+image-too-large = This image is too large to show ({$width} × {$height})
+image-memory = Not enough memory: {$needed} MB needed, {$available} MB available. Try closing other apps.
+image-unreadable = Couldn't read the size of this image
+date-modified = Date Modified
+kind = Kind
+
+## File kinds
+kind-folder = Folder
+kind-executable = Executable
+kind-generic = Document
+kind-text = Text document
+kind-log = Log file
+kind-config = Config file
+kind-disk-image = Disk image
+kind-application = Application
+kind-calendar = Calendar
+kind-contact = Contact
+kind-torrent = Torrent
+kind-alias = Alias
+kind-document = {$format} document
+kind-spreadsheet = {$format} spreadsheet
+kind-presentation = {$format} presentation
+kind-book = {$format} book
+kind-image = {$format} image
+kind-audio = {$format} audio
+kind-video = {$format} video
+kind-archive = {$format} archive
+kind-package = {$format} package
+kind-reference = {$format} reference
+kind-source = {$format} source
+kind-script = {$format} script
+kind-header = {$format} header
+kind-style-sheet = {$format} style sheet
+kind-font = {$format} font
+
+## Yu Agent drawer
+agent-folder-summary = {$name} contains {$total ->
+    [one] {$total} item
+   *[other] {$total} items
+} ({$folders ->
+    [one] {$folders} folder
+   *[other] {$folders} folders
+}, {$files ->
+    [one] {$files} file
+   *[other] {$files} files
+}).
+agent-step-trashed = Moved {$count ->
+    [one] {$count} item
+   *[other] {$count} items
+} to Trash
+agent-focused = Currently focused on "{$name}". Ask a question below or pick a quick action.
+agent-select-hint = Select any item in the list or ask a question below.
+agent-thinking = Thinking…
+agent-summarize = Summarize
+agent-explain = Explain
+agent-find-similar = Find Similar
+agent-open = Open in Yu Agent
+agent-ask = Ask Yu Agent…
+agent-summarize-file = Summarize "{$path}"
+agent-summarize-folder = Summarize this folder
+agent-explain-file = Explain "{$path}"
+agent-explain-folder = Explain this folder
+agent-similar-file = Find files related to "{$path}"
+agent-similar-folder = Find files related to this folder
+agent-no-reply = No reply.
+agent-step-limit = Stopped: the step limit was reached.
+agent-stopped = Stopped.
+agent-step-listed = Looked in {$name}
+agent-step-read = Read {$name}
+agent-step-searched = Searched “{$query}”
+agent-step-created-folder = Created folder {$name}
+agent-step-created = Created {$name}
+agent-step-moved = Moved {$from} → {$to}
+agent-step-copied = Copied {$from} → {$to}
+agent-step-unknown = Unknown action {$name}

@@ -1,8 +1,9 @@
 text-editor-name = Text Editor
 comment = Text editor for the Yu OS desktop
+keywords = Text;Editor;
 new-document = New document
+no-open-file = No Open File
 open-project = Open project
-todo = TODO
 sidebar-projects = Projects
 sidebar-open-files = Open files
 sidebar-recent-projects = Recent projects
@@ -60,7 +61,6 @@ default-font = Default font
 default-font-size = Default font size
 default-zoom-step = Zoom steps
 
-
 ### Keyboard shortcuts
 keyboard-shortcuts = Keyboard shortcuts
 enable-vim-bindings = Enable Vim bindings
@@ -94,10 +94,7 @@ save = Save
 save-as = Save as...
 revert-all-changes = Revert all changes
 menu-document-statistics = Document statistics...
-document-type = Document type...
-encoding = Encoding...
 menu-git-management = Git management...
-print = Print
 quit = Quit
 
 ## Edit
@@ -110,7 +107,6 @@ paste = Paste
 select-all = Select all
 find = Find
 find-in-project = Find in project...
-spell-check = Spell check...
 
 ## View
 view = View
@@ -122,15 +118,11 @@ indentation = Indentation
 ### Indentation
 automatic-indentation = Automatic Indentation
 tab-width = Tab width: {$tab_width}
-convert-indentation-to-spaces = Convert indentation to spaces
-convert-indentation-to-tabs = Convert indentation to tabs
 
 word-wrap = Word wrap
 show-line-numbers = Show line numbers
 highlight-current-line = Highlight current line
-syntax-highlighting = Syntax highlighting...
 menu-settings = Settings...
-menu-keyboard-shortcuts = Keyboard shortcuts...
 menu-about = About Yu OS Text Editor...
 
 ## AI integration
@@ -152,7 +144,15 @@ ai-mode-idle = AI
 ai-idle-hint = Pick an action from the AI menu — or type a custom instruction above — to run the selection (or whole buffer) through Yu AI.
 ai-loading = Asking the AI…
 ai-error = The AI request failed.
+ai-worker-failed = editor AI worker failed: { $error }
+ai-no-text = editor AI returned tool calls instead of document text
 ai-empty-buffer = The current buffer is empty — nothing to send to the AI.
 ai-insert = Insert at cursor
 ai-replace-selection = Replace selection
 ai-run = Run
+
+## Vim status line
+vim-insert = -- INSERT --
+vim-replace = -- REPLACE --
+vim-visual = -- VISUAL --
+vim-visual-line = -- VISUAL LINE --

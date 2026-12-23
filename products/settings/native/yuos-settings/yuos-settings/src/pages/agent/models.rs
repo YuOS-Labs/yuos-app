@@ -453,7 +453,7 @@ async fn call_system_settings(request: Request<'_>) -> Result<ModelsState, Strin
     )
     .await
     .map_err(|e| e.to_string())?;
-    serde_json::from_value(value).map_err(|e| format!("invalid models response: {e}"))
+    serde_json::from_value(value).map_err(|e| fl!("error-response", error = e.to_string()))
 }
 
 async fn fetch_status() -> Result<ModelsState, String> {

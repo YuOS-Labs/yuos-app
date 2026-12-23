@@ -1,5 +1,5 @@
 #[cfg(feature = "desktop")]
-use cosmic::desktop::fde::{DesktopEntry, get_languages_from_env};
+use cosmic::desktop::fde::DesktopEntry;
 use cosmic::iced::advanced::graphics;
 use cosmic::iced::advanced::text::{self, Paragraph};
 use cosmic::iced::alignment::Vertical;
@@ -292,7 +292,7 @@ fn list_row_appearance(
 /// wrap-friendly display name, falling back to the MIME type and then "Document".
 fn item_kind_label(item: &Item) -> String {
     if item.metadata.is_dir() {
-        return "Folder".to_string();
+        return fl!("kind-folder");
     }
     let ext = item
         .name
@@ -300,18 +300,56 @@ fn item_kind_label(item: &Item) -> String {
         .filter(|(stem, _)| !stem.is_empty())
         .map(|(_, ext)| ext.to_ascii_lowercase());
     if let Some(kind) = ext.as_deref().and_then(kind_for_extension) {
-        return kind.to_string();
+        return localized_kind(kind);
     }
     if let Some(kind) = kind_for_mime(item.mime.essence_str()) {
-        return kind.to_string();
+        return localized_kind(kind);
     }
     if ext.is_none()
         && let ItemMetadata::Path { metadata, .. } = &item.metadata
         && metadata.mode() & 0o111 != 0
     {
-        return "Executable".to_string();
+        return fl!("kind-executable");
     }
-    "Document".to_string()
+    fl!("kind-generic")
+}
+
+/// Localize a "Kind" from the tables below: a fixed name, or "<format> <category>".
+fn localized_kind(kind: &str) -> String {
+    match kind {
+        "Text document" => return fl!("kind-text"),
+        "Log file" => return fl!("kind-log"),
+        "Config file" => return fl!("kind-config"),
+        "Disk image" => return fl!("kind-disk-image"),
+        "Application" => return fl!("kind-application"),
+        "Calendar" => return fl!("kind-calendar"),
+        "Contact" => return fl!("kind-contact"),
+        "Torrent" => return fl!("kind-torrent"),
+        "Executable" => return fl!("kind-executable"),
+        "Alias" => return fl!("kind-alias"),
+        _ => {}
+    }
+    let Some((format, category)) = kind.split_once(' ') else {
+        return kind.to_string();
+    };
+    match category {
+        "document" => fl!("kind-document", format = format),
+        "spreadsheet" => fl!("kind-spreadsheet", format = format),
+        "presentation" => fl!("kind-presentation", format = format),
+        "book" => fl!("kind-book", format = format),
+        "image" => fl!("kind-image", format = format),
+        "audio" => fl!("kind-audio", format = format),
+        "video" => fl!("kind-video", format = format),
+        "archive" => fl!("kind-archive", format = format),
+        "package" => fl!("kind-package", format = format),
+        "reference" => fl!("kind-reference", format = format),
+        "source" => fl!("kind-source", format = format),
+        "script" => fl!("kind-script", format = format),
+        "header" => fl!("kind-header", format = format),
+        "style sheet" => fl!("kind-style-sheet", format = format),
+        "font" => fl!("kind-font", format = format),
+        _ => kind.to_string(),
+    }
 }
 
 fn kind_for_extension(ext: &str) -> Option<&'static str> {
@@ -654,9 +692,8 @@ impl Display for FormatTime<'_> {
         let now = jiff::Zoned::now();
         let icu_datetime = DateTime::convert_from(zoned.datetime());
         if zoned.date() == now.date() {
-            f.write_str(fl!("today").as_str())?;
-            f.write_str(", ")?;
-            self.time_formatter.format(&icu_datetime).fmt(f)
+            let time = self.time_formatter.format(&icu_datetime).to_string();
+            f.write_str(&fl!("today", time = time))
         } else {
             self.date_time_formatter.format(&icu_datetime).fmt(f)
         }
@@ -770,7 +807,7 @@ fn get_desktop_file_display_name(path: &Path) -> Option<String> {
 
 #[cfg(feature = "desktop")]
 fn get_desktop_file_display_name(path: &Path) -> Option<String> {
-    let locales = get_languages_from_env();
+    let locales = crate::localize::desktop_languages();
     let entry = match DesktopEntry::from_path(path, Some(&locales)) {
         Ok(ok) => ok,
         Err(err) => {
@@ -1852,8 +1889,7 @@ impl Location {
                     SearchLocation::Recents => fl!("recents"),
                 };
 
-                //TODO: translate
-                format!("Search \"{term}\": {name}")
+                fl!("search-title", term = term.clone(), name = name)
             }
             Self::Trash => {
                 fl!("trash")
@@ -1861,7 +1897,7 @@ impl Location {
             Self::Recents => {
                 fl!("recents")
             }
-            Self::Tag(tag) => tag.clone(),
+            Self::Tag(tag) => crate::yuos_glue::tags::display_name(tag),
             Self::Network(_, display_name, _) => display_name.clone(),
         }
     }
@@ -2867,7 +2903,6 @@ impl Item {
         let mut column = widget::column::with_capacity(3).spacing(space_xxxs);
         column = column.push(widget::text::heading(heading));
 
-        //TODO: translate!
         //TODO: correct display of folder size?
         if let ItemMetadata::Path {
             metadata,
@@ -2876,21 +2911,21 @@ impl Item {
         {
             if metadata.is_dir() {
                 if let Some(children) = children_opt {
-                    column = column.push(widget::text::body(format!("Items: {children}")));
+                    column = column.push(widget::text::body(fl!("items", items = children)));
                 }
             } else {
-                column = column.push(widget::text::body(format!(
-                    "Size: {}",
-                    format_size(metadata.len())
+                column = column.push(widget::text::body(fl!(
+                    "item-size",
+                    size = format_size(metadata.len())
                 )));
             }
             if let Ok(time) = metadata.modified() {
                 let date_time_formatter = date_time_formatter(military_time);
                 let time_formatter = time_formatter(military_time);
 
-                column = column.push(widget::text::body(format!(
-                    "Last modified: {}",
-                    format_time(time, &date_time_formatter, &time_formatter)
+                column = column.push(widget::text::body(fl!(
+                    "item-modified",
+                    modified = format_time(time, &date_time_formatter, &time_formatter).to_string()
                 )));
             }
         } else {
@@ -4161,18 +4196,17 @@ impl Tab {
             }
             #[cfg(feature = "desktop")]
             Message::ExecEntryAction(path, action) => {
-                let lang_id = crate::localize::LANGUAGE_LOADER.current_language();
-                let language = lang_id.language.as_str();
+                let languages = crate::localize::desktop_languages();
                 match path.map_or_else(
                     || {
                         let items = self.items_opt.as_deref()?;
                         items.iter().find(|&item| item.selected).and_then(|item| {
                             let location = item.location_opt.as_ref()?;
                             let path = location.path_opt()?;
-                            cosmic::desktop::load_desktop_file(&[language.into()], path.into())
+                            cosmic::desktop::load_desktop_file(&languages, path.into())
                         })
                     },
-                    |path| cosmic::desktop::load_desktop_file(&[language.into()], path),
+                    |path| cosmic::desktop::load_desktop_file(&languages, path),
                 ) {
                     Some(entry) => commands.push(Command::ExecEntryAction(entry, action)),
                     None => log::warn!("Invalid desktop entry path passed to ExecEntryAction"),
@@ -5305,7 +5339,7 @@ impl Tab {
                         } else if is_loading {
                             widget::column::with_capacity(2)
                                 .push(widget::image(image_handle))
-                                .push(widget::text("Loading higher resolution...").size(14))
+                                .push(widget::text(fl!("loading-higher-resolution")).size(14))
                                 .padding(space_xs)
                                 .align_x(cosmic::iced::Alignment::Center)
                                 .into()
@@ -5554,7 +5588,7 @@ impl Tab {
                 )
             } else {
                 heading_item(
-                    "Date Modified".to_string(),
+                    fl!("date-modified"),
                     after_handle(modified_width),
                     HeadingOptions::Modified,
                 )
@@ -5572,7 +5606,7 @@ impl Tab {
             header_cells.push(col_sep(ListColumn::Size));
             header_cells.push(
                 widget::container(
-                    widget::text::text("Kind")
+                    widget::text::text(fl!("kind"))
                         .size(11.5)
                         .font(font::semibold())
                         .class(theme::Text::Color(Color::from_rgb8(0x54, 0x60, 0x72)))
@@ -5824,7 +5858,7 @@ impl Tab {
                     widget::button::custom(
                         widget::row::with_children([
                             dot.into(),
-                            widget::text::heading(tag.clone()).into(),
+                            widget::text::heading(crate::yuos_glue::tags::display_name(tag)).into(),
                         ])
                         .align_y(Alignment::Center)
                         .spacing(8),
@@ -6588,13 +6622,8 @@ impl Tab {
                             children_opt,
                         } => {
                             if metadata.is_dir() {
-                                //TODO: translate
                                 if let Some(children) = children_opt {
-                                    if *children == 1 {
-                                        format!("{children} item")
-                                    } else {
-                                        format!("{children} items")
-                                    }
+                                    fl!("status-bar-items", count = children)
                                 } else {
                                     String::new()
                                 }
@@ -6604,22 +6633,12 @@ impl Tab {
                         }
                         ItemMetadata::Trash { metadata, .. } => match metadata.size {
                             trash::TrashItemSize::Entries(entries) => {
-                                //TODO: translate
-                                if entries == 1 {
-                                    format!("{entries} item")
-                                } else {
-                                    format!("{entries} items")
-                                }
+                                fl!("status-bar-items", count = entries)
                             }
                             trash::TrashItemSize::Bytes(bytes) => format_size(bytes),
                         },
                         ItemMetadata::SimpleDir { entries } => {
-                            //TODO: translate
-                            if *entries == 1 {
-                                format!("{entries} item")
-                            } else {
-                                format!("{entries} items")
-                            }
+                            fl!("status-bar-items", count = entries)
                         }
                         ItemMetadata::SimpleFile { size } => format_size(*size),
                         #[cfg(feature = "gvfs")]
@@ -6629,11 +6648,7 @@ impl Tab {
                             ..
                         } => match children_opt {
                             Some(child_count) => {
-                                if *child_count == 1 {
-                                    format!("{child_count} item")
-                                } else {
-                                    format!("{child_count} items")
-                                }
+                                fl!("status-bar-items", count = child_count)
                             }
                             None => format_size(size_opt.unwrap_or_default()),
                         },

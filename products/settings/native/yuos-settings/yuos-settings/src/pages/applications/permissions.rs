@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+use super::installed_apps::app_name;
 use crate::widget::text;
 use cosmic::widget::{column, dropdown, settings};
 use cosmic::{Element, Task};
@@ -17,6 +18,7 @@ pub enum Message {
 #[derive(Default)]
 pub struct State {
     apps: Vec<String>,
+    names: Vec<String>,
     selected: Option<usize>,
     details: Option<Details>,
     busy: bool,
@@ -133,6 +135,7 @@ impl State {
                                 .and_then(|index| self.apps.get(index))
                                 .cloned();
                             self.apps = catalog.apps.into_iter().map(|app| app.app_id).collect();
+                            self.names = self.apps.iter().map(|id| app_name(id)).collect();
                             self.quarantined = catalog.quarantined;
                             self.selected = selected
                                 .and_then(|app| self.apps.iter().position(|id| *id == app))
@@ -144,7 +147,7 @@ impl State {
                             return self.reload_selected();
                         }
                         Err(error) => {
-                            self.error = Some(format!("Invalid permission catalog: {error}"))
+                            self.error = Some(crate::fl!("app-permissions-invalid-catalog", error = error.to_string()))
                         }
                     },
                     Ok(value) if action == "show_choices" => {
@@ -157,11 +160,11 @@ impl State {
                             }
                             Ok(_) => {
                                 self.details = None;
-                                self.error = Some("OS permission state belongs to a different App; refresh Settings.".into());
+                                self.error = Some(crate::fl!("app-permissions-other-app"));
                             }
                             Err(error) => {
                                 self.details = None;
-                                self.error = Some(format!("Invalid permission state: {error}"))
+                                self.error = Some(crate::fl!("app-permissions-invalid-state", error = error.to_string()))
                             }
                         }
                     }
@@ -170,9 +173,7 @@ impl State {
                         return self.reload_selected();
                     }
                     Ok(_) => {
-                        self.error = Some(
-                            "Unexpected App permission service action; refresh Settings.".into(),
-                        );
+                        self.error = Some(crate::fl!("app-permissions-unexpected"));
                     }
                 }
             }
@@ -186,7 +187,7 @@ impl State {
         let card = (!self.apps.is_empty()).then(|| {
             let mut card = crate::widget::yuos_list_column().add(settings::item(
                 crate::fl!("app-permissions-app"),
-                dropdown(&self.apps, self.selected, Message::Select),
+                dropdown(&self.names, self.selected, Message::Select),
             ));
             for permission in self.details.iter().flat_map(|details| &details.permissions) {
                 let id = &permission.permission_id;

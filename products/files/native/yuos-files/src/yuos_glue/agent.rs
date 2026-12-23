@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use yuos_sdk::ai::{self, AiAppTool, AiChatToolCall, AiChatToolResult, AiToolTurn, ChatOutput};
 
 use super::product;
+use crate::fl;
 
 /// The AI wire accepts at most 16 tool turns and 16 calls per turn.
 pub const MAX_ROUNDS: usize = 16;
@@ -139,7 +140,7 @@ pub async fn step(prompt: String, turns: Vec<AiToolTurn>) -> Result<ChatOutput, 
             .map_err(|error| error.to_string())
     })
     .await
-    .map_err(|error| format!("Yu Agent worker: {error}"))?
+    .map_err(|_| fl!("error-stopped"))?
 }
 
 /// One executed call: the model-facing result and a short label for the chat.
@@ -201,21 +202,21 @@ fn short(input: &Value, key: &str) -> String {
 
 fn label(name: &str, input: &Value) -> String {
     match name {
-        "list_directory" => format!("Looked in {}", short(input, "path")),
-        "read_file" => format!("Read {}", short(input, "path")),
-        "search_files" => format!(
-            "Searched “{}”",
-            input.get("query").and_then(Value::as_str).unwrap_or_default()
+        "list_directory" => fl!("agent-step-listed", name = short(input, "path")),
+        "read_file" => fl!("agent-step-read", name = short(input, "path")),
+        "search_files" => fl!(
+            "agent-step-searched",
+            query = input.get("query").and_then(Value::as_str).unwrap_or_default()
         ),
-        "create_folder" => format!("Created folder {}", short(input, "path")),
-        "write_new_file" => format!("Created {}", short(input, "path")),
-        "move" => format!("Moved {} → {}", short(input, "from"), short(input, "to")),
-        "copy" => format!("Copied {} → {}", short(input, "from"), short(input, "to")),
+        "create_folder" => fl!("agent-step-created-folder", name = short(input, "path")),
+        "write_new_file" => fl!("agent-step-created", name = short(input, "path")),
+        "move" => fl!("agent-step-moved", from = short(input, "from"), to = short(input, "to")),
+        "copy" => fl!("agent-step-copied", from = short(input, "from"), to = short(input, "to")),
         "move_to_trash" => {
             let count = input.get("paths").and_then(Value::as_array).map_or(0, Vec::len);
-            format!("Moved {count} item(s) to Trash")
+            fl!("agent-step-trashed", count = count)
         }
-        other => format!("Unknown action {other}"),
+        other => fl!("agent-step-unknown", name = other),
     }
 }
 

@@ -5,8 +5,6 @@ repository = Repository
 about-releases = Releases
 about-report-issue = Report an issue
 app-menu = App menu
-page-id = Page { $num }
-git-description = Git commit {$hash} on {$date}
 
 today = Today
 month = Month
@@ -23,12 +21,9 @@ personal-calendar = Personal
 
 new-event = New Event
 edit-event = Edit
-summary = Summary
-description = Description
 location = Location
 all-day = All day
 task = Task
-date = Date
 starts = Starts
 ends = Ends
 recurrence = Repeats
@@ -49,9 +44,7 @@ import-ics = Import calendar…
 export-ics = Export calendar…
 new-calendar = New calendar
 edit-calendar = Edit calendar
-calendars = Calendars
 create = Create
-color = Color
 rename = Rename
 search = Search calendar and tasks…
 no-results = No matching events
@@ -87,8 +80,8 @@ month-sep = September
 month-oct = October
 month-nov = November
 month-dec = December
-start-date = Start date
-end-date = End date
+calendar-day = { $day }
+calendar-year = { $year }
 invalid-date-range = Choose an end time on or after the start.
 invalid-all-day-range = Choose an end date on or after the start date.
 event-timezone = Time zone
@@ -113,7 +106,6 @@ ics-import-confirm = Import
 delete-following = Delete this and following
 recurrence-following-events = This and following events
 event-floating-time = Keep the same time in every time zone
-calendar-add-at = Create event on { $date } at { $time }
 event-writing = Applying changes…
 invalid-recurrence-end = The repeat end date must be on or after the start date.
 calendar-copy = Copy
@@ -194,8 +186,7 @@ event-alert-days =
     }
 event-alert-none = None
 event-alert-first = Alert
-event-alert-numbered =
-    { $suffix ->
+event-alert-numbered = { $suffix ->
         [st] { $number }st Alert
         [nd] { $number }nd Alert
         [rd] { $number }rd Alert
@@ -209,9 +200,7 @@ manage-accounts = Manage accounts
 manage-accounts-description = Add calendar accounts directly in Calendar.
 open = Open
 accounts-checking = Checking accounts…
-accounts-daemon-unavailable = Secure account storage is unavailable.
 no-accounts-connected = No calendar accounts are connected.
-accounts-app-launch-error = Could not open account settings: {$error}
 account-save-error = Could not update account: {$error}
 account-action-error = Account error: {$error}
 accounts-add = Add account
@@ -222,20 +211,13 @@ accounts-username = Username
 accounts-password = Password
 accounts-connect = Connect
 accounts-cancel = Cancel
-accounts-reconnect = Reconnect
 accounts-remove = Remove
-accounts-waiting = Waiting for {$provider} sign-in
-accounts-waiting-description = Finish the sign-in in your browser.
 accounts-error-unavailable = Secure account storage is unavailable.
-accounts-error-upgrade = Accounts needs to be updated.
-accounts-error-disabled = This account or its Calendar service is disabled.
 accounts-error-needs-reauth = This account needs to be connected again.
-accounts-error-access-denied = Calendar access was denied. Check the account’s app permissions.
 accounts-error-server-denied = The CalDAV server denied access. Check the account’s server permissions.
 accounts-error-google-denied = Google refused CalDAV access. Check that the CalDAV API is enabled for the OAuth project and reconnect the Google account.
 accounts-error-google-api-disabled = Enable the CalDAV API in the Google Cloud project, then sync again.
 accounts-error-google-scope = Reconnect the Google account and grant Calendar access on Google’s consent screen.
-accounts-error-consent-timeout = The sign-in request timed out.
 accounts-error-failed = The account request could not be completed.
 accounts-error-unsupported = This account is not supported.
 accounts-syncing = Syncing calendars…
@@ -275,12 +257,6 @@ shortcut-next-event = Next event on the selected day
 
 local-calendars = Local calendars
 sidebar-online-account = Online account
-accounts-no-providers = No calendar providers are available in this build.
-accounts-add-title = Add a calendar account
-accounts-add-body = Choose a provider, then finish signing in in your browser.
-accounts-finish-title = Finish signing in
-accounts-finish-body = We opened { $provider } in your browser. Finish signing in there, and the account appears here.
-accounts-open-browser = Open browser again
 
 # Tasks (from cosmic-ext-tasks)
 calendar-storage-write-error = Changes could not be saved. { $error }
@@ -305,3 +281,41 @@ reminder = Reminder
 tags = Tags
 add-notes = Add notes
 none = None
+
+welcome = Welcome
+untitled = Untitled
+accounts-error-cancelled = Sign-in was cancelled.
+recurrence-none = Does not repeat
+recurrence-daily = Daily
+recurrence-weekly = Weekly
+recurrence-monthly = Monthly
+recurrence-yearly = Yearly
+
+## Reasons shown after an error text
+error-event-missing = The event no longer exists.
+error-calendar-missing = The calendar no longer exists.
+error-read-only = Remote events are read-only.
+error-event-archived = The event belongs to an archived calendar.
+error-restore-calendar = Restore the calendar containing the related occurrence before deleting this event.
+error-task-missing = The task no longer exists.
+error-task-in-trash = The task is in the trash. Restore it first.
+error-parent-in-trash = The parent task is in the trash.
+error-invalid-date = Invalid date: { $value }. Use the format YYYY-MM-DD.
+ics-error-file = The ICS file is invalid: { $error }
+ics-error-timezone = The calendar time zone { $timezone } is not supported.
+ics-error-time = Invalid calendar time in { $timezone }: { $time }
+ics-error-value = Invalid { $key } value: { $value }
+ics-error-duration = Invalid event duration: { $value }
+ics-error-end = The end of an event is out of range.
+
+## Desktop widgets
+widget-agenda = Today's agenda
+widget-agenda-empty = No events today
+widget-agenda-count = { $count ->
+        [one] { $count } event today
+       *[other] { $count } events today
+    }
+widget-tasks = Today's tasks
+widget-tasks-empty = All done
+widget-tasks-count = { $count } open
+widget-untitled-task = Untitled task

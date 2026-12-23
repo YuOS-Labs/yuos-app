@@ -10,6 +10,9 @@ name = "yuos-monitor"
 path = "src/main.rs"
 
 [dependencies]
+i18n-embed = { version = "0.16", features = ["fluent-system"] }
+i18n-embed-fl = "0.10"
+rust-embed = "8"
 yuos-sdk = { path = "../../../yuos-sdk/rust" }
 libcosmic = { git = "https://github.com/pop-os/libcosmic/", default-features = false, features = [
     "dbus-config",

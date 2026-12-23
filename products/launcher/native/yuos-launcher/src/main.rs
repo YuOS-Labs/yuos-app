@@ -6,6 +6,7 @@ mod config {
 }
 mod app;
 mod argparse;
+mod backend_text;
 mod localize;
 mod mcp;
 mod search;

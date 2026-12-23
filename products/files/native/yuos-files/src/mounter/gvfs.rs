@@ -14,6 +14,7 @@ use tokio::sync::mpsc;
 use super::{Mounter, MounterAuth, MounterItem, MounterItems, MounterMessage};
 use crate::config::IconSizes;
 use crate::err_str;
+use crate::fl;
 use crate::tab::{self, DirSize, ItemMetadata, ItemThumbnail, Location};
 
 const TARGET_URI_ATTRIBUTE: &str = "standard::target-uri";
@@ -447,11 +448,11 @@ impl Gvfs {
                         }
                         Cmd::Mount(mounter_item, complete_tx) => {
                             let MounterItem::Gvfs(ref item) = mounter_item else {
-                                _ = complete_tx.send(Err(anyhow::anyhow!("No mounter item")));
+                                _ = complete_tx.send(Err(anyhow::anyhow!(fl!("drive-unavailable"))));
                                 continue
                             };
                             let ItemKind::Volume = item.kind else {
-                                _ = complete_tx.send(Err(anyhow::anyhow!("No mounter volume")));
+                                _ = complete_tx.send(Err(anyhow::anyhow!(fl!("drive-unavailable"))));
                                 continue
                             };
                             for (i, volume) in monitor.volumes().into_iter().enumerate() {

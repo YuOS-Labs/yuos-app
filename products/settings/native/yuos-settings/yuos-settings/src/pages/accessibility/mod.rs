@@ -387,7 +387,7 @@ impl Page {
 /// The marker keeps Orca on across logins; the service runs it in this session.
 fn set_screen_reader_service(enabled: bool) -> std::io::Result<()> {
     let dir = dirs::config_dir()
-        .ok_or_else(|| std::io::Error::other("no config directory"))?
+        .ok_or_else(|| std::io::Error::other(fl!("error-home")))?
         .join("yuos");
     let marker = dir.join("screen-reader");
     if enabled {

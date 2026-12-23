@@ -12,16 +12,7 @@
   <summary>Terminal emulator for Yu OS</summary>
   <description>
     <p>Terminal emulator for Yu OS</p>
-    <p xml:lang="ar">محاكي طرفي لسطح مكتب Yu OS</p>
-    <p xml:lang="cs">Emulátor terminálu pro pracovní prostředí Yu OS</p>
-    <p xml:lang="pl">Emulator terminala dla pulpitu Yu OS</p>
-    <p xml:lang="hu">Terminálemulátor a Yu OS asztali környezethez</p>
-    <p xml:lang="pt_BR">Emulador de terminal do desktop Yu OS</p>
-    <p xml:lang="pt">Emulador de terminal do desktop Yu OS</p>
-    <p xml:lang="sk">Emulátor terminálu pre pracovné prostredie Yu OS</p>
-    <p xml:lang="es">Emulador de terminal de escritorio Yu OS</p>
-    <p xml:lang="it">Emulatore di terminale di Yu OS</p>
-    <p xml:lang="sv">Terminalemulator för skrivbordsmiljön Yu OS</p>
+    <p xml:lang="zh_CN">Yu OS 的终端模拟器</p>
   </description>
   <keywords>
     <keyword>Command</keyword>

@@ -5,6 +5,7 @@ use crate::features::calendar_management::model::CalendarKey;
 use crate::features::event::model::Event;
 use crate::features::ics::{self, IcsMessage};
 use crate::fl;
+use crate::shared::error::reason;
 use crate::shared::ids::EventId;
 use cosmic::dialog::file_chooser;
 use cosmic::prelude::*;
@@ -126,7 +127,7 @@ impl AppModel {
                         imported = imported.to_string(),
                         skipped = skipped.to_string()
                     ),
-                    Err(error) => fl!("ics-import-error", error = error.as_str()),
+                    Err(error) => fl!("ics-import-error", error = reason(&error)),
                 };
                 tasks.push(self.toast(notice));
             }
@@ -163,7 +164,7 @@ impl AppModel {
                 Ok(Some(path)) => tracing::info!("exported calendar to {}", path.display()),
                 Ok(None) => {}
                 Err(err) => {
-                    tasks.push(self.toast(fl!("calendar-export-error", error = err.as_str())))
+                    tasks.push(self.toast(fl!("calendar-export-error", error = reason(&err))))
                 }
             },
         }

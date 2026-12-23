@@ -49,10 +49,7 @@ tar = "0.4.45"
 lzma-rust2 = { version = "0.16", optional = true }
 ordermap = { version = "1.2.0", features = ["serde"] }
 # Internationalization
-i18n-embed = { version = "0.16", features = [
-    "fluent-system",
-    "desktop-requester",
-] }
+i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
 rust-embed = { version = "8", features = ["debug-embed"] }
 slotmap = "1.1.1"

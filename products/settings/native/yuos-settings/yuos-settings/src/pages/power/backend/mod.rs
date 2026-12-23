@@ -385,14 +385,17 @@ impl Battery {
             time.push(fl!("battery", "minute", value = minutes));
         }
 
-        if time.len() == 3 {
-            let last = time.pop().unwrap();
-            time = vec![time.join(", "), last];
-        }
-        let time = if time.is_empty() {
-            fl!("battery", "less-than-minute")
-        } else {
-            time.join(&format!(" {} ", fl!("battery", "and")))
+        let time = match time.as_slice() {
+            [] => fl!("battery", "less-than-minute"),
+            [only] => only.clone(),
+            [first, second] => fl!("battery", "two-parts", first = first, second = second),
+            [first, second, third, ..] => fl!(
+                "battery",
+                "three-parts",
+                first = first,
+                second = second,
+                third = third
+            ),
         };
 
         fl!(

@@ -132,6 +132,13 @@ impl Spec for Battery {
                 rows.push(Row::info(fl!("battery-cycles"), cycles));
             }
             if let Some(status) = read(&dir, "status") {
+                let status = match status.as_str() {
+                    "Charging" => fl!("battery-status", "charging"),
+                    "Discharging" => fl!("battery-status", "discharging"),
+                    "Full" => fl!("battery-status", "full"),
+                    "Not charging" => fl!("battery-status", "not-charging"),
+                    _ => status,
+                };
                 rows.push(Row::info(fl!("battery-status"), status));
             }
             let model = [read(&dir, "manufacturer"), read(&dir, "technology")]
@@ -193,8 +200,8 @@ impl Spec for Battery {
                     json!([])
                 } else {
                     json!([
-                        {"level": level, "message": "Plug in the charger soon.", "icon": "battery_android_frame_2"},
-                        {"level": 5, "message": "Plug in the charger now.", "icon": "battery_android_alert", "critical": true}
+                        {"level": level, "message": fl!("battery-warning", "soon"), "icon": "battery_android_frame_2"},
+                        {"level": 5, "message": fl!("battery-warning", "now"), "icon": "battery_android_alert", "critical": true}
                     ])
                 };
                 crate::shell_config::set("general.battery.warnLevels", levels)

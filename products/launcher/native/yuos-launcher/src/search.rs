@@ -1,3 +1,4 @@
+use crate::fl;
 use std::collections::{HashSet, VecDeque};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -478,8 +479,8 @@ pub fn extract_yu_error(stdout: &str, stderr: &str, status_code: Option<i32>) ->
         return trimmed.lines().next().unwrap_or(trimmed).to_string();
     }
     match status_code {
-        Some(code) => format!("Yu AI exited with status {code}"),
-        None => "Yu AI process terminated".to_string(),
+        Some(code) => fl!("ai-exit-status", code = code),
+        None => fl!("ai-terminated"),
     }
 }
 
@@ -497,12 +498,12 @@ pub async fn ask_yu_inline(prompt: String) -> Result<String, String> {
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| format!("failed to run yu: {e}"))?;
+        .map_err(|e| fl!("ai-start-failed", error = e.to_string()))?;
 
     let output = child
         .wait_with_output()
         .await
-        .map_err(|e| format!("failed waiting for yu: {e}"))?;
+        .map_err(|e| fl!("ai-wait-failed", error = e.to_string()))?;
 
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
@@ -561,20 +562,20 @@ fn format_modified(time: SystemTime) -> String {
     };
     let secs = elapsed.as_secs();
     if secs < 60 {
-        "Just now".to_string()
+        fl!("modified-now")
     } else if secs < 3600 {
-        format!("{}m ago", secs / 60)
+        fl!("modified-minutes", count = (secs / 60))
     } else if secs < 86_400 {
-        format!("{}h ago", secs / 3600)
+        fl!("modified-hours", count = (secs / 3600))
     } else {
-        format!("{}d ago", secs / 86_400)
+        fl!("modified-days", count = (secs / 86_400))
     }
 }
 
 pub fn load_file_preview(path: &Path) -> Option<FilePreview> {
     let meta = fs::metadata(path).ok()?;
     let size_label = if meta.is_dir() {
-        "Folder".to_string()
+        fl!("folder")
     } else {
         format_size(meta.len())
     };

@@ -2,7 +2,7 @@ use cosmic::widget;
 use std::{collections::HashMap, error::Error, fmt::Write, fs, sync::Arc};
 
 use super::{Backend, Package};
-use crate::{AppId, AppInfo, AppstreamCache, Operation};
+use crate::{AppId, AppInfo, AppstreamCache, Operation, fl};
 
 #[derive(Debug)]
 pub struct Pkgar {
@@ -12,12 +12,10 @@ pub struct Pkgar {
 impl Pkgar {
     pub fn new(locale: &str) -> Result<Self, Box<dyn Error>> {
         let source_id = "pkgar";
-        //TODO: translate?
-        let source_name = "System";
         Ok(Self {
             appstream_caches: vec![AppstreamCache::system(
                 source_id.to_string(),
-                source_name.to_string(),
+                fl!("source-system"),
                 locale,
             )],
         })

@@ -2,18 +2,12 @@ app-name = Yu OS Store
 yuos-apps = Yu Apps
 linux-apps = Linux Apps
 linux-system-updates = Linux Apps
-yuos-installed = Installed: { $version }
-yuos-release = Available: { $version }
 yuos-version-pair = Installed: { $current } → Available: { $available }
 yuos-update-version = Version { $version }
 yuos-catalog-loading = Loading the signed Yu Apps catalog…
 yuos-catalog-unavailable = The signed Yu Apps catalog is unavailable: { $error }
 yuos-no-apps = No Yu Apps are published for this architecture.
 yuos-no-updates = No published Yu App updates were found.
-yuos-last-checked = Last successful Yu Apps and APT source check: { $time }
-yuos-not-checked = No successful Yu Apps and APT source check in this service session.
-yuos-refresh-failed = Source refresh failed. Cached versions may be out of date: { $error }
-yuos-update-query-failed = Could not list updates from { $source }: { $error }
 comment = Application store for the Yu OS desktop
 keywords = App;Software;Store;Shop;
 back = Back
@@ -41,10 +35,6 @@ panel = Panel
 dock = Dock
 place-and-refine = Place and refine
 package-requests = Installing
-package-check-status = Check OS status
-package-read-only-recovery = Read-only recovery
-package-continue-approved = Continue after OS approval
-package-request-review = Request OS review only — no effects
 package-request-overlap = An overlapping Root request is unresolved ({$invocation}). Check OS status/recovery; do not replay package effects.
 package-request-submitting = An overlapping Root request is being submitted.
 package-status-awaiting-approval = Waiting for OS approval
@@ -70,10 +60,9 @@ codec-installation-unconfirmed = Root handoff is pending or unconfirmed; codec i
 details = Details
 dismiss = Dismiss message
 operations-running = {$running} operations running ({$percent}%)...
-operations-running-finished = {$running} operations running ({$percent}%), {$finished} finished...
 
 # Repository add error dialog
-repository-add-error-title = "Failed to add repository"
+repository-add-error-title = Failed to add repository
 
 # Repository remove dialog
 repository-remove-title = Remove "{$name}" repository?
@@ -92,8 +81,6 @@ uninstall-app-warning = Uninstalling {$name} will delete its data.
 uninstall-app-flatpak-warning = Uninstalling {$name} will keep its documents and data.
 delete-app-data = Permanently delete app data
 
-# Nav Pages
-explore = Explore
 create = Create
 work = Work
 develop = Develop
@@ -109,7 +96,6 @@ updates = Updates
 ## Applets page
 enable-applet-sources = Please enable Flathub and Yu OS Flatpak to see available applets.
 manage-repositories = Manage repositories
-ask-yu = Ask Yu…
 
 # Explore Pages
 editors-choice = Editor's choice
@@ -129,6 +115,7 @@ apps-for-learning = Apps for learning
 # Details Page
 addons = Addons
 source-installed = {$source} (installed)
+source-system = System
 developer = Developer
 app-developers = {$app} Developers
 monthly-downloads = Flathub monthly downloads
@@ -149,18 +136,30 @@ translate = Translate
 # Context Pages
 
 ## Operations
-cancelled = Cancelled
 operations = Operations
 no-operations = No operations in history.
 pending = Pending
 failed = Failed
-complete = Complete
 
 ## Settings
 settings = Settings
 
 ## Release notes
 latest-version = Latest version
+release-date = { $month ->
+        [1] Jan
+        [2] Feb
+        [3] Mar
+        [4] Apr
+        [5] May
+        [6] Jun
+        [7] Jul
+        [8] Aug
+        [9] Sep
+        [10] Oct
+        [11] Nov
+       *[12] Dec
+    } { $day }, { $year }
 no-description = No description available.
 system-package-updates = Package updates
 
@@ -205,6 +204,46 @@ ask-yu-search-limit = The model reached the catalog search limit. Try a more spe
 ask-yu-invalid-tool = The model requested an unsupported Store action.
 categories = Categories
 library = Library
-minimize = Minimize
-maximize = Maximize
-more = More
+
+## Operations
+operation-installing = Installing { $name } from { $source } ({ $percent }%)...
+operation-uninstalling = Uninstalling { $name } from { $source } ({ $percent }%)...
+operation-updating = Updating { $name } from { $source } ({ $percent }%)...
+operation-adding-repositories = Adding repositories { $names } ({ $percent }%)
+operation-removing-repositories = Removing repositories { $names } ({ $percent }%)
+install-failed = Failed to install { $name } from { $source }
+uninstall-failed = Failed to uninstall { $name } from { $source }
+update-failed = Failed to update { $name } from { $source }
+add-repositories-failed = Failed to add repositories
+remove-repositories-failed = Failed to remove repositories
+mixed-package-actions = Mixed Debian install/removal cannot be one retained action. Select one action kind at a time; no package request was submitted.
+permission-required = This action requires permission ({ $error }). Ask the Agent to explain the request.
+inhibit-reason = App Store is performing packaging operations
+backend-not-found = backend { $name } not found
+package-error = { $details } (code { $code })
+unspecified-error = unspecified error
+flatpak-replace-failed = failed to rebase { $old } to { $new }: { $error }
+
+## Installation of Yu Apps
+package-waiting = Waiting for approval.
+package-approved = Approved and ready to continue.
+package-installing = Installing…
+package-completed = Completed.
+package-failed = Failed: { $error }
+package-not-applied = Could not complete update.
+package-in-progress = In progress…
+package-checking = Checking installation status…
+package-status-unavailable = Status unavailable: { $error }
+package-select-one = Select one Yu App
+package-no-version = The official App has no authenticated release version
+package-history-full = Store's pending package handoff history is full; query Root completion/recovery for existing requests before submitting more
+package-no-data = authenticated App data is unavailable; package intent was not dispatched
+package-no-outcome = Root outcome is unavailable
+package-not-confirmed = cached intent is not Root completion evidence
+
+## Importing a repository file
+flatpak-repo-file = Flatpak repo file
+import-unknown-scheme = { $url } has unknown scheme: { $scheme }
+import-failed = failed to import repository: { $error }
+import-no-file-name = "{ $path }" does not have file stem
+import-read-failed = failed to read "{ $path }": { $error }

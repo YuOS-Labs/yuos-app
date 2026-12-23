@@ -212,7 +212,7 @@ where
         &spin_button,
         "list-remove-symbolic",
         #[cfg(feature = "a11y")]
-        [&spin_button.name, " decrease"].concat(),
+        crate::fl!("decrease", name = spin_button.name.to_string()),
         match spin_button.value == spin_button.min {
             true => None,
             false => Some(decrement),
@@ -222,7 +222,7 @@ where
         &spin_button,
         "list-add-symbolic",
         #[cfg(feature = "a11y")]
-        [&spin_button.name, " increase"].concat(),
+        crate::fl!("increase", name = spin_button.name.to_string()),
         match spin_button.value == spin_button.max {
             true => None,
             false => Some(increment),
@@ -252,7 +252,7 @@ where
         &spin_button,
         "list-remove-symbolic",
         #[cfg(feature = "a11y")]
-        [&spin_button.label, " decrease"].concat(),
+        crate::fl!("decrease", name = spin_button.label.to_string()),
         match spin_button.value == spin_button.min {
             true => None,
             false => Some(decrement),
@@ -262,7 +262,7 @@ where
         &spin_button,
         "list-add-symbolic",
         #[cfg(feature = "a11y")]
-        [&spin_button.label, " increase"].concat(),
+        crate::fl!("increase", name = spin_button.label.to_string()),
         match spin_button.value == spin_button.max {
             true => None,
             false => Some(increment),

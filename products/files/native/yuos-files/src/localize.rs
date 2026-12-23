@@ -45,29 +45,22 @@ pub static LANGUAGE_SORTER: LazyLock<CollatorBorrowed> = LazyLock::new(|| {
             })
 });
 
+/// The App's language with the region of the date format, for dates and times.
 pub static LOCALE: LazyLock<Locale> = LazyLock::new(|| {
-    for var in ["LC_TIME", "LC_ALL", "LANG"] {
-        if let Ok(locale_str) = std::env::var(var) {
-            let cleaned_locale = locale_str
-                .split('.')
-                .next()
-                .unwrap_or(&locale_str)
-                .replace('_', "-");
-
-            if let Ok(locale) = Locale::try_from_str(&cleaned_locale) {
-                return locale;
-            }
-
-            // Try language-only fallback (e.g., "en" from "en-US")
-            if let Some(lang) = cleaned_locale.split('-').next()
-                && let Ok(locale) = Locale::try_from_str(lang)
-            {
-                return locale;
-            }
-        }
+    let mut locale = Locale::try_from_str(&LANGUAGE_LOADER.current_language().to_string())
+        .expect("Fluent languages are valid BCP-47 tags");
+    let region = ["LC_ALL", "LC_TIME", "LANG"]
+        .iter()
+        .filter_map(|var| std::env::var(var).ok())
+        .find(|value| !value.is_empty())
+        .and_then(|value| {
+            let tag = value.split(['.', '@']).next()?.replace('_', "-");
+            Locale::try_from_str(&tag).ok()?.id.region
+        });
+    if region.is_some() {
+        locale.id.region = region;
     }
-    log::warn!("No valid locale found in environment, using fallback");
-    Locale::try_from_str("en-US").expect("Failed to parse fallback locale 'en-US'")
+    locale
 });
 
 #[macro_export]
@@ -86,11 +79,24 @@ pub fn localizer() -> Box<dyn Localizer> {
     Box::from(DefaultLocalizer::new(&*LANGUAGE_LOADER, &Localizations))
 }
 
+/// The user's languages as desktop entries write them, such as `zh_CN`.
+#[cfg(feature = "desktop")]
+pub fn desktop_languages() -> Vec<String> {
+    yuos_sdk::i18n::preferred_languages()
+        .iter()
+        .map(|tag| tag.replace('-', "_"))
+        .collect()
+}
+
 pub fn localize() {
     let localizer = localizer();
-    let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
+    let requested: Vec<_> = yuos_sdk::i18n::preferred_languages()
+        .iter()
+        .filter_map(|tag| tag.parse().ok())
+        .collect();
 
-    if let Err(error) = localizer.select(&requested_languages) {
+    if let Err(error) = localizer.select(&requested) {
         eprintln!("Error while loading language for Files {error}");
     }
+    LANGUAGE_LOADER.set_use_isolating(false);
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 mod app;
+mod localize;
 mod mcp;
 
 use cosmic::app::Settings;
@@ -18,6 +19,7 @@ fn main() -> cosmic::iced::Result {
         .skip(1)
         .skip_while(|arg| arg == "--gui")
         .collect();
+    localize::localize();
     let settings = Settings::default()
         .antialiasing(true)
         .client_decorations(true)

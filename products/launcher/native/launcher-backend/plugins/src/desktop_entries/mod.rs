@@ -62,7 +62,7 @@ impl<W: AsyncWrite + Unpin> App<W> {
             current_desktop,
             supports_extended_context,
             desktop_entries: Vec::new(),
-            locales: fde::get_languages_from_env(),
+            locales: crate::languages(),
             tx,
             gpus: None,
         }
@@ -72,7 +72,7 @@ impl<W: AsyncWrite + Unpin> App<W> {
         self.desktop_entries.clear();
 
         let mut deduplicator = std::collections::HashSet::new();
-        let locales = fde::get_languages_from_env();
+        let locales = crate::languages();
 
         let paths = fde::Iter::new(fde::default_paths());
 
@@ -327,7 +327,9 @@ impl<W: AsyncWrite + Unpin> App<W> {
         for (i, action) in entry.actions().unwrap_or_default().iter().enumerate() {
             options.push(ContextOption {
                 id: (i + options_offset) as u32,
-                name: action.to_string(),
+                name: entry
+                    .action_name(action, &self.locales)
+                    .map_or_else(|| action.to_string(), Cow::into_owned),
             });
         }
 

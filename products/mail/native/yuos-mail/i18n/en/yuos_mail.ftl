@@ -1,0 +1,61 @@
+app-title = Email
+search = Search
+add-account = Add Account
+unknown-sender = Unknown
+no-subject = (No subject)
+
+folder-inbox = Inbox
+folder-drafts = Drafts
+folder-sent = Sent
+folder-archive = Archive
+folder-trash = Trash
+
+compose = Compose
+summarize = Summarize
+smart-reply = Smart Reply
+translate-en = Translate EN
+translate-zh = Translate 中文
+thinking = Thinking…
+edit-draft = Edit Draft
+send = Send
+
+provider-qq = QQ Mail
+provider-163 = 163 Mail
+provider-icloud = iCloud Mail
+provider-custom = Custom
+connect-google = Connect Google
+sign-in-google = Sign in with Google
+connect-outlook = Connect Outlook
+sign-in-microsoft = Sign in with Microsoft
+signing-in = Signing in…
+use-app-password = Use App Password
+email-address = Email address
+app-password = App password
+display-name = Display name
+imap-host = IMAP host:993
+smtp-host = SMTP host:587
+connecting = Connecting…
+connect = Connect
+
+new-message = New Message
+to = To
+cc = Cc
+subject = Subject
+ai-intent = What should Yu write?
+style-formal = Formal
+style-casual = Casual
+style-short = Short
+generate = Generate
+write-message = Write your message…
+forwarded = Forwarded
+save-draft = Save Draft
+sending = Sending…
+
+error-account-fields = Enter email, app password, and server addresses.
+error-draft-fields = To and Subject are required.
+error-send-fields = To, Subject, and message body are required.
+error-backend-start = Failed to start email backend: { $error }
+error-backend-wait = Email backend wait failed: { $error }
+error-backend-response = Email backend returned invalid response (exit { $code })
+error-backend-data = Email backend returned invalid data: { $error }
+error-operation = Email operation failed

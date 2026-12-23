@@ -28,7 +28,10 @@ pub async fn open_theme(title: String, modal: bool) -> Result<Option<Url>, Strin
     let result = file_chooser::open::Dialog::new()
         .title(title)
         .modal(modal)
-        .filter(FileFilter::glob(FileFilter::new("ron"), "*.ron"))
+        .filter(FileFilter::glob(
+            FileFilter::new(fl!("theme-files")),
+            "*.ron",
+        ))
         .open_file()
         .await;
     chosen(result, |response| Some(response.url().clone()))

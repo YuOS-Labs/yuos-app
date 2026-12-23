@@ -640,7 +640,7 @@ impl Page {
 
                 return cosmic::task::future(async move {
                     let Ok(path) = url.to_file_path() else {
-                        return Message::Error(format!("{url} is not a local file"));
+                        return Message::Error(fl!("error-not-local", url = url.as_str()));
                     };
                     apply_profile_image(uid, path).await
                 });

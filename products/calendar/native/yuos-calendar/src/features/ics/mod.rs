@@ -22,7 +22,7 @@ use crate::features::calendar_management::model::{CalendarKey, Source};
 use crate::features::event::model::{Event, EventKind, EventTime, Reminder, TaskDetails};
 use crate::features::event::resolve_series_occurrence;
 use crate::shared::ids::EventId;
-use crate::Result;
+use crate::{fl, Result};
 mod timezones;
 
 fn from_utc(dt: DateTime<Utc>) -> OffsetDateTime {
@@ -56,7 +56,7 @@ fn calendar_date_time_to_offset(
         CalendarDateTime::Floating(dt) => (dt.and_utc(), 0),
         CalendarDateTime::WithTimezone { date_time, tzid } => {
             let zone = resolve_zone(tzid, aliases).ok_or_else(|| {
-                crate::Error::Storage(format!("unsupported calendar time zone: {tzid}"))
+                crate::Error::Storage(fl!("ics-error-timezone", timezone = tzid.as_str()))
             })?;
             let local = zone
                 .from_local_datetime(date_time)
@@ -71,7 +71,11 @@ fn calendar_date_time_to_offset(
                     Some(zone.from_utc_datetime(&utc))
                 })
                 .ok_or_else(|| {
-                    crate::Error::Storage(format!("invalid calendar time in {tzid}: {date_time}"))
+                    crate::Error::Storage(fl!(
+                        "ics-error-time",
+                        timezone = tzid.as_str(),
+                        time = date_time.to_string()
+                    ))
                 })?;
             (local.to_utc(), local.offset().fix().local_minus_utc())
         }
@@ -348,7 +352,7 @@ fn import_recurrence_dates(
                     entry.append_parameter(parameter.clone());
                 }
                 let date = DatePerhapsTime::from_property(&entry).ok_or_else(|| {
-                    crate::Error::Storage(format!("invalid {key} value: {value}"))
+                    crate::Error::Storage(fl!("ics-error-value", key = key, value = value))
                 })?;
                 date_perhaps_time_to_event_time(date, aliases)
             })
@@ -385,8 +389,9 @@ fn import_event_duration(component: &impl Component, all_day: bool) -> Result<ti
     };
     let duration = signed_duration_seconds(&Property::new("DURATION", value)).unwrap_or_default();
     if duration <= 0 || (all_day && duration % 86_400 != 0) {
-        return Err(crate::Error::Storage(format!(
-            "invalid event duration: {value}"
+        return Err(crate::Error::Storage(fl!(
+            "ics-error-duration",
+            value = value
         )));
     }
     Ok(time::Duration::seconds(duration))
@@ -430,7 +435,7 @@ fn import_ics(text: &str, target: CalendarKey) -> Result<Vec<Event>> {
 pub fn parse_import(text: &str, target: CalendarKey) -> Result<ParsedImport> {
     let calendar: IcsCalendar = text
         .parse()
-        .map_err(|err: String| crate::Error::Storage(format!("invalid ICS file: {err}")))?;
+        .map_err(|err: String| crate::Error::Storage(fl!("ics-error-file", error = err)))?;
 
     let aliases = timezones::import_aliases(&calendar.components);
     let convert_time = |value| date_perhaps_time_to_event_time(value, &aliases);
@@ -483,9 +488,7 @@ pub fn parse_import(text: &str, target: CalendarKey) -> Result<ParsedImport> {
                         Some(_) => return Ok(None),
                         None => start
                             .checked_add(import_event_duration(ics_event, all_day)?)
-                            .ok_or_else(|| {
-                                crate::Error::Storage("event end is out of range".into())
-                            })?,
+                            .ok_or_else(|| crate::Error::Storage(fl!("ics-error-end")))?,
                     };
                     if end < start || (all_day && end == start) {
                         return Ok(None);
@@ -509,7 +512,9 @@ pub fn parse_import(text: &str, target: CalendarKey) -> Result<ParsedImport> {
                         ),
                         calendar: target.clone(),
                         kind: EventKind::Event,
-                        summary: ics_event.get_summary().unwrap_or("Untitled").to_string(),
+                        summary: ics_event
+                            .get_summary()
+                            .map_or_else(|| fl!("untitled"), str::to_string),
                         description: ics_event.get_description().map(str::to_string),
                         location: ics_event.get_location().map(str::to_string),
                         time,
@@ -608,7 +613,9 @@ pub fn parse_import(text: &str, target: CalendarKey) -> Result<ParsedImport> {
                                 .unwrap_or_default(),
                             deleted_at: None,
                         }),
-                        summary: ics_todo.get_summary().unwrap_or("Untitled").to_string(),
+                        summary: ics_todo
+                            .get_summary()
+                            .map_or_else(|| fl!("untitled"), str::to_string),
                         description: ics_todo.get_description().map(str::to_string),
                         location: ics_todo.get_location().map(str::to_string),
                         time,

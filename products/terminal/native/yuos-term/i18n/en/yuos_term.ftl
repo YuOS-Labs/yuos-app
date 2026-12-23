@@ -17,7 +17,8 @@ rename = Rename
 export = Export
 delete = Delete
 import = Import
-import-errors = Import errors
+import-open-error = Failed to open "{ $path }": { $error }
+import-parse-error = Failed to parse "{ $path }": { $error }
 
 ## Profiles
 profiles = Profiles
@@ -56,6 +57,24 @@ default-font-weight = Normal font weight
 default-dim-font-weight = Dim font weight
 default-bold-font-weight = Bold font weight
 use-bright-bold = Make bold text brighter
+font-weight-thin = Thin
+font-weight-extra-light = ExtraLight
+font-weight-light = Light
+font-weight-normal = Normal
+font-weight-medium = Medium
+font-weight-semibold = Semibold
+font-weight-bold = Bold
+font-weight-extra-bold = ExtraBold
+font-weight-black = Black
+font-stretch-ultra-condensed = UltraCondensed
+font-stretch-extra-condensed = ExtraCondensed
+font-stretch-condensed = Condensed
+font-stretch-semi-condensed = SemiCondensed
+font-stretch-normal = Normal
+font-stretch-semi-expanded = SemiExpanded
+font-stretch-expanded = Expanded
+font-stretch-extra-expanded = ExtraExpanded
+font-stretch-ultra-expanded = UltraExpanded
 
 ### Splits
 splits = Splits
@@ -108,7 +127,6 @@ find-next = Find next
 file = File
 new-tab = New tab
 new-window = New window
-ask-yu = Ask Yu…
 ask-yu-explain = Ask Yu to explain output…
 profile = Profile
 menu-profiles = Profiles...

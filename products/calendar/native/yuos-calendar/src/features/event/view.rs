@@ -158,7 +158,7 @@ pub(crate) fn text_input_editor_style(
 fn recurrence_section<'a>(state: &'a EventEditorState) -> widget::settings::Section<'a, Message> {
     let recurrence_labels: Vec<String> = RecurrenceFreq::ALL
         .iter()
-        .map(|freq| freq.label().to_string())
+        .map(RecurrenceFreq::label)
         .collect();
     let recurrence_selected = RecurrenceFreq::ALL
         .iter()

@@ -990,9 +990,16 @@ impl App {
             if let Some(timestamp) = release.timestamp
                 && let Some(utc) = chrono::DateTime::<chrono::Utc>::from_timestamp(timestamp, 0)
             {
+                use chrono::Datelike;
                 let local = chrono::DateTime::<chrono::Local>::from(utc);
+                let date = fl!(
+                    "release-date",
+                    year = local.year(),
+                    month = local.month(),
+                    day = local.day()
+                );
                 lines.push(
-                    widget::text::body(format!("{}", local.format("%b %-d, %-Y")))
+                    widget::text::body(date)
                         .size(12)
                         .class(crate::glass::secondary_text())
                         .into(),

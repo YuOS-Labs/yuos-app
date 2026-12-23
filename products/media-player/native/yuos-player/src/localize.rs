@@ -63,9 +63,13 @@ pub fn localizer() -> Box<dyn Localizer> {
 
 pub fn localize() {
     let localizer = localizer();
-    let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
+    let requested: Vec<_> = yuos_sdk::i18n::preferred_languages()
+        .iter()
+        .filter_map(|tag| tag.parse().ok())
+        .collect();
 
-    if let Err(error) = localizer.select(&requested_languages) {
+    if let Err(error) = localizer.select(&requested) {
         eprintln!("Error while loading language for Media Player {error}",);
     }
+    LANGUAGE_LOADER.set_use_isolating(false);
 }

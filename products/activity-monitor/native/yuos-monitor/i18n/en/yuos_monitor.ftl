@@ -1,0 +1,102 @@
+app-title = Activity Monitor
+search = Search
+tab-cpu = CPU
+memory = Memory
+energy = Energy
+disk = Disk
+network = Network
+
+process-name = Process Name
+cpu-percent = % CPU
+cpu-time = CPU Time
+threads = Threads
+pid = PID
+user = User
+private = Private
+shared = Shared
+swap = Swap
+energy-impact = Energy Impact
+disk-io = Disk I/O
+bytes-written = Bytes Written
+bytes-read = Bytes Read
+write-rate = Write /s
+read-rate = Read /s
+open-fds = Open FDs
+
+apps = Apps
+no-running-apps = No running apps
+background-processes = Background Processes
+
+label-system = System:
+label-user = User:
+label-idle = Idle:
+label-threads = Threads:
+label-processes = Processes:
+label-load-avg = Load Avg:
+label-uptime = Uptime:
+label-gpu = GPU:
+label-physical-memory = Physical Memory:
+label-memory-used = Memory Used:
+label-cached-files = Cached Files:
+label-swap-used = Swap Used:
+label-app-memory = App Memory:
+label-wired-memory = Wired Memory:
+label-compressed = Compressed:
+label-power-source = Power Source:
+label-power-draw = Power Draw:
+label-cpu-active = CPU Active:
+label-top-consumer = Top Consumer:
+label-reads-in = Reads in:
+label-writes-out = Writes out:
+label-reads-per-sec = Reads/sec:
+label-writes-per-sec = Writes/sec:
+label-data-read = Data read:
+label-data-written = Data written:
+label-data-read-per-sec = Data read/sec:
+label-data-written-per-sec = Data written/sec:
+label-packets-in = Packets in:
+label-packets-out = Packets out:
+label-packets-in-per-sec = Packets in/sec:
+label-packets-out-per-sec = Packets out/sec:
+label-data-received = Data received:
+label-data-sent = Data sent:
+label-data-received-per-sec = Data received/sec:
+label-data-sent-per-sec = Data sent/sec:
+label-real-memory-size = Real Memory Size:
+label-virtual-memory-size = Virtual Memory Size:
+label-private-memory-size = Private Memory Size:
+label-shared-memory-size = Shared Memory Size:
+label-swap-memory = Swap Memory:
+label-oom-score = OOM Score:
+label-parent-process = Parent Process:
+label-user-group = User / Group:
+label-state-nice = State / Nice:
+label-open-file-descriptors = Open File Descriptors:
+label-voluntary-context-switches = Voluntary Context Switches:
+label-involuntary-context-switches = Involuntary Context Switches:
+
+cpu-load = CPU LOAD
+memory-pressure = MEMORY PRESSURE
+energy-impact-graph = ENERGY IMPACT
+disk-activity = DISK ACTIVITY
+network-activity = NETWORK ACTIVITY
+ac-power = AC Power
+battery-charging = { $percent }% (Charging)
+
+process-count = { $count ->
+        [one] { $count } process
+       *[other] { $count } processes
+    }
+quit-title = Quit "{ $name }"?
+cancel = Cancel
+force-quit = Force Quit
+quit = Quit
+done = Done
+statistics = Statistics
+open-files = Open Files and Ports
+loading = Loading…
+error-signal = Failed to signal process
+
+uptime-days = { $days }d { $hours }h { $minutes }m
+uptime-hours = { $hours }h { $minutes }m
+uptime-minutes = { $minutes }m

@@ -9,6 +9,7 @@ use std::process;
 use tokio::sync::{Mutex, mpsc};
 
 use crate::config::RepeatState;
+use crate::fl;
 use crate::playback::{MprisEvent, MprisMeta, MprisState, PlaybackCommand};
 
 impl MprisMeta {
@@ -127,7 +128,7 @@ impl RootInterface for Player {
 
     async fn identity(&self) -> fdo::Result<String> {
         log::info!("Identity");
-        Ok("Media Player".to_string())
+        Ok(fl!("xdg-name"))
     }
 
     async fn desktop_entry(&self) -> fdo::Result<String> {

@@ -27,7 +27,7 @@ use crate::explore::ExplorePage;
 use crate::nav::NavPage;
 use crate::operation::{Operation, OperationKind, RepositoryAdd};
 use crate::search::{apply_icons_to_results, preserve_icons_from};
-use crate::{App, ContextPage, DialogPage, GStreamerExitCode, Message, Mode};
+use crate::{App, ContextPage, DialogPage, GStreamerExitCode, Message, Mode, fl};
 
 impl App {
     pub fn handle_update(&mut self, message: Message) -> Task<Message> {
@@ -269,9 +269,8 @@ impl App {
                     if let Some((_, op)) = grouped.into_iter().next() {
                         let id = self.pending_operation_id;
                         self.pending_operation_id += 1;
-                        self.failed_operations.insert(id, (op, 0.0,
-                            "Mixed Debian install/removal cannot be one retained action. \
-                             Select one action kind at a time; no package request was submitted.".into()));
+                        self.failed_operations
+                            .insert(id, (op, 0.0, fl!("mixed-package-actions")));
                         self.dialog_pages.push_back(DialogPage::FailedOperation(id));
                     }
                     return Task::none();
@@ -611,7 +610,7 @@ impl App {
                                     err,
                                 )))
                             };
-                            let filter = FileFilter::new("Flatpak repo file").glob("*.flatpakrepo");
+                            let filter = FileFilter::new(&fl!("flatpak-repo-file")).glob("*.flatpakrepo");
                             let dialog = file_chooser::open::Dialog::new().filter(filter);
                             let path = match dialog.open_file().await {
                                 Ok(response) => {
@@ -619,8 +618,10 @@ impl App {
                                     match url.scheme() {
                                         "file" => url.to_file_path().unwrap(),
                                         other => {
-                                            return error_dialog(format!(
-                                                "{url} has unknown scheme: {other}"
+                                            return error_dialog(fl!(
+                                                "import-unknown-scheme",
+                                                url = url.to_string(),
+                                                scheme = other
                                             ));
                                         }
                                     }
@@ -629,16 +630,18 @@ impl App {
                                     return action::none();
                                 }
                                 Err(err) => {
-                                    return error_dialog(format!(
-                                        "failed to import repository: {err}"
+                                    return error_dialog(fl!(
+                                        "import-failed",
+                                        error = err.to_string()
                                     ));
                                 }
                             };
                             let id = match path.file_stem() {
                                 Some(stem) => stem.to_string_lossy().to_string(),
                                 None => {
-                                    return error_dialog(format!(
-                                        "{path:?} does not have file stem"
+                                    return error_dialog(fl!(
+                                        "import-no-file-name",
+                                        path = path.display().to_string()
                                     ));
                                 }
                             };
@@ -651,14 +654,17 @@ impl App {
                                 match join {
                                     Ok(Ok(bytes)) => bytes,
                                     Ok(Err(err)) => {
-                                        return error_dialog(format!(
-                                            "failed to read {path:?}: {}",
-                                            crate::yuos_glue::user_message(&err)
+                                        return error_dialog(fl!(
+                                            "import-read-failed",
+                                            path = path.display().to_string(),
+                                            error = crate::yuos_glue::user_message(&err)
                                         ));
                                     }
                                     Err(join_err) => {
-                                        return error_dialog(format!(
-                                            "failed to read {path:?}: {join_err}"
+                                        return error_dialog(fl!(
+                                            "import-read-failed",
+                                            path = path.display().to_string(),
+                                            error = join_err.to_string()
                                         ));
                                     }
                                 }

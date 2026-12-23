@@ -17,6 +17,7 @@ use super::{AppModel, ContextPage, Message};
 use crate::features::event::model::{Event, EventKind, TaskPriority};
 use crate::features::event::state::ALERT_PRESETS_MINUTES;
 use crate::features::event::view::alert_label;
+use crate::shared::error::reason;
 use crate::shared::ids::EventId;
 use crate::{fl, service};
 
@@ -333,7 +334,7 @@ impl AppModel {
                     }
                 }
             }
-            TaskMessage::Written(Err(error)) => return self.toast(error),
+            TaskMessage::Written(Err(error)) => return self.toast(reason(&error)),
             message => {
                 let Some(form) = self.tasks.form.as_mut() else {
                     return Task::none();

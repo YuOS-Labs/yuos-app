@@ -101,11 +101,11 @@ fn build_tags_menu_section<'a>(
     let expanded = tab.context_submenu == Some(tab::ContextSubmenu::Tags);
     let label = if let Some(hovered) = &tab.context_hovered_tag {
         match tags::presence_for_paths(selected_paths, hovered) {
-            TagPresence::All => format!("Remove \"{hovered}\""),
-            TagPresence::Some | TagPresence::None => format!("Add \"{hovered}\""),
+            TagPresence::All => fl!("tag-remove", name = tags::display_name(hovered)),
+            TagPresence::Some | TagPresence::None => fl!("tag-add", name = tags::display_name(hovered)),
         }
     } else {
-        "Tags…".to_string()
+        fl!("tags-menu")
     };
     let chev = if expanded { "▾" } else { "▸" };
     let tags_toggle = button::custom(
@@ -146,7 +146,7 @@ fn build_tags_menu_section<'a>(
                     .width(Length::Fixed(14.0))
                     .into(),
                 dot.into(),
-                widget::text(tag.name.clone())
+                widget::text(tags::display_name(&tag.name))
                     .size(12.5)
                     .line_height(LineHeight::Absolute(17.0.into()))
                     .width(Length::Fill)
@@ -177,7 +177,7 @@ fn build_tags_menu_section<'a>(
         }
         out.push(
             button::custom(
-                widget::text("+ New Tag…")
+                widget::text(format!("+ {}", fl!("new-tag-menu")))
                     .size(12.5)
                     .line_height(LineHeight::Absolute(17.0.into())),
             )
@@ -206,9 +206,9 @@ fn build_workspaces_menu_section<'a>(
         .filter(|ws| ws.membership(selected_paths) != WorkspaceMembership::None)
         .count();
     let header_title = if matched_count > 0 {
-        format!("Add to Workspace ({matched_count})")
+        fl!("add-to-workspace-count", count = matched_count)
     } else {
-        "Add to Workspace".to_string()
+        fl!("add-to-workspace-menu")
     };
     let chev = if expanded { "▾" } else { "▸" };
     let header = button::custom(
@@ -260,7 +260,7 @@ fn build_workspaces_menu_section<'a>(
         }
         out.push(
             button::custom(
-                widget::text("+ New Workspace…")
+                widget::text(format!("+ {}", fl!("new-workspace-menu")))
                     .size(12.5)
                     .line_height(LineHeight::Absolute(17.0.into())),
             )
@@ -272,7 +272,7 @@ fn build_workspaces_menu_section<'a>(
         );
         out.push(
             button::custom(
-                widget::text("↗ Open in Workspace")
+                widget::text(format!("↗ {}", fl!("open-in-workspace")))
                     .size(12.5)
                     .line_height(LineHeight::Absolute(17.0.into())),
             )
@@ -370,10 +370,8 @@ pub fn context_menu<'a>(
     #[cfg(feature = "desktop")]
     let selected_desktop_entry = selected_desktop_entry.and_then(|path| {
         if selected == 1 {
-            let lang_id = crate::localize::LANGUAGE_LOADER.current_language();
-            let language = lang_id.language.as_str();
             // Cache?
-            cosmic::desktop::load_desktop_file(&[language.into()], path.into())
+            cosmic::desktop::load_desktop_file(&crate::localize::desktop_languages(), path.into())
         } else {
             None
         }

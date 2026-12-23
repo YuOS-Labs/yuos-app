@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::fl;
 use cosmic::app::{Core, Task};
 use cosmic::iced::widget::{canvas, column, container, row, scrollable};
 use cosmic::iced::{Alignment, Color, Length, Point, Rectangle, Size, Subscription, time};
@@ -39,7 +40,6 @@ pub enum Message {
 
 pub struct VoiceMemosApp {
     core: Core,
-    zh: bool,
     dir: PathBuf,
     memos: Vec<Memo>,
     selected: Option<String>,
@@ -62,14 +62,6 @@ impl Drop for VoiceMemosApp {
         stop_child(&mut self.recording);
         stop_child(&mut self.playing);
     }
-}
-
-fn is_zh() -> bool {
-    std::env::var("LC_ALL")
-        .or_else(|_| std::env::var("LANG"))
-        .unwrap_or_default()
-        .to_ascii_lowercase()
-        .starts_with("zh")
 }
 
 fn memos_dir() -> PathBuf {
@@ -195,7 +187,7 @@ async fn run_transcribe(path: PathBuf) -> Result<String, String> {
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr).trim().to_owned();
         return Err(if err.is_empty() {
-            "Transcription failed".into()
+            fl!("transcription-failed")
         } else {
             err
         });
@@ -296,7 +288,6 @@ impl Application for VoiceMemosApp {
         (
             Self {
                 core,
-                zh: is_zh(),
                 dir,
                 memos,
                 selected,
@@ -358,11 +349,7 @@ impl Application for VoiceMemosApp {
                         .unwrap_or(0);
                     let id = format!("memo-{ts}");
                     let path = self.dir.join(format!("{id}.wav"));
-                    let title = if self.zh {
-                        format!("录音 {}", self.memos.len() + 1)
-                    } else {
-                        format!("Recording {}", self.memos.len() + 1)
-                    };
+                    let title = fl!("default-title", number = (self.memos.len() + 1));
                     let _ = fs::write(path.with_extension("title"), &title);
                     match Command::new("/usr/bin/pw-record")
                         .args(["--rate", "16000", "--channels", "1", "--format", "s16"])
@@ -480,15 +467,9 @@ impl Application for VoiceMemosApp {
 
         let rec_label = if let Some(rec) = &self.recording {
             let secs = rec.started.elapsed().as_secs_f32();
-            if self.zh {
-                format!("停止录音  {}", format_duration(secs))
-            } else {
-                format!("Stop  {}", format_duration(secs))
-            }
-        } else if self.zh {
-            "开始录音".into()
+            fl!("stop-recording", duration = format_duration(secs))
         } else {
-            "Record".into()
+            fl!("record")
         };
 
         let rec_btn = if self.recording.is_some() {
@@ -501,7 +482,7 @@ impl Application for VoiceMemosApp {
 
         let sidebar = container(
             column![
-                text_input::search_input(if self.zh { "搜索录音" } else { "Search" }, &self.search)
+                text_input::search_input(fl!("search"), &self.search)
                     .on_input(Message::SearchChanged),
                 scrollable(list_col).height(Length::Fill),
                 rec_btn,
@@ -548,26 +529,21 @@ impl Application for VoiceMemosApp {
                 })
                 .unwrap_or(0.0);
             let play_label = if self.playing.as_ref().is_some_and(|p| p.memo_id == memo.id) {
-                if self.zh { "停止" } else { "Stop" }
-            } else if self.zh {
-                "播放"
+                fl!("stop")
             } else {
-                "Play"
+                fl!("play")
             };
             let transcribe_label = if self.transcribing.as_deref() == Some(memo.id.as_str()) {
-                if self.zh { "正在转写…" } else { "Transcribing…" }
-            } else if self.zh {
-                "语音转文字"
+                fl!("transcribing")
             } else {
-                "Transcribe"
+                fl!("transcribe")
             };
             let mut detail = column![
                 row![
                     text_input::text_input("", &self.title_draft)
                         .on_input(Message::TitleChanged)
                         .width(Length::Fill),
-                    button::destructive(if self.zh { "删除" } else { "Delete" })
-                        .on_press(Message::DeleteSelected),
+                    button::destructive(fl!("delete")).on_press(Message::DeleteSelected),
                 ]
                 .spacing(10)
                 .align_y(Alignment::Center),
@@ -603,11 +579,7 @@ impl Application for VoiceMemosApp {
             }
             detail.into()
         } else {
-            container(text::title4(if self.zh {
-                "点击左侧“开始录音”创建语音备忘录"
-            } else {
-                "Press Record to create a voice memo"
-            }))
+            container(text::title4(fl!("empty")))
             .width(Length::Fill)
             .height(Length::Fill)
             .center_x(Length::Fill)

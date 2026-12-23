@@ -1,6 +1,7 @@
 // Copyright 2023 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
+use crate::localize::LANGUAGE_LOADER;
 use crate::widget::selection_context_item;
 use cosmic::{
     Apply, Element, Task,
@@ -12,6 +13,7 @@ use cosmic::{
     widget::{self, dropdown, settings},
 };
 use futures::{SinkExt, StreamExt, channel::mpsc};
+use i18n_embed::LanguageLoader;
 use yuos_settings_page::{self as page, Section, section};
 use icu::{
     calendar::{Gregorian, types::Weekday, week},
@@ -577,9 +579,14 @@ fn locale() -> Result<Locale, Box<dyn std::error::Error>> {
 }
 
 fn format_date(date: &DateTime<Gregorian>, military: bool, show_seconds: bool) -> String {
-    let Ok(locale) = locale() else {
+    let Ok(mut locale) = locale() else {
         return String::new();
     };
+    // The region decides the format, the App's language the words.
+    if let Ok(language) = LANGUAGE_LOADER.current_language().language.as_str().parse() {
+        locale.id.language = language;
+        locale.id.script = None;
+    }
 
     let mut prefs = DateTimeFormatterPreferences::from(locale);
     prefs.hour_cycle = Some(if military {

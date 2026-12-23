@@ -118,7 +118,7 @@ impl Error {
             Self::Configuration(message)
             | Self::Authentication(message)
             | Self::Storage(message) => message.clone(),
-            Self::Cancelled => "Sign-in was cancelled.".into(),
+            Self::Cancelled => fl!("accounts-error-cancelled"),
         }
     }
 }

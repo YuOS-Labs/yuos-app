@@ -1861,41 +1861,29 @@ impl Application for App {
             font_sizes.push(font_size);
         }
 
-        let mut all_font_weights_vals_names_map = BTreeMap::new();
+        let all_font_weights_vals_names_map = BTreeMap::from([
+            (Weight::THIN.0, fl!("font-weight-thin")),
+            (Weight::EXTRA_LIGHT.0, fl!("font-weight-extra-light")),
+            (Weight::LIGHT.0, fl!("font-weight-light")),
+            (Weight::NORMAL.0, fl!("font-weight-normal")),
+            (Weight::MEDIUM.0, fl!("font-weight-medium")),
+            (Weight::SEMIBOLD.0, fl!("font-weight-semibold")),
+            (Weight::BOLD.0, fl!("font-weight-bold")),
+            (Weight::EXTRA_BOLD.0, fl!("font-weight-extra-bold")),
+            (Weight::BLACK.0, fl!("font-weight-black")),
+        ]);
 
-        macro_rules! populate_font_weights {
-            ($($weight:ident,)+) => {
-                // all weights
-                paste::paste!{
-                    $(
-                        all_font_weights_vals_names_map
-                            .insert(Weight::$weight.0, stringify!([<$weight:camel>]).into());
-                    )+
-                }
-            };
-        }
-
-        populate_font_weights! {
-            THIN, EXTRA_LIGHT, LIGHT, NORMAL, MEDIUM,
-            SEMIBOLD, BOLD, EXTRA_BOLD, BLACK,
-        };
-
-        let mut all_font_stretches_vals_names_map = BTreeMap::new();
-
-        macro_rules! populate_font_stretches {
-            ($($stretch:ident,)+) => {
-                // all stretches
-                $(
-                    all_font_stretches_vals_names_map
-                        .insert(Stretch::$stretch, stringify!($stretch).into());
-                )+
-            };
-        }
-
-        populate_font_stretches! {
-            UltraCondensed, ExtraCondensed, Condensed, SemiCondensed,
-            Normal, SemiExpanded, Expanded, ExtraExpanded, UltraExpanded,
-        };
+        let all_font_stretches_vals_names_map = BTreeMap::from([
+            (Stretch::UltraCondensed, fl!("font-stretch-ultra-condensed")),
+            (Stretch::ExtraCondensed, fl!("font-stretch-extra-condensed")),
+            (Stretch::Condensed, fl!("font-stretch-condensed")),
+            (Stretch::SemiCondensed, fl!("font-stretch-semi-condensed")),
+            (Stretch::Normal, fl!("font-stretch-normal")),
+            (Stretch::SemiExpanded, fl!("font-stretch-semi-expanded")),
+            (Stretch::Expanded, fl!("font-stretch-expanded")),
+            (Stretch::ExtraExpanded, fl!("font-stretch-extra-expanded")),
+            (Stretch::UltraExpanded, fl!("font-stretch-ultra-expanded")),
+        ]);
 
         let mut zoom_step_names = Vec::new();
         let mut zoom_steps = Vec::new();
@@ -2223,8 +2211,11 @@ impl Application for App {
                         let mut file = match fs::File::open(path) {
                             Ok(ok) => ok,
                             Err(err) => {
-                                self.color_scheme_errors
-                                    .push(format!("Failed to open {path:?}: {err}"));
+                                self.color_scheme_errors.push(fl!(
+                                    "import-open-error",
+                                    path = path.display().to_string(),
+                                    error = err.to_string()
+                                ));
                                 continue;
                             }
                         };
@@ -2242,8 +2233,11 @@ impl Application for App {
                                     .insert(color_scheme_id, color_scheme);
                             }
                             Err(err) => {
-                                self.color_scheme_errors
-                                    .push(format!("Failed to parse {path:?}: {err}"));
+                                self.color_scheme_errors.push(fl!(
+                                    "import-parse-error",
+                                    path = path.display().to_string(),
+                                    error = err.to_string()
+                                ));
                             }
                         }
                     }

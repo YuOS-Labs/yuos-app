@@ -249,7 +249,8 @@ async fn run_ai_doc(
         yuos_glue::ai::transform_text(text, verb.operation(), instruction)
     })
     .await
-    .map_err(|e| format!("editor AI worker failed: {e}"))?
+    .map_err(|e| fl!("ai-worker-failed", error = e.to_string()))?
+    .map_err(|e| if e == yuos_glue::ai::NO_TEXT { fl!("ai-no-text") } else { e })
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
@@ -1089,7 +1090,7 @@ impl App {
                 }
                 tab.title()
             }
-            None => "No Open File".to_string(),
+            None => fl!("no-open-file"),
         };
 
         let window_title = format!("{title} - {}", fl!("text-editor-name"));
@@ -3875,16 +3876,16 @@ impl Application for App {
                             ViMode::Normal => {
                                 format!("{}", parser.cmd)
                             }
-                            ViMode::Insert => "-- INSERT --".to_string(),
+                            ViMode::Insert => fl!("vim-insert"),
                             ViMode::Extra(extra) => {
                                 format!("{}{}", parser.cmd, extra)
                             }
-                            ViMode::Replace => "-- REPLACE --".to_string(),
+                            ViMode::Replace => fl!("vim-replace"),
                             ViMode::Visual => {
-                                format!("-- VISUAL -- {}", parser.cmd)
+                                format!("{} {}", fl!("vim-visual"), parser.cmd)
                             }
                             ViMode::VisualLine => {
-                                format!("-- VISUAL LINE -- {}", parser.cmd)
+                                format!("{} {}", fl!("vim-visual-line"), parser.cmd)
                             }
                             ViMode::Command { value } => {
                                 format!(":{value}|")

@@ -1,6 +1,7 @@
 mod app;
 mod config;
 mod glass;
+mod localize;
 mod mcp;
 mod presentation;
 mod subscriptions;
@@ -20,6 +21,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     color_backtrace::install();
+    localize::localize();
     let trace = tracing_subscriber::registry();
 
     let env_filter = EnvFilter::builder()

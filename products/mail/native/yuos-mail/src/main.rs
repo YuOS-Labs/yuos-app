@@ -3,6 +3,7 @@
 mod app;
 mod backend;
 mod glass;
+mod localize;
 
 use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};
@@ -31,6 +32,7 @@ fn main() -> cosmic::iced::Result {
     if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
         exec_mcp_server();
     }
+    localize::localize();
     let open_uri = std::env::args()
         .skip(1)
         .find(|arg| arg.starts_with("app://") || arg.starts_with("yuos-app://"));

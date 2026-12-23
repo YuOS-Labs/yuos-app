@@ -499,10 +499,7 @@ impl Page {
                             let connection_name = id.clone();
                             return cosmic::task::future(async move {
                                 if let Err(why) = nmcli::connect(&connection_name).await {
-                                    return Message::Error(
-                                        ErrorKind::Connect,
-                                        format!("failed to connect to WireGuard VPN: {why}"),
-                                    );
+                                    return Message::Error(ErrorKind::Connect, why.to_string());
                                 }
 
                                 Message::Refresh
@@ -531,10 +528,7 @@ impl Page {
                             return cosmic::task::future(async move {
                                 if let Err(why) = nmcli::connect(&connection_name).await {
                                     return Message::VpnDialogError(VpnDialog::Password {
-                                        error: Some((
-                                            ErrorKind::Connect,
-                                            format!("failed to connect to VPN: {why}"),
-                                        )),
+                                        error: Some((ErrorKind::Connect, why.to_string())),
                                         id: connection_name.clone(),
                                         uuid,
                                         username: username.clone(),
@@ -669,10 +663,7 @@ impl Page {
                                     // activate
                                     if let Err(why) = nmcli::connect(&id).await {
                                         return Message::VpnDialogError(VpnDialog::Password {
-                                            error: Some((
-                                                ErrorKind::Connect,
-                                                format!("failed to connect to VPN: {why}"),
-                                            )),
+                                            error: Some((ErrorKind::Connect, why.to_string())),
                                             id: id.clone(),
                                             uuid,
                                             username: username.clone(),

@@ -36,8 +36,13 @@ impl Spec for Security {
         let lockdown = lockdown
             .split_whitespace()
             .find_map(|m| m.strip_prefix('[')?.strip_suffix(']'))
-            .unwrap_or("none")
-            .to_owned();
+            .unwrap_or("none");
+        let lockdown = match lockdown {
+            "none" => fl!("security-off"),
+            "integrity" => fl!("security-lockdown", "integrity"),
+            "confidentiality" => fl!("security-lockdown", "confidentiality"),
+            other => other.to_owned(),
+        };
         vec![
             Row::info(fl!("security-secure-boot"), on_off(secure_boot)),
             Row::info(

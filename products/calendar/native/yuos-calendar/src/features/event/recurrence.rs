@@ -1,3 +1,5 @@
+use crate::fl;
+
 /// The recurrence frequencies offered in the event editor, mapped to/from a
 /// plain RFC 5545 `RRULE` string (no custom intervals/exceptions in the UI
 /// yet — those can be added to the RRULE string format later without
@@ -20,13 +22,13 @@ impl RecurrenceFreq {
         RecurrenceFreq::Yearly,
     ];
 
-    pub fn label(&self) -> &'static str {
+    pub fn label(&self) -> String {
         match self {
-            RecurrenceFreq::None => "Does not repeat",
-            RecurrenceFreq::Daily => "Daily",
-            RecurrenceFreq::Weekly => "Weekly",
-            RecurrenceFreq::Monthly => "Monthly",
-            RecurrenceFreq::Yearly => "Yearly",
+            RecurrenceFreq::None => fl!("recurrence-none"),
+            RecurrenceFreq::Daily => fl!("recurrence-daily"),
+            RecurrenceFreq::Weekly => fl!("recurrence-weekly"),
+            RecurrenceFreq::Monthly => fl!("recurrence-monthly"),
+            RecurrenceFreq::Yearly => fl!("recurrence-yearly"),
         }
     }
 

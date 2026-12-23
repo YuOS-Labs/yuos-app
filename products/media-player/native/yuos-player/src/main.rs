@@ -421,7 +421,7 @@ impl App {
                     let language_code = language_code.get();
                     language_name(language_code).unwrap_or_else(|| language_code.to_string())
                 } else {
-                    format!("Audio #{i}")
+                    fl!("audio-track", number = i)
                 });
             self.audio_tags.push(tags);
         }
@@ -442,7 +442,7 @@ impl App {
                 let language_code = language_code.get();
                 language_name(language_code).unwrap_or_else(|| language_code.to_string())
             } else {
-                format!("Subtitle #{i}")
+                fl!("subtitle-track", number = i)
             };
             self.text_codes.push(TextCode { id: Some(i), name });
         }

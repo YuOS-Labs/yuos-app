@@ -137,7 +137,7 @@ impl page::Page<crate::pages::Message> for Page {
             return Task::none();
         }
         let (task, on_enter_handle) = Task::future(async move {
-            let locales = freedesktop_desktop_entry::get_languages_from_env();
+            let locales = crate::localize::desktop_languages();
 
             let user_dirs: Vec<PathBuf> = DirectoryType::User.into();
             let user_entries =

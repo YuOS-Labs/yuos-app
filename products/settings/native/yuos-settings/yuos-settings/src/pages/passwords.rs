@@ -132,23 +132,22 @@ async fn run_yu_credential(
         cmd.stdin(Stdio::null());
     }
 
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("failed to run yu credential: {e}"))?;
+    let not_run = |error: std::io::Error| {
+        fl!(
+            "error-command",
+            command = "yu credential",
+            error = error.to_string()
+        )
+    };
+    let mut child = cmd.spawn().map_err(not_run)?;
 
     if let Some(bytes) = stdin_input {
         if let Some(mut stdin) = child.stdin.take() {
-            stdin
-                .write_all(&bytes)
-                .await
-                .map_err(|e| format!("failed to write credential stdin: {e}"))?;
+            stdin.write_all(&bytes).await.map_err(not_run)?;
         }
     }
 
-    let output = child
-        .wait_with_output()
-        .await
-        .map_err(|e| format!("yu credential failed: {e}"))?;
+    let output = child.wait_with_output().await.map_err(not_run)?;
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
 
@@ -158,7 +157,11 @@ async fn run_yu_credential(
         } else if !stdout.is_empty() {
             stdout
         } else {
-            format!("yu credential exited with {}", output.status)
+            fl!(
+                "error-exit",
+                command = "yu credential",
+                status = output.status.to_string()
+            )
         };
         return Err(msg);
     }
@@ -166,7 +169,7 @@ async fn run_yu_credential(
     if stdout.is_empty() {
         Ok(serde_json::Value::Null)
     } else {
-        serde_json::from_str(&stdout).map_err(|e| format!("invalid JSON from yu: {e}"))
+        serde_json::from_str(&stdout).map_err(|e| fl!("error-response", error = e.to_string()))
     }
 }
 
@@ -246,7 +249,7 @@ async fn load_secret_value(namespace: String, name: String) -> Result<String, St
     val.get("value")
         .and_then(|v| v.as_str())
         .map(String::from)
-        .ok_or_else(|| "missing credential value".to_string())
+        .ok_or_else(|| fl!("error-response", error = "value"))
 }
 
 fn login_record_name(origin: &str, host: &str, username: &str) -> String {

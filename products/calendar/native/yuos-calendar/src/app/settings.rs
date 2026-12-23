@@ -5,11 +5,7 @@ use crate::config::{AppTheme, Config};
 use crate::i18n;
 
 pub fn init_runtime() {
-    // Get the system's preferred languages.
-    let requested_languages = i18n_embed::DesktopLanguageRequester::requested_languages();
-
-    // Enable localizations to be applied.
-    i18n::init(&requested_languages);
+    i18n::init();
 
     // Initialize tracing subscriber.
     if std::env::var("RUST_LOG").is_err() {

@@ -1,0 +1,61 @@
+app-title = 邮件
+search = 搜索
+add-account = 添加账户
+unknown-sender = 未知发件人
+no-subject = （无主题）
+
+folder-inbox = 收件箱
+folder-drafts = 草稿
+folder-sent = 已发送
+folder-archive = 归档
+folder-trash = 废纸篓
+
+compose = 写邮件
+summarize = 总结
+smart-reply = 智能回复
+translate-en = 译成英文
+translate-zh = 译成中文
+thinking = 正在思考…
+edit-draft = 编辑草稿
+send = 发送
+
+provider-qq = QQ 邮箱
+provider-163 = 网易 163 邮箱
+provider-icloud = iCloud 邮件
+provider-custom = 自定义
+connect-google = 连接 Google
+sign-in-google = 使用 Google 登录
+connect-outlook = 连接 Outlook
+sign-in-microsoft = 使用 Microsoft 登录
+signing-in = 正在登录…
+use-app-password = 使用 App 专用密码
+email-address = 邮箱地址
+app-password = App 专用密码
+display-name = 显示名称
+imap-host = IMAP 服务器:993
+smtp-host = SMTP 服务器:587
+connecting = 正在连接…
+connect = 连接
+
+new-message = 新邮件
+to = 收件人
+cc = 抄送
+subject = 主题
+ai-intent = 想让 Yu 写什么？
+style-formal = 正式
+style-casual = 轻松
+style-short = 简短
+generate = 生成
+write-message = 撰写邮件…
+forwarded = 转发的邮件
+save-draft = 存为草稿
+sending = 正在发送…
+
+error-account-fields = 请输入邮箱地址、App 专用密码和服务器地址。
+error-draft-fields = 请填写收件人和主题。
+error-send-fields = 请填写收件人、主题和正文。
+error-backend-start = 无法启动邮件服务：{ $error }
+error-backend-wait = 邮件服务运行失败：{ $error }
+error-backend-response = 邮件服务返回了无效的响应（退出码 { $code }）
+error-backend-data = 邮件服务返回了无效的数据：{ $error }
+error-operation = 邮件操作失败

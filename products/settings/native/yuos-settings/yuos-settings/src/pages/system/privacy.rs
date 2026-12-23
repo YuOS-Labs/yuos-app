@@ -14,6 +14,7 @@ use yuos_settings_page::{self as page, Section, section};
 use zbus::zvariant::OwnedValue;
 
 use crate::pages;
+use crate::pages::applications::installed_apps::app_name;
 use crate::shell_config;
 use crate::widget::text;
 
@@ -122,7 +123,7 @@ pub enum EntrySource {
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub category: Category,
-    pub app_id: String,
+    pub app_name: String,
     pub detail: String,
     pub enabled: bool,
     pub source: EntrySource,
@@ -183,7 +184,7 @@ async fn load_portal_entries() -> Vec<Entry> {
             });
             entries.push(Entry {
                 category,
-                app_id: app_id.clone(),
+                app_name: app_name(&app_id),
                 detail: String::new(),
                 enabled,
                 source: EntrySource::Portal { table, id, app_id },
@@ -233,7 +234,7 @@ async fn load_yuos_entries() -> Result<Vec<Entry>, String> {
             };
             entries.push(Entry {
                 category,
-                app_id: app_id.to_owned(),
+                app_name: app_name(app_id),
                 detail,
                 enabled,
                 source: EntrySource::Yuos {
@@ -254,7 +255,7 @@ async fn load_all_entries() -> Result<Vec<Entry>, String> {
         Err(err) if entries.is_empty() => return Err(err),
         Err(_) => {}
     }
-    entries.sort_by(|a, b| a.app_id.cmp(&b.app_id).then_with(|| a.detail.cmp(&b.detail)));
+    entries.sort_by(|a, b| a.app_name.cmp(&b.app_name).then_with(|| a.detail.cmp(&b.detail)));
     Ok(entries)
 }
 
@@ -400,7 +401,7 @@ impl Page {
                     continue;
                 }
                 matched = true;
-                let mut item = settings::item::builder(&entry.app_id);
+                let mut item = settings::item::builder(&entry.app_name);
                 if !entry.detail.is_empty() {
                     item = item.description(&entry.detail);
                 }

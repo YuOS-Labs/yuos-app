@@ -12,16 +12,7 @@
   <summary>File manager for Yu OS</summary>
   <description>
     <p>File manager for Yu OS</p>
-    <p xml:lang="ar">مدير ملفات لسطح مكتب Yu OS</p>
-    <p xml:lang="cs">Správce souborů pro prostředí Yu OS</p>
-    <p xml:lang="pl">Menedżer plików pulpitu Yu OS</p>
-    <p xml:lang="hu">Fájlkezelő a Yu OS asztali környezethez</p>
-    <p xml:lang="pt_BR">Gerenciador de arquivos do Yu OS</p>
-    <p xml:lang="pt">Gerenciador de arquivos do Yu OS</p>
-    <p xml:lang="sk">Správca súborov pre prostredie Yu OS</p>
-    <p xml:lang="es">Gestor de archivos de Yu OS</p>
-    <p xml:lang="it">File manager di Yu OS</p>
-    <p xml:lang="sv">Filhanterare för skrivbordsmiljön Yu OS</p>
+    <p xml:lang="zh_CN">Yu OS 的文件管理器</p>
   </description>
   <keywords>
     <keyword>Folder</keyword>

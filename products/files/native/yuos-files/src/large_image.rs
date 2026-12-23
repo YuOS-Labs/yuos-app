@@ -1,3 +1,4 @@
+use crate::fl;
 use cosmic::widget;
 use image::ImageReader;
 use std::collections::{HashMap, HashSet};
@@ -193,12 +194,15 @@ fn check_ram_available(width: u32, height: u32) -> (bool, Option<String>) {
     use procfs::Current;
 
     let Some(bytes_needed) = calculate_image_memory(width, height) else {
-        let error_msg = format!(
+        log::error!(
             "Image dimensions too large: {}x{} causes overflow in memory calculation",
-            width, height
+            width,
+            height
         );
-        log::error!("{}", error_msg);
-        return (false, Some(error_msg));
+        return (
+            false,
+            Some(fl!("image-too-large", width = width, height = height)),
+        );
     };
 
     let mb_needed = bytes_needed / MB_TO_BYTES;
@@ -216,11 +220,12 @@ fn check_ram_available(width: u32, height: u32) -> (bool, Option<String>) {
 
             if bytes_needed > usable_bytes {
                 let available_mb = available_bytes / MB_TO_BYTES;
-                let error_msg = format!(
-                    "Insufficient memory: need {}MB, available {}MB. Try closing other applications.",
-                    mb_needed, available_mb
+                log::warn!(
+                    "Insufficient memory: need {}MB, available {}MB",
+                    mb_needed,
+                    available_mb
                 );
-                log::warn!("{}", error_msg);
+                let error_msg = fl!("image-memory", needed = mb_needed, available = available_mb);
                 return (false, Some(error_msg));
             }
 
@@ -242,12 +247,12 @@ fn check_ram_available(_width: u32, _height: u32) -> (bool, Option<String>) {
 
 pub fn check_memory_available(width: u32, height: u32) -> (bool, Option<String>) {
     if width == 0 || height == 0 {
-        let error_msg = format!(
+        log::error!(
             "Invalid image dimensions: {}x{} (zero dimension)",
-            width, height
+            width,
+            height
         );
-        log::error!("{}", error_msg);
-        return (false, Some(error_msg));
+        return (false, Some(fl!("image-unreadable")));
     }
 
     // Check system RAM availability
@@ -515,7 +520,7 @@ impl LargeImageManager {
         }
 
         let Some((width, height)) = get_image_dimensions(path) else {
-            self.store_error(path.clone(), "Failed to read image dimensions".to_string());
+            self.store_error(path.clone(), fl!("image-unreadable"));
             return (false, None, 0);
         };
 

@@ -2,6 +2,7 @@
 
 //! Async bridge to the installed `email` backend (SQLite + IMAP/SMTP + Gmail/Outlook OAuth + Yu AI).
 
+use crate::fl;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -111,6 +112,7 @@ params = req.get("params") or {}
 import main as mail_main
 import transport
 import ai_helpers
+from yuos_sdk.i18n import language
 
 def out(payload):
     sys.stdout.write(json.dumps(payload, ensure_ascii=False))
@@ -150,6 +152,7 @@ try:
                 subject=params.get("subject", ""),
                 sender=params.get("sender", ""),
                 body=params.get("body", ""),
+                lang=language(),
             )
         elif kind == "smart_reply":
             res = ai_helpers.smart_reply(
@@ -195,6 +198,10 @@ fn email_engine_dir() -> String {
     "/usr/lib/yuos/apps/email".to_string()
 }
 
+fn invalid_data(error: serde_json::Error) -> String {
+    fl!("error-backend-data", error = error.to_string())
+}
+
 async fn invoke(action: &str, params: Value) -> Result<Value, String> {
     let data_dir = email_data_dir();
     let _ = std::fs::create_dir_all(&data_dir);
@@ -215,7 +222,7 @@ async fn invoke(action: &str, params: Value) -> Result<Value, String> {
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .map_err(|e| format!("Failed to start email backend: {e}"))?;
+        .map_err(|e| fl!("error-backend-start", error = e.to_string()))?;
 
     if let Some(mut stdin) = child.stdin.take() {
         let payload = json!({ "action": action, "params": params }).to_string();
@@ -225,7 +232,7 @@ async fn invoke(action: &str, params: Value) -> Result<Value, String> {
     let output = child
         .wait_with_output()
         .await
-        .map_err(|e| format!("Email backend wait failed: {e}"))?;
+        .map_err(|e| fl!("error-backend-wait", error = e.to_string()))?;
 
     let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
@@ -233,9 +240,9 @@ async fn invoke(action: &str, params: Value) -> Result<Value, String> {
         if !stderr.is_empty() {
             stderr.lines().last().unwrap_or(&stderr).to_string()
         } else {
-            format!(
-                "Email backend returned invalid response (exit {:?})",
-                output.status.code()
+            fl!(
+                "error-backend-response",
+                code = output.status.code().unwrap_or(-1)
             )
         }
     })?;
@@ -246,8 +253,7 @@ async fn invoke(action: &str, params: Value) -> Result<Value, String> {
         Err(parsed
             .get("error")
             .and_then(Value::as_str)
-            .unwrap_or("Email operation failed")
-            .to_string())
+            .map_or_else(|| fl!("error-operation"), str::to_string))
     }
 }
 
@@ -258,7 +264,7 @@ pub async fn list_accounts() -> Result<Vec<Account>, String> {
         .cloned()
         .map(serde_json::from_value)
         .transpose()
-        .map_err(|e| format!("Invalid accounts payload: {e}"))?
+        .map_err(invalid_data)?
         .unwrap_or_default();
     // Never show the synthetic local@yuos.local placeholder account in the desktop UI.
     Ok(all
@@ -277,7 +283,7 @@ pub async fn list_folders(account_id: String) -> Result<Vec<Folder>, String> {
         .cloned()
         .map(serde_json::from_value)
         .transpose()
-        .map_err(|e| format!("Invalid folders payload: {e}"))
+        .map_err(invalid_data)
         .map(Option::unwrap_or_default)
 }
 
@@ -315,7 +321,7 @@ pub async fn list_messages(
         .cloned()
         .map(serde_json::from_value)
         .transpose()
-        .map_err(|e| format!("Invalid messages payload: {e}"))
+        .map_err(invalid_data)
         .map(Option::unwrap_or_default)
 }
 
@@ -326,7 +332,7 @@ pub async fn read_message(account_id: String, id: String) -> Result<FullMessage,
     )
     .await?;
     let obj = data.get("message").cloned().unwrap_or(data);
-    serde_json::from_value(obj).map_err(|e| format!("Invalid message payload: {e}"))
+    serde_json::from_value(obj).map_err(invalid_data)
 }
 
 pub async fn read_message_reference(id: String) -> Result<FullMessage, String> {
@@ -336,7 +342,7 @@ pub async fn read_message_reference(id: String) -> Result<FullMessage, String> {
     )
     .await?;
     let obj = data.get("message").cloned().unwrap_or(data);
-    serde_json::from_value(obj).map_err(|e| format!("Invalid message payload: {e}"))
+    serde_json::from_value(obj).map_err(invalid_data)
 }
 
 pub async fn sync_account(account_id: String) -> Result<(), String> {
@@ -471,7 +477,7 @@ pub async fn connect_imap_account(
 
 pub async fn oauth_statuses() -> Result<OAuthStatuses, String> {
     let data = invoke("oauth_statuses", json!({})).await?;
-    serde_json::from_value(data).map_err(|e| format!("Invalid oauth status: {e}"))
+    serde_json::from_value(data).map_err(invalid_data)
 }
 
 pub async fn oauth_connect(provider: String) -> Result<String, String> {

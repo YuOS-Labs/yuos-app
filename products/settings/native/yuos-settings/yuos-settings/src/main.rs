@@ -32,7 +32,6 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 use cosmic::{app::CosmicFlags, iced::Limits};
-use i18n_embed::DesktopLanguageRequester;
 use ron::error::SpannedError;
 use serde::{Deserialize, Serialize};
 use tracing_subscriber::prelude::*;
@@ -330,11 +329,15 @@ pub fn main() -> color_eyre::Result<()> {
 
 fn init_localizer() {
     let localizer = crate::localize::localizer();
-    let requested_languages = DesktopLanguageRequester::requested_languages();
+    let requested: Vec<_> = yuos_sdk::i18n::preferred_languages()
+        .iter()
+        .filter_map(|tag| tag.parse().ok())
+        .collect();
 
-    if let Err(why) = localizer.select(&requested_languages) {
+    if let Err(why) = localizer.select(&requested) {
         tracing::error!(%why, "error while loading fluent localizations");
     }
+    crate::localize::LANGUAGE_LOADER.set_use_isolating(false);
 }
 
 fn init_logger() {
