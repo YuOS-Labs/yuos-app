@@ -1294,6 +1294,7 @@ agent-apply-failed-reason = Couldn't save: { $reason }
 agent-reset-failed-reason = Couldn't reset: { $reason }
 agent-save-no-key = Enter an API key to save.
 agent-save-key-again = Enter the API key again to save these changes.
+agent-save-key-new-endpoint = The Azure endpoint changed. Enter its API key to save.
 agent-save-no-env = Enter the variable name to save.
 agent-save-sign-in = Sign in with GitHub to save.
 agent-save-no-model = Enter a model name to save.

@@ -1135,6 +1135,7 @@ agent-apply-failed-reason = 保存失败：{ $reason }
 agent-reset-failed-reason = 重置失败：{ $reason }
 agent-save-no-key = 请填写 API 密钥后再保存。
 agent-save-key-again = 保存这些更改需要重新填写 API 密钥。
+agent-save-key-new-endpoint = Azure endpoint 已更改，请填写对应的 API 密钥后再保存。
 agent-save-no-env = 请填写变量名后再保存。
 agent-save-sign-in = 请先使用 GitHub 登录，再保存。
 agent-save-no-model = 请填写模型名称后再保存。

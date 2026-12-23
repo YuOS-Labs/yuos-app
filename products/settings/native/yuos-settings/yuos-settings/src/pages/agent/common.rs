@@ -422,31 +422,55 @@ impl State {
         self.selected_model_name() != status.model
             || !self.api_key_input.is_empty()
             || (provider.needs_credential && key_env != status.api_key_env.as_ref())
-            || provider.extra_fields.iter().any(|field| {
-                self.extra_field_values
-                    .get(&field.key)
-                    .map_or("", String::as_str)
-                    != status.extra_field(&field.key).unwrap_or_default()
-            })
+            || provider
+                .extra_fields
+                .iter()
+                .any(|field| self.extra_field_changed(field))
+    }
+
+    /// Whether a provider-declared input differs from its saved value.
+    fn extra_field_changed(&self, field: &ExtraField) -> bool {
+        let saved = self
+            .status
+            .as_ref()
+            .and_then(|status| status.extra_field(&field.key));
+        self.extra_field_values
+            .get(&field.key)
+            .map_or("", String::as_str)
+            != saved.unwrap_or_default()
+    }
+
+    /// Whether the selected provider was saved with a key. Saving again with
+    /// a blank key field keeps it.
+    fn has_saved_key(&self) -> bool {
+        let (Some(status), Some(provider)) = (&self.status, self.selected_provider()) else {
+            return false;
+        };
+        status.provider == provider.name
+            && status
+                .api_key_credential
+                .as_deref()
+                .is_some_and(|name| !name.is_empty())
+    }
+
+    /// Whether saving needs an API key that was neither typed nor saved
+    /// before. Only Ollama can go without one.
+    fn is_missing_key(&self) -> bool {
+        self.selected_provider().is_some_and(|provider| {
+            provider.needs_credential && !provider.is_oauth_device() && provider.name != "ollama"
+        }) && self.key_mode == KeyMode::Stored
+            && self.api_key_input.is_empty()
+            && !self.has_saved_key()
     }
 
     /// The step that gets an unsaved form saved, so it can be tested.
     fn unsaved_message(&self) -> String {
-        let Some(provider) = self.selected_provider() else {
-            return crate::fl!("agent-test-unsaved");
-        };
-        // Saving needs a typed key; only Ollama can go without one.
-        let missing_key = provider.needs_credential
-            && provider.name != "ollama"
-            && self.key_mode == KeyMode::Stored
-            && self.api_key_input.is_empty();
-        if provider.is_oauth_device() {
-            if self.is_signed_in_to_selected_provider() {
-                crate::fl!("agent-test-unsaved")
-            } else {
-                crate::fl!("agent-test-sign-in")
-            }
-        } else if missing_key {
+        let needs_sign_in = self.selected_provider().is_some_and(|provider| {
+            provider.is_oauth_device() && !self.is_signed_in_to_selected_provider()
+        });
+        if needs_sign_in {
+            crate::fl!("agent-test-sign-in")
+        } else if self.is_missing_key() {
             crate::fl!("agent-test-no-key")
         } else {
             crate::fl!("agent-test-unsaved")
@@ -456,16 +480,16 @@ impl State {
     /// Explain a refused save or reset, recognising the kernel's own messages.
     fn save_failure_message(&self, error: &str) -> Option<String> {
         if error.contains("needs a credential") {
-            let saved_key = self.selected_provider().is_some_and(|p| {
-                self.status.as_ref().is_some_and(|s| {
-                    s.provider == p.name
-                        && s.api_key_credential.as_deref().is_some_and(|n| !n.is_empty())
-                })
+            let new_endpoint = self.selected_provider().is_some_and(|provider| {
+                provider
+                    .extra_fields
+                    .iter()
+                    .any(|field| field.key == "base_url" && self.extra_field_changed(field))
             });
-            return Some(if saved_key {
-                crate::fl!("agent-save-key-again")
+            return Some(if new_endpoint {
+                crate::fl!("agent-save-key-new-endpoint")
             } else {
-                crate::fl!("agent-save-no-key")
+                crate::fl!("agent-save-key-again")
             });
         }
         if error.contains("is not signed in yet") {
@@ -828,6 +852,7 @@ impl State {
                 self.custom_model_active = false;
                 self.custom_model.clear();
                 self.last_test = None;
+                self.last_apply = None;
                 self.extra_field_values.clear();
                 self.oauth_device = None;
                 self.oauth_polling = false;
@@ -937,6 +962,11 @@ impl State {
                 if self.busy {
                     return Task::none();
                 }
+                self.last_test = None;
+                if self.is_missing_key() {
+                    self.last_apply = Some(Err(crate::fl!("agent-save-no-key")));
+                    return Task::none();
+                }
                 let Some(args) = self.build_apply_args() else {
                     self.last_apply = Some(Err(crate::fl!("agent-save-no-env")));
                     return Task::none();
@@ -973,6 +1003,7 @@ impl State {
                 if self.busy {
                     return Task::none();
                 }
+                self.last_apply = None;
                 if self.has_unsaved_changes() {
                     self.last_test = Some(Err(self.unsaved_message()));
                     return Task::none();
@@ -995,6 +1026,7 @@ impl State {
                     return Task::none();
                 }
                 self.busy = true;
+                self.last_test = None;
                 let modality = self.modality;
                 let wrap2 = wrap.clone();
                 return Task::future(
@@ -1333,6 +1365,18 @@ impl State {
                 .to_string();
             extras.push((field.key.clone(), raw));
         }
+        // Saving without an endpoint clears it, so pass on one this form has
+        // no field for, such as the Ollama address from first-run setup.
+        if extras.iter().all(|(key, _)| key != "base_url") {
+            if let Some(url) = self
+                .status
+                .as_ref()
+                .filter(|status| status.provider == provider.name)
+                .and_then(|status| status.base_url.clone())
+            {
+                extras.push(("base_url".into(), url));
+            }
+        }
 
         Some(ApplyArgs {
             provider: provider.name.clone(),
@@ -1352,13 +1396,7 @@ impl State {
         if !provider.is_oauth_device() {
             return false;
         }
-        self.oauth_signed_in
-            || self.status.as_ref().is_some_and(|s| {
-                s.provider == provider.name
-                    && s.api_key_credential
-                        .as_deref()
-                        .is_some_and(|n| !n.is_empty())
-            })
+        self.oauth_signed_in || self.has_saved_key()
     }
 }
 
@@ -2081,7 +2119,8 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
 
             match state.key_mode {
                 KeyMode::Stored => {
-                    let secret_input = crate::widget::text_field("", &state.api_key_input)
+                    let placeholder = if state.has_saved_key() { "••••••••" } else { "" };
+                    let secret_input = crate::widget::text_field(placeholder, &state.api_key_input)
                         .password()
                         .on_input(Message::ApiKeyInput)
                         .style(crate::theme::text_input())
