@@ -312,12 +312,10 @@ Headless acceptance does not establish interactive visual/full-image readiness.
 Capture preserves the independent ashpd/zbus/Tokio graph, original interactive
 portal experience, notifications and all icons/build inputs. It has
 no libcosmic renderer or file-chooser dependency to replace. Non-interactive
-CLI and MCP use the same typed OS service and private OS-owned PNG helper.
-The broker requires `desktop.capture:screen` separately from exact
-destination write authority, bounds the owner-session process and persists
-non-overwriting private output with OS task snapshots. MCP holds no session
-bus, exposes no interactive/clipboard or arbitrary native launch route, and
-does not call another App. Existing screenshot/configuration paths do not move.
+CLI and MCP run grim as the logged-in user, not the portal, whose separate
+permission store would prompt again for access Yu OS has already decided. MCP
+exposes no interactive or arbitrary native launch route and does not call
+another App. Existing screenshot/configuration paths do not move.
 The new screen grant requires explicit consent; identities are not renamed.
 Direct human CLI requests retain an already-connected stderr terminal for the
 existing OS session bootstrap; unauthenticated headless requests remain denied.
