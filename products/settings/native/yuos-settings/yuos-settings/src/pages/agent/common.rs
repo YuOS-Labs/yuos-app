@@ -335,6 +335,8 @@ pub struct DeviceCodeView {
     /// Seconds between polls. Bumped by the kernel when GitHub returns
     /// `slow_down`. Clamped to a sane floor below.
     pub interval: u64,
+    /// The user copied `user_code` to the clipboard.
+    pub copied: bool,
 }
 
 /// Terminal state of a single `oauth-poll` invocation.
@@ -969,6 +971,12 @@ impl State {
                     }
                 }
             }
+            Message::OauthCopyCode => {
+                if let Some(device) = self.oauth_device.as_mut() {
+                    device.copied = true;
+                    return cosmic::iced::clipboard::write(device.user_code.clone());
+                }
+            }
             Message::OauthCancel => {
                 // The kernel has no "abort device flow" endpoint —
                 // expired codes are GC'd server-side. Locally we just
@@ -1192,6 +1200,8 @@ pub enum Message {
     /// device_code for the same staleness check, plus the parsed
     /// status enum.
     OauthPollDone(String, String, Result<PollStatus, String>),
+    /// User clicked the copy button next to the device-flow user code.
+    OauthCopyCode,
     /// User clicked the "Cancel" button while the device flow was
     /// still in flight. Stops polling; no kernel call.
     OauthCancel,
@@ -1385,6 +1395,7 @@ async fn oauth_start(provider: &str) -> Result<DeviceCodeView, String> {
         verification_uri,
         device_code,
         interval,
+        copied: false,
     })
 }
 
@@ -1946,10 +1957,26 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
             crate::theme::danger_soft_button(),
             Some(Message::OauthCancel),
         );
+        let copy_btn = crate::widget::icon_action(if device.copied {
+            "object-select-symbolic"
+        } else {
+            "edit-copy-symbolic"
+        })
+        .tooltip(if device.copied {
+            crate::fl!("copied-to-clipboard")
+        } else {
+            crate::fl!("copy-to-clipboard")
+        })
+        .on_press(Message::OauthCopyCode);
+        let code = row::with_capacity(2)
+            .spacing(4)
+            .align_y(Alignment::Center)
+            .push(text::heading(device.user_code.clone()))
+            .push(copy_btn);
         let pane = row::with_capacity(2)
             .spacing(12)
             .align_y(Alignment::Center)
-            .push(text::heading(device.user_code.clone()))
+            .push(code)
             .push(cancel_btn);
         inner = inner.push(form_row(
             crate::fl!("agent-oauth-user-code"),
