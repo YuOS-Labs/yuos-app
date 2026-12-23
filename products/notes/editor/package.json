@@ -1,0 +1,26 @@
+{
+  "name": "yuos-notes-editor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "markdown-it": "15.2.0",
+    "markdown-it-ins": "4.0.0",
+    "prosemirror-commands": "1.7.3",
+    "prosemirror-history": "1.5.3",
+    "prosemirror-inputrules": "1.7.0",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-markdown": "1.14.3",
+    "prosemirror-model": "1.26.0",
+    "prosemirror-schema-list": "1.6.1",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-tables": "1.8.5",
+    "prosemirror-transform": "1.13.1",
+    "prosemirror-view": "1.45.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

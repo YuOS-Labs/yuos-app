@@ -1,22 +1,36 @@
 {
   "id": "yuos-notes",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "schema_version": 2,
   "name": {
     "en": "Notes",
     "zh-CN": "备忘录"
   },
   "summary": {
-    "en": "Organize Markdown notes in folders with search and pop-out sticky notes.",
-    "zh-CN": "按文件夹整理 Markdown 备忘录，支持全文搜索与独立桌面便签窗口。"
+    "en": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
+    "zh-CN": "支持清单、表格与图片的备忘录，可归入文件夹与 Workspace，电脑与手机同步。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-notes",
-  "permissions": [
-    "background"
-  ],
+  "permissions": [],
   "desktop": {
-    "exec": "--gui"
+    "exec": "--gui",
+    "categories": [
+      "Office"
+    ],
+    "single_instance": true
+  },
+  "objects": {
+    "note": {
+      "label": {
+        "en": "Note",
+        "zh-CN": "备忘录"
+      },
+      "resolve": {
+        "operation": "read",
+        "id_arg": "id"
+      }
+    }
   },
   "mcp": {
     "entry": "bin/yuos-notes",
@@ -24,58 +38,379 @@
     "lifecycle": "lazy",
     "tools": [
       {
-        "name": "notes.list",
-        "summary": { "en": "List Markdown notes and folders, optionally filtered by folder." },
+        "name": "yuos-notes.list",
+        "summary": {
+          "en": "List folders and notes with title, preview and dates; `deleted` is set on notes in Recently Deleted. Pass the last `version` to get only `unchanged` when nothing changed."
+        },
         "args": [
-          { "name": "folder", "kind": "text", "required": false }
+          {
+            "name": "version",
+            "kind": "integer",
+            "required": false
+          }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "List notes" }, "recovery": "not_applicable" }]
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List notes"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
       },
       {
-        "name": "notes.read",
-        "summary": { "en": "Read the full Markdown content of a note by id (`<folder>/<filename>`)." },
+        "name": "yuos-notes.read",
+        "summary": {
+          "en": "Read a note's Markdown by id."
+        },
         "args": [
-          { "name": "id", "kind": "text", "required": true }
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "Read a note" }, "recovery": "not_applicable" }]
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read a note"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
       },
       {
-        "name": "notes.search",
-        "summary": { "en": "Search notes by case-insensitive substring across titles and bodies." },
+        "name": "yuos-notes.search",
+        "summary": {
+          "en": "Find notes containing every word of the query."
+        },
         "args": [
-          { "name": "query", "kind": "text", "required": true },
-          { "name": "limit", "kind": "integer", "required": false, "default": 20 }
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "limit",
+            "kind": "integer",
+            "required": false,
+            "default": 50
+          }
         ],
-        "effects": [{ "kind": "read", "label": { "en": "Search notes" }, "recovery": "not_applicable" }]
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Search notes"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
       },
       {
-        "name": "notes.create",
-        "summary": { "en": "Create a new Markdown note in a folder." },
+        "name": "yuos-notes.create",
+        "summary": {
+          "en": "Create a note from Markdown; its first line is the title. `folder` takes a folder id or name."
+        },
         "args": [
-          { "name": "title", "kind": "text", "required": true },
-          { "name": "body", "kind": "text", "required": false, "default": "" },
-          { "name": "folder", "kind": "text", "required": false },
-          { "name": "pinned", "kind": "bool", "required": false, "default": false }
+          {
+            "name": "content",
+            "kind": "text",
+            "required": false,
+            "default": ""
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": false,
+            "default": ""
+          },
+          {
+            "name": "pinned",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
         ],
-        "effects": [{ "kind": "create", "label": { "en": "Create a note" }, "recovery": "unknown" }]
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create a note"
+            },
+            "recovery": "unknown"
+          }
+        ]
       },
       {
-        "name": "notes.update",
-        "summary": { "en": "Replace the Markdown content and/or pinned state of an existing note." },
+        "name": "yuos-notes.update",
+        "summary": {
+          "en": "Change a note's Markdown, folder or pin. With `revision`, content edited elsewhere since is kept and yours becomes a new note."
+        },
         "args": [
-          { "name": "id", "kind": "text", "required": true },
-          { "name": "content", "kind": "text", "required": true },
-          { "name": "pinned", "kind": "bool", "required": false }
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "content",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "pinned",
+            "kind": "bool",
+            "required": false
+          },
+          {
+            "name": "revision",
+            "kind": "integer",
+            "required": false
+          }
         ],
-        "effects": [{ "kind": "update", "label": { "en": "Update a note" }, "recovery": "unknown" }]
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Change a note"
+            },
+            "recovery": "unknown"
+          }
+        ]
       },
       {
-        "name": "notes.delete",
-        "summary": { "en": "Delete a note by id (`<folder>/<filename>`)." },
+        "name": "yuos-notes.delete",
+        "summary": {
+          "en": "Move a note to Recently Deleted for 30 days, or delete it for good."
+        },
         "args": [
-          { "name": "id", "kind": "text", "required": true }
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "permanent",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
         ],
-        "effects": [{ "kind": "delete", "label": { "en": "Delete a note" }, "recovery": "unknown" }]
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete a note"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.restore",
+        "summary": {
+          "en": "Bring a note back from Recently Deleted."
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Restore a note"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.folder_save",
+        "summary": {
+          "en": "Create a folder, or rename the one with this id."
+        },
+        "args": [
+          {
+            "name": "name",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": false,
+            "default": ""
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Save a folder"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.folder_delete",
+        "summary": {
+          "en": "Delete a folder and move its notes to Recently Deleted."
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete a folder"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.image_add",
+        "summary": {
+          "en": "Store a base64 JPEG and its thumbnail; show it in a note as `![](image:ID)`."
+        },
+        "args": [
+          {
+            "name": "data",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "thumb",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Store an image"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.image",
+        "summary": {
+          "en": "Read a note's image as a base64 JPEG."
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "thumb",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read an image"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.workspaces",
+        "summary": {
+          "en": "List the owner's Workspaces and the notes in each."
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read Workspaces"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.workspace_create",
+        "summary": {
+          "en": "Create a Workspace."
+        },
+        "args": [
+          {
+            "name": "name",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create a Workspace"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.workspace_set",
+        "summary": {
+          "en": "Add a note to a Workspace, or take it out."
+        },
+        "args": [
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "workspace",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "linked",
+            "kind": "bool",
+            "required": false,
+            "default": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Change a note's Workspace"
+            },
+            "recovery": "unknown"
+          }
+        ]
       }
     ]
   }

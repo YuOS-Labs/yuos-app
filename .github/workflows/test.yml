@@ -113,11 +113,11 @@ jobs:
       - name: Install PdfCraft desktop startup test dependencies
         if: matrix.product == 'pdfcraft'
         run: sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dev libgl1-mesa-dri mesa-vulkan-drivers qpdf poppler-utils
-      - name: Install Workspace native WebEngine dependencies
-        if: matrix.product == 'workspace'
+      - name: Install native WebEngine dependencies
+        if: matrix.product == 'workspace' || matrix.product == 'notes'
         run: sudo apt-get install -y ninja-build qt6-base-dev qt6-webchannel-dev qt6-webengine-dev libgl-dev libvulkan-dev
       - run: python3 tools/native_build.py ${{ matrix.product }} test
-        if: matrix.product != 'workspace'
+        if: matrix.product != 'workspace' && matrix.product != 'notes'
       - name: Build native executable
         run: python3 tools/native_build.py ${{ matrix.product }} build
       - name: Check native Notifications no-default-features build

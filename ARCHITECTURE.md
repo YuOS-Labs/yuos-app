@@ -84,6 +84,7 @@ already been published or that every physical device has been exercised.
 | --- | --- |
 | `products/mail/` | Standalone headless-capable Yu Mail App (`yuos-mail`, with `email.*` MCP tools), Mail AI, three-pane Web UI and desktop launcher; legacy SMTP gateway and Thunderbird tree retired |
 | `products/calendar/` | Local events, Google/Outlook integration, Calendar MCP and Web UI |
+| `products/notes/` | Notes in folders and OS Workspaces with a rich Markdown editor, shared by the native window, the Agent Web interface and the phone; Workspace membership stays OS-owned |
 | `products/files/` | Complete native Files UI/library/companion, filesystem MCP and private reviewed file plans, owner-scoped Recoll, shared document parsing and SDK AI |
 | `capabilities/document-engine/` | Legacy `doc` facade, manifest, owning-client MCP bridge and tests; explicitly not another business product |
 | `capabilities/storage-sdk/` | Legacy `db` SQLite and `kv` JSON clients, independent MCP/CLI contracts and state; separate from the Storage business product and OS SDK/providers |

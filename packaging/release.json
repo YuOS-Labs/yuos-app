@@ -85,7 +85,11 @@
       "gstreamer1.0-plugins-good",
       "gstreamer1.0-libav"
     ],
-    "notes": [],
+    "notes": [
+      "libqt6webenginewidgets6",
+      "libqt6webchannel6",
+      "qt6-wayland"
+    ],
     "notifications": [],
     "settings": [
       "xkb-data"

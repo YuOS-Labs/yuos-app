@@ -28,6 +28,7 @@ EXTRA_NATIVE = {
     "settings": ["libpipewire-0.3-dev", "libpulse-dev", "libxkbregistry-dev", "libclang-dev",
                  "gettext", "libglib2.0-dev", "libgstreamer1.0-dev",
                  "libgstreamer-plugins-base1.0-dev"],
+    "notes": ["ninja-build", "qt6-base-dev", "qt6-webchannel-dev", "qt6-webengine-dev", "libgl-dev", "libvulkan-dev"],
     "workspace": ["ninja-build", "qt6-base-dev", "qt6-webchannel-dev", "qt6-webengine-dev", "libgl-dev", "libvulkan-dev"],
 }
 

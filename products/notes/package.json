@@ -1,7 +1,21 @@
 {
-  "apps": ["apps/yuos-notes"],
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-notes"
+    ]
+  },
+  "apps": [
+    "apps/yuos-notes"
+  ],
   "tests": [],
-  "native": {"yuos-notes": "native/yuos-notes"},
+  "native": {
+    "yuos-notes": "native/yuos-notes"
+  },
+  "native_build_system": "cmake",
   "native_kind": "binary",
-  "native_payload": {"app": "yuos-notes", "program": "yuos-notes"}
+  "native_payload": {
+    "app": "yuos-notes",
+    "program": "yuos-notes"
+  }
 }

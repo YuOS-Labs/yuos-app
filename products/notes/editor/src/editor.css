@@ -1,0 +1,31 @@
+.note { outline: none; min-height: 100%; font-size: 15px; line-height: 1.5; color: var(--ink); caret-color: var(--gold); overflow-wrap: anywhere; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; }
+.note ::selection { background: var(--selection); }
+.note p, .note h1, .note h2, .note h3, .note pre, .note blockquote, .note ul, .note ol { margin: 0; }
+.note h1 { font-size: 1.73em; line-height: 1.3; font-weight: 700; letter-spacing: -.02em; margin-bottom: .22em; }
+.note h2 { font-size: 1.27em; line-height: 1.4; font-weight: 700; letter-spacing: -.01em; margin-top: .5em; }
+.note h3 { font-size: 1.07em; font-weight: 650; margin-top: .3em; }
+.note > :first-child { margin-top: 0; }
+.note ul, .note ol { padding-left: 1.85em; }
+.note li { position: relative; padding: 1px 0; }
+.note li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.note li[data-checked] { list-style: none; }
+.note-check { position: absolute; left: -1.85em; top: calc(1px + .75em - 9px); width: 18px; height: 18px; border: 1.5px solid var(--faint); border-radius: 50%; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.note-check::before { content: ""; position: absolute; inset: -8px; }
+li[data-checked="true"] > .note-check { border-color: var(--gold); background: var(--gold); }
+li[data-checked="true"] > .note-check::after { content: ""; position: absolute; left: 50%; top: 46%; width: 24%; height: 50%; border: solid #fff; border-width: 0 1.8px 1.8px 0; transform: translate(-50%, -50%) rotate(42deg); }
+li[data-checked="true"] > div > p:first-child { color: var(--muted); }
+.note blockquote { padding-left: .9em; border-left: 3px solid var(--line); color: var(--muted); }
+.note pre { padding: .7em .9em; border-radius: 8px; background: var(--fill); margin: .3em 0; white-space: pre-wrap; }
+.note pre, .note code { font-family: "JetBrains Mono", "SF Mono", ui-monospace, "Noto Sans Mono CJK SC", monospace; font-size: .93em; }
+.note pre code { font-size: 1em; }
+.note :not(pre) > code { padding: .12em .35em; border-radius: 4px; background: var(--fill); }
+.note a { color: var(--gold-ink); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; cursor: pointer; }
+.note hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
+.note img { display: block; max-width: 100%; min-height: 24px; border-radius: 8px; margin: .4em 0; }
+.note img.ProseMirror-separator { display: inline; min-height: 0; margin: 0; }
+.note .ProseMirror-selectednode { outline: 2.5px solid var(--gold); }
+.note table { border-collapse: collapse; table-layout: fixed; width: 100%; margin: .5em 0; }
+.note td { position: relative; min-width: 48px; padding: 6px 10px; border: 1px solid var(--line); vertical-align: top; }
+.note .selectedCell { background: var(--selection); }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection { caret-color: transparent; }
