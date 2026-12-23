@@ -909,3 +909,121 @@ fn tag_swatch_style(
     style
 }
 
+
+const SHEET_ACCENT: Color = Color::from_rgb(0.0, 0x5c as f32 / 255.0, 0xfe as f32 / 255.0);
+
+/// Yu OS standard modal card (shared look with Mail and Activity Monitor).
+pub fn sheet_card(theme: &Theme) -> container::Style {
+    let is_dark = theme.cosmic().is_dark;
+    let (bg, fg) = if is_dark {
+        (Color::from_rgb8(0x1c, 0x21, 0x2b), Color::from_rgb8(0xee, 0xf2, 0xf7))
+    } else {
+        (Color::WHITE, Color::from_rgb8(0x1b, 0x22, 0x30))
+    };
+    container::Style {
+        icon_color: Some(fg),
+        text_color: Some(fg),
+        background: Some(Background::Color(bg)),
+        border: Border {
+            color: hairline(theme, 0.12),
+            width: 1.0,
+            radius: 14.0.into(),
+        },
+        shadow: Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, if is_dark { 0.45 } else { 0.18 }),
+            offset: Vector::new(0.0, 12.0),
+            blur_radius: 32.0,
+        },
+        ..Default::default()
+    }
+}
+
+pub fn sheet_input() -> theme::TextInput {
+    fn appearance(theme: &Theme, focused: bool) -> cosmic::widget::text_input::Appearance {
+        let is_dark = theme.cosmic().is_dark;
+        let (bg, text, selection) = if is_dark {
+            (
+                Color::from_rgb8(0x12, 0x16, 0x1f),
+                Color::from_rgb8(0xe6, 0xea, 0xf0),
+                Color::from_rgba8(0x3f, 0x78, 0xd8, 0.55),
+            )
+        } else {
+            (
+                Color::WHITE,
+                Color::from_rgb8(0x1b, 0x24, 0x32),
+                Color::from_rgb8(0xb3, 0xd7, 0xff),
+            )
+        };
+        cosmic::widget::text_input::Appearance {
+            background: bg.into(),
+            border_radius: 7.0.into(),
+            border_offset: None,
+            border_width: if focused { 1.5 } else { 1.0 },
+            border_color: if focused { SHEET_ACCENT } else { hairline(theme, 0.18) },
+            label_color: text,
+            placeholder_color: hairline(theme, 0.4),
+            selected_text_color: text,
+            icon_color: None,
+            text_color: Some(text),
+            selected_fill: selection,
+        }
+    }
+    theme::TextInput::Custom {
+        active: Box::new(|theme| appearance(theme, false)),
+        error: Box::new(|theme| appearance(theme, false)),
+        hovered: Box::new(|theme| appearance(theme, false)),
+        focused: Box::new(|theme| appearance(theme, true)),
+        disabled: Box::new(|theme| appearance(theme, false)),
+    }
+}
+
+pub fn sheet_primary_button() -> theme::Button {
+    fn style(hovered: bool, enabled: bool) -> button::Style {
+        let mut style = button::Style::new();
+        style.border_radius = 8.0.into();
+        style.background = Some(Background::Color(if !enabled {
+            Color { a: 0.4, ..SHEET_ACCENT }
+        } else if hovered {
+            Color::from_rgb8(0x00, 0x4e, 0xe0)
+        } else {
+            SHEET_ACCENT
+        }));
+        style.text_color = Some(Color::WHITE);
+        style
+    }
+    theme::Button::Custom {
+        active: Box::new(|_, _| style(false, true)),
+        hovered: Box::new(|_, _| style(true, true)),
+        pressed: Box::new(|_, _| style(true, true)),
+        disabled: Box::new(|_| style(false, false)),
+    }
+}
+
+pub fn sheet_secondary_button() -> theme::Button {
+    fn style(theme: &Theme, hovered: bool) -> button::Style {
+        let mut style = button::Style::new();
+        style.border_radius = 8.0.into();
+        style.background = Some(Background::Color(hairline(theme, if hovered { 0.10 } else { 0.06 })));
+        style.text_color = Some(theme.cosmic().on_bg_color().into());
+        style
+    }
+    theme::Button::Custom {
+        active: Box::new(|_, theme| style(theme, false)),
+        hovered: Box::new(|_, theme| style(theme, true)),
+        pressed: Box::new(|_, theme| style(theme, true)),
+        disabled: Box::new(|theme| style(theme, false)),
+    }
+}
+
+pub fn sheet_note(error: bool) -> theme::Text {
+    fn muted(theme: &Theme) -> cosmic::iced::widget::text::Style {
+        cosmic::iced::widget::text::Style {
+            color: Some(hairline(theme, 0.55)),
+        }
+    }
+    if error {
+        theme::Text::Color(Color::from_rgb8(0xe5, 0x48, 0x4d))
+    } else {
+        theme::Text::Custom(muted)
+    }
+}

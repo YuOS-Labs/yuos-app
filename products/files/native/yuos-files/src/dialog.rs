@@ -1135,62 +1135,21 @@ impl Application for App {
 
         let dialog = match dialog_page {
             DialogPage::NewFolder { parent, name } => {
-                let mut dialog = widget::dialog().title(fl!("create-new-folder"));
-
-                let complete_maybe = if name.is_empty() {
-                    None
-                } else if name == "." || name == ".." {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!(
-                        "name-invalid",
-                        filename = name.as_str()
-                    )));
-                    None
-                } else if name.contains('/') {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!("name-no-slashes")));
-                    None
-                } else {
-                    let path = parent.join(name);
-                    if path.exists() {
-                        if path.is_dir() {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("folder-already-exists")));
-                        } else {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("file-already-exists")));
-                        }
-                        None
-                    } else {
-                        if name.starts_with('.') {
-                            dialog = dialog.tertiary_action(widget::text::body(fl!("name-hidden")));
-                        }
-                        Some(Message::DialogComplete)
-                    }
-                };
-
-                dialog
-                    .primary_action(
-                        widget::button::suggested(fl!("save"))
-                            .on_press_maybe(complete_maybe.clone()),
-                    )
-                    .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
-                    )
-                    .control(
-                        widget::column::with_children([
-                            widget::text::body(fl!("folder-name")).into(),
-                            widget::text_input("", name.as_str())
-                                .id(self.dialog_text_input.clone())
-                                .on_input(move |name| {
-                                    Message::DialogUpdate(DialogPage::NewFolder {
-                                        parent: parent.clone(),
-                                        name,
-                                    })
-                                })
-                                .on_submit_maybe(complete_maybe.map(|maybe| move |_| maybe.clone()))
-                                .into(),
-                        ])
-                        .spacing(space_xxs),
-                    )
+                let (note, valid) = crate::sheet::name_status(parent, name);
+                return Some(crate::sheet::name_sheet(
+                    fl!("create-new-folder"),
+                    name,
+                    self.dialog_text_input.clone(),
+                    note,
+                    move |name| {
+                        Message::DialogUpdate(DialogPage::NewFolder {
+                            parent: parent.clone(),
+                            name,
+                        })
+                    },
+                    valid.then_some(Message::DialogComplete),
+                    Message::DialogCancel,
+                ));
             }
             DialogPage::Replace { filename } => widget::dialog()
                 .title(fl!("replace-title", filename = filename.as_str()))
@@ -1571,9 +1530,12 @@ impl Application for App {
                 if let Some(path) = self.tab.location.path_opt() {
                     self.dialog_pages.push_back(DialogPage::NewFolder {
                         parent: path.clone(),
-                        name: String::new(),
+                        name: crate::sheet::untitled_name(path, true),
                     });
-                    return widget::text_input::focus(self.dialog_text_input.clone());
+                    return Task::batch([
+                        widget::text_input::focus(self.dialog_text_input.clone()),
+                        widget::text_input::select_all(self.dialog_text_input.clone()),
+                    ]);
                 }
             }
             Message::NotifyEvents(events) => {

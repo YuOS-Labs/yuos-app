@@ -7074,13 +7074,15 @@ impl Application for App {
                 if let Some(tab) = self.tab_model.data_mut::<Tab>(entity)
                     && let Some(path) = tab.location.path_opt()
                 {
+                    let name = crate::sheet::untitled_name(path, dir);
                     return Task::batch([
                         self.dialog_pages.push_back(DialogPage::NewItem {
                             parent: path.clone(),
-                            name: String::new(),
+                            name,
                             dir,
                         }),
                         widget::text_input::focus(self.dialog_text_input.clone()),
+                        widget::text_input::select_all(self.dialog_text_input.clone()),
                     ]);
                 }
             }
@@ -9589,72 +9591,26 @@ impl Application for App {
                     widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
                 ),
             DialogPage::NewItem { parent, name, dir } => {
-                let mut dialog = widget::dialog().title(if *dir {
-                    fl!("create-new-folder")
-                } else {
-                    fl!("create-new-file")
-                });
-
-                let complete_maybe = if name.is_empty() {
-                    None
-                } else if name == "." || name == ".." {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!(
-                        "name-invalid",
-                        filename = name.as_str()
-                    )));
-                    None
-                } else if name.contains('/') {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!("name-no-slashes")));
-                    None
-                } else {
-                    let path = parent.join(name);
-                    if path.exists() {
-                        if path.is_dir() {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("folder-already-exists")));
-                        } else {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("file-already-exists")));
-                        }
-                        None
+                let (note, valid) = crate::sheet::name_status(parent, name);
+                return Some(crate::sheet::name_sheet(
+                    if *dir {
+                        fl!("create-new-folder")
                     } else {
-                        if name.starts_with('.') {
-                            dialog = dialog.tertiary_action(widget::text::body(fl!("name-hidden")));
-                        }
-                        Some(Message::DialogComplete)
-                    }
-                };
-
-                dialog
-                    .primary_action(
-                        widget::button::suggested(fl!("save"))
-                            .on_press_maybe(complete_maybe.clone()),
-                    )
-                    .secondary_action(
-                        widget::button::standard(fl!("cancel")).on_press(Message::DialogCancel),
-                    )
-                    .control(
-                        widget::column::with_children([
-                            widget::text::body(if *dir {
-                                fl!("folder-name")
-                            } else {
-                                fl!("file-name")
-                            })
-                            .into(),
-                            widget::text_input("", name.as_str())
-                                .id(self.dialog_text_input.clone())
-                                .on_input(move |name| {
-                                    Message::DialogUpdate(DialogPage::NewItem {
-                                        parent: parent.clone(),
-                                        name,
-                                        dir: *dir,
-                                    })
-                                })
-                                .on_submit_maybe(complete_maybe.map(|maybe| move |_| maybe.clone()))
-                                .into(),
-                        ])
-                        .spacing(space_xxs),
-                    )
+                        fl!("create-new-file")
+                    },
+                    name,
+                    self.dialog_text_input.clone(),
+                    note,
+                    move |name| {
+                        Message::DialogUpdate(DialogPage::NewItem {
+                            parent: parent.clone(),
+                            name,
+                            dir: *dir,
+                        })
+                    },
+                    valid.then_some(Message::DialogComplete),
+                    Message::DialogCancel,
+                ));
             }
             DialogPage::NewTag {
                 name,

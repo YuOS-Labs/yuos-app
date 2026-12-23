@@ -71,6 +71,8 @@ mount-error = 无法访问驱动器
 
 create-new-file = 新建文件
 create-new-folder = 新建文件夹
+untitled-folder = 未命名文件夹
+untitled-file = 未命名
 file-name = 文件名称
 folder-name = 文件夹名称
 file-already-exists = 同名文件已存在

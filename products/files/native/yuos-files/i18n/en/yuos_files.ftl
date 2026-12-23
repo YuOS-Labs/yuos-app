@@ -102,8 +102,10 @@ move-to-title = Select move destination
 move-to-button-label = Move
 
 ## New File/Folder Dialog
-create-new-file = Create new file
-create-new-folder = Create new folder
+create-new-file = New File
+create-new-folder = New Folder
+untitled-folder = untitled folder
+untitled-file = untitled
 file-name = File name
 folder-name = Folder name
 file-already-exists = A file with that name already exists
