@@ -59,3 +59,15 @@ error-backend-wait = Email backend wait failed: { $error }
 error-backend-response = Email backend returned invalid response (exit { $code })
 error-backend-data = Email backend returned invalid data: { $error }
 error-operation = Email operation failed
+
+reply-all = Reply all
+triage = Triage
+all-inboxes = All inboxes
+attachments = Attachments ({ $count })
+attachment-size = { $name } · { $size } bytes
+save = Save
+save-attachment = Save email attachment
+attachment-saved = Attachment saved.
+error-file-picker = File picker failed: { $error }
+error-draft-account = Choose an email account before saving a draft.
+error-send-account = Choose an email account before sending.

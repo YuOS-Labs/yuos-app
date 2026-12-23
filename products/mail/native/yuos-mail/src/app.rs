@@ -84,6 +84,7 @@ impl Provider {
 pub enum AiAction {
     Summarize,
     SmartReply,
+    Triage,
     TranslateEn,
     TranslateZh,
 }
@@ -120,6 +121,7 @@ impl Default for AddAccountState {
 
 #[derive(Debug)]
 struct ComposeState {
+    account_id: Option<String>,
     to: String,
     cc: String,
     subject: String,
@@ -130,11 +132,14 @@ struct ComposeState {
     ai_style: usize,
     busy: bool,
     error: Option<String>,
+    in_reply_to: Option<String>,
+    references: Option<String>,
 }
 
 impl ComposeState {
     fn new(to: String, cc: String, subject: String, body: &str, draft_id: Option<String>) -> Self {
         Self {
+            account_id: None,
             to,
             cc,
             subject,
@@ -145,6 +150,8 @@ impl ComposeState {
             ai_style: 0,
             busy: false,
             error: None,
+            in_reply_to: None,
+            references: None,
         }
     }
 }
@@ -159,7 +166,7 @@ pub enum Message {
     AccountsLoaded(Result<Vec<Account>, String>, Option<String>),
     OAuthStatusesLoaded(Result<OAuthStatuses, String>),
     AccountSelected(usize),
-    FoldersLoaded(Result<Vec<Folder>, String>),
+    FoldersLoaded(Result<(Vec<Folder>, Option<String>), String>),
     FolderSelected(String),
     SearchChanged(String),
     SearchClear,
@@ -169,6 +176,10 @@ pub enum Message {
     MessagesLoaded(Result<Vec<MessageSummary>, String>),
     MessageSelected(String),
     MessageLoaded(Result<FullMessage, String>),
+    MessageMarkedRead(Result<Option<String>, String>),
+    DownloadAttachment(String, String),
+    AttachmentSavePath(Result<Option<(String, String, String, String)>, String>),
+    AttachmentDownloaded(Result<(), String>),
     DeepLinkMessageLoaded(Result<FullMessage, String>),
     MoveSelected(String),
     MoveFinished(Result<(), String>),
@@ -186,6 +197,7 @@ pub enum Message {
     AccountConnected(Result<String, String>),
     OpenCompose,
     ReplySelected,
+    ReplyAllSelected,
     ForwardSelected,
     EditSelectedDraft,
     SendSelectedDraft,
@@ -290,13 +302,152 @@ fn parse_sender(raw: &str) -> (String, String) {
 }
 
 fn short_date(iso: &str) -> String {
-    if iso.len() >= 16 && iso.contains('T') {
-        let date = &iso[5..10];
-        let time = &iso[11..16];
-        format!("{date} {time}")
-    } else {
-        iso.chars().take(10).collect()
+    let Some(timestamp) = parse_rfc3339_timestamp(iso) else {
+        return iso.chars().take(10).collect();
+    };
+    #[cfg(target_os = "linux")]
+    {
+        let mut local = LinuxTm::default();
+        if unsafe { localtime_r(&timestamp, &mut local) }.is_null() {
+            return iso.chars().take(16).collect();
+        }
+        return format!(
+            "{:02}-{:02} {:02}:{:02}",
+            local.tm_mon + 1,
+            local.tm_mday,
+            local.tm_hour,
+            local.tm_min
+        );
     }
+    #[cfg(not(target_os = "linux"))]
+    {
+        iso.chars().take(16).collect()
+    }
+}
+
+fn parse_rfc3339_timestamp(value: &str) -> Option<i64> {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || bytes.get(4) != Some(&b'-')
+        || bytes.get(7) != Some(&b'-')
+        || !matches!(bytes.get(10), Some(b'T' | b't'))
+        || bytes.get(13) != Some(&b':')
+        || bytes.get(16) != Some(&b':')
+    {
+        return None;
+    }
+    let number = |range: std::ops::Range<usize>| -> Option<i64> {
+        let digits = bytes.get(range)?;
+        digits.iter().try_fold(0i64, |value, byte| {
+            byte.is_ascii_digit()
+                .then(|| value * 10 + i64::from(byte - b'0'))
+        })
+    };
+    let year = number(0..4)?;
+    let month = number(5..7)?;
+    let day = number(8..10)?;
+    let hour = number(11..13)?;
+    let minute = number(14..16)?;
+    let second = number(17..19)?;
+    if !(1..=12).contains(&month) || !(0..=23).contains(&hour)
+        || !(0..=59).contains(&minute) || !(0..=60).contains(&second)
+    {
+        return None;
+    }
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let month_days = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if day < 1 || day > month_days[(month - 1) as usize] {
+        return None;
+    }
+
+    let mut zone = 19;
+    if bytes.get(zone) == Some(&b'.') {
+        zone += 1;
+        let fraction_start = zone;
+        while bytes.get(zone).is_some_and(u8::is_ascii_digit) {
+            zone += 1;
+        }
+        if fraction_start == zone {
+            return None;
+        }
+    }
+    let offset = match bytes.get(zone)? {
+        b'Z' | b'z' if zone + 1 == bytes.len() => 0,
+        sign @ (b'+' | b'-') if bytes.get(zone + 3) == Some(&b':') => {
+            let hours = number(zone + 1..zone + 3)?;
+            let minutes = number(zone + 4..zone + 6)?;
+            if hours > 23 || minutes > 59 || zone + 6 != bytes.len() {
+                return None;
+            }
+
+            let offset = hours * 3600 + minutes * 60;
+            if *sign == b'+' { offset } else { -offset }
+        }
+        _ => return None,
+    };
+
+    let adjusted_year = year - i64::from(month <= 2);
+    let era = if adjusted_year >= 0 {
+        adjusted_year
+    } else {
+        adjusted_year - 399
+    } / 400;
+    let year_of_era = adjusted_year - era * 400;
+    let adjusted_month = month + if month > 2 { -3 } else { 9 };
+    let day_of_year = (153 * adjusted_month + 2) / 5 + day - 1;
+    let day_of_era =
+        year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146097 + day_of_era - 719468;
+    Some(days * 86400 + hour * 3600 + minute * 60 + second - offset)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_rfc3339_timestamp;
+
+    #[test]
+    fn parses_equivalent_rfc3339_offsets() {
+        assert_eq!(
+            parse_rfc3339_timestamp("1970-01-01T01:00:00+01:00"),
+            parse_rfc3339_timestamp("1970-01-01T00:00:00Z")
+        );
+        assert_eq!(
+            parse_rfc3339_timestamp("1970-01-01T00:00:00.25Z"),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_rfc3339_timezones() {
+        assert_eq!(parse_rfc3339_timestamp("1970-01-01T00:00:00"), None);
+        assert_eq!(parse_rfc3339_timestamp("1970-01-01T00:00:00.Z"), None);
+        assert_eq!(
+            parse_rfc3339_timestamp("1970-01-01T00:00:00Zextra"),
+            None
+        );
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[repr(C)]
+#[derive(Default)]
+struct LinuxTm {
+    tm_sec: i32,
+    tm_min: i32,
+    tm_hour: i32,
+    tm_mday: i32,
+    tm_mon: i32,
+    tm_year: i32,
+    tm_wday: i32,
+    tm_yday: i32,
+    tm_isdst: i32,
+    tm_gmtoff: i64,
+    tm_zone: *const std::ffi::c_char,
+}
+
+#[cfg(target_os = "linux")]
+unsafe extern "C" {
+    fn localtime_r(timep: *const i64, result: *mut LinuxTm) -> *mut LinuxTm;
 }
 
 fn format_recipients(val: &serde_json::Value) -> String {
@@ -309,6 +460,21 @@ fn format_recipients(val: &serde_json::Value) -> String {
             .join(", "),
         _ => String::new(),
     }
+}
+
+fn recipient_addresses(val: &serde_json::Value) -> Vec<String> {
+    let values: Vec<&str> = match val {
+        serde_json::Value::String(value) => value.split(',').collect(),
+        serde_json::Value::Array(items) => items.iter().filter_map(|item| item.as_str()).collect(),
+        _ => Vec::new(),
+    };
+    values
+        .into_iter()
+        .filter_map(|value| {
+            let (_, address) = parse_sender(value);
+            (!address.is_empty()).then_some(address)
+        })
+        .collect()
 }
 
 impl MailApp {
@@ -629,6 +795,12 @@ impl MailApp {
                         .on_press(Message::ReplySelected),
                 )
                 .push(
+                    button::custom(text::caption(fl!("reply-all")).size(11.5))
+                        .padding([5, 8])
+                        .class(glass::tool())
+                        .on_press(Message::ReplyAllSelected),
+                )
+                .push(
                     button::custom(sym_icon(ICON_FORWARD, 15))
                         .padding(7)
                         .class(glass::tool())
@@ -704,6 +876,7 @@ impl MailApp {
                         row![
                             chip(fl!("summarize"), AiAction::Summarize),
                             chip(fl!("smart-reply"), AiAction::SmartReply),
+                            chip(fl!("triage"), AiAction::Triage),
                             chip(fl!("translate-en"), AiAction::TranslateEn),
                             chip(fl!("translate-zh"), AiAction::TranslateZh),
                         ]
@@ -810,6 +983,42 @@ impl MailApp {
                 })
                 .size(14.0),
             );
+            if !msg.attachments.is_empty() {
+                content = content.push(
+                    column![
+                        text::body(fl!("attachments", count = msg.attachments.len()))
+                            .size(13.0)
+                            .font(font::semibold()),
+                        Column::with_children(
+                            msg.attachments
+                                .iter()
+                                .map(|attachment| {
+                                    row![
+                                        text::caption(fl!(
+                                            "attachment-size",
+                                            name = attachment.name.clone(),
+                                            size = attachment.size
+                                        ))
+                                        .width(Length::Fill),
+                                        button::custom(text::caption(fl!("save")).size(11.5))
+                                            .padding([3, 8])
+                                            .class(glass::tool())
+                                            .on_press(Message::DownloadAttachment(
+                                                attachment.id.clone(),
+                                                attachment.name.clone(),
+                                            )),
+                                    ]
+                                    .spacing(8)
+                                    .align_y(Alignment::Center)
+                                    .into()
+                                })
+                                .collect::<Vec<_>>(),
+                        )
+                        .spacing(4),
+                    ]
+                    .spacing(6),
+                );
+            }
 
             if self.active_folder == "Drafts" {
                 content = content.push(
@@ -1246,10 +1455,13 @@ impl Application for MailApp {
                 action::app(Message::OAuthStatusesLoaded(res))
             }),
             match open_uri.as_deref() {
-                Some("yuos-app://email/compose") => Task::done(action::app(Message::OpenCompose)),
+                Some("yuos-app://yuos-mail/compose")
+                | Some("yuos-app://email/compose") => {
+                    Task::done(action::app(Message::OpenCompose))
+                }
                 Some(uri) => match yuos_sdk::objects::parse_reference(uri) {
                     Ok(reference)
-                        if reference.app_id == "email"
+                        if matches!(reference.app_id.as_str(), "yuos-mail" | "email")
                             && reference.object_type == "mail-message" =>
                     {
                         Task::perform(
@@ -1296,11 +1508,27 @@ impl Application for MailApp {
                 self.loading_accounts = false;
                 self.notice = None;
                 self.accounts = accounts;
+                if self.accounts.len() > 1 {
+                    self.accounts.insert(
+                        0,
+                        Account {
+                            id: "*".into(),
+                            name: fl!("all-inboxes"),
+                            email: String::new(),
+                            backend: "all".into(),
+                            imap_endpoint: String::new(),
+                            smtp_endpoint: String::new(),
+                            default: false,
+                        },
+                    );
+                }
                 self.account_labels = self
                     .accounts
                     .iter()
                     .map(|a| {
-                        if !a.email.is_empty() {
+                        if a.id == "*" {
+                            fl!("all-inboxes")
+                        } else if !a.email.is_empty() {
                             a.email.clone()
                         } else {
                             a.name.clone()
@@ -1311,7 +1539,13 @@ impl Application for MailApp {
                 let desired = select.or_else(|| self.active_account.clone());
                 self.active_account = desired
                     .filter(|id| self.accounts.iter().any(|a| &a.id == id))
-                    .or_else(|| self.accounts.first().map(|a| a.id.clone()));
+                    .or_else(|| {
+                        self.accounts
+                            .iter()
+                            .find(|account| account.id == "*")
+                            .or_else(|| self.accounts.first())
+                            .map(|account| account.id.clone())
+                    });
 
                 if self.active_account.is_some() {
                     return self.reload_folders();
@@ -1337,8 +1571,9 @@ impl Application for MailApp {
                     return self.reload_folders();
                 }
             }
-            Message::FoldersLoaded(Ok(folders)) => {
+            Message::FoldersLoaded(Ok((folders, sync_error))) => {
                 self.folders = folders;
+                self.notice = sync_error;
                 if !self.folders.iter().any(|f| f.id == self.active_folder)
                     && let Some(first) = self.folders.first()
                 {
@@ -1405,7 +1640,67 @@ impl Application for MailApp {
                 });
             }
             Message::MessageLoaded(Ok(msg)) => {
+                let mark_read = msg.clone();
                 self.selected_message = Some(msg);
+                return Task::perform(backend::mark_read(mark_read), |res| {
+                    action::app(Message::MessageMarkedRead(res))
+                });
+            }
+            Message::MessageMarkedRead(Ok(sync_error)) => {
+                if let Some(message) = &mut self.selected_message {
+                    message.unread = false;
+                }
+                self.notice = sync_error;
+                return self.reload_folders();
+            }
+            Message::MessageMarkedRead(Err(err)) => {
+                self.notice = Some(err);
+            }
+            Message::DownloadAttachment(attachment_id, name) => {
+                let Some(message) = self.selected_message.as_ref() else {
+                    return Task::none();
+                };
+                let account = message.account.clone();
+                let message_id = message.id.clone();
+                let default_name = std::path::Path::new(&name)
+                    .file_name()
+                    .and_then(|value| value.to_str())
+                    .filter(|value| !value.is_empty())
+                    .unwrap_or("attachment")
+                    .to_string();
+                let title = fl!("save-attachment");
+                return Task::perform(
+                    tokio::task::spawn_blocking(move || {
+                        yuos_sdk::gui::save_file(&default_name, &title)
+                            .map(|path| path.map(|path| (account, message_id, attachment_id, path)))
+                    }),
+                    |result| {
+                        action::app(Message::AttachmentSavePath(match result {
+                            Ok(Ok(Some((account, message_id, attachment_id, path)))) => {
+                                Ok(Some((account, message_id, attachment_id, path)))
+                            }
+                            Ok(Ok(None)) => Ok(None),
+                            Ok(Err(error)) => Err(error),
+                            Err(error) => Err(fl!("error-file-picker", error = error.to_string())),
+                        }))
+                    },
+                );
+            }
+            Message::AttachmentSavePath(Ok(Some((account, message_id, attachment_id, path)))) => {
+                return Task::perform(
+                    backend::download_attachment(account, message_id, attachment_id, path),
+                    |result| action::app(Message::AttachmentDownloaded(result)),
+                );
+            }
+            Message::AttachmentSavePath(Ok(None)) => {}
+            Message::AttachmentSavePath(Err(err)) => {
+                self.notice = Some(err);
+            }
+            Message::AttachmentDownloaded(Ok(())) => {
+                self.notice = Some(fl!("attachment-saved"));
+            }
+            Message::AttachmentDownloaded(Err(err)) => {
+                self.notice = Some(err);
             }
             Message::MessageLoaded(Err(err)) => {
                 self.notice = Some(err);
@@ -1421,9 +1716,10 @@ impl Application for MailApp {
                 self.notice = Some(err);
             }
             Message::MoveSelected(folder) => {
-                if let (Some(acct), Some(id)) =
-                    (self.active_account.clone(), self.selected_id.clone())
+                if let (Some(message), Some(id)) =
+                    (self.selected_message.as_ref(), self.selected_id.clone())
                 {
+                    let acct = message.account.clone();
                     return Task::perform(backend::move_message(acct, id, folder), |res| {
                         action::app(Message::MoveFinished(res))
                     });
@@ -1543,13 +1839,26 @@ impl Application for MailApp {
             }
             Message::OpenCompose => {
                 self.add_account = None;
-                self.compose = Some(ComposeState::new(
+                let mut compose = ComposeState::new(
                     String::new(),
                     String::new(),
                     String::new(),
                     "",
                     None,
-                ));
+                );
+                compose.account_id = self
+                    .active_account
+                    .as_ref()
+                    .filter(|id| id.as_str() != "*")
+                    .and_then(|id| self.accounts.iter().find(|account| &account.id == id))
+                    .or_else(|| {
+                        self.accounts
+                            .iter()
+                            .find(|account| account.default && account.id != "*")
+                    })
+                    .or_else(|| self.accounts.iter().find(|account| account.id != "*"))
+                    .map(|account| account.id.clone());
+                self.compose = Some(compose);
             }
             Message::ReplySelected => {
                 if let Some(msg) = &self.selected_message {
@@ -1559,7 +1868,64 @@ impl Application for MailApp {
                     } else {
                         format!("Re: {}", msg.subject)
                     };
-                    self.compose = Some(ComposeState::new(addr, String::new(), subj, "", None));
+                    let mut compose = ComposeState::new(addr, String::new(), subj, "", None);
+                    compose.account_id = Some(msg.account.clone());
+                    compose.in_reply_to = Some(msg.rfc_message_id.clone());
+                    let references = msg.references.trim();
+                    compose.references = Some(if references.is_empty() {
+                        msg.rfc_message_id.clone()
+                    } else if references.split_whitespace().any(|id| id == msg.rfc_message_id) {
+                        references.to_string()
+                    } else {
+                        format!("{references} {}", msg.rfc_message_id)
+                    });
+                    self.compose = Some(compose);
+                }
+            }
+            Message::ReplyAllSelected => {
+                if let Some(msg) = &self.selected_message {
+                    let (_, sender) = parse_sender(&msg.sender);
+                    let own_address = self
+                        .accounts
+                        .iter()
+                        .find(|account| account.id == msg.account)
+                        .map(|account| account.email.to_ascii_lowercase())
+                        .unwrap_or_default();
+                    let sender_lower = sender.to_ascii_lowercase();
+                    let mut cc = Vec::new();
+                    for address in recipient_addresses(&msg.recipients)
+                        .into_iter()
+                        .chain(recipient_addresses(&msg.cc))
+                    {
+                        let address_lower = address.to_ascii_lowercase();
+                        if !address_lower.is_empty()
+                            && address_lower != own_address
+                            && address_lower != sender_lower
+                            && !cc
+                                .iter()
+                                .any(|existing: &String| existing.eq_ignore_ascii_case(&address))
+                        {
+                            cc.push(address);
+                        }
+                    }
+                    let subject = if msg.subject.to_ascii_lowercase().starts_with("re:") {
+                        msg.subject.clone()
+                    } else {
+                        format!("Re: {}", msg.subject)
+                    };
+                    let mut compose =
+                        ComposeState::new(sender, cc.join(", "), subject, "", None);
+                    compose.account_id = Some(msg.account.clone());
+                    compose.in_reply_to = Some(msg.rfc_message_id.clone());
+                    let references = msg.references.trim();
+                    compose.references = Some(if references.is_empty() {
+                        msg.rfc_message_id.clone()
+                    } else if references.split_whitespace().any(|id| id == msg.rfc_message_id) {
+                        references.to_string()
+                    } else {
+                        format!("{references} {}", msg.rfc_message_id)
+                    });
+                    self.compose = Some(compose);
                 }
             }
             Message::ForwardSelected => {
@@ -1570,30 +1936,39 @@ impl Application for MailApp {
                         format!("Fwd: {}", msg.subject)
                     };
                     let body = format!("\n\n--- {} ---\n{}", fl!("forwarded"), msg.body);
-                    self.compose = Some(ComposeState::new(
+                    let mut compose = ComposeState::new(
                         String::new(),
                         String::new(),
                         subj,
                         &body,
                         None,
-                    ));
+                    );
+                    compose.account_id = Some(msg.account.clone());
+                    self.compose = Some(compose);
                 }
             }
             Message::EditSelectedDraft => {
                 if let Some(msg) = &self.selected_message {
-                    self.compose = Some(ComposeState::new(
+                    let mut compose = ComposeState::new(
                         format_recipients(&msg.recipients),
                         format_recipients(&msg.cc),
                         msg.subject.clone(),
                         &msg.body,
                         Some(msg.id.clone()),
-                    ));
+                    );
+                    compose.account_id = Some(msg.account.clone());
+                    compose.in_reply_to = (!msg.in_reply_to.is_empty())
+                        .then(|| msg.in_reply_to.clone());
+                    compose.references =
+                        (!msg.references.is_empty()).then(|| msg.references.clone());
+                    self.compose = Some(compose);
                 }
             }
             Message::SendSelectedDraft => {
-                if let (Some(acct), Some(id)) =
-                    (self.active_account.clone(), self.selected_id.clone())
+                if let (Some(message), Some(id)) =
+                    (self.selected_message.as_ref(), self.selected_id.clone())
                 {
+                    let acct = message.account.clone();
                     return Task::perform(backend::send_draft(acct, id), |res| {
                         action::app(Message::MoveFinished(res))
                     });
@@ -1678,10 +2053,11 @@ impl Application for MailApp {
                 }
             }
             Message::ComposeSaveDraft => {
-                let Some(acct) = self.active_account.clone() else {
+                let Some(c) = &mut self.compose else {
                     return Task::none();
                 };
-                let Some(c) = &mut self.compose else {
+                let Some(acct) = c.account_id.clone() else {
+                    c.error = Some(fl!("error-draft-account"));
                     return Task::none();
                 };
                 if c.to.trim().is_empty() || c.subject.trim().is_empty() {
@@ -1690,23 +2066,26 @@ impl Application for MailApp {
                 }
                 c.busy = true;
                 c.error = None;
-                let (to, cc, subject, body, draft_id) = (
+                let (to, cc, subject, body, draft_id, in_reply_to, references) = (
                     c.to.trim().to_string(),
                     c.cc.trim().to_string(),
                     c.subject.trim().to_string(),
                     c.body.text(),
                     c.draft_id.clone(),
+                    c.in_reply_to.clone(),
+                    c.references.clone(),
                 );
                 return Task::perform(
-                    backend::save_draft(acct, to, cc, subject, body, draft_id),
+                    backend::save_draft(acct, to, cc, subject, body, draft_id, in_reply_to, references),
                     |res| action::app(Message::ComposeDone(res)),
                 );
             }
             Message::ComposeSend => {
-                let Some(acct) = self.active_account.clone() else {
+                let Some(c) = &mut self.compose else {
                     return Task::none();
                 };
-                let Some(c) = &mut self.compose else {
+                let Some(acct) = c.account_id.clone() else {
+                    c.error = Some(fl!("error-send-account"));
                     return Task::none();
                 };
                 let body = c.body.text();
@@ -1716,14 +2095,17 @@ impl Application for MailApp {
                 }
                 c.busy = true;
                 c.error = None;
-                let (to, cc, subject) = (
+                let (to, cc, subject, in_reply_to, references) = (
                     c.to.trim().to_string(),
                     c.cc.trim().to_string(),
                     c.subject.trim().to_string(),
+                    c.in_reply_to.clone(),
+                    c.references.clone(),
                 );
-                return Task::perform(backend::send_message(acct, to, cc, subject, body), |res| {
-                    action::app(Message::ComposeDone(res))
-                });
+                return Task::perform(
+                    backend::send_message(acct, to, cc, subject, body, in_reply_to, references),
+                    |res| action::app(Message::ComposeDone(res)),
+                );
             }
             Message::ComposeDone(Ok(())) => {
                 self.compose = None;
@@ -1748,6 +2130,7 @@ impl Application for MailApp {
                 let (kind, target) = match act {
                     AiAction::Summarize => ("summarize", None),
                     AiAction::SmartReply => ("smart_reply", None),
+                    AiAction::Triage => ("triage", None),
                     AiAction::TranslateEn => ("translate", Some("English".into())),
                     AiAction::TranslateZh => ("translate", Some("Simplified Chinese".into())),
                 };

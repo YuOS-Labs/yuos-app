@@ -140,6 +140,8 @@ def parse_mime_bytes(raw_bytes: bytes, fallback_id: str | None = None) -> dict[s
     snippet = " ".join(body.split())[:200]
     return {
         "rfc_message_id": rfc_id,
+        "in_reply_to": str(msg.get("In-Reply-To") or "").strip(),
+        "references": str(msg.get("References") or "").strip(),
         "sender": sender,
         "recipients": to_header,
         "cc": cc_header,
@@ -161,6 +163,8 @@ def build_rfc822_message(
     body: str,
     cc: str | None = None,
     rfc_message_id: str | None = None,
+    in_reply_to: str | None = None,
+    references: str | None = None,
 ) -> tuple[str, EmailMessage]:
     msg = EmailMessage()
     msg_id = rfc_message_id or make_msgid(domain="yuos.local")
@@ -171,6 +175,10 @@ def build_rfc822_message(
     msg["Subject"] = subject
     msg["Date"] = formatdate(localtime=False)
     msg["Message-ID"] = msg_id
+    if in_reply_to and in_reply_to.strip():
+        msg["In-Reply-To"] = in_reply_to.strip()
+    if references and references.strip():
+        msg["References"] = references.strip()
     msg.set_content(body)
     return msg_id, msg
 
@@ -183,11 +191,14 @@ def send_remote(
     body: str,
     cc: str | None = None,
     rfc_message_id: str | None = None,
+    in_reply_to: str | None = None,
+    references: str | None = None,
 ) -> str:
     backend = account.get("backend") or "local"
     sender = account.get("email") or account["id"]
     msg_id, msg = build_rfc822_message(
-        sender=sender, to=to, subject=subject, body=body, cc=cc, rfc_message_id=rfc_message_id,
+        sender=sender, to=to, subject=subject, body=body, cc=cc,
+        rfc_message_id=rfc_message_id, in_reply_to=in_reply_to, references=references,
     )
     if backend == "himalaya":
         binary = shutil.which("himalaya")
@@ -257,6 +268,231 @@ def send_remote(
         return msg_id
 
     return msg_id
+
+
+def set_remote_read(
+    account: dict[str, Any],
+    *,
+    folder: str,
+    rfc_message_id: str,
+    unread: bool,
+) -> None:
+    if any(char in rfc_message_id for char in "\r\n"):
+        raise ValueError("invalid RFC message id")
+    backend = account.get("backend") or "local"
+    if backend == "local":
+        return
+    if backend == "imap":
+        endpoint = account.get("imap_endpoint")
+        if not endpoint:
+            raise ValueError("IMAP endpoint is required to update message flags")
+        host, port = parse_endpoint(endpoint, 993)
+        context = ssl.create_default_context()
+        client = (
+            imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
+            if port == 143
+            else imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
+        )
+        try:
+            if port == 143:
+                client.starttls(ssl_context=context)
+            username = account.get("username") or account.get("email") or ""
+            if username:
+                client.login(username, account.get("password") or "")
+            status, _ = client.select(folder)
+            if status != "OK":
+                raise RuntimeError(f"IMAP folder could not be selected: {folder}")
+            status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
+            if status != "OK" or not data or not data[0]:
+                raise RuntimeError("message was not found on the IMAP server")
+            flag = r"(\Seen)"
+            operation = "+FLAGS.SILENT" if not unread else "-FLAGS.SILENT"
+            for uid in data[0].split():
+                status, _ = client.uid("store", uid, operation, flag)
+                if status != "OK":
+                    raise RuntimeError("IMAP server rejected the read-state update")
+        finally:
+            try:
+                client.logout()
+            except Exception:
+                pass
+        return
+    if backend == "gmail":
+        query = urllib.parse.urlencode(
+            {"q": f"rfc822msgid:{rfc_message_id.strip('<>')}", "maxResults": "10"}
+        )
+        listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
+        messages = listing.get("messages") or []
+        if not messages:
+            raise RuntimeError("message was not found in Gmail")
+        for item in messages:
+            message_id = item.get("id")
+            if not isinstance(message_id, str) or not message_id:
+                continue
+            _oauth_json(
+                "gmail",
+                "POST",
+                f"{_GMAIL_API}/messages/{urllib.parse.quote(message_id)}/modify",
+                {
+                    "addLabelIds": ["UNREAD"] if unread else [],
+                    "removeLabelIds": [] if unread else ["UNREAD"],
+                },
+            )
+        return
+    if backend == "outlook":
+        escaped_id = rfc_message_id.replace("'", "''")
+        filter_value = f"internetMessageId eq '{escaped_id}'"
+        query = urllib.parse.urlencode({"$filter": filter_value, "$select": "id"})
+        listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
+        messages = listing.get("value") or []
+        if not messages:
+            raise RuntimeError("message was not found in Outlook")
+        for item in messages:
+            message_id = item.get("id")
+            if isinstance(message_id, str) and message_id:
+                _oauth_json(
+                    "outlook",
+                    "PATCH",
+                    f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}",
+                    {"isRead": not unread},
+                )
+        return
+    raise ValueError(f"remote read-state updates are not supported for {backend}")
+
+
+def move_remote_message(
+    account: dict[str, Any],
+    *,
+    source_folder: str,
+    target_folder: str,
+    rfc_message_id: str,
+) -> None:
+    if source_folder == target_folder:
+        return
+    if any(char in rfc_message_id for char in "\r\n"):
+        raise ValueError("invalid RFC message id")
+    backend = account.get("backend") or "local"
+    if backend == "local":
+        return
+    if backend == "imap":
+        endpoint = account.get("imap_endpoint")
+        if not endpoint:
+            raise ValueError("IMAP endpoint is required to move messages")
+        host, port = parse_endpoint(endpoint, 993)
+        context = ssl.create_default_context()
+        client = (
+            imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
+            if port == 143
+            else imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
+        )
+        try:
+            if port == 143:
+                client.starttls(ssl_context=context)
+            username = account.get("username") or account.get("email") or ""
+            if username:
+                client.login(username, account.get("password") or "")
+            status, _ = client.select(source_folder)
+            if status != "OK":
+                raise RuntimeError(f"IMAP folder could not be selected: {source_folder}")
+            status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
+            if status != "OK" or not data or not data[0]:
+                raise RuntimeError("message was not found on the IMAP server")
+            if b"UIDPLUS" not in client.capabilities:
+                raise RuntimeError("IMAP server lacks UIDPLUS; safe message move is unavailable")
+            mailbox = client._quote(target_folder)
+            for uid in data[0].split():
+                status, _ = client.uid("copy", uid, mailbox)
+                if status != "OK":
+                    raise RuntimeError("IMAP server rejected the message copy")
+                status, _ = client.uid("store", uid, "+FLAGS.SILENT", r"(\Deleted)")
+                if status != "OK":
+                    raise RuntimeError("IMAP server rejected the source deletion")
+                status, _ = client.uid("expunge", uid)
+                if status != "OK":
+                    raise RuntimeError("IMAP server rejected the source expunge")
+        finally:
+            try:
+                client.logout()
+            except Exception:
+                pass
+        return
+    if backend == "gmail":
+        labels = _oauth_json("gmail", "GET", f"{_GMAIL_API}/labels").get("labels") or []
+        aliases = {"INBOX": "INBOX", "Drafts": "DRAFT", "Sent": "SENT", "Trash": "TRASH"}
+
+        def find_label(folder: str) -> str | None:
+            if folder == "Archive":
+                return None
+            alias = aliases.get(folder)
+            for label in labels:
+                label_id = str(label.get("id") or "")
+                label_name = str(label.get("name") or "")
+                if label_id == alias or label_name == folder:
+                    return label_id
+            raise ValueError(f"Gmail folder is unavailable: {folder}")
+
+        source_label = find_label(source_folder)
+        target_label = find_label(target_folder)
+        query = urllib.parse.urlencode(
+            {"q": f"rfc822msgid:{rfc_message_id.strip('<>')}", "maxResults": "10"}
+        )
+        listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
+        messages = listing.get("messages") or []
+        if not messages:
+            raise RuntimeError("message was not found in Gmail")
+        add_labels = [target_label] if target_label else []
+        remove_labels = [source_label] if source_label else []
+        for item in messages:
+            message_id = item.get("id")
+            if isinstance(message_id, str) and message_id:
+                _oauth_json(
+                    "gmail",
+                    "POST",
+                    f"{_GMAIL_API}/messages/{urllib.parse.quote(message_id)}/modify",
+                    {"addLabelIds": add_labels, "removeLabelIds": remove_labels},
+                )
+        return
+    if backend == "outlook":
+        escaped_id = rfc_message_id.replace("'", "''")
+        query = urllib.parse.urlencode(
+            {"$filter": f"internetMessageId eq '{escaped_id}'", "$select": "id"}
+        )
+        listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
+        messages = listing.get("value") or []
+        if not messages:
+            raise RuntimeError("message was not found in Outlook")
+        destination_map = {
+            "INBOX": "inbox",
+            "Drafts": "drafts",
+            "Sent": "sentitems",
+            "Archive": "archive",
+            "Trash": "deleteditems",
+        }
+        destination = destination_map.get(target_folder)
+        if not destination:
+            folders = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders?$top=50")
+            destination = next(
+                (
+                    str(item.get("id"))
+                    for item in folders.get("value") or []
+                    if str(item.get("displayName") or "").casefold()
+                    == target_folder.casefold()
+                ),
+                None,
+            )
+        if not destination:
+            raise ValueError(f"Outlook folder is unavailable: {target_folder}")
+        for item in messages:
+            message_id = item.get("id")
+            if isinstance(message_id, str) and message_id:
+                _oauth_json(
+                    "outlook",
+                    "POST",
+                    f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}/move",
+                    {"destinationId": destination},
+                )
+        return
+    raise ValueError(f"remote message moves are not supported for {backend}")
 
 
 def fetch_remote_messages(

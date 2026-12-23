@@ -59,3 +59,15 @@ error-backend-wait = 邮件服务运行失败：{ $error }
 error-backend-response = 邮件服务返回了无效的响应（退出码 { $code }）
 error-backend-data = 邮件服务返回了无效的数据：{ $error }
 error-operation = 邮件操作失败
+
+reply-all = 回复全部
+triage = 分类
+all-inboxes = 全部收件箱
+attachments = 附件（{ $count }）
+attachment-size = { $name } · { $size } 字节
+save = 保存
+save-attachment = 保存邮件附件
+attachment-saved = 附件已保存。
+error-file-picker = 文件选择失败：{ $error }
+error-draft-account = 请先选择邮箱账户再保存草稿。
+error-send-account = 请先选择邮箱账户再发送。

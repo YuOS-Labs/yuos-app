@@ -76,3 +76,123 @@ def test_invite_response_requests_os_calendar_write_with_mailbox_and_organizer()
         response="accept",
         approval_id=None,
     )
+
+
+def test_reply_message_preserves_rfc822_thread_headers():
+    _, message = email.transport.build_rfc822_message(
+        sender="local@example.com",
+        to="sender@example.com",
+        subject="Re: Update",
+        body="Thanks",
+        in_reply_to="<original@example.com>",
+        references="<root@example.com> <original@example.com>",
+    )
+
+    assert message["In-Reply-To"] == "<original@example.com>"
+    assert message["References"] == "<root@example.com> <original@example.com>"
+    parsed = email.transport.parse_mime_bytes(message.as_bytes())
+    assert parsed["in_reply_to"] == "<original@example.com>"
+    assert parsed["references"] == "<root@example.com> <original@example.com>"
+
+
+def test_gmail_read_state_updates_unread_label_for_matching_message():
+    with patch.object(
+        email.transport,
+        "_oauth_json",
+        side_effect=[
+            {"messages": [{"id": "gmail-message-id"}]},
+            {},
+        ],
+    ) as request:
+        email.transport.set_remote_read(
+            {"backend": "gmail"},
+            folder="INBOX",
+            rfc_message_id="<message@example.com>",
+            unread=False,
+        )
+
+    request.assert_any_call(
+        "gmail",
+        "POST",
+        f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify",
+        {"addLabelIds": [], "removeLabelIds": ["UNREAD"]},
+    )
+
+
+def test_gmail_move_updates_labels_without_losing_message():
+    with patch.object(
+        email.transport,
+        "_oauth_json",
+        side_effect=[
+            {
+                "labels": [
+                    {"id": "INBOX", "name": "INBOX"},
+                    {"id": "TRASH", "name": "TRASH"},
+                ]
+            },
+            {"messages": [{"id": "gmail-message-id"}]},
+            {},
+        ],
+    ) as request:
+        email.transport.move_remote_message(
+            {"backend": "gmail"},
+            source_folder="INBOX",
+            target_folder="Trash",
+            rfc_message_id="<message@example.com>",
+        )
+
+    request.assert_any_call(
+        "gmail",
+        "POST",
+        f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify",
+        {"addLabelIds": ["TRASH"], "removeLabelIds": ["INBOX"]},
+    )
+
+
+def test_offline_folder_refresh_keeps_local_folders_available():
+    with tempfile.TemporaryDirectory() as data_dir:
+        with patch.dict(os.environ, {"YUOS_DATA_DIR": data_dir}):
+            with email._mailbox_rw() as conn:
+                conn.execute(
+                    "UPDATE accounts SET backend = 'gmail' WHERE id = ?",
+                    (DEFAULT_ACCOUNT,),
+                )
+            with patch.object(
+                email.transport,
+                "fetch_remote_folders",
+                side_effect=RuntimeError("offline"),
+            ):
+                result = email.cmd_folders([f"--account={DEFAULT_ACCOUNT}"])
+
+    assert any(folder["id"] == "INBOX" for folder in result["folders"])
+    assert result["sync_error"] == "offline"
+
+
+def test_fts_replacement_removes_old_terms_and_indexes_new_content():
+    with tempfile.TemporaryDirectory() as data_dir:
+        with patch.dict(os.environ, {"YUOS_DATA_DIR": data_dir}):
+            email.store_incoming_message(
+                DEFAULT_ACCOUNT,
+                sender="sender@example.com",
+                to="local@yuos.local",
+                subject="Old searchable phrase",
+                body="old body term",
+                rfc_message_id="<replace@example.com>",
+            )
+            email.store_incoming_message(
+                DEFAULT_ACCOUNT,
+                sender="sender@example.com",
+                to="local@yuos.local",
+                subject="New searchable phrase",
+                body="new body term",
+                rfc_message_id="<replace@example.com>",
+            )
+            old = email.cmd_search(
+                [f"--account={DEFAULT_ACCOUNT}", "--query=subject:Old"]
+            )
+            new = email.cmd_search(
+                [f"--account={DEFAULT_ACCOUNT}", "--query=subject:New"]
+            )
+
+    assert old["messages"] == []
+    assert len(new["messages"]) == 1

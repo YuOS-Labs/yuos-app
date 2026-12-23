@@ -141,6 +141,10 @@ def _lock(path: str) -> int:
 
 
 def _init_tables(conn: sqlite3.Connection) -> None:
+    conn.execute("PRAGMA recursive_triggers = ON")
+    has_search_index = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'messages_fts'"
+    ).fetchone() is not None
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS accounts (
@@ -180,6 +184,8 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             date_iso TEXT NOT NULL,
             date_ms INTEGER NOT NULL,
             unread INTEGER NOT NULL DEFAULT 1,
+            in_reply_to TEXT NOT NULL DEFAULT '',
+            references_header TEXT NOT NULL DEFAULT '',
             UNIQUE (account_id, folder_id, rfc_message_id)
         );
         CREATE TABLE IF NOT EXISTS attachments (
@@ -194,8 +200,36 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             content BLOB NOT NULL,
             PRIMARY KEY (account_id, folder_id, rfc_message_id, part_id)
         );
+        CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
+            sender, recipients, subject, body,
+            content='messages', content_rowid='seq'
+        );
+        CREATE TRIGGER IF NOT EXISTS messages_fts_insert AFTER INSERT ON messages BEGIN
+            INSERT INTO messages_fts(rowid, sender, recipients, subject, body)
+            VALUES (new.seq, new.sender, new.recipients, new.subject, new.body);
+        END;
+        CREATE TRIGGER IF NOT EXISTS messages_fts_delete AFTER DELETE ON messages BEGIN
+            INSERT INTO messages_fts(messages_fts, rowid, sender, recipients, subject, body)
+            VALUES ('delete', old.seq, old.sender, old.recipients, old.subject, old.body);
+        END;
+        CREATE TRIGGER IF NOT EXISTS messages_fts_update
+        AFTER UPDATE OF sender, recipients, subject, body ON messages BEGIN
+            INSERT INTO messages_fts(messages_fts, rowid, sender, recipients, subject, body)
+            VALUES ('delete', old.seq, old.sender, old.recipients, old.subject, old.body);
+            INSERT INTO messages_fts(rowid, sender, recipients, subject, body)
+            VALUES (new.seq, new.sender, new.recipients, new.subject, new.body);
+        END;
         """
     )
+    message_columns = {
+        row["name"] for row in conn.execute("PRAGMA table_info(messages)").fetchall()
+    }
+    if "in_reply_to" not in message_columns:
+        conn.execute("ALTER TABLE messages ADD COLUMN in_reply_to TEXT NOT NULL DEFAULT ''")
+    if "references_header" not in message_columns:
+        conn.execute("ALTER TABLE messages ADD COLUMN references_header TEXT NOT NULL DEFAULT ''")
+    if not has_search_index:
+        conn.execute("INSERT INTO messages_fts(messages_fts) VALUES ('rebuild')")
 
 
 def _seed_standard_folders(conn: sqlite3.Connection, account_id: str) -> None:
@@ -344,6 +378,8 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
         "snippet": item["snippet"],
         "date": item["date_iso"],
         "unread": bool(item["unread"]),
+        "in_reply_to": item.get("in_reply_to", ""),
+        "references": item.get("references_header", ""),
         "has_attachments": bool(atts),
         "attachment_count": len(atts),
         "object": _reference("mail-message", msg_id),
@@ -489,6 +525,8 @@ def _insert_message_in_tx(
     body: str,
     html: str = "",
     unread: bool = False,
+    in_reply_to: str = "",
+    references_header: str = "",
     attachments: list[tuple] | None = None,
 ) -> sqlite3.Row:
     now = datetime.now(timezone.utc)
@@ -497,8 +535,9 @@ def _insert_message_in_tx(
         """
         INSERT OR REPLACE INTO messages (
             account_id, folder_id, rfc_message_id, sender, recipients, cc, bcc,
-            subject, body, html, snippet, date_iso, date_ms, unread
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            subject, body, html, snippet, date_iso, date_ms, unread, in_reply_to,
+            references_header
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             account_id,
@@ -515,6 +554,8 @@ def _insert_message_in_tx(
             now.isoformat().replace("+00:00", "Z"),
             int(now.timestamp() * 1000),
             1 if unread else 0,
+            in_reply_to,
+            references_header,
         ),
     )
     if attachments:
@@ -699,15 +740,19 @@ def cmd_folders(args: list[str]) -> dict:
             }
             for row in rows
         ]
+        sync_error = None
         if (account["backend"] == "imap" and account["imap_endpoint"]) or account["backend"] in (
             "gmail",
             "outlook",
         ):
             known = {item["id"] for item in folders}
-            for remote in transport.fetch_remote_folders(account):
-                if remote["id"] not in known:
-                    folders.append({**remote, "total_count": 0, "unread_count": 0})
-        return {"account": options.account, "folders": folders}
+            try:
+                for remote in transport.fetch_remote_folders(account):
+                    if remote["id"] not in known:
+                        folders.append({**remote, "total_count": 0, "unread_count": 0})
+            except Exception as exc:
+                sync_error = str(exc)
+        return {"account": options.account, "folders": folders, "sync_error": sync_error}
 
 
 def cmd_list(args: list[str]) -> dict:
@@ -775,23 +820,67 @@ def cmd_search(args: list[str]) -> dict:
         raise ValueError(localized("query must be bounded nonempty search text"))
     if not 1 <= options.max_results <= 100:
         raise ValueError("max-results must be between 1 and 100")
-    pattern = f"%{query_text.lower()}%"
-    with _mailbox_ro() as conn:
+    tokens = re.findall(r'(?:[^\s"]+:"[^"]*"|[^\s"]+|".*?")', query_text)
+    terms: list[str] = []
+    filters: list[tuple[str, str | None]] = []
+    columns = {"from": "sender", "to": "recipients", "subject": "subject"}
+    for token in tokens:
+        operator, separator, raw_value = token.partition(":")
+        if separator and operator.lower() in columns:
+            value = raw_value.strip('"').strip()
+            if not value:
+                raise ValueError(f"{operator}: search value cannot be empty")
+            escaped = value.replace('"', '""')
+            terms.append(f'{columns[operator.lower()]}:"{escaped}"')
+        elif separator and operator.lower() == "has":
+            if raw_value.lower() != "attachment":
+                raise ValueError("supported has: filter is attachment")
+            filters.append(("attachment", None))
+        elif separator and operator.lower() == "is":
+            if raw_value.lower() != "unread":
+                raise ValueError("supported is: filter is unread")
+            filters.append(("unread", None))
+        elif separator and operator.lower() == "in":
+            folder = raw_value.strip('"').strip()
+            if not folder:
+                raise ValueError("in: search value cannot be empty")
+            filters.append(("folder", folder))
+        elif separator:
+            raise ValueError(f"unsupported search operator: {operator}")
+        else:
+            value = token.strip('"').strip()
+            if value:
+                escaped = value.replace('"', '""')
+                terms.append(f'"{escaped}"')
+
+    if not terms and not filters:
+        raise ValueError("query must contain search text or a supported filter")
+    with _mailbox_rw() as conn:
         _account_row_or_raise(conn, options.account)
-        sql = """
-            SELECT * FROM messages
-            WHERE account_id = ?
-              AND (
-                  LOWER(subject) LIKE ?
-                  OR LOWER(sender) LIKE ?
-                  OR LOWER(recipients) LIKE ?
-                  OR LOWER(body) LIKE ?
-              )
-        """
-        params: list[object] = [options.account, pattern, pattern, pattern, pattern]
+        sql = "SELECT messages.* FROM messages"
+        if terms:
+            sql += " JOIN messages_fts ON messages_fts.rowid = messages.seq"
+        sql += " WHERE messages.account_id = ?"
+        params: list[object] = [options.account]
+        if terms:
+            sql += " AND messages_fts MATCH ?"
+            params.append(" ".join(terms))
         if options.folder:
-            sql += " AND folder_id = ?"
+            sql += " AND messages.folder_id = ?"
             params.append(options.folder)
+        for kind, value in filters:
+            if kind == "attachment":
+                sql += (
+                    " AND EXISTS (SELECT 1 FROM attachments"
+                    " WHERE attachments.account_id = messages.account_id"
+                    " AND attachments.folder_id = messages.folder_id"
+                    " AND attachments.rfc_message_id = messages.rfc_message_id)"
+                )
+            elif kind == "unread":
+                sql += " AND messages.unread != 0"
+            else:
+                sql += " AND messages.folder_id = ?"
+                params.append(value)
         sql += " ORDER BY date_ms DESC, seq DESC LIMIT ?"
         params.append(options.max_results)
         rows = conn.execute(sql, params).fetchall()
@@ -868,6 +957,8 @@ def _outgoing_parser(command: str) -> argparse.ArgumentParser:
     parser.add_argument("--subject", required=True)
     parser.add_argument("--body", required=True)
     parser.add_argument("--cc")
+    parser.add_argument("--in-reply-to")
+    parser.add_argument("--references")
     parser.add_argument("--request-id")
     return parser
 
@@ -885,6 +976,8 @@ def cmd_send(args: list[str]) -> dict:
             subject=options.subject,
             body=options.body,
             cc=options.cc,
+            in_reply_to=options.in_reply_to,
+            references=options.references,
         )
         sender_header = (
             f"{account['name']} <{account['email']}>"
@@ -903,6 +996,8 @@ def cmd_send(args: list[str]) -> dict:
             subject=options.subject,
             body=options.body,
             unread=False,
+            in_reply_to=options.in_reply_to or "",
+            references_header=options.references or "",
         )
         _deliver_local_copies(
             conn,
@@ -987,6 +1082,8 @@ def cmd_draft_save(args: list[str]) -> dict:
             body=options.body,
             html="",
             unread=False,
+            in_reply_to=options.in_reply_to or "",
+            references_header=options.references or "",
             attachments=retained_attachments,
         )
         if old_target is not None:
@@ -1070,6 +1167,8 @@ def cmd_draft_send(args: list[str]) -> dict:
             subject=draft_row["subject"],
             body=draft_row["body"],
             cc=draft_row["cc"] or None,
+            in_reply_to=draft_row["in_reply_to"],
+            references=draft_row["references_header"],
         )
         sender_header = (
             f"{sender_acct['name']} <{sender_acct['email']}>"
@@ -1089,6 +1188,8 @@ def cmd_draft_send(args: list[str]) -> dict:
             body=draft_row["body"],
             html=draft_row["html"],
             unread=False,
+            in_reply_to=draft_row["in_reply_to"],
+            references_header=draft_row["references_header"],
             attachments=retained_attachments,
         )
         _deliver_local_copies(
@@ -1133,6 +1234,28 @@ def cmd_move(args: list[str]) -> dict:
     target_folder = options.folder.strip()
     if not target_folder or len(target_folder) > 128:
         raise ValueError("folder must be a valid mailbox folder id")
+    with _mailbox_ro() as conn:
+        account = _account_row_or_raise(conn, options.account)
+        if conn.execute(
+            "SELECT 1 FROM folders WHERE account_id = ? AND id = ?",
+            (options.account, target_folder),
+        ).fetchone() is None:
+            raise ValueError(f"unknown folder: {target_folder}")
+        row = conn.execute(
+            "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
+            (options.account, src_folder, rfc_id),
+        ).fetchone()
+        if row is None:
+            raise ValueError("message not found in the selected mailbox")
+        remote_read = options.mark_read and bool(row["unread"])
+    if target_folder != src_folder and account["backend"] != "local":
+        transport.move_remote_message(
+            account,
+            source_folder=src_folder,
+            target_folder=target_folder,
+            rfc_message_id=rfc_id,
+        )
+
     with _mailbox_rw() as conn:
         _account_row_or_raise(conn, options.account)
         if conn.execute(
@@ -1170,7 +1293,18 @@ def cmd_move(args: list[str]) -> dict:
             "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
             (options.account, target_folder, rfc_id),
         ).fetchone()
-        return _format_message(conn, updated, full=False)
+        result = _format_message(conn, updated, full=False)
+    if remote_read and account["backend"] != "local":
+        try:
+            transport.set_remote_read(
+                account,
+                folder=target_folder,
+                rfc_message_id=rfc_id,
+                unread=False,
+            )
+        except Exception as error:
+            result["sync_error"] = str(error)
+    return result
 
 
 def cmd_invite_respond(args: list[str]) -> dict:
@@ -1308,20 +1442,61 @@ def cmd_sync(args: list[str]) -> dict:
         ):
             raise ValueError("Yu Mail mailbox continuation is corrupt")
 
-        with _mailbox_rw() as conn:
+        with _mailbox_ro() as conn:
             account = _account_row_or_raise(conn, options.account)
-            if account["backend"] in ("imap", "himalaya", "gmail", "outlook") and (
-                account["imap_endpoint"] or account["backend"] != "imap"
-            ):
-                for incoming in reversed(transport.fetch_remote_messages(account, "INBOX", 50)):
+        remote_folders = []
+        remote_messages: dict[str, list[dict]] = {}
+        if account["backend"] in ("imap", "himalaya", "gmail", "outlook") and (
+            account["imap_endpoint"] or account["backend"] != "imap"
+        ):
+            remote_folders = transport.fetch_remote_folders(account)
+            if not remote_folders:
+                remote_folders = [{"id": "INBOX", "name": "Inbox", "special_use": ["inbox"]}]
+            remote_messages = {
+                folder["id"]: transport.fetch_remote_messages(account, folder["id"], 50)
+                for folder in remote_folders
+            }
+
+        with _mailbox_rw() as conn:
+            _account_row_or_raise(conn, options.account)
+            for folder in remote_folders:
+                folder_id = folder["id"]
+                conn.execute(
+                    """
+                    INSERT INTO folders (account_id, id, name, special_use, sort_order)
+                    VALUES (?, ?, ?, ?, ?)
+                    ON CONFLICT(account_id, id) DO UPDATE SET
+                        name = excluded.name, special_use = excluded.special_use
+                    """,
+                    (
+                        options.account,
+                        folder_id,
+                        folder.get("name") or folder_id,
+                        json.dumps(folder.get("special_use") or []),
+                        100,
+                    ),
+                )
+                for incoming in reversed(remote_messages[folder_id]):
                     existing = conn.execute(
                         """
                         SELECT 1 FROM messages
-                        WHERE account_id = ? AND folder_id = 'INBOX' AND rfc_message_id = ?
+                        WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
                         """,
-                        (options.account, incoming["rfc_message_id"]),
+                        (options.account, folder_id, incoming["rfc_message_id"]),
                     ).fetchone()
                     if existing is not None:
+                        conn.execute(
+                            """
+                            UPDATE messages SET unread = ?
+                            WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
+                            """,
+                            (
+                                int(bool(incoming.get("unread", True))),
+                                options.account,
+                                folder_id,
+                                incoming["rfc_message_id"],
+                            ),
+                        )
                         continue
                     att_tuples = [
                         (
@@ -1337,7 +1512,7 @@ def cmd_sync(args: list[str]) -> dict:
                     _insert_message_in_tx(
                         conn,
                         account_id=options.account,
-                        folder_id="INBOX",
+                        folder_id=folder_id,
                         rfc_message_id=incoming["rfc_message_id"],
                         sender=incoming["sender"],
                         recipients=incoming["recipients"],
@@ -1347,6 +1522,8 @@ def cmd_sync(args: list[str]) -> dict:
                         body=incoming["body"],
                         html=incoming.get("html", ""),
                         unread=bool(incoming.get("unread", True)),
+                        in_reply_to=incoming.get("in_reply_to", ""),
+                        references_header=incoming.get("references", ""),
                         attachments=att_tuples,
                     )
 
