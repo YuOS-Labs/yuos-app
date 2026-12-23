@@ -452,11 +452,11 @@
     return { el, needle };
   }
 
-  // Where the page starts inside the browser window. Any real mouse event tells exactly;
-  // until the first one, only the toolbar above the page is assumed.
-  let pageOffset = null;
-  addEventListener("mousemove", (event) => {
-    if (event.isTrusted) pageOffset = { x: event.screenX - screenX, y: event.screenY - screenY, clientX: event.clientX, clientY: event.clientY };
+  // Where the page last saw a real mouse. The desktop compares it with where it moved the
+  // Agent's mouse to, which tells exactly where the page is inside the browser window.
+  let mouse = null;
+  addEventListener("pointermove", (event) => {
+    if (event.isTrusted) mouse = [event.clientX, event.clientY];
   }, { capture: true, passive: true });
 
   const VERBS = {
@@ -476,19 +476,14 @@
         ? { x: rect.x + rect.width * 0.74, y: rect.y + rect.height * Math.min(0.6, 24 / rect.height) }
         : { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
       const over = document.elementFromPoint(spot.x, spot.y);
-      const left = pageOffset ? pageOffset.x - pageOffset.clientX * zoom : 0;
-      const top = pageOffset ? pageOffset.y - pageOffset.clientY * zoom : outerHeight - innerHeight * zoom;
-      const place = (value) => Math.max(0, Math.round(value));
+      const shadow = outerWidth - innerWidth * zoom;
+      const scaled = (x, y) => [Math.round(x * zoom), Math.round(y * zoom)];
       return {
         title: document.title,
-        box: {
-          x: place(left + rect.x * zoom),
-          y: place(top + rect.y * zoom),
-          width: Math.max(1, Math.round(rect.width * zoom)),
-          height: Math.max(1, Math.round(rect.height * zoom)),
-        },
-        point: [place(left + spot.x * zoom), place(top + spot.y * zoom)],
-        exact: pageOffset !== null,
+        // Only a first guess: the toolbar is above the page, a window shadow all around it.
+        page: [0, Math.round(outerHeight - innerHeight * zoom - (shadow < 64 ? shadow : 0))],
+        spot: scaled(spot.x, spot.y),
+        mouse: mouse && scaled(...mouse),
         reachable: !!over && (el.contains(over) || !!el.shadowRoot || over.closest("label")?.control === el),
       };
     },
