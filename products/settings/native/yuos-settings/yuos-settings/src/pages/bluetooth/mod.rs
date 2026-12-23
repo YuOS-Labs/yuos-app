@@ -246,7 +246,7 @@ impl page::Page<crate::pages::Message> for Page {
                 let cancel_button =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::PinCancel);
 
-                let dialog = widget::dialog()
+                let dialog = crate::widget::dialog()
                     .title(fl!("bluetooth-confirm-pin"))
                     .control(control)
                     .primary_action(confirm_button)

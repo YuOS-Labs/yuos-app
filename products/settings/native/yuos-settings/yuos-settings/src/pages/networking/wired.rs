@@ -120,7 +120,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn dialog(&'_ self) -> Option<Element<'_, crate::pages::Message>> {
         self.dialog.as_ref().map(|dialog| match dialog {
-            WiredDialog::Error(error) => widget::dialog()
+            WiredDialog::Error(error) => crate::widget::dialog()
                 .title(fl!("network-and-wireless"))
                 .body(error)
                 .primary_action(
@@ -135,9 +135,9 @@ impl page::Page<crate::pages::Message> for Page {
                 let secondary_action =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("remove-connection-dialog"))
-                    .icon(icon::from_name("dialog-information").size(64))
+                    .icon(icon::from_name("dialog-information").size(40))
                     .body(fl!("remove-connection-dialog", "wired-description"))
                     .primary_action(primary_action)
                     .secondary_action(secondary_action)

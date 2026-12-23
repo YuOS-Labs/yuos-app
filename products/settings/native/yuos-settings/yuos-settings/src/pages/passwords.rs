@@ -396,7 +396,7 @@ impl Page {
         .class(crate::theme::secondary_button())
         .on_press(Message::AuthCancel);
         Some(
-            widget::dialog()
+            crate::widget::dialog()
                 .title(fl!("passwords-unlock-title"))
                 .body(fl!("passwords-unlock-body"))
                 .control(controls)

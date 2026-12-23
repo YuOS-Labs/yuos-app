@@ -368,7 +368,7 @@ impl page::Page<crate::pages::Message> for Page {
                 let cancel_button =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::Dialog(None));
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("add-user"))
                     .control(
                         widget::ListColumn::default()
@@ -452,7 +452,7 @@ impl page::Page<crate::pages::Message> for Page {
                 let cancel_button =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::Dialog(None));
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("change-password"))
                     .control(
                         widget::ListColumn::default()
@@ -482,7 +482,7 @@ impl page::Page<crate::pages::Message> for Page {
                     })
                 };
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("delete-user-confirm", name = name.as_str()))
                     .body(fl!("delete-user-home-prompt"))
                     .control(

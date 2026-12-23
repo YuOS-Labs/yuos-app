@@ -177,7 +177,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn dialog(&'_ self) -> Option<Element<'_, crate::pages::Message>> {
         self.dialog.as_ref().map(|dialog| match dialog {
-            WiFiDialog::Error(error) => widget::dialog()
+            WiFiDialog::Error(error) => crate::widget::dialog()
                 .title(fl!("network-and-wireless"))
                 .body(error)
                 .primary_action(dialog_button(
@@ -253,7 +253,7 @@ impl page::Page<crate::pages::Message> for Page {
                 } else {
                     ssid.to_string()
                 };
-                widget::dialog()
+                crate::widget::dialog()
                     .title(title)
                     .body(if *hidden {
                         String::new()
@@ -280,7 +280,7 @@ impl page::Page<crate::pages::Message> for Page {
                     Message::CancelDialog,
                 );
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("forget-dialog"))
                     .body(fl!("forget-dialog", "description"))
                     .primary_action(primary_action)

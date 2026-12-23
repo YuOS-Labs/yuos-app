@@ -225,9 +225,9 @@ impl page::Page<crate::pages::Message> for Page {
                 let primary_action =
                     crate::widget::standard_button(fl!("ok")).on_press(Message::CancelDialog);
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("vpn-error"))
-                    .icon(icon::from_name("dialog-error-symbolic").size(64))
+                    .icon(icon::from_name("dialog-error-symbolic").size(40))
                     .body(error_kind.localized())
                     .control(reason)
                     .primary_action(primary_action)
@@ -289,13 +289,13 @@ impl page::Page<crate::pages::Message> for Page {
                 let secondary_action =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(if let Some(error_kind) = err_kind {
                         error_kind.localized()
                     } else {
                         fl!("auth-dialog")
                     })
-                    .icon(icon::from_name("network-vpn-symbolic").size(64))
+                    .icon(icon::from_name("network-vpn-symbolic").size(40))
                     .body(if let Some(description) = description.as_ref() {
                         description.clone()
                     } else {
@@ -319,9 +319,9 @@ impl page::Page<crate::pages::Message> for Page {
                 let secondary_action =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("wireguard-dialog"))
-                    .icon(icon::from_name("network-vpn-symbolic").size(64))
+                    .icon(icon::from_name("network-vpn-symbolic").size(40))
                     .body(fl!("wireguard-dialog", "description"))
                     .control(input)
                     .primary_action(primary_action)
@@ -337,9 +337,9 @@ impl page::Page<crate::pages::Message> for Page {
                 let secondary_action =
                     crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!("remove-connection-dialog"))
-                    .icon(icon::from_name("dialog-information").size(64))
+                    .icon(icon::from_name("dialog-information").size(40))
                     .body(fl!("remove-connection-dialog", "vpn-description"))
                     .primary_action(primary_action)
                     .secondary_action(secondary_action)

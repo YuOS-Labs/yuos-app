@@ -146,6 +146,31 @@ pub fn section_card() -> theme::Container<'static> {
     })
 }
 
+/// Floating alert sheet: canvas fill, soft shadow, 14pt corners.
+#[must_use]
+pub fn dialog_surface() -> theme::Container<'static> {
+    theme::Container::custom(|theme| cosmic::widget::container::Style {
+        icon_color: Some(fg_primary(theme)),
+        text_color: Some(fg_primary(theme)),
+        background: Some(Background::Color(if is_dark(theme) {
+            Color::from_rgb8(0x2A, 0x2A, 0x2D)
+        } else {
+            canvas_bg(theme)
+        })),
+        border: Border {
+            color: border_subtle(theme),
+            radius: 14.0.into(),
+            width: 1.0,
+        },
+        shadow: Shadow {
+            color: Color::from_rgba(0.0, 0.0, 0.0, if is_dark(theme) { 0.45 } else { 0.18 }),
+            offset: Vector::new(0.0, 12.0),
+            blur_radius: 36.0,
+        },
+        snap: true,
+    })
+}
+
 #[must_use]
 pub fn rule() -> theme::Rule {
     theme::Rule::Custom(Box::new(|theme| cosmic::iced::widget::rule::Style {

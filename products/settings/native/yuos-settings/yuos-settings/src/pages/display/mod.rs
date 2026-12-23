@@ -389,7 +389,7 @@ impl page::Page<crate::pages::Message> for Page {
     /// Task.
     fn dialog(&self) -> Option<Element<'_, pages::Message>> {
         self.dialog?;
-        let element = widget::dialog()
+        let element = crate::widget::dialog()
             .title(fl!("dialog", "title"))
             .body(fl!("dialog", "change-prompt", time = self.dialog_countdown))
             .primary_action(

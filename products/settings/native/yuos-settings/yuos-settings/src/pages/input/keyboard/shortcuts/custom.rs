@@ -533,9 +533,9 @@ impl page::Page<crate::pages::Message> for Page {
 
             let secondary_action = crate::widget::standard_button(fl!("cancel")).on_press(Message::ReplaceCancel);
 
-            let dialog = widget::dialog()
+            let dialog = crate::widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
-                .icon(icon::from_name("dialog-warning").size(64))
+                .icon(icon::from_name("dialog-warning").size(40))
                 .body(fl!(
                     "replace-shortcut-dialog",
                     "desc",

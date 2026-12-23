@@ -90,7 +90,7 @@ impl page::Page<crate::pages::Message> for Page {
             body.push_str(&fl!("installed-apps-also", names = app.also.join(", ")));
         }
         Some(
-            widget::dialog()
+            crate::widget::dialog()
                 .title(fl!("installed-apps-confirm", name = app.name.as_str()))
                 .icon(app_icon(&app.icon, 64))
                 .body(body)

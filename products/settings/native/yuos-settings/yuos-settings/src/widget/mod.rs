@@ -429,3 +429,107 @@ pub fn selection_context_item<'a, Msg: 'static>(
     .apply(list::button)
     .on_press_maybe(msg_opt.into())
 }
+
+/// macOS-style alert sheet; same builder API as `cosmic::widget::dialog`.
+pub fn dialog<'a, Message>() -> Dialog<'a, Message> {
+    Dialog {
+        title: None,
+        icon: None,
+        body: None,
+        controls: Vec::new(),
+        primary: None,
+        secondary: None,
+        tertiary: None,
+        width: Length::Fixed(440.0),
+    }
+}
+
+pub struct Dialog<'a, Message> {
+    title: Option<Cow<'a, str>>,
+    icon: Option<Element<'a, Message>>,
+    body: Option<Cow<'a, str>>,
+    controls: Vec<Element<'a, Message>>,
+    primary: Option<Element<'a, Message>>,
+    secondary: Option<Element<'a, Message>>,
+    tertiary: Option<Element<'a, Message>>,
+    width: Length,
+}
+
+impl<'a, Message> Dialog<'a, Message> {
+    pub fn title(mut self, title: impl Into<Cow<'a, str>>) -> Self {
+        self.title = Some(title.into());
+        self
+    }
+
+    pub fn icon(mut self, icon: impl Into<Element<'a, Message>>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+
+    pub fn body(mut self, body: impl Into<Cow<'a, str>>) -> Self {
+        self.body = Some(body.into());
+        self
+    }
+
+    pub fn control(mut self, control: impl Into<Element<'a, Message>>) -> Self {
+        self.controls.push(control.into());
+        self
+    }
+
+    pub fn primary_action(mut self, button: impl Into<Element<'a, Message>>) -> Self {
+        self.primary = Some(button.into());
+        self
+    }
+
+    pub fn secondary_action(mut self, button: impl Into<Element<'a, Message>>) -> Self {
+        self.secondary = Some(button.into());
+        self
+    }
+
+    pub fn tertiary_action(mut self, button: impl Into<Element<'a, Message>>) -> Self {
+        self.tertiary = Some(button.into());
+        self
+    }
+
+    pub fn width(mut self, width: impl Into<Length>) -> Self {
+        self.width = width.into();
+        self
+    }
+}
+
+impl<'a, Message: Clone + 'static> From<Dialog<'a, Message>> for Element<'a, Message> {
+    fn from(dialog: Dialog<'a, Message>) -> Self {
+        let text = column::with_capacity(2)
+            .spacing(6)
+            .width(Length::Fill)
+            .push_maybe(dialog.title.map(|title| text::heading(title).size(15.0)))
+            .push_maybe(dialog.body.map(|body| {
+                widget::scrollable(text::body(body).class(crate::theme::secondary_text()))
+                    .height(Length::Shrink)
+            }));
+        let header = row::with_capacity(2)
+            .spacing(14)
+            .push_maybe(dialog.icon)
+            .push(text);
+        let buttons = row::with_capacity(4)
+            .spacing(8)
+            .align_y(Alignment::Center)
+            .push_maybe(dialog.tertiary)
+            .push(horizontal())
+            .push_maybe(dialog.secondary)
+            .push_maybe(dialog.primary);
+        let content = dialog
+            .controls
+            .into_iter()
+            .fold(column::with_capacity(4).spacing(14).push(header), |content, control| {
+                content.push(control)
+            })
+            .push(container(buttons).padding([6, 0, 0, 0]));
+        container(content)
+            .padding(20)
+            .width(dialog.width)
+            .max_height(560.0)
+            .class(crate::theme::dialog_surface())
+            .into()
+    }
+}

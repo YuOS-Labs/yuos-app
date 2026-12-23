@@ -214,9 +214,9 @@ impl Model {
             let secondary_action =
                 crate::widget::standard_button(fl!("cancel")).on_press(ShortcutMessage::CancelReplace);
 
-            let dialog = widget::dialog()
+            let dialog = crate::widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
-                .icon(icon::from_name("dialog-warning").size(64))
+                .icon(icon::from_name("dialog-warning").size(40))
                 .body(fl!(
                     "replace-shortcut-dialog",
                     "desc",

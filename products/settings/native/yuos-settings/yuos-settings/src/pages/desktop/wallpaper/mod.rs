@@ -315,7 +315,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn dialog(&self) -> Option<Element<'_, crate::pages::Message>> {
         let trim = self.trim.as_ref()?;
-        let element: Element<'_, Message> = cosmic::widget::dialog()
+        let element: Element<'_, Message> = crate::widget::dialog()
             .title(fl!("video-wallpaper", "trim-title"))
             .control(trim.view())
             .primary_action(

@@ -166,13 +166,13 @@ impl page::Page<crate::pages::Message> for Page {
             && let Some(target_directory_type) = &self.target_directory_type
         {
             return Some(
-                widget::dialog()
+                crate::widget::dialog()
                     .title(fl!(
                         "startup-apps",
                         "remove-dialog-title",
                         name = app_to_remove.name(&cached_startup_apps.locales)
                     ))
-                    .icon(icon::from_name("dialog-warning").size(64))
+                    .icon(icon::from_name("dialog-warning").size(40))
                     .body(fl!("startup-apps", "remove-dialog-description"))
                     .primary_action(
                         crate::widget::suggested_button(fl!("remove")).on_press(
