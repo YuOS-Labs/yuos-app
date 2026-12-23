@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use cosmic::Task;
 use cosmic::iced::Length;
-use cosmic::widget::{self, button, settings};
+use cosmic::widget::{self, button, icon, settings};
 use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -52,6 +52,14 @@ pub enum Message {
     EditQuietEnd(String),
     Save,
     Completed(Result<Preferences, String>),
+    SetAppAllowed(usize, bool),
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct NotifyingApp {
+    name: String,
+    #[serde(default)]
+    icon: String,
 }
 
 #[derive(Default)]
@@ -62,6 +70,8 @@ pub struct Page {
     quiet_end: Option<String>,
     pending: Option<Request>,
     error: Option<String>,
+    apps: Vec<NotifyingApp>,
+    muted: Vec<String>,
 }
 
 fn format_minute(minute: Option<u16>) -> String {
@@ -126,10 +136,15 @@ impl page::Page<pages::Message> for Page {
     ) -> Option<page::Content> {
         let content = Section::default()
             .view::<Self>(|_, page, _| page.view().map(pages::Message::Notifications));
-        Some(vec![sections.insert(content)])
+        let apps = Section::default()
+            .title(fl!("notifications-apps"))
+            .show_while::<Self>(|page| !page.apps.is_empty())
+            .view::<Self>(|_, page, _| page.apps_view().map(pages::Message::Notifications));
+        Some(vec![sections.insert(content), sections.insert(apps)])
     }
 
     fn on_enter(&mut self) -> Task<pages::Message> {
+        self.load_apps();
         self.update(Message::Refresh)
     }
 }
@@ -160,8 +175,27 @@ impl Page {
         (self.confirmed.as_ref() != Some(&edited)).then_some(edited)
     }
 
+    fn load_apps(&mut self) {
+        let value = |key| crate::display_settings::read_shell_value(key).unwrap_or_default();
+        self.apps = serde_json::from_value(value("notificationApps")).unwrap_or_default();
+        self.apps.sort_by_key(|app| app.name.to_lowercase());
+        self.muted = serde_json::from_value(value("mutedNotificationApps")).unwrap_or_default();
+    }
+
     pub fn update(&mut self, message: Message) -> Task<pages::Message> {
         match message {
+            Message::SetAppAllowed(index, allowed) => {
+                if let Some(app) = self.apps.get(index) {
+                    self.muted.retain(|name| name != &app.name);
+                    if !allowed {
+                        self.muted.push(app.name.clone());
+                    }
+                    crate::display_settings::write_shell_value(
+                        "mutedNotificationApps",
+                        serde_json::json!(self.muted),
+                    );
+                }
+            }
             Message::Refresh if self.pending.is_none() => {
                 return self.start(Request::NotificationPreferencesStatus);
             }
@@ -222,6 +256,27 @@ impl Page {
             _ => {}
         }
         Task::none()
+    }
+
+    fn apps_view(&self) -> cosmic::Element<'_, Message> {
+        let mut list = crate::widget::yuos_list_column();
+        for (index, app) in self.apps.iter().enumerate() {
+            let glyph = if app.icon.starts_with('/') {
+                icon::icon(icon::from_path(app.icon.clone().into())).size(24)
+            } else if app.icon.is_empty() {
+                icon::from_name("application-x-executable").size(24).icon()
+            } else {
+                icon::from_name(app.icon.as_str()).size(24).icon()
+            };
+            list = list.add(
+                settings::item::builder(app.name.as_str())
+                    .icon(glyph)
+                    .toggler(!self.muted.contains(&app.name), move |allowed| {
+                        Message::SetAppAllowed(index, allowed)
+                    }),
+            );
+        }
+        list.into()
     }
 
     fn view(&self) -> cosmic::Element<'_, Message> {

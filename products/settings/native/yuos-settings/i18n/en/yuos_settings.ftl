@@ -1187,6 +1187,7 @@ ai-budget-save-failed = Could not confirm the new AI budget. { $detail }
 notifications-settings = Notifications & Focus
 notifications-settings-description = Choose delivery channels and schedule quiet hours.
 notifications-settings-help = These preferences apply to Yu OS notifications. Popup mute is a separate presentation setting.
+notifications-apps = Application Notifications
 notifications-web = Web notifications
 notifications-desktop = Desktop notifications
 notifications-ntfy = ntfy delivery

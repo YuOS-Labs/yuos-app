@@ -977,6 +977,7 @@ ai-budget-save-failed = 无法确认新的 AI 预算。{ $detail }
 notifications-settings = 通知与专注
 notifications-settings-description = 选择通知渠道并设置勿扰时段。
 notifications-settings-help = 这些选项适用于 Yu OS 通知。弹出通知静音是独立的显示设置。
+notifications-apps = 应用通知
 notifications-web = Web 通知
 notifications-desktop = 桌面通知
 notifications-ntfy = ntfy 推送

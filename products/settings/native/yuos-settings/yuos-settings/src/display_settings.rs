@@ -1353,14 +1353,22 @@ pub async fn sync_panel_settings(settings: PanelSettings) {
 }
 
 pub fn read_shell_pref(key: &str) -> Option<String> {
+    read_shell_value(key)?.as_str().map(str::to_string)
+}
+
+pub fn read_shell_value(key: &str) -> Option<serde_json::Value> {
     quiet_desktop_paths().into_iter().find_map(|path| {
         let raw = std::fs::read_to_string(path).ok()?;
         let val = serde_json::from_str::<serde_json::Value>(&raw).ok()?;
-        val.get(key)?.as_str().map(str::to_string)
+        val.get(key).cloned()
     })
 }
 
 pub fn write_shell_pref(key: &str, value: &str) -> bool {
+    write_shell_value(key, serde_json::Value::String(value.into()))
+}
+
+pub fn write_shell_value(key: &str, value: serde_json::Value) -> bool {
     let mut written = false;
     for (idx, path) in quiet_desktop_paths().into_iter().enumerate() {
         if idx > 0 && !path.exists() {
@@ -1371,7 +1379,7 @@ pub fn write_shell_pref(key: &str, value: &str) -> bool {
             .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
             .and_then(|val| val.as_object().cloned())
             .unwrap_or_default();
-        obj.insert(key.into(), serde_json::Value::String(value.into()));
+        obj.insert(key.into(), value.clone());
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
