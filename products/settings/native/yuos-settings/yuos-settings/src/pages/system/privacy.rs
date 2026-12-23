@@ -181,10 +181,15 @@ async fn load_portal_entries() -> Vec<Entry> {
                 let low = v.to_ascii_lowercase();
                 low == "yes" || low == "exact" || low == "city" || low == "neighborhood" || low == "street"
             });
+            // Apps outside a sandbox are recorded by executable path.
+            let (name, detail) = match app_id.rsplit_once('/') {
+                Some((_, file)) => (file.to_owned(), app_id.clone()),
+                None => (app_id.clone(), String::new()),
+            };
             entries.push(Entry {
                 category,
-                app_id: app_id.clone(),
-                detail: String::new(),
+                app_id: name,
+                detail,
                 enabled,
                 source: EntrySource::Portal { table, id, app_id },
             });
