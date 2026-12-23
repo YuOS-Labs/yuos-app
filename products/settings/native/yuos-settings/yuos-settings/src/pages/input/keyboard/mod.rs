@@ -576,6 +576,8 @@ impl Page {
 
                     if let Err(err) = self.config.set("xkb_config", &self.xkb) {
                         tracing::error!(?err, "Failed to set config 'xkb_config'");
+                    } else {
+                        super::reload_hyprland_input();
                     }
                 }
             }
@@ -594,6 +596,8 @@ impl Page {
                 self.keyboard_config.numlock_state = numlock_state;
                 if let Err(err) = self.config.set("keyboard_config", &self.keyboard_config) {
                     tracing::error!(?err, "Failed to set config 'keyboard_config'");
+                } else {
+                    super::reload_hyprland_input();
                 }
             }
         }
@@ -732,6 +736,8 @@ impl Page {
 
         if let Err(why) = result {
             tracing::error!(?why, "Failed to set config 'xkb_config'");
+        } else {
+            super::reload_hyprland_input();
         }
     }
 }

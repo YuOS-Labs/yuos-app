@@ -106,7 +106,7 @@ fn gesture_fingers_model(selected: GestureFingers) -> cosmic::widget::segmented_
     model
 }
 
-fn reload_hyprland_input() {
+pub(crate) fn reload_hyprland_input() {
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     let Some(hypr_dir) = runtime.map(|dir| dir.join("hypr")) else {
         return;

@@ -131,6 +131,9 @@ impl Page {
                     .set("focus_follows_cursor", self.focus_follows_cursor)
                 {
                     error!(?err, "Failed to set config 'focus_follows_cursor'");
+                } else {
+                    #[cfg(feature = "page-input")]
+                    crate::pages::input::reload_hyprland_input();
                 }
             }
             Message::SaveFocusFollowsCursorDelay(save) => {
@@ -159,6 +162,9 @@ impl Page {
                     .set("cursor_follows_focus", self.cursor_follows_focus)
                 {
                     error!(?err, "Failed to set config 'cursor_follows_focus'");
+                } else {
+                    #[cfg(feature = "page-input")]
+                    crate::pages::input::reload_hyprland_input();
                 }
             }
             Message::ShowMaximizeButton(value) => {
@@ -192,6 +198,9 @@ impl Page {
                 self.edge_snap_threshold = value;
                 if let Err(err) = self.comp_config.set("edge_snap_threshold", value) {
                     error!(?err, "Failed to set config 'edge_snap_threshold'");
+                } else {
+                    #[cfg(feature = "page-input")]
+                    crate::pages::input::reload_hyprland_input();
                 }
             }
             Message::Surface(a) => {
