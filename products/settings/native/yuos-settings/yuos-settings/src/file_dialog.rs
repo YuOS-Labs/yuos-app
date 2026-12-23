@@ -29,7 +29,7 @@ pub async fn open_theme(title: String, modal: bool) -> Result<Option<Url>, Strin
         .title(title)
         .modal(modal)
         .filter(FileFilter::glob(
-            FileFilter::new(fl!("theme-files")),
+            FileFilter::new(&fl!("theme-files")),
             "*.ron",
         ))
         .open_file()

@@ -5,6 +5,9 @@
 #[allow(dead_code)]
 #[path = "../../src/config.rs"]
 mod config;
+#[allow(dead_code)]
+#[path = "../../src/localize.rs"]
+mod localize;
 #[path = "../../src/playback.rs"]
 mod playback;
 #[path = "../../src/mpris_backend.rs"]

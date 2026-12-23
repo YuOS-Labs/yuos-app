@@ -138,6 +138,7 @@ impl WordApp {
             // App-wide.
             // A close operation walks every window's documents, so it outlives a window swap.
             closing: _,
+            lang: _,
             session: _,
             services: _,
             host: _,
@@ -252,7 +253,6 @@ impl WordApp {
             nav_pane: _,
             show_discord: _,
             author: _,
-            language: _,
             editing: _,
             read_aloud_rate: _,
             read_aloud_skip_citations: _,

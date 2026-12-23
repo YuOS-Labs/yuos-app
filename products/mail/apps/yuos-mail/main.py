@@ -829,24 +829,24 @@ def cmd_search(args: list[str]) -> dict:
         if separator and operator.lower() in columns:
             value = raw_value.strip('"').strip()
             if not value:
-                raise ValueError(f"{operator}: search value cannot be empty")
+                raise ValueError(localized("{operator}: search value cannot be empty", operator=operator))
             escaped = value.replace('"', '""')
             terms.append(f'{columns[operator.lower()]}:"{escaped}"')
         elif separator and operator.lower() == "has":
             if raw_value.lower() != "attachment":
-                raise ValueError("supported has: filter is attachment")
+                raise ValueError(localized("supported has: filter is attachment"))
             filters.append(("attachment", None))
         elif separator and operator.lower() == "is":
             if raw_value.lower() != "unread":
-                raise ValueError("supported is: filter is unread")
+                raise ValueError(localized("supported is: filter is unread"))
             filters.append(("unread", None))
         elif separator and operator.lower() == "in":
             folder = raw_value.strip('"').strip()
             if not folder:
-                raise ValueError("in: search value cannot be empty")
+                raise ValueError(localized("{operator}: search value cannot be empty", operator="in"))
             filters.append(("folder", folder))
         elif separator:
-            raise ValueError(f"unsupported search operator: {operator}")
+            raise ValueError(localized("unsupported search operator: {operator}", operator=operator))
         else:
             value = token.strip('"').strip()
             if value:
@@ -854,7 +854,7 @@ def cmd_search(args: list[str]) -> dict:
                 terms.append(f'"{escaped}"')
 
     if not terms and not filters:
-        raise ValueError("query must contain search text or a supported filter")
+        raise ValueError(localized("query must contain search text or a supported filter"))
     with _mailbox_rw() as conn:
         _account_row_or_raise(conn, options.account)
         sql = "SELECT messages.* FROM messages"
@@ -1240,13 +1240,13 @@ def cmd_move(args: list[str]) -> dict:
             "SELECT 1 FROM folders WHERE account_id = ? AND id = ?",
             (options.account, target_folder),
         ).fetchone() is None:
-            raise ValueError(f"unknown folder: {target_folder}")
+            raise ValueError(localized("unknown folder: {folder}", folder=target_folder))
         row = conn.execute(
             "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
             (options.account, src_folder, rfc_id),
         ).fetchone()
         if row is None:
-            raise ValueError("message not found in the selected mailbox")
+            raise ValueError(localized("message not found in the selected mailbox"))
         remote_read = options.mark_read and bool(row["unread"])
     if target_folder != src_folder and account["backend"] != "local":
         transport.move_remote_message(

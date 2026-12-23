@@ -285,7 +285,7 @@ def set_remote_read(
     if backend == "imap":
         endpoint = account.get("imap_endpoint")
         if not endpoint:
-            raise ValueError("IMAP endpoint is required to update message flags")
+            raise ValueError(localized("IMAP endpoint is required to update message flags"))
         host, port = parse_endpoint(endpoint, 993)
         context = ssl.create_default_context()
         client = (
@@ -301,16 +301,16 @@ def set_remote_read(
                 client.login(username, account.get("password") or "")
             status, _ = client.select(folder)
             if status != "OK":
-                raise RuntimeError(f"IMAP folder could not be selected: {folder}")
+                raise RuntimeError(localized("IMAP folder could not be selected: {folder}", folder=folder))
             status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
             if status != "OK" or not data or not data[0]:
-                raise RuntimeError("message was not found on the IMAP server")
+                raise RuntimeError(localized("message was not found on the IMAP server"))
             flag = r"(\Seen)"
             operation = "+FLAGS.SILENT" if not unread else "-FLAGS.SILENT"
             for uid in data[0].split():
                 status, _ = client.uid("store", uid, operation, flag)
                 if status != "OK":
-                    raise RuntimeError("IMAP server rejected the read-state update")
+                    raise RuntimeError(localized("IMAP server rejected the read-state update"))
         finally:
             try:
                 client.logout()
@@ -324,7 +324,7 @@ def set_remote_read(
         listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
         messages = listing.get("messages") or []
         if not messages:
-            raise RuntimeError("message was not found in Gmail")
+            raise RuntimeError(localized("message was not found in Gmail"))
         for item in messages:
             message_id = item.get("id")
             if not isinstance(message_id, str) or not message_id:
@@ -346,7 +346,7 @@ def set_remote_read(
         listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
         messages = listing.get("value") or []
         if not messages:
-            raise RuntimeError("message was not found in Outlook")
+            raise RuntimeError(localized("message was not found in Outlook"))
         for item in messages:
             message_id = item.get("id")
             if isinstance(message_id, str) and message_id:
@@ -357,7 +357,7 @@ def set_remote_read(
                     {"isRead": not unread},
                 )
         return
-    raise ValueError(f"remote read-state updates are not supported for {backend}")
+    raise ValueError(localized("remote read-state updates are not supported for {backend}", backend=backend))
 
 
 def move_remote_message(
@@ -377,7 +377,7 @@ def move_remote_message(
     if backend == "imap":
         endpoint = account.get("imap_endpoint")
         if not endpoint:
-            raise ValueError("IMAP endpoint is required to move messages")
+            raise ValueError(localized("IMAP endpoint is required to move messages"))
         host, port = parse_endpoint(endpoint, 993)
         context = ssl.create_default_context()
         client = (
@@ -393,23 +393,23 @@ def move_remote_message(
                 client.login(username, account.get("password") or "")
             status, _ = client.select(source_folder)
             if status != "OK":
-                raise RuntimeError(f"IMAP folder could not be selected: {source_folder}")
+                raise RuntimeError(localized("IMAP folder could not be selected: {folder}", folder=source_folder))
             status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
             if status != "OK" or not data or not data[0]:
-                raise RuntimeError("message was not found on the IMAP server")
+                raise RuntimeError(localized("message was not found on the IMAP server"))
             if b"UIDPLUS" not in client.capabilities:
-                raise RuntimeError("IMAP server lacks UIDPLUS; safe message move is unavailable")
+                raise RuntimeError(localized("IMAP server lacks UIDPLUS; safe message move is unavailable"))
             mailbox = client._quote(target_folder)
             for uid in data[0].split():
                 status, _ = client.uid("copy", uid, mailbox)
                 if status != "OK":
-                    raise RuntimeError("IMAP server rejected the message copy")
+                    raise RuntimeError(localized("IMAP server rejected the message copy"))
                 status, _ = client.uid("store", uid, "+FLAGS.SILENT", r"(\Deleted)")
                 if status != "OK":
-                    raise RuntimeError("IMAP server rejected the source deletion")
+                    raise RuntimeError(localized("IMAP server rejected the source deletion"))
                 status, _ = client.uid("expunge", uid)
                 if status != "OK":
-                    raise RuntimeError("IMAP server rejected the source expunge")
+                    raise RuntimeError(localized("IMAP server rejected the source expunge"))
         finally:
             try:
                 client.logout()
@@ -429,7 +429,7 @@ def move_remote_message(
                 label_name = str(label.get("name") or "")
                 if label_id == alias or label_name == folder:
                     return label_id
-            raise ValueError(f"Gmail folder is unavailable: {folder}")
+            raise ValueError(localized("Gmail folder is unavailable: {folder}", folder=folder))
 
         source_label = find_label(source_folder)
         target_label = find_label(target_folder)
@@ -439,7 +439,7 @@ def move_remote_message(
         listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
         messages = listing.get("messages") or []
         if not messages:
-            raise RuntimeError("message was not found in Gmail")
+            raise RuntimeError(localized("message was not found in Gmail"))
         add_labels = [target_label] if target_label else []
         remove_labels = [source_label] if source_label else []
         for item in messages:
@@ -460,7 +460,7 @@ def move_remote_message(
         listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
         messages = listing.get("value") or []
         if not messages:
-            raise RuntimeError("message was not found in Outlook")
+            raise RuntimeError(localized("message was not found in Outlook"))
         destination_map = {
             "INBOX": "inbox",
             "Drafts": "drafts",
@@ -481,7 +481,7 @@ def move_remote_message(
                 None,
             )
         if not destination:
-            raise ValueError(f"Outlook folder is unavailable: {target_folder}")
+            raise ValueError(localized("Outlook folder is unavailable: {folder}", folder=target_folder))
         for item in messages:
             message_id = item.get("id")
             if isinstance(message_id, str) and message_id:
@@ -492,7 +492,7 @@ def move_remote_message(
                     {"destinationId": destination},
                 )
         return
-    raise ValueError(f"remote message moves are not supported for {backend}")
+    raise ValueError(localized("remote message moves are not supported for {backend}", backend=backend))
 
 
 def fetch_remote_messages(
