@@ -453,6 +453,79 @@ impl State {
         }
     }
 
+    /// Explain a refused save or reset, recognising the kernel's own messages.
+    fn save_failure_message(&self, error: &str) -> Option<String> {
+        if error.contains("needs a credential") {
+            let saved_key = self.selected_provider().is_some_and(|p| {
+                self.status.as_ref().is_some_and(|s| {
+                    s.provider == p.name
+                        && s.api_key_credential.as_deref().is_some_and(|n| !n.is_empty())
+                })
+            });
+            return Some(if saved_key {
+                crate::fl!("agent-save-key-again")
+            } else {
+                crate::fl!("agent-save-no-key")
+            });
+        }
+        if error.contains("is not signed in yet") {
+            return Some(crate::fl!("agent-save-sign-in"));
+        }
+        if error.contains("--model is required") || error.contains("--model cannot be empty") {
+            return Some(crate::fl!("agent-save-no-model"));
+        }
+        if error.contains("requires --base-url") {
+            return Some(crate::fl!("agent-save-no-endpoint"));
+        }
+        if error.contains("resource root")
+            || error.contains("invalid Azure OpenAI resource URL")
+            || error.contains("query must contain only api-version")
+        {
+            return Some(crate::fl!("agent-save-bad-endpoint"));
+        }
+        if error.contains("must be your deployment name") {
+            return Some(crate::fl!("agent-save-bad-deployment"));
+        }
+        if error.contains("--api-version must be") {
+            return Some(crate::fl!("agent-save-bad-api-version"));
+        }
+        if error.contains("is not installed; run `yu engine") {
+            return Some(crate::fl!("agent-save-engine-missing"));
+        }
+        if error.contains("local text-to-speech unavailable")
+            || error.contains("speech-to-text stack unavailable")
+            || error.contains("embedding stack unavailable")
+        {
+            return Some(crate::fl!("agent-save-model-incomplete"));
+        }
+        if error.contains("store credential `") {
+            return Some(crate::fl!("agent-save-key-store"));
+        }
+        let file = |prefix: &str| {
+            error
+                .strip_prefix(prefix)?
+                .split_once(": ")
+                .map(|(path, _)| path.to_string())
+                .filter(|path| path.starts_with('/'))
+        };
+        if let Some(path) = file("parse ") {
+            return Some(crate::fl!("agent-save-config-corrupt", path = path));
+        }
+        if let Some(path) = file("read ") {
+            return Some(crate::fl!("agent-save-config-unreadable", path = path));
+        }
+        if let Some(path) = file("write ") {
+            return Some(if error.contains("No space left") {
+                crate::fl!("agent-save-disk-full")
+            } else if error.contains("Permission denied") {
+                crate::fl!("agent-save-config-denied", path = path)
+            } else {
+                crate::fl!("agent-save-config-unwritable", path = path)
+            });
+        }
+        None
+    }
+
     /// Turn a failed `<modality> test` payload into one sentence the user can
     /// act on, instead of the kernel's CLI-oriented diagnostics.
     fn test_failure_message(&self, result: &TestResult) -> String {
@@ -864,14 +937,16 @@ impl State {
                 if self.busy {
                     return Task::none();
                 }
-                if let Some(args) = self.build_apply_args() {
-                    self.busy = true;
-                    let modality = self.modality;
-                    let wrap2 = wrap.clone();
-                    return Task::future(async move {
-                        wrap2(Message::Saved(apply(modality, args).await))
-                    });
-                }
+                let Some(args) = self.build_apply_args() else {
+                    self.last_apply = Some(Err(crate::fl!("agent-save-no-env")));
+                    return Task::none();
+                };
+                self.busy = true;
+                let modality = self.modality;
+                let wrap2 = wrap.clone();
+                return Task::future(async move {
+                    wrap2(Message::Saved(apply(modality, args).await))
+                });
             }
             Message::Saved(result) => {
                 self.busy = false;
@@ -888,7 +963,11 @@ impl State {
                         async move { wrap2(Message::LoadDone(load(modality).await)) },
                     );
                 }
-                self.last_apply = Some(result);
+                self.last_apply = Some(result.map_err(|error| {
+                    self.save_failure_message(&error).unwrap_or_else(|| {
+                        crate::fl!("agent-apply-failed-reason", reason = first_line(&error))
+                    })
+                }));
             }
             Message::Test => {
                 if self.busy {
@@ -938,8 +1017,11 @@ impl State {
                             wrap2(Message::LoadDone(load(modality).await))
                         });
                     }
-                    Err(e) => {
-                        self.last_apply = Some(Err(e));
+                    Err(error) => {
+                        let message = self.save_failure_message(&error).unwrap_or_else(|| {
+                            crate::fl!("agent-reset-failed-reason", reason = first_line(&error))
+                        });
+                        self.last_apply = Some(Err(message));
                     }
                 }
             }
@@ -1755,6 +1837,11 @@ fn provider_name_by_id(id: &str) -> String {
     }
 }
 
+/// The kernel's sentence without the CLI command it suggests on later lines.
+fn first_line(error: &str) -> &str {
+    error.lines().next().unwrap_or(error).trim()
+}
+
 const CONTROL_WIDTH: f32 = 224.0;
 
 fn form_row<'a>(label: String, control: Element<'a, Message>) -> Element<'a, Message> {
@@ -2158,8 +2245,7 @@ fn actions_view(state: &State) -> Element<'_, Message> {
         col = col.push(match result {
             Ok(_) => text::caption(crate::fl!("agent-apply-ok"))
                 .class(crate::theme::secondary_text()),
-            Err(_) => text::caption(crate::fl!("agent-apply-failed"))
-                .class(crate::theme::danger_text()),
+            Err(message) => text::caption(message).class(crate::theme::danger_text()),
         });
     }
 
