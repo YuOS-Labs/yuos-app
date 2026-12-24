@@ -7,8 +7,8 @@
     "zh-CN": "截图"
   },
   "summary": {
-    "en": "Capture the screen through xdg-desktop-portal and save a PNG.",
-    "zh-CN": "通过 xdg-desktop-portal 截取屏幕，并保存为 PNG。"
+    "en": "Capture the screen and save a PNG.",
+    "zh-CN": "截取屏幕，并保存为 PNG。"
   },
   "icon": "📸",
   "runtime": "binary",
@@ -29,8 +29,8 @@
       {
         "name": "screenshot.capture",
         "summary": {
-          "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only.",
-          "zh-CN": "通过系统门户服务截取屏幕，只保存到 save_dir，并返回路径或取消结果。交互式选择和截取到剪贴板只能由人操作。"
+          "en": "Capture the entire screen into exactly save_dir and return the PNG path. Interactive selection and clipboard capture are human-only.",
+          "zh-CN": "截取整个屏幕，只保存到 save_dir，并返回 PNG 路径。交互式选择和截取到剪贴板只能由人操作。"
         },
         "args": [
           {
@@ -44,16 +44,6 @@
             "label": {
               "en": "Must be false for MCP. Use the native UI for interactive region and clipboard selection.",
               "zh-CN": "通过 MCP 调用时必须为 false。如需交互式选择区域或使用剪贴板，请使用原生界面。"
-            }
-          },
-          {
-            "name": "modal",
-            "kind": "bool",
-            "required": false,
-            "default": true,
-            "label": {
-              "en": "Render the portal dialog as modal.",
-              "zh-CN": "以模态方式显示门户对话框"
             }
           },
           {
@@ -71,8 +61,8 @@
           {
             "kind": "create",
             "label": {
-              "en": "Capture the screen through the OS portal service into exactly save_dir and return a path or cancellation. Interactive selection and clipboard capture are human-only.",
-              "zh-CN": "通过系统门户服务截取屏幕，只保存到 save_dir，并返回路径或取消结果。交互式选择和截取到剪贴板只能由人操作。"
+              "en": "Capture the entire screen into exactly save_dir and return the PNG path. Interactive selection and clipboard capture are human-only.",
+              "zh-CN": "截取整个屏幕，只保存到 save_dir，并返回 PNG 路径。交互式选择和截取到剪贴板只能由人操作。"
             },
             "recovery": "unknown"
           }

@@ -6,13 +6,12 @@
   const form = $("#capture-form");
   const capture = $("#capture");
   const directory = $("#directory");
-  const modal = $("#modal");
   const resultIcon = $(".output-icon svg");
   const notice = $("#notice");
   const history = [];
-  const icons = { idle: "camera", pending: "clock", saved: "check", cancelled: "cancel", unknown: "warning", failed: "warning" };
+  const icons = { idle: "camera", pending: "clock", saved: "check", unknown: "warning", failed: "warning" };
   const titles = {
-    idle: localized("No capture requested"), pending: localized("Capture requested once"), saved: localized("PNG path returned by the service"), cancelled: localized("Capture cancelled"), unknown: localized("No saved output confirmed"), failed: localized("Capture failed or unconfirmed"),
+    idle: localized("No capture requested"), pending: localized("Capture requested once"), saved: localized("PNG path returned by the service"), unknown: localized("No saved output confirmed"), failed: localized("Capture failed or unconfirmed"),
   };
   const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: "medium" });
 
@@ -61,10 +60,10 @@
   $("#nav-capture").onclick = () => showPage("capture");
   $("#nav-history").onclick = () => showPage("history");
   showPage("capture");
-  showResult("idle", localized("The service returns a saved path or explicit cancellation, not image bytes. This view shows neither a live desktop nor a file preview. A display, portal, authenticated session and screen/output grants are required."));
+  showResult("idle", localized("The service returns a saved path, not image bytes. This view shows neither a live desktop nor a file preview. A display, authenticated session and screen/output grants are required."));
 
   function setBusy(busy) {
-    for (const control of [capture, directory, modal]) control.disabled = busy;
+    for (const control of [capture, directory]) control.disabled = busy;
     $("#progress").hidden = !busy;
   }
 
@@ -84,23 +83,22 @@
         directory.focus();
         return;
       }
-      const args = { interactive: false, modal: modal.checked };
+      const args = { interactive: false };
       if (path) args.save_dir = path;
       directory.removeAttribute("aria-invalid");
       notice.textContent = "";
       setBusy(true);
-      showResult("pending", localized("Waiting for a confirmed saved path or cancellation. If the call fails or times out, the outcome may be unknown; nothing is retried automatically."));
+      showResult("pending", localized("Waiting for a confirmed saved path. If the call fails or times out, the outcome may be unknown; nothing is retried automatically."));
       try {
         const value = await YuOsApp.call(tool.name, args);
         ui.output($("#raw"), value);
         $("#raw-empty").hidden = true;
         if (value?.error) throw new Error(String(value.error));
-        if (value?.cancelled === true) record("cancelled", localized("The service explicitly reported cancellation. No saved screenshot is claimed."));
-        else if (value?.cancelled === false && typeof value.path === "string" && value.path) record("saved", value.path);
-        else record("unknown", localized("The response contains neither an explicit cancellation nor a confirmed saved path. Inspect the response and destination before retrying."));
+        if (typeof value?.path === "string" && value.path) record("saved", value.path);
+        else record("unknown", localized("The response contains no confirmed saved path. Inspect the response and destination before retrying."));
       } catch (error) {
         notice.textContent = error.message;
-        showResult("failed", localized("See the service error. No saved path or cancellation was confirmed; inspect the destination before trying again."));
+        showResult("failed", localized("See the service error. No saved path was confirmed; inspect the destination before trying again."));
       } finally {
         setBusy(false);
       }
