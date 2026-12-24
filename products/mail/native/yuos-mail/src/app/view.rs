@@ -33,8 +33,16 @@ pub fn compose_to_id() -> Id {
     Id::new("compose-to")
 }
 
+pub fn reader_id() -> Id {
+    Id::new("reader")
+}
+
 pub fn account_email_id() -> Id {
     Id::new("account-email")
+}
+
+pub fn account_password_id() -> Id {
+    Id::new("account-password")
 }
 
 fn label<'a>(content: impl Into<std::borrow::Cow<'a, str>> + 'a, size: f32) -> Text<'a> {
@@ -52,8 +60,9 @@ fn strong<'a>(content: impl Into<std::borrow::Cow<'a, str>> + 'a, size: f32) -> 
 }
 
 /// Overlay scrollbar that stays hidden until the pointer is over the content.
-fn scroll<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+fn scroll<'a>(id: Id, content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
     iced_scrollable(content)
+        .id(id)
         .direction(iced_scrollable::Direction::Vertical(
             iced_scrollable::Scrollbar::new()
                 .width(4)
@@ -201,8 +210,8 @@ fn provider_icon(provider: Provider) -> &'static [u8] {
         Provider::Outlook => icons::OUTLOOK,
         Provider::ICloud => icons::ICLOUD,
         Provider::Qq => icons::QQ,
-        Provider::NetEase163 => icons::NETEASE,
-        Provider::Imap => icons::IMAP,
+        Provider::NetEase => icons::NETEASE,
+        Provider::Other => icons::IMAP,
     }
 }
 
@@ -537,7 +546,7 @@ impl MailApp {
         let mut content = column![
             top,
             container(search).class(theme::Container::custom(glass::segment_track)),
-            scroll(folders),
+            scroll(Id::new("folders"), folders),
         ]
         .spacing(12);
         if let Some(error) = &self.sync_error {
@@ -651,7 +660,7 @@ impl MailApp {
                     self.narrow_row(message, today)
                 });
             }
-            scroll(rows)
+            scroll(Id::new("messages"), rows)
         };
 
         container(column![container(bar).padding([0, 8, 0, 20]), body])
@@ -790,6 +799,7 @@ impl MailApp {
             return page.into();
         };
         page = page.push(scroll(
+            reader_id(),
             container(self.letter(message).max_width(READING_WIDTH))
                 .width(Length::Fill)
                 .center_x(Length::Fill)
@@ -934,21 +944,35 @@ impl MailApp {
             );
         }
 
-        let body = if message.body.trim().is_empty() {
-            message.snippet.as_str()
-        } else {
-            message.body.as_str()
+        if message.remote_images > 0 && !self.images_shown {
+            letter = letter.push(pill(
+                icons::PICTURE,
+                fl!("show-images"),
+                Message::ShowImages,
+            ));
+        }
+        let dark = theme::is_dark();
+        let body: Element<'_, Message> = match &self.page {
+            Some(page) if page.needs_paper(dark) => {
+                container(page.view(self.scale, dark, Message::OpenLink))
+                    .padding(16)
+                    .class(theme::Container::custom(glass::paper))
+                    .into()
+            }
+            Some(page) => page.view(self.scale, dark, Message::OpenLink),
+            None => label(message.body.as_str(), 14.5)
+                .line_height(cosmic::iced::core::text::LineHeight::Relative(1.65))
+                .into(),
         };
-        letter = letter.push(
-            label(body, 14.5).line_height(cosmic::iced::core::text::LineHeight::Relative(1.65)),
-        );
+        letter = letter.push(body);
 
-        if !message.attachments.is_empty() {
+        if message.attachments.iter().any(|file| !file.inline) {
             letter = letter.push(
                 Row::with_children(
                     message
                         .attachments
                         .iter()
+                        .filter(|file| !file.inline)
                         .map(attachment_card)
                         .collect::<Vec<_>>(),
                 )
@@ -1185,9 +1209,6 @@ impl MailApp {
 
     fn welcome(&self) -> Element<'_, Message> {
         let setup: Element<'_, Message> = match &self.add_account {
-            Some(state) if state.provider.is_some() => {
-                stack![self.account_setup(state), back_to_providers()].into()
-            }
             Some(state) => self.account_setup(state),
             None => v_space().into(),
         };
@@ -1195,7 +1216,7 @@ impl MailApp {
             container(row![drag_space(), self.window_controls()].align_y(Alignment::Center))
                 .height(Length::Fixed(BAR))
                 .padding([0, 8]),
-            container(container(setup).width(Length::Fixed(440.0)))
+            container(container(setup).width(Length::Fixed(340.0)))
                 .center(Length::Fill)
                 .padding(Padding {
                     bottom: BAR,
@@ -1216,53 +1237,29 @@ impl MailApp {
     }
 
     fn account_dialog<'a>(&'a self, state: &'a AddAccountState) -> Element<'a, Message> {
-        let mut bar = Row::new();
-        if state.provider.is_some() {
-            bar = bar.push(back_to_providers());
-        }
-        let bar = container(
-            bar.push(h_space().width(Length::Fill)).push(
-                button::custom(icons::line(icons::CLOSE, 16))
-                    .padding(7)
-                    .class(glass::ghost(false))
-                    .on_press(Message::CloseModal),
-            ),
+        let close = container(
+            button::custom(icons::line(icons::CLOSE, 16))
+                .padding(7)
+                .class(glass::ghost(false))
+                .on_press(Message::CloseModal),
         )
-        .padding(14);
+        .width(Length::Fill)
+        .align_x(Horizontal::Right)
+        .padding(12);
         overlay(
             container(stack![
-                container(self.account_setup(state)).padding(32),
-                bar,
+                container(self.account_setup(state)).padding([40, 36, 36, 36]),
+                close,
             ])
-            .width(Length::Fixed(480.0))
+            .width(Length::Fixed(412.0))
             .class(theme::Container::custom(glass::dialog)),
             Message::CloseModal,
         )
     }
 
+    /// One field for the address; the rest appears only when the service needs it.
     fn account_setup<'a>(&'a self, state: &'a AddAccountState) -> Element<'a, Message> {
-        match state.provider {
-            None => provider_choice(),
-            Some(provider) => self.sign_in(state, provider),
-        }
-    }
-
-    fn sign_in<'a>(
-        &'a self,
-        state: &'a AddAccountState,
-        provider: Provider,
-    ) -> Element<'a, Message> {
-        let submit = |content: String, message: Message| {
-            button::custom(
-                label(content, 14.0)
-                    .align_x(Horizontal::Center)
-                    .width(Length::Fill),
-            )
-            .width(Length::Fill)
-            .padding([11, 14])
-            .class(glass::primary(12.0))
-            .on_press_maybe((!state.busy).then_some(message))
-        };
+        let provider = Provider::of(&state.email);
         let field = |hint: String, value: &'a str, on_input: fn(String) -> Message| {
             text_input::text_input(hint, value)
                 .on_input(on_input)
@@ -1273,56 +1270,32 @@ impl MailApp {
         };
         let divider = || container(glass::hairline()).padding([0, 0, 0, 16]);
 
-        let oauth = match provider {
-            Provider::Google => Some((&self.oauth.google, fl!("sign-in-google"))),
-            Provider::Outlook => Some((&self.oauth.microsoft, fl!("sign-in-microsoft"))),
-            _ => None,
-        }
-        .filter(|(status, _)| status.client_configured || status.signed_in)
-        .filter(|_| !state.force_imap);
-
-        let mut form = Column::new().spacing(14).width(Length::Fill);
-        if let Some((status, sign_in)) = oauth {
-            let action = if state.busy {
-                fl!("signing-in")
-            } else if status.signed_in {
-                fl!("connect")
-            } else {
-                sign_in
+        let mut fields = column![
+            field(fl!("email-address"), &state.email, Message::AddEmailChanged)
+                .on_submit(|_| Message::SubmitAddress)
+                .id(account_email_id())
+        ];
+        if state.details {
+            let secret = match provider {
+                Some(Provider::Qq | Provider::NetEase) => fl!("authorization-code"),
+                Some(Provider::Google | Provider::ICloud) => fl!("app-password"),
+                _ => fl!("password"),
             };
-            form = form.push(submit(action, Message::SubmitOAuthAccount(provider)));
-            if provider == Provider::Google {
-                form = form.push(
-                    button::custom(
-                        label(fl!("use-app-password"), 13.5)
-                            .align_x(Horizontal::Center)
-                            .width(Length::Fill),
-                    )
-                    .width(Length::Fill)
-                    .padding([9, 14])
-                    .class(glass::ghost(false))
-                    .on_press(Message::UseAppPassword),
-                );
-            }
-        } else {
-            let secret = if matches!(provider, Provider::Qq | Provider::NetEase163) {
-                fl!("authorization-code")
-            } else if provider == Provider::Imap {
-                fl!("password")
-            } else {
-                fl!("app-password")
-            };
-            let mut fields = column![
-                field(fl!("email-address"), &state.email, Message::AddEmailChanged)
-                    .id(account_email_id()),
-                divider(),
-                field(secret, &state.password, Message::AddPasswordChanged)
-                    .password()
-                    .on_submit(|_| Message::SubmitImapAccount),
-                divider(),
-                field(fl!("display-name"), &state.name, Message::AddNameChanged),
-            ];
-            if provider == Provider::Imap {
+            fields = fields
+                .push(divider())
+                .push(
+                    field(secret, &state.password, Message::AddPasswordChanged)
+                        .password()
+                        .on_submit(|_| Message::SubmitImapAccount)
+                        .id(account_password_id()),
+                )
+                .push(divider())
+                .push(field(
+                    fl!("display-name"),
+                    &state.name,
+                    Message::AddNameChanged,
+                ));
+            if provider == Some(Provider::Other) {
                 fields = fields
                     .push(divider())
                     .push(field(
@@ -1337,16 +1310,63 @@ impl MailApp {
                         Message::AddSmtpChanged,
                     ));
             }
-            form = form
-                .push(container(fields).class(theme::Container::custom(glass::group)))
-                .push(submit(
-                    if state.busy {
-                        fl!("connecting")
-                    } else {
-                        fl!("connect")
-                    },
-                    Message::SubmitImapAccount,
-                ));
+        }
+
+        let oauth = provider.filter(|provider| {
+            !state.details && !state.use_password && self.oauth.signs_in(*provider)
+        });
+        let (action, message) = match (state.busy, oauth) {
+            (true, Some(_)) => (fl!("signing-in"), None),
+            (true, None) => (fl!("connecting"), None),
+            (false, Some(Provider::Google)) => {
+                (fl!("sign-in-google"), Some(Message::SubmitAddress))
+            }
+            (false, Some(_)) => (fl!("sign-in-microsoft"), Some(Message::SubmitAddress)),
+            (false, None) if state.details => (fl!("connect"), Some(Message::SubmitImapAccount)),
+            (false, None) => (
+                fl!("continue"),
+                provider.is_some().then_some(Message::SubmitAddress),
+            ),
+        };
+        let quiet = |content: String, message: Message| {
+            button::custom(
+                label(content, 13.0)
+                    .align_x(Horizontal::Center)
+                    .width(Length::Fill),
+            )
+            .width(Length::Fill)
+            .padding([7, 14])
+            .class(glass::ghost(false))
+            .on_press_maybe((!state.busy).then_some(message))
+        };
+
+        let mut form = column![
+            container(fields).class(theme::Container::custom(glass::group)),
+            button::custom(
+                label(action, 14.0)
+                    .align_x(Horizontal::Center)
+                    .width(Length::Fill),
+            )
+            .width(Length::Fill)
+            .padding([11, 14])
+            .class(glass::primary(12.0))
+            .on_press_maybe(message),
+        ]
+        .spacing(12)
+        .width(Length::Fill);
+        if oauth == Some(Provider::Google) {
+            form = form.push(quiet(fl!("use-app-password"), Message::UseAppPassword));
+        }
+        // Work and school addresses can live at Google or Microsoft under any domain.
+        if state.details && provider == Some(Provider::Other) {
+            for (service, name) in [
+                (Provider::Google, fl!("sign-in-google")),
+                (Provider::Outlook, fl!("sign-in-microsoft")),
+            ] {
+                if self.oauth.signs_in(service) {
+                    form = form.push(quiet(name, Message::SubmitOAuthAccount(service)));
+                }
+            }
         }
         if let Some(error) = &state.error {
             form = form.push(
@@ -1356,73 +1376,19 @@ impl MailApp {
                     .width(Length::Fill),
             );
         }
-
         column![
-            container(
-                column![
-                    icons::image(provider_icon(provider), 56),
-                    strong(provider.title(), 20.0),
-                ]
-                .spacing(14)
-                .align_x(Alignment::Center),
-            )
-            .center_x(Length::Fill),
+            container(match provider {
+                Some(provider) => icons::image(provider_icon(provider), 64),
+                None => icons::image(icons::APP, 88),
+            })
+            .center_x(Length::Fill)
+            .center_y(Length::Fixed(88.0)),
             form,
         ]
-        .spacing(26)
+        .spacing(20)
         .width(Length::Fill)
         .into()
     }
-}
-
-fn back_to_providers<'a>() -> Element<'a, Message> {
-    button::custom(icons::line(icons::BACK, 16))
-        .padding(7)
-        .class(glass::ghost(false))
-        .on_press(Message::BackToProviders)
-        .into()
-}
-
-fn provider_choice<'a>() -> Element<'a, Message> {
-    let tile = |provider: Provider| {
-        button::custom(
-            container(
-                column![
-                    icons::image(provider_icon(provider), 44),
-                    label(provider.title(), 13.5),
-                ]
-                .spacing(11)
-                .align_x(Alignment::Center),
-            )
-            .center(Length::Fill),
-        )
-        .width(Length::Fill)
-        .height(Length::Fixed(116.0))
-        .class(glass::tile())
-        .on_press(Message::SelectProvider(provider))
-    };
-    column![
-        strong(fl!("add-account"), 22.0)
-            .align_x(Horizontal::Center)
-            .width(Length::Fill),
-        column![
-            row![
-                tile(Provider::Google),
-                tile(Provider::Outlook),
-                tile(Provider::ICloud)
-            ]
-            .spacing(10),
-            row![
-                tile(Provider::Qq),
-                tile(Provider::NetEase163),
-                tile(Provider::Imap)
-            ]
-            .spacing(10),
-        ]
-        .spacing(10),
-    ]
-    .spacing(28)
-    .into()
 }
 
 fn subject_or_placeholder(subject: &str) -> String {

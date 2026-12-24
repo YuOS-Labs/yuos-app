@@ -23,6 +23,8 @@ import urllib.request
 
 import smtplib
 import subprocess
+
+import html_mail
 from yuos_sdk.credentials import load_credential
 from yuos_sdk.env_scrub import scrub_env
 from yuos_sdk.i18n import localized
@@ -120,6 +122,7 @@ def parse_mime_bytes(raw_bytes: bytes, fallback_id: str | None = None) -> dict[s
                     "size": len(payload),
                     "sha256": hashlib.sha256(payload).hexdigest(),
                     "content": payload,
+                    "content_id": str(part.get("Content-ID") or "").strip().strip("<>"),
                 })
             elif ctype == "text/plain":
                 plain_parts.append(part.get_content())
@@ -135,8 +138,7 @@ def parse_mime_bytes(raw_bytes: bytes, fallback_id: str | None = None) -> dict[s
     body = "\n".join(part.strip("\r") for part in plain_parts).strip()
     html = "\n".join(html_parts).strip()
     if not body and html:
-        body = re.sub(r"<[^>]+>", " ", html)
-        body = re.sub(r"\s+", " ", body).strip()
+        body = html_mail.to_text(html)
     snippet = " ".join(body.split())[:200]
     return {
         "rfc_message_id": rfc_id,
@@ -802,6 +804,16 @@ def _oauth_json(
     url: str,
     body: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    data = _oauth_bytes(backend, method, url, body)
+    return json.loads(data.decode("utf-8")) if data else {}
+
+
+def _oauth_bytes(
+    backend: str,
+    method: str,
+    url: str,
+    body: dict[str, Any] | None = None,
+) -> bytes:
     provider, _ = _OAUTH_PROVIDER_MAP[backend]
     raw_body = json.dumps(body).encode("utf-8") if body is not None else None
     last_error: Exception | None = None
@@ -817,8 +829,7 @@ def _oauth_json(
         req = urllib.request.Request(url, data=raw_body, headers=headers, method=method)
         try:
             with urllib.request.urlopen(req, timeout=_DEFAULT_TIMEOUT_S) as resp:
-                data = resp.read()
-                return json.loads(data.decode("utf-8")) if data else {}
+                return resp.read()
         except urllib.error.HTTPError as err:
             if err.code == 401 and attempt == 0 and _refresh_oauth_token(provider):
                 continue
@@ -921,7 +932,7 @@ def _outlook_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> lis
     qs = urllib.parse.urlencode({
         "$top": str(min(max_results, 25)),
         "$orderby": "receivedDateTime desc",
-        "$select": "id,internetMessageId,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,bodyPreview,body",
+        "$select": "id,internetMessageId,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,bodyPreview,body,hasAttachments",
     })
     data = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders/{urllib.parse.quote(well_known)}/messages?{qs}")
     messages: list[dict[str, Any]] = []
@@ -938,8 +949,7 @@ def _outlook_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> lis
         content_type = str(body_obj.get("contentType") or "text").lower()
         raw_content = str(body_obj.get("content") or "")
         if content_type == "html":
-            plain = re.sub(r"<[^>]+>", " ", raw_content)
-            plain = re.sub(r"\s+", " ", plain).strip()
+            plain = html_mail.to_text(raw_content)
             html = raw_content
         else:
             plain = raw_content.strip()
@@ -955,6 +965,14 @@ def _outlook_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> lis
             date_iso = now.isoformat().replace("+00:00", "Z")
             date_ms = int(now.timestamp() * 1000)
 
+        # Graph reports hasAttachments only for files, not for images placed in the text.
+        attachments = []
+        if item.get("hasAttachments") or "cid:" in html.lower():
+            mime = _oauth_bytes(
+                "outlook", "GET", f"{_GRAPH_API}/messages/{urllib.parse.quote(str(item['id']))}/$value"
+            )
+            attachments = parse_mime_bytes(mime)["attachments"]
+
         rfc_id = str(item.get("internetMessageId") or "").strip() or f"<outlook-{item.get('id', '')}@outlook.com>"
         messages.append({
             "rfc_message_id": rfc_id,
@@ -968,7 +986,7 @@ def _outlook_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> lis
             "date_iso": date_iso,
             "date_ms": date_ms,
             "unread": not bool(item.get("isRead", False)),
-            "attachments": [],
+            "attachments": attachments,
         })
     return messages
 

@@ -4,9 +4,10 @@ mod view;
 
 use crate::backend::{self, Account, Folder, FullMessage, MessageSummary, OAuthStatuses};
 use crate::fl;
+use crate::page::{Images, Page};
 use cosmic::app::{Core, Task};
 use cosmic::iced::keyboard::{Event as KeyEvent, Key};
-use cosmic::iced::widget::text_editor;
+use cosmic::iced::widget::{scrollable, text_editor};
 use cosmic::iced::{Event, Subscription, event, window};
 use cosmic::widget::text_input;
 use cosmic::{Application, ApplicationExt, Element, action};
@@ -17,31 +18,40 @@ pub enum Provider {
     Outlook,
     ICloud,
     Qq,
-    NetEase163,
-    Imap,
+    NetEase,
+    Other,
 }
 
 impl Provider {
-    fn title(self) -> String {
-        match self {
-            Self::Google => "Gmail".into(),
-            Self::Outlook => "Outlook".into(),
-            Self::ICloud => "iCloud".into(),
-            Self::Qq => fl!("provider-qq"),
-            Self::NetEase163 => fl!("provider-163"),
-            Self::Imap => fl!("provider-other"),
+    /// The service behind an address, once its domain is complete.
+    fn of(email: &str) -> Option<Self> {
+        let (name, domain) = email.trim().rsplit_once('@')?;
+        let (host, suffix) = domain.rsplit_once('.')?;
+        if name.is_empty() || host.is_empty() || suffix.len() < 2 {
+            return None;
         }
+        Some(match domain.to_ascii_lowercase().as_str() {
+            "gmail.com" | "googlemail.com" => Self::Google,
+            "outlook.com" | "hotmail.com" | "live.com" | "msn.com" => Self::Outlook,
+            "icloud.com" | "me.com" | "mac.com" => Self::ICloud,
+            "qq.com" | "vip.qq.com" | "foxmail.com" => Self::Qq,
+            "163.com" | "126.com" | "yeah.net" | "vip.163.com" | "vip.126.com" => Self::NetEase,
+            _ => Self::Other,
+        })
     }
 
-    fn default_endpoints(self) -> (&'static str, &'static str) {
-        match self {
+    fn endpoints(self, email: &str) -> (String, String) {
+        let domain = email.trim().rsplit('@').next().unwrap_or_default();
+        let (imap, smtp) = match self {
             Self::Google => ("imap.gmail.com:993", "smtp.gmail.com:587"),
             Self::Outlook => ("outlook.office365.com:993", "smtp.office365.com:587"),
             Self::ICloud => ("imap.mail.me.com:993", "smtp.mail.me.com:587"),
             Self::Qq => ("imap.qq.com:993", "smtp.qq.com:465"),
-            Self::NetEase163 => ("imap.163.com:993", "smtp.163.com:465"),
-            Self::Imap => ("", ""),
-        }
+            Self::NetEase | Self::Other => {
+                return (format!("imap.{domain}:993"), format!("smtp.{domain}:465"));
+            }
+        };
+        (imap.into(), smtp.into())
     }
 }
 
@@ -56,9 +66,10 @@ pub enum AiAction {
 
 #[derive(Debug, Default)]
 struct AddAccountState {
-    provider: Option<Provider>,
-    force_imap: bool,
     email: String,
+    /// The address is confirmed and the form asks for the rest.
+    details: bool,
+    use_password: bool,
     password: String,
     name: String,
     imap: String,
@@ -143,12 +154,15 @@ pub enum Message {
     AttachmentSavePath(Result<Option<(String, String, String, String)>, String>),
     AttachmentDownloaded(Result<(), String>),
     DeepLinkMessageLoaded(Result<FullMessage, String>),
+    ShowImages,
+    ImagesLoaded(String, Result<Images, String>),
+    OpenLink(String),
+    Rescaled(f32),
     MoveSelected(String),
     MoveFinished(Result<(), String>),
     OpenAddAccount,
     CloseModal,
-    SelectProvider(Provider),
-    BackToProviders,
+    SubmitAddress,
     UseAppPassword,
     AddEmailChanged(String),
     AddPasswordChanged(String),
@@ -194,6 +208,8 @@ pub struct MailApp {
     messages: Vec<MessageSummary>,
     selected_id: Option<String>,
     selected_message: Option<FullMessage>,
+    page: Option<Page>,
+    images_shown: bool,
     unread_only: bool,
     search_query: String,
     syncing: bool,
@@ -201,6 +217,7 @@ pub struct MailApp {
     loading_messages: bool,
     account_menu_open: bool,
     width: f32,
+    scale: f32,
     notice: Option<String>,
     sync_error: Option<String>,
     oauth: OAuthStatuses,
@@ -259,10 +276,50 @@ fn recipient_addresses(val: &serde_json::Value) -> Vec<String> {
         .collect()
 }
 
+impl OAuthStatuses {
+    /// Whether this provider's own sign-in page can be used.
+    fn signs_in(&self, provider: Provider) -> bool {
+        let status = match provider {
+            Provider::Google => &self.google,
+            Provider::Outlook => &self.microsoft,
+            _ => return false,
+        };
+        status.client_configured || status.signed_in
+    }
+}
+
+fn load_images(message: &FullMessage, remote: bool) -> Task<Message> {
+    let id = message.id.clone();
+    Task::perform(
+        backend::message_images(message.account.clone(), message.id.clone(), remote),
+        move |res| action::app(Message::ImagesLoaded(id.clone(), res)),
+    )
+}
+
 impl MailApp {
+    fn open_message(&mut self, message: FullMessage) -> Task<Message> {
+        self.page = (!message.html.trim().is_empty())
+            .then(|| Page::new(&message.html, Images::default()));
+        self.images_shown = message.images_allowed;
+        let images = if message.attachments.iter().any(|file| file.inline)
+            || (message.images_allowed && message.remote_images > 0)
+        {
+            load_images(&message, message.images_allowed)
+        } else {
+            Task::none()
+        };
+        self.selected_message = Some(message);
+        let top = scrollable::AbsoluteOffset {
+            x: None,
+            y: Some(0.0),
+        };
+        Task::batch([images, scrollable::scroll_to(view::reader_id(), top)])
+    }
+
     fn close_reader(&mut self) {
         self.selected_id = None;
         self.selected_message = None;
+        self.page = None;
         self.ai_loading = false;
         self.ai_output = None;
         self.ai_menu_open = false;
@@ -334,6 +391,8 @@ impl Application for MailApp {
             messages: Vec::new(),
             selected_id: None,
             selected_message: None,
+            page: None,
+            images_shown: false,
             unread_only: false,
             search_query: String::new(),
             syncing: false,
@@ -341,6 +400,7 @@ impl Application for MailApp {
             loading_messages: true,
             account_menu_open: false,
             width: 1080.0,
+            scale: 1.0,
             notice: None,
             sync_error: None,
             oauth: OAuthStatuses::default(),
@@ -352,7 +412,10 @@ impl Application for MailApp {
         };
 
         let title_task = if let Some(id) = app.core.main_window_id() {
-            app.set_window_title(fl!("app-title"), id)
+            Task::batch([
+                app.set_window_title(fl!("app-title"), id),
+                window::scale_factor(id).map(|scale| action::app(Message::Rescaled(scale))),
+            ])
         } else {
             Task::none()
         };
@@ -449,6 +512,7 @@ impl Application for MailApp {
                     self.messages.clear();
                     self.close_reader();
                     self.add_account.get_or_insert_default();
+                    return text_input::focus(view::account_email_id());
                 }
             }
             Message::AccountsLoaded(Err(err), _) => {
@@ -536,11 +600,43 @@ impl Application for MailApp {
                 });
             }
             Message::MessageLoaded(Ok(msg)) => {
-                let mark_read = msg.clone();
-                self.selected_message = Some(msg);
-                return Task::perform(backend::mark_read(mark_read), |res| {
+                let mark_read = Task::perform(backend::mark_read(msg.clone()), |res| {
                     action::app(Message::MessageMarkedRead(res))
                 });
+                return Task::batch([self.open_message(msg), mark_read]);
+            }
+            Message::ShowImages => {
+                self.images_shown = true;
+                if let Some(message) = &self.selected_message {
+                    return load_images(message, true);
+                }
+            }
+            Message::ImagesLoaded(id, _) if self.selected_id.as_ref() != Some(&id) => {}
+            Message::ImagesLoaded(_, Ok(images)) => {
+                if let Some(message) = &self.selected_message {
+                    self.page = Some(Page::new(&message.html, images));
+                }
+            }
+            Message::ImagesLoaded(_, Err(err)) => {
+                self.notice = Some(err);
+            }
+            Message::OpenLink(link) => {
+                if let Some(address) = link.strip_prefix("mailto:") {
+                    let to = address.split('?').next().unwrap_or_default().to_string();
+                    let task = self.update(Message::OpenCompose);
+                    if let Some(compose) = &mut self.compose {
+                        compose.to = to;
+                    }
+                    return task;
+                }
+                if (link.starts_with("https://") || link.starts_with("http://"))
+                    && let Err(error) = open::that_detached(&link)
+                {
+                    self.notice = Some(error.to_string());
+                }
+            }
+            Message::Rescaled(scale) => {
+                self.scale = scale;
             }
             Message::MessageMarkedRead(Ok(sync_error)) => {
                 if let Some(message) = &mut self.selected_message {
@@ -605,8 +701,7 @@ impl Application for MailApp {
                 self.active_account = Some(message.account.clone());
                 self.active_folder = message.folder.clone();
                 self.selected_id = Some(message.id.clone());
-                self.selected_message = Some(message);
-                return self.reload_folders();
+                return Task::batch([self.open_message(message), self.reload_folders()]);
             }
             Message::DeepLinkMessageLoaded(Err(err)) => {
                 self.notice = Some(err);
@@ -632,9 +727,12 @@ impl Application for MailApp {
                 self.compose = None;
                 self.account_menu_open = false;
                 self.add_account = Some(AddAccountState::default());
-                return Task::perform(backend::oauth_statuses(), |res| {
-                    action::app(Message::OAuthStatusesLoaded(res))
-                });
+                return Task::batch([
+                    text_input::focus(view::account_email_id()),
+                    Task::perform(backend::oauth_statuses(), |res| {
+                        action::app(Message::OAuthStatusesLoaded(res))
+                    }),
+                ]);
             }
             Message::CloseModal => {
                 self.add_account = self.accounts.is_empty().then(AddAccountState::default);
@@ -664,30 +762,31 @@ impl Application for MailApp {
                     self.close_reader();
                 }
             }
-            Message::SelectProvider(p) => {
-                if let Some(st) = &mut self.add_account {
-                    st.provider = Some(p);
-                    st.force_imap = false;
-                    let (imap, smtp) = p.default_endpoints();
-                    st.imap = imap.to_string();
-                    st.smtp = smtp.to_string();
-                    st.error = None;
+            Message::SubmitAddress => {
+                let Some(st) = &mut self.add_account else {
+                    return Task::none();
+                };
+                let Some(provider) = Provider::of(&st.email) else {
+                    return Task::none();
+                };
+                if !st.use_password && self.oauth.signs_in(provider) {
+                    return self.update(Message::SubmitOAuthAccount(provider));
                 }
-                return text_input::focus(view::account_email_id());
-            }
-            Message::BackToProviders => {
-                self.add_account = Some(AddAccountState::default());
+                st.details = true;
+                (st.imap, st.smtp) = provider.endpoints(&st.email);
+                return text_input::focus(view::account_password_id());
             }
             Message::UseAppPassword => {
                 if let Some(st) = &mut self.add_account {
-                    st.force_imap = true;
-                    st.error = None;
+                    st.use_password = true;
                 }
-                return text_input::focus(view::account_email_id());
+                return self.update(Message::SubmitAddress);
             }
             Message::AddEmailChanged(v) => {
                 if let Some(st) = &mut self.add_account {
+                    st.details &= Provider::of(&v) == Provider::of(&st.email);
                     st.email = v;
+                    st.error = None;
                 }
             }
             Message::AddPasswordChanged(v) => {
@@ -1119,6 +1218,7 @@ impl Application for MailApp {
     fn subscription(&self) -> Subscription<Self::Message> {
         event::listen_with(|ev, status, _id| match ev {
             Event::Window(window::Event::CloseRequested) => Some(Message::WindowClose),
+            Event::Window(window::Event::Rescaled(scale)) => Some(Message::Rescaled(scale)),
             Event::Keyboard(KeyEvent::KeyPressed {
                 key: Key::Named(cosmic::iced::keyboard::key::Named::Escape),
                 ..

@@ -20,6 +20,7 @@ const TOOLS: &[&str] = &[
     "email.move",
     "email.invite_respond",
     "email.attachment_download",
+    "email.message_images",
     "email.attachment_file",
     "email.sync",
     "email.draft",

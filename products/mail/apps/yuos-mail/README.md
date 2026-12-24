@@ -7,7 +7,7 @@ commands, `email.*` MCP tools, and the three-pane Web UI (`../../web/`).
 
 - **Mailbox**: `accounts`, `folders`, `list`, `search`, `read`,
   `native_message`, `native_draft`, `send`, `draft_save`, `draft_send`, `move`,
-  `attachment_download`, `attachment_file`, `sync`
+  `attachment_download`, `message_images`, `attachment_file`, `sync`
 - **AI assistance**: `draft`, `summarize`, `smart_reply`, `smart_compose`,
   `translate`, `triage`, `chat`
 

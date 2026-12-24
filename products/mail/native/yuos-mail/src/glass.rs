@@ -104,6 +104,11 @@ pub fn toast(theme: &Theme) -> container::Style {
     style
 }
 
+/// White sheet for messages whose colors only work on white.
+pub fn paper(_theme: &Theme) -> container::Style {
+    surface(Color::WHITE, Color::BLACK, 12.0)
+}
+
 /// Tinted block for fields that belong together.
 pub fn group(theme: &Theme) -> container::Style {
     surface(wash(theme, 0.045), ink(theme), 12.0)

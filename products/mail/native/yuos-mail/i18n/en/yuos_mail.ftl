@@ -19,8 +19,6 @@ thinking = Thinking…
 edit-draft = Edit Draft
 send = Send
 
-provider-qq = QQ Mail
-provider-163 = 163 Mail
 sign-in-google = Sign in with Google
 sign-in-microsoft = Sign in with Microsoft
 signing-in = Signing in…
@@ -80,7 +78,6 @@ close = Close
 sync = Sync
 from = From
 folder-junk = Junk
-provider-other = Other
 authorization-code = Authorization code
 password = Password
 short-date = { $month ->
@@ -98,3 +95,5 @@ short-date = { $month ->
     *[12] Dec
 } { $day }
 sync-failed = Can’t reach the mail server
+continue = Continue
+show-images = Show images

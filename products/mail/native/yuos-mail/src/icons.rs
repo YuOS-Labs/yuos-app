@@ -15,6 +15,7 @@ macro_rules! line_icon {
     };
 }
 
+pub const APP: &[u8] = include_bytes!("../data/com.yuos.Mail.svg");
 pub const WINDOW_MINIMIZE: &[u8] = include_bytes!("../res/icons/window-minimize-symbolic.svg");
 pub const WINDOW_MAXIMIZE: &[u8] = include_bytes!("../res/icons/window-maximize-symbolic.svg");
 pub const WINDOW_RESTORE: &[u8] = include_bytes!("../res/icons/window-restore-symbolic.svg");
@@ -72,6 +73,9 @@ pub const CHECK: &[u8] = line_icon!(r#"<path d="M20 6 9 17l-5-5"/>"#);
 pub const PLUS: &[u8] = line_icon!(r#"<path d="M5 12h14"/><path d="M12 5v14"/>"#);
 pub const PAPERCLIP: &[u8] = line_icon!(
     r#"<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>"#
+);
+pub const PICTURE: &[u8] = line_icon!(
+    r#"<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>"#
 );
 pub const OFFLINE: &[u8] = line_icon!(
     r#"<path d="m2 2 20 20"/><path d="M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.19"/><path d="M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 10 5.07"/>"#

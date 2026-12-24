@@ -6,6 +6,7 @@ mod glass;
 mod icons;
 mod localize;
 mod mcp;
+mod page;
 mod service;
 mod time;
 

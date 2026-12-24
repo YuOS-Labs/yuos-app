@@ -3,15 +3,26 @@ name = "yuos-mail"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
-rust-version = "1.90"
+rust-version = "1.96"
 
 [[bin]]
 name = "yuos-mail"
 path = "src/main.rs"
 
 [dependencies]
+anyrender = "0.16"
+anyrender_vello_cpu = { version = "0.20", default-features = false }
+blitz-dom = { version = "=0.3.0-beta.8", default-features = false, features = ["floats", "svg", "system-fonts"] }
+blitz-html = { version = "=0.3.0-beta.8", default-features = false }
+blitz-paint = { version = "=0.3.0-beta.8", default-features = false, features = ["svg"] }
+blitz-traits = "=0.3.0-beta.8"
+data-url = "0.3"
 i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
+# Decoders for the images Blitz shows in messages.
+image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+open = "5"
+parley = { version = "0.14", default-features = false }
 rust-embed = "8"
 yuos-sdk = { path = "../../../yuos-sdk/rust" }
 libcosmic = { git = "https://github.com/pop-os/libcosmic/", default-features = false, features = [

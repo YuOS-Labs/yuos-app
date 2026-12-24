@@ -26,6 +26,7 @@ if str(_HERE) not in sys.path:
 
 from yuos_sdk.atomic import atomic_create_bytes, atomic_write_json, _fsync_dir  # noqa: E402
 from yuos_sdk.paths import safe_realpath  # noqa: E402
+import html_mail  # noqa: E402
 import transport  # noqa: E402
 from yuos_sdk import ai, calendar, events, kernel  # noqa: E402
 from yuos_sdk.i18n import localized  # noqa: E402
@@ -141,10 +142,6 @@ def _lock(path: str) -> int:
 
 
 def _init_tables(conn: sqlite3.Connection) -> None:
-    conn.execute("PRAGMA recursive_triggers = ON")
-    has_search_index = conn.execute(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'messages_fts'"
-    ).fetchone() is not None
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS accounts (
@@ -198,27 +195,14 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             size INTEGER NOT NULL,
             sha256 TEXT NOT NULL,
             content BLOB NOT NULL,
+            content_id TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (account_id, folder_id, rfc_message_id, part_id)
         );
-        CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(
-            sender, recipients, subject, body,
-            content='messages', content_rowid='seq'
-        );
-        CREATE TRIGGER IF NOT EXISTS messages_fts_insert AFTER INSERT ON messages BEGIN
-            INSERT INTO messages_fts(rowid, sender, recipients, subject, body)
-            VALUES (new.seq, new.sender, new.recipients, new.subject, new.body);
-        END;
-        CREATE TRIGGER IF NOT EXISTS messages_fts_delete AFTER DELETE ON messages BEGIN
-            INSERT INTO messages_fts(messages_fts, rowid, sender, recipients, subject, body)
-            VALUES ('delete', old.seq, old.sender, old.recipients, old.subject, old.body);
-        END;
-        CREATE TRIGGER IF NOT EXISTS messages_fts_update
-        AFTER UPDATE OF sender, recipients, subject, body ON messages BEGIN
-            INSERT INTO messages_fts(messages_fts, rowid, sender, recipients, subject, body)
-            VALUES ('delete', old.seq, old.sender, old.recipients, old.subject, old.body);
-            INSERT INTO messages_fts(rowid, sender, recipients, subject, body)
-            VALUES (new.seq, new.sender, new.recipients, new.subject, new.body);
-        END;
+        CREATE TABLE IF NOT EXISTS image_senders (address TEXT PRIMARY KEY);
+        DROP TRIGGER IF EXISTS messages_fts_insert;
+        DROP TRIGGER IF EXISTS messages_fts_delete;
+        DROP TRIGGER IF EXISTS messages_fts_update;
+        DROP TABLE IF EXISTS messages_fts;
         """
     )
     message_columns = {
@@ -228,8 +212,26 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE messages ADD COLUMN in_reply_to TEXT NOT NULL DEFAULT ''")
     if "references_header" not in message_columns:
         conn.execute("ALTER TABLE messages ADD COLUMN references_header TEXT NOT NULL DEFAULT ''")
-    if not has_search_index:
-        conn.execute("INSERT INTO messages_fts(messages_fts) VALUES ('rebuild')")
+    if not _has_content_ids(conn):
+        conn.execute("ALTER TABLE attachments ADD COLUMN content_id TEXT NOT NULL DEFAULT ''")
+        _rewrite_markup_bodies(conn)
+
+
+def _has_content_ids(conn: sqlite3.Connection) -> bool:
+    return any(row["name"] == "content_id" for row in conn.execute("PRAGMA table_info(attachments)"))
+
+
+def _rewrite_markup_bodies(conn: sqlite3.Connection) -> None:
+    """Replace text that earlier versions took from HTML together with its style sheets."""
+    rows = conn.execute("SELECT seq, body, html FROM messages WHERE html != ''").fetchall()
+    for row in rows:
+        stripped = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", row["html"])).strip()
+        if row["body"] == stripped:
+            body = html_mail.to_text(row["html"])
+            conn.execute(
+                "UPDATE messages SET body = ?, snippet = ? WHERE seq = ?",
+                (body, " ".join(body.split())[:200], row["seq"]),
+            )
 
 
 def _seed_standard_folders(conn: sqlite3.Connection, account_id: str) -> None:
@@ -299,6 +301,9 @@ def _mailbox_ro():
     conn = sqlite3.connect(f"file:{Path(db_path).as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
+        if not _has_content_ids(conn):
+            with _mailbox_rw():
+                pass
         yield conn
     finally:
         conn.close()
@@ -338,17 +343,20 @@ def _address_list(raw: str) -> list[str]:
 
 
 def _attachments_for(
-    conn: sqlite3.Connection, account_id: str, folder_id: str, rfc_id: str
+    conn: sqlite3.Connection, account_id: str, folder_id: str, rfc_id: str, html: str
 ) -> list[dict]:
     rows = conn.execute(
         """
-        SELECT part_id, name, content_type, size, sha256
+        SELECT part_id, name, content_type, size, sha256, content_id
         FROM attachments
         WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
         ORDER BY part_id
         """,
         (account_id, folder_id, rfc_id),
     ).fetchall()
+    shown = set()
+    if any(row["content_id"] for row in rows):
+        shown = {html_mail.content_id(url) for url in html_mail.image_urls(html)}
     return [
         {
             "id": row["part_id"],
@@ -356,15 +364,23 @@ def _attachments_for(
             "content_type": row["content_type"],
             "size": row["size"],
             "sha256": f"sha256:{row['sha256']}",
+            "inline": bool(row["content_id"]) and row["content_id"] in shown,
         }
         for row in rows
     ]
 
 
+def _sender_address(sender: str) -> str:
+    return next((address for _, address in getaddresses([sender])), "").lower()
+
+
 def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: bool = False) -> dict:
     item = dict(row)
     msg_id = encode_message_id(item["account_id"], item["folder_id"], item["rfc_message_id"])
-    atts = _attachments_for(conn, item["account_id"], item["folder_id"], item["rfc_message_id"])
+    atts = _attachments_for(
+        conn, item["account_id"], item["folder_id"], item["rfc_message_id"], item["html"]
+    )
+    files = sum(not att["inline"] for att in atts)
     payload: dict = {
         "id": msg_id,
         "account": item["account_id"],
@@ -380,8 +396,8 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
         "unread": bool(item["unread"]),
         "in_reply_to": item.get("in_reply_to", ""),
         "references": item.get("references_header", ""),
-        "has_attachments": bool(atts),
-        "attachment_count": len(atts),
+        "has_attachments": bool(files),
+        "attachment_count": files,
         "object": _reference("mail-message", msg_id),
     }
     if full:
@@ -395,6 +411,12 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
             "html": item["html"],
             "truncated": truncated,
             "attachments": atts,
+            "remote_images": sum(
+                html_mail.content_id(url) is None for url in html_mail.image_urls(item["html"])
+            ),
+            "images_allowed": conn.execute(
+                "SELECT 1 FROM image_senders WHERE address = ?", (_sender_address(item["sender"]),)
+            ).fetchone() is not None,
         })
     return payload
 
@@ -489,8 +511,9 @@ def store_incoming_message(
             conn.execute(
                 """
                 INSERT INTO attachments (
-                    account_id, folder_id, rfc_message_id, part_id, name, content_type, size, sha256, content
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    account_id, folder_id, rfc_message_id, part_id, name, content_type, size, sha256,
+                    content, content_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     account_id,
@@ -502,6 +525,7 @@ def store_incoming_message(
                     len(raw_bytes),
                     digest,
                     raw_bytes,
+                    str(att.get("content_id") or ""),
                 ),
             )
         row = conn.execute(
@@ -559,14 +583,15 @@ def _insert_message_in_tx(
         ),
     )
     if attachments:
-        for part_id, name, content_type, size, sha256, content in attachments:
+        for attachment in attachments:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO attachments (
-                    account_id, folder_id, rfc_message_id, part_id, name, content_type, size, sha256, content
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    account_id, folder_id, rfc_message_id, part_id, name, content_type, size, sha256,
+                    content, content_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (account_id, folder_id, rfc_message_id, part_id, name, content_type, size, sha256, content),
+                (account_id, folder_id, rfc_message_id, *attachment),
             )
     return conn.execute(
         "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
@@ -821,7 +846,7 @@ def cmd_search(args: list[str]) -> dict:
     if not 1 <= options.max_results <= 100:
         raise ValueError("max-results must be between 1 and 100")
     tokens = re.findall(r'(?:[^\s"]+:"[^"]*"|[^\s"]+|".*?")', query_text)
-    terms: list[str] = []
+    terms: list[tuple[tuple[str, ...], str]] = []
     filters: list[tuple[str, str | None]] = []
     columns = {"from": "sender", "to": "recipients", "subject": "subject"}
     for token in tokens:
@@ -830,8 +855,7 @@ def cmd_search(args: list[str]) -> dict:
             value = raw_value.strip('"').strip()
             if not value:
                 raise ValueError(localized("{operator}: search value cannot be empty", operator=operator))
-            escaped = value.replace('"', '""')
-            terms.append(f'{columns[operator.lower()]}:"{escaped}"')
+            terms.append(((columns[operator.lower()],), value))
         elif separator and operator.lower() == "has":
             if raw_value.lower() != "attachment":
                 raise ValueError(localized("supported has: filter is attachment"))
@@ -850,21 +874,18 @@ def cmd_search(args: list[str]) -> dict:
         else:
             value = token.strip('"').strip()
             if value:
-                escaped = value.replace('"', '""')
-                terms.append(f'"{escaped}"')
+                terms.append((("sender", "recipients", "subject", "body"), value))
 
     if not terms and not filters:
         raise ValueError(localized("query must contain search text or a supported filter"))
     with _mailbox_rw() as conn:
         _account_row_or_raise(conn, options.account)
-        sql = "SELECT messages.* FROM messages"
-        if terms:
-            sql += " JOIN messages_fts ON messages_fts.rowid = messages.seq"
-        sql += " WHERE messages.account_id = ?"
+        sql = "SELECT * FROM messages WHERE account_id = ?"
         params: list[object] = [options.account]
-        if terms:
-            sql += " AND messages_fts MATCH ?"
-            params.append(" ".join(terms))
+        # Chinese has no spaces between words, so text matches anywhere in a field.
+        for fields, value in terms:
+            sql += " AND (" + " OR ".join(f"instr(lower({field}), lower(?))" for field in fields) + ")"
+            params.extend([value] * len(fields))
         if options.folder:
             sql += " AND messages.folder_id = ?"
             params.append(options.folder)
@@ -910,6 +931,44 @@ def cmd_read(args: list[str]) -> dict:
         if row is None:
             raise ValueError(localized("message not found in the selected mailbox"))
         return _format_message(conn, row, full=True)
+
+
+def cmd_message_images(args: list[str]) -> dict:
+    parser = _account_parser("message_images")
+    parser.add_argument("--id", required=True)
+    parser.add_argument("--remote", action="store_true")
+    options = parser.parse_args(args)
+    ref_account, folder_id, rfc_id = decode_message_id(options.id)
+    if ref_account != options.account:
+        raise ValueError("message reference belongs to a different Yu Mail account")
+    key = (options.account, folder_id, rfc_id)
+    with _mailbox_ro() as conn:
+        row = conn.execute(
+            "SELECT sender, html FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
+            key,
+        ).fetchone()
+        if row is None:
+            raise ValueError(localized("message not found in the selected mailbox"))
+        inline = {
+            att["content_id"]: (att["content_type"], att["content"])
+            for att in conn.execute(
+                """
+                SELECT content_id, content_type, content FROM attachments
+                WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ? AND content_id != ''
+                """,
+                key,
+            )
+        }
+    if options.remote:
+        with _mailbox_rw() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO image_senders VALUES (?)", (_sender_address(row["sender"]),)
+            )
+    return {
+        "account": options.account,
+        "id": options.id,
+        "images": html_mail.load_images(row["html"], inline, remote=options.remote),
+    }
 
 
 def cmd_native_message(args: list[str]) -> dict:
@@ -1053,7 +1112,7 @@ def cmd_draft_save(args: list[str]) -> dict:
             retained_bcc = existing["bcc"]
             att_rows = conn.execute(
                 """
-                SELECT part_id, name, content_type, size, sha256, content
+                SELECT part_id, name, content_type, size, sha256, content, content_id
                 FROM attachments
                 WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
                 ORDER BY part_id
@@ -1152,7 +1211,7 @@ def cmd_draft_send(args: list[str]) -> dict:
 
         att_rows = conn.execute(
             """
-            SELECT part_id, name, content_type, size, sha256, content
+            SELECT part_id, name, content_type, size, sha256, content, content_id
             FROM attachments
             WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
             ORDER BY part_id
@@ -1497,6 +1556,23 @@ def cmd_sync(args: list[str]) -> dict:
                                 incoming["rfc_message_id"],
                             ),
                         )
+                        conn.executemany(
+                            """
+                            UPDATE attachments SET content_id = ?
+                            WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ? AND part_id = ?
+                            """,
+                            [
+                                (
+                                    att["content_id"],
+                                    options.account,
+                                    folder_id,
+                                    incoming["rfc_message_id"],
+                                    att["part_id"],
+                                )
+                                for att in incoming.get("attachments", [])
+                                if att.get("content_id")
+                            ],
+                        )
                         continue
                     att_tuples = [
                         (
@@ -1506,6 +1582,7 @@ def cmd_sync(args: list[str]) -> dict:
                             att["size"],
                             att["sha256"],
                             att["content"],
+                            att.get("content_id", ""),
                         )
                         for att in incoming.get("attachments", [])
                     ]
@@ -1740,6 +1817,7 @@ def run(command: str, args: list[str]) -> dict:
         "invite_respond": cmd_invite_respond,
         "attachment_file": cmd_attachment_file,
         "attachment_download": cmd_attachment_download,
+        "message_images": cmd_message_images,
         "draft": cmd_draft,
     }
     handler = handlers.get(command)
@@ -1822,6 +1900,7 @@ _sdk_command("draft_send")(lambda args, _op="draft_send": run(_op, args))
 _sdk_command("move")(lambda args, _op="move": run(_op, args))
 _sdk_command("attachment_download")(lambda args, _op="attachment_download": run(_op, args))
 _sdk_command("attachment_file")(lambda args, _op="attachment_file": run(_op, args))
+_sdk_command("message_images")(lambda args, _op="message_images": run(_op, args))
 _sdk_command("sync")(lambda args, _op="sync": run(_op, args))
 _sdk_command("draft")(lambda args, _op="draft": run(_op, args))
 

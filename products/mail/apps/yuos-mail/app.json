@@ -403,6 +403,18 @@
           "kind": "text",
           "required": false,
           "binding": "flag"
+        },
+        {
+          "name": "in-reply-to",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "references",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
         }
       ],
       "effects": [
@@ -478,6 +490,18 @@
         },
         {
           "name": "cc",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "in-reply-to",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "references",
           "kind": "text",
           "required": false,
           "binding": "flag"
@@ -709,6 +733,59 @@
           "label": {
             "en": "Persist the attachment without overwriting an existing file.",
             "zh-CN": "保存附件，不覆盖现有文件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "message_images": {
+      "label": {
+        "en": "Read the images shown inside one Yu Mail message",
+        "zh-CN": "读取一封邮件正文中显示的图片"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "remote",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read images attached to the selected message.",
+            "zh-CN": "读取所选邮件附带的图片。"
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "external",
+          "label": {
+            "en": "With remote, download the web images the message refers to, which can tell the sender it was opened.",
+            "zh-CN": "使用 remote 时，会下载邮件引用的网络图片，发件人可能因此得知邮件已被打开。"
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "update",
+          "label": {
+            "en": "With remote, remember that this sender's web images may be shown.",
+            "zh-CN": "使用 remote 时，记住可以显示此发件人的网络图片。"
           },
           "recovery": "unknown"
         }
@@ -1160,6 +1237,16 @@
             "name": "cc",
             "kind": "text",
             "required": false
+          },
+          {
+            "name": "in-reply-to",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "references",
+            "kind": "text",
+            "required": false
           }
         ],
         "effects": [
@@ -1229,6 +1316,16 @@
           },
           {
             "name": "cc",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "in-reply-to",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "references",
             "kind": "text",
             "required": false
           }
@@ -1449,6 +1546,57 @@
             "label": {
               "en": "Persist the attachment without overwriting an existing file.",
               "zh-CN": "保存附件，不覆盖现有文件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.message_images",
+        "summary": {
+          "en": "Read the images shown inside one Yu Mail message",
+          "zh-CN": "读取一封邮件正文中显示的图片"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "remote",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read images attached to the selected message.",
+              "zh-CN": "读取所选邮件附带的图片。"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "With remote, download the web images the message refers to, which can tell the sender it was opened.",
+              "zh-CN": "使用 remote 时，会下载邮件引用的网络图片，发件人可能因此得知邮件已被打开。"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "update",
+            "label": {
+              "en": "With remote, remember that this sender's web images may be shown.",
+              "zh-CN": "使用 remote 时，记住可以显示此发件人的网络图片。"
             },
             "recovery": "unknown"
           }

@@ -9,12 +9,13 @@ policy/budgets, and signed package installation.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/yuos-mail/main.py` | Headless SQLite mailbox engine (`accounts`, `folders`, `list`, `search`, `read`, `native_message`, `native_draft`, `send`, `draft_save`, `draft_send`, `move`, `invite_respond`, `attachment_download`, `attachment_file`, `sync`, `draft`) |
+| `apps/yuos-mail/main.py` | Headless SQLite mailbox engine (`accounts`, `folders`, `list`, `search`, `read`, `native_message`, `native_draft`, `send`, `draft_save`, `draft_send`, `move`, `invite_respond`, `attachment_download`, `message_images`, `attachment_file`, `sync`, `draft`) |
 | `apps/yuos-mail/transport.py` | Brokered-first IMAP/SMTP (`yuos_sdk.egress` + `yuos_sdk.smtp`), MIME parser, and optional `himalaya` CLI adapter |
+| `apps/yuos-mail/html_mail.py` | Readable text and images of HTML messages |
 | `apps/yuos-mail/ai_helpers.py` | Six AI operations (`summarize`, `smart_reply`, `smart_compose`, `translate`, `triage`, `chat`) |
 | `apps/yuos-mail/server.py`, `apps/yuos-mail/app.json` | Authenticated MCP service and unified App manifest |
-| `native/yuos-mail/` | Native mail window: `src/app.rs` state, `src/app/view.rs` surfaces, `src/glass.rs` styles, `i18n/` text; also hosts the MCP entry point |
-| `web/` | Bilingual (`zh-CN` / `en`) three-pane Yu Mail Web UI |
+| `native/yuos-mail/` | Native mail window: `src/app.rs` state, `src/app/view.rs` surfaces, `src/page.rs` HTML messages (Blitz, no scripts or network), `src/glass.rs` styles, `i18n/` text; also hosts the MCP entry point |
+| `web/` | Bilingual (`zh-CN` / `en`) Web UI with the same design as the native window; `letter.js` cleans and isolates HTML messages |
 | `desktop/`, `package.json` | Desktop launcher (`yuos-mail`, `com.yuos.Mail.desktop`, icon) staged into `yuos-app-mail-desktop` |
 | `PROVENANCE.md` | First-party provenance and architectural lineage |
 
@@ -48,6 +49,16 @@ signed `web/` interface with zero GUI dependencies. `yuos-app-mail-desktop`
 product SVG icon without requiring Thunderbird.
 
 From the repository root, run `python3 tools/test.py mail`.
+
+## HTML messages
+
+Both interfaces show the sender's own layout. Neither runs scripts nor loads
+anything by itself: `email.message_images` returns the images attached to the
+message, and with `remote` also the web images, which the owner allows once per
+sender because loading them can tell the sender that the message was opened.
+Web images are limited to public addresses, image content types, and 5 MiB per
+message. The Web UI runs in a sandbox that cannot open windows, so it copies a
+link instead of opening it.
 
 ## Desktop widgets
 

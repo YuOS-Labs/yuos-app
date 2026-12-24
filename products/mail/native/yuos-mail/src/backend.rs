@@ -3,6 +3,7 @@
 //! Async bridge to the installed `email` backend (SQLite + IMAP/SMTP + Gmail/Outlook OAuth + Yu AI).
 
 use crate::fl;
+use crate::page::Images;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -92,6 +93,12 @@ pub struct FullMessage {
     pub in_reply_to: String,
     #[serde(default)]
     pub references: String,
+    /// Web images the message refers to.
+    #[serde(default)]
+    pub remote_images: u64,
+    /// Whether the owner already chose to see this sender's web images.
+    #[serde(default)]
+    pub images_allowed: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -104,6 +111,9 @@ pub struct AttachmentSummary {
     pub content_type: String,
     #[serde(default)]
     pub size: u64,
+    /// Shown inside the message instead of below it.
+    #[serde(default)]
+    pub inline: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -455,6 +465,29 @@ pub async fn mark_read(message: FullMessage) -> Result<Option<String>, String> {
         .map(str::to_string))
 }
 
+pub async fn message_images(account: String, id: String, remote: bool) -> Result<Images, String> {
+    #[derive(Deserialize)]
+    struct Found {
+        url: String,
+        content_type: String,
+        data: String,
+    }
+    let mut args = vec!["--account".to_string(), account, "--id".to_string(), id];
+    if remote {
+        args.push("--remote".to_string());
+    }
+    let data = invoke("op", json!({ "command": "message_images", "args": args })).await?;
+    let found: Vec<Found> =
+        serde_json::from_value(data["images"].clone()).map_err(invalid_data)?;
+    Ok(found
+        .into_iter()
+        .map(|image| {
+            let content = format!("data:{};base64,{}", image.content_type, image.data);
+            (image.url, content)
+        })
+        .collect())
+}
+
 pub async fn download_attachment(
     account: String,
     message_id: String,
@@ -597,11 +630,18 @@ pub async fn save_draft(
 }
 
 pub async fn send_draft(account_id: String, id: String) -> Result<(), String> {
+    let found = invoke("op", json!({ "command": "native_draft", "args": ["--id", id] })).await?;
     invoke(
         "op",
         json!({
             "command": "draft_send",
-            "args": ["--account", account_id, "--id", id, "--confirm"]
+            "args": [
+                "--account", account_id,
+                "--id", id,
+                "--sender-account", account_id,
+                "--review", found["draft"]["review"],
+                "--confirm"
+            ]
         }),
     )
     .await?;

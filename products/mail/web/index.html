@@ -8,228 +8,163 @@
   <link rel="stylesheet" href="mail.css">
 </head>
 <body>
-  <svg class="mail-symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="icon-mail" viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="2.2"/><path d="m3.2 6.2 6.8 4.8 6.8-4.8"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></symbol>
-    <symbol id="icon-pen" viewBox="0 0 16 16"><path d="M11 2.5 13.5 5 6 12.5H3.5V10z"/></symbol>
-    <symbol id="icon-refresh" viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9L13.5 5.7M13.5 2.5v3.2h-3.2"/></symbol>
-    <symbol id="icon-plus" viewBox="0 0 16 16"><path d="M8 3.2v9.6M3.2 8h9.6"/></symbol>
-    <symbol id="icon-inbox" viewBox="0 0 16 16"><path d="M2 9h3.5l1 2h3l1-2H14M2 9l1.5-6h9L14 9v4H2z"/></symbol>
-    <symbol id="icon-drafts" viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4zM10 2v3h3"/></symbol>
-    <symbol id="icon-sent" viewBox="0 0 16 16"><path d="M14 2 2 7l5 2 2 5z"/></symbol>
-    <symbol id="icon-archive" viewBox="0 0 16 16"><path d="M2 3h12v3H2zM3 6v7h10V6M6.5 9h3"/></symbol>
-    <symbol id="icon-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.7 9h5.6l.7-9"/></symbol>
-    <symbol id="icon-folder" viewBox="0 0 16 16"><path d="M2 4.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5 1.5H12.5A1.5 1.5 0 0 1 14 6v5.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 11.5z"/></symbol>
-    <symbol id="icon-reply" viewBox="0 0 16 16"><path d="M6.5 4 2.5 8l4 4M2.5 8H10a3.5 3.5 0 0 1 3.5 3.5V13"/></symbol>
-    <symbol id="icon-fwd" viewBox="0 0 16 16"><path d="M9.5 4l4 4-4 4M13.5 8H6a3.5 3.5 0 0 0-3.5 3.5V13"/></symbol>
-    <symbol id="icon-ai" viewBox="0 0 16 16"><path d="M8 2l1.3 3.7L13 7l-3.7 1.3L8 12l-1.3-3.7L3 7l3.7-1.3zM12.5 11.5l.5 1.5 1.5.5-1.5.5-.5 1.5-.5-1.5-1.5-.5 1.5-.5z"/></symbol>
-    <symbol id="icon-clip" viewBox="0 0 16 16"><path d="M10.5 5 6 9.5a1.4 1.4 0 0 0 2 2L13 6.5a2.8 2.8 0 0 0-4-4L4 7.5a4.2 4.2 0 0 0 6 6l3.5-3.5"/></symbol>
-    <symbol id="icon-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-drafts" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></symbol>
+    <symbol id="i-sent" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-junk" viewBox="0 0 24 24"><path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.31 2a2 2 0 0 1 1.42.59l4.68 4.68A2 2 0 0 1 22 8.69v6.62a2 2 0 0 1-.59 1.42l-4.68 4.68a2 2 0 0 1-1.42.59H8.69a2 2 0 0 1-1.42-.59l-4.68-4.68A2 2 0 0 1 2 15.31V8.69a2 2 0 0 1 .59-1.42l4.68-4.68A2 2 0 0 1 8.69 2z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-compose" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.38 2.63a2.12 2.12 0 0 1 3 3l-9.02 9.01a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="m9 17-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></symbol>
+    <symbol id="i-reply-all" viewBox="0 0 24 24"><path d="m12 17-5-5 5-5"/><path d="M22 18v-2a4 4 0 0 0-4-4H7"/><path d="m7 17-5-5 5-5"/></symbol>
+    <symbol id="i-forward" viewBox="0 0 24 24"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-picture" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.19"/><path d="M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 10 5.07"/></symbol>
   </svg>
 
-  <div class="mail-win">
-    <header class="top">
-      <div class="brand">
-        <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg></span>
-        <span id="brand-title">Email</span>
-      </div>
-      <button id="compose-btn" class="btn primary" type="button" disabled>
-        <svg class="icon" aria-hidden="true"><use href="#icon-pen"/></svg>
-        <span>Write</span>
-      </button>
-      <div class="search" role="search">
-        <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
-        <input id="query" type="search" placeholder="Search mail" aria-label="Search mail" disabled>
-        <button id="search-btn" class="search-go" type="button" disabled>Search</button>
-      </div>
-      <div class="top-right">
-        <button id="sync-btn" class="icon-btn" type="button" title="Sync inbox" aria-label="Sync inbox" disabled>
-          <svg class="icon" aria-hidden="true"><use href="#icon-refresh"/></svg>
-        </button>
-      </div>
-    </header>
-
-    <p id="notice" class="mail-notice" role="status"></p>
-
-    <main class="body" id="mailbox">
-      <nav class="folders" aria-label="Mail folders">
-        <div class="account-box">
-          <select id="accounts" aria-label="Mail accounts" disabled></select>
+  <div id="mail" class="mail" hidden>
+    <aside class="side">
+      <div class="side-top">
+        <div class="anchor">
+          <button id="account" class="account" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu"></button>
+          <div id="account-menu" class="menu" hidden></div>
         </div>
-        <div id="folders" class="folder-list"></div>
-        <button id="add-account-btn" class="f add-account" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg>
-          <span>Add account</span>
-        </button>
-      </nav>
+        <button id="compose" class="solid square" type="button" title="Compose" aria-label="Compose"><svg><use href="#i-compose"/></svg></button>
+      </div>
+      <label class="search">
+        <svg><use href="#i-search"/></svg>
+        <input id="query" type="search" placeholder="Search" aria-label="Search" autocomplete="off">
+      </label>
+      <nav id="folders" aria-label="Folders"></nav>
+      <button id="offline" class="ghost offline" type="button" hidden><svg><use href="#i-offline"/></svg><span>Can’t reach the mail server</span></button>
+    </aside>
 
-      <section class="list" aria-labelledby="folder-title">
-        <div class="lh">
-          <div class="lh-title">
-            <h2 id="folder-title"></h2>
-            <span id="message-count"></span>
+    <main class="sheet">
+      <section class="list" aria-labelledby="title">
+        <div class="bar">
+          <button id="drawer" class="ghost square only-narrow" type="button" title="Folders" aria-label="Folders"><svg><use href="#i-menu"/></svg></button>
+          <h1 id="title"></h1>
+          <span id="count" class="muted"></span>
+          <span class="grow"></span>
+          <div id="filter" class="segments" role="group">
+            <button type="button" aria-pressed="true">All</button>
+            <button type="button" aria-pressed="false">Unread</button>
           </div>
-          <label class="unread-toggle">
-            <input id="unread-only" type="checkbox" disabled>
-            <span>Unread only</span>
-          </label>
+          <button id="sync" class="ghost square" type="button" title="Sync" aria-label="Sync"><svg><use href="#i-refresh"/></svg></button>
         </div>
         <div id="messages" class="rows"></div>
+        <div id="empty" class="nothing" hidden><svg><use href="#i-inbox"/></svg><span></span></div>
       </section>
 
-      <section class="read" aria-label="Message">
-        <div id="reader-empty" class="reader-empty">
-          <div class="empty-mark"><svg class="icon" aria-hidden="true"><use href="#icon-inbox"/></svg></div>
-          <h2 id="reader-empty-title">Loading accounts…</h2>
-          <p id="reader-empty-sub" hidden></p>
-        </div>
-
-        <div id="reader-pane" class="reader-pane" role="group" tabindex="-1" aria-labelledby="subject" hidden>
-          <div class="rh">
-            <div class="acts" id="message-actions"></div>
-            <h2 id="subject" class="subj"></h2>
-            <div class="from">
-              <div id="avatar" class="av" aria-hidden="true">?</div>
-              <div class="m">
-                <span id="sender-name"></span>
-                <small id="sender-detail"></small>
-              </div>
-              <time id="message-date" class="d"></time>
-            </div>
+      <section id="reader" class="reader" tabindex="-1" aria-labelledby="subject" hidden>
+        <div class="bar">
+          <button id="close" class="ghost square" type="button" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+          <button id="archive" class="ghost square" type="button" title="Archive" aria-label="Archive"><svg><use href="#i-archive"/></svg></button>
+          <button id="delete" class="ghost square" type="button" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>
+          <div class="anchor">
+            <button id="ai" class="ghost" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ai-menu"><svg><use href="#i-sparkle"/></svg><span>Yu AI</span></button>
+            <div id="ai-menu" class="menu small-menu" hidden></div>
           </div>
-
-          <section id="ai-panel" class="ai-card" hidden>
-            <div class="ai-card-head">
-              <span class="ai-badge"><svg class="icon" aria-hidden="true"><use href="#icon-ai"/></svg> Yu AI</span>
-              <button id="ai-close" class="icon-btn small-btn" type="button" aria-label="Close">
-                <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
-              </button>
-            </div>
-            <div id="ai-output" class="ai-output"></div>
-          </section>
-
-          <div id="message-body" class="rb"></div>
-          <div id="attachments" class="att-list"></div>
-
-          <section id="draft-banner" class="draft-card" hidden>
-            <div class="draft-card-info">
-              <strong>Saved draft</strong>
-              <small id="draft-fingerprint" class="muted"></small>
-            </div>
-            <div id="draft-actions" class="draft-card-actions"></div>
-          </section>
         </div>
+        <div id="page" class="page">
+          <article>
+            <h2 id="subject"></h2>
+            <div class="people">
+              <span id="avatar" class="avatar"></span>
+              <div class="names">
+                <div><strong id="from-name"></strong> <span id="from-address" class="muted"></span></div>
+                <div class="muted"><span>To</span> <span id="to-line"></span></div>
+              </div>
+              <time id="date" class="muted"></time>
+            </div>
+            <div id="assistant" class="assistant" hidden>
+              <svg><use href="#i-sparkle"/></svg>
+              <div id="assistant-text"></div>
+              <button id="assistant-close" class="ghost square tiny" type="button" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+            </div>
+            <button id="show-images" class="soft" type="button" hidden><svg><use href="#i-picture"/></svg><span>Show images</span></button>
+            <div id="body"></div>
+            <div id="files" class="files"></div>
+          </article>
+        </div>
+        <div id="actions" class="actions"></div>
       </section>
     </main>
   </div>
 
-  <dialog id="compose-dialog" class="cwin-dialog" aria-label="Write">
-    <form id="compose-form" class="cwin">
-      <div class="ct">
-        <button id="compose-send" class="btn primary" type="submit">
-          <svg class="icon" aria-hidden="true"><use href="#icon-sent"/></svg>
-          <span>Send</span>
-        </button>
-        <button id="compose-save-draft" class="btn subtle" type="button">
-          <svg class="icon" aria-hidden="true"><use href="#icon-drafts"/></svg>
-          <span>Save draft</span>
-        </button>
-        <button id="compose-ai-btn" class="btn subtle" type="button" aria-controls="compose-ai-bar" aria-expanded="false">
-          <svg class="icon" aria-hidden="true"><use href="#icon-ai"/></svg>
-          <span>AI compose</span>
-        </button>
-        <span class="spacer"></span>
-        <button id="compose-close" class="icon-btn" type="button" aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
-        </button>
-      </div>
-      <div class="field">
-        <label for="compose-to">To</label>
-        <input id="compose-to" name="to" type="text" placeholder="name@example.com" required>
-        <button id="toggle-cc" class="link-btn" type="button" aria-controls="cc-row" aria-expanded="false">Cc</button>
-      </div>
-      <div id="cc-row" class="field" hidden>
-        <label for="compose-cc">Cc</label>
-        <input id="compose-cc" name="cc" type="text" placeholder="cc@example.com">
-      </div>
-      <div class="field">
-        <label for="compose-subject">Subject</label>
-        <input id="compose-subject" name="subject" type="text" required>
-      </div>
-      <div id="compose-ai-bar" class="ai-compose-bar" hidden>
-        <input id="compose-ai-intent" type="text" placeholder="Describe what to write, e.g. confirm Wednesday morning" aria-label="Writing intent">
-        <select id="compose-ai-style" aria-label="Writing style">
-          <option value="formal">Formal</option>
-          <option value="casual">Casual</option>
-          <option value="short">Short</option>
-        </select>
-        <button id="compose-ai-run" class="btn subtle" type="button">Generate</button>
-      </div>
-      <textarea id="compose-body" class="cb" name="body" rows="12" placeholder="Write your message…" aria-label="Message body" required></textarea>
-      <p id="compose-notice" class="dialog-notice" role="status"></p>
-    </form>
-  </dialog>
+  <div id="welcome" class="welcome" hidden></div>
 
-  <dialog id="account-dialog" class="setup-dialog" aria-labelledby="account-title">
-    <form id="account-form" class="setup-card">
-      <div class="setup-head">
-        <div>
-          <p class="setup-step">Email</p>
-          <h2 id="account-title">Add an email account</h2>
+  <dialog id="composer" class="composer" aria-label="New message">
+    <form>
+      <div class="bar">
+        <h2>New message</h2>
+        <span class="grow"></span>
+        <button id="composer-close" class="ghost square" type="button" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div class="line"><label for="to">To</label><input id="to" type="text" autocomplete="off"><button id="add-cc" class="ghost" type="button">Cc</button></div>
+      <div id="cc-line" class="line" hidden><label for="cc">Cc</label><input id="cc" type="text" autocomplete="off"></div>
+      <div id="sender-line" class="line" hidden><label for="sender">From</label><select id="sender"></select></div>
+      <div class="line"><label for="subject-line">Subject</label><input id="subject-line" type="text" autocomplete="off"></div>
+      <textarea id="text" placeholder="Write your message…" aria-label="Message"></textarea>
+      <div id="helper" class="helper" hidden>
+        <svg><use href="#i-sparkle"/></svg>
+        <input id="intent" type="text" placeholder="What should Yu write?" aria-label="What should Yu write?" autocomplete="off">
+        <div id="tone" class="segments" role="group">
+          <button type="button" aria-pressed="true" data-tone="formal">Formal</button>
+          <button type="button" aria-pressed="false" data-tone="casual">Casual</button>
+          <button type="button" aria-pressed="false" data-tone="short">Short</button>
         </div>
-        <button id="account-close" class="icon-btn" type="button" aria-label="Close">
-          <svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg>
-        </button>
+        <button id="write" class="solid round" type="button" title="Write" aria-label="Write"><svg><use href="#i-up"/></svg></button>
       </div>
-      <p class="setup-lead">Supports standalone local mailboxes, IMAP/SMTP, and Himalaya CLI.</p>
-      <label class="setup-field">
-        <span>Email address</span>
-        <input id="acct-email" type="email" placeholder="name@example.com" required>
-      </label>
-      <label class="setup-field">
-        <span>Display name</span>
-        <input id="acct-name" type="text" placeholder="Alex Chen">
-      </label>
-      <label class="setup-field">
-        <span>Account mode</span>
-        <select id="acct-backend">
-          <option value="local">Local mailbox (ready offline)</option>
-          <option value="imap">Standard IMAP / SMTP</option>
-          <option value="himalaya">Himalaya CLI account</option>
-        </select>
-      </label>
-      <div id="acct-server-fields" hidden>
-        <label class="setup-field">
-          <span>Incoming server (IMAP)</span>
-          <input id="acct-imap" type="text" placeholder="imap.example.com:993">
-        </label>
-        <label class="setup-field">
-          <span>Outgoing server (SMTP)</span>
-          <input id="acct-smtp" type="text" placeholder="smtp.example.com:587">
-        </label>
-        <label class="setup-field">
-          <span>Username</span>
-          <input id="acct-user" type="text" placeholder="name@example.com">
-        </label>
-        <label class="setup-field">
-          <span>Password / App password</span>
-          <input id="acct-pass" type="password" autocomplete="off">
-        </label>
-      </div>
-      <p id="account-notice" class="dialog-notice" role="status"></p>
-      <div class="setup-actions">
-        <button id="account-cancel" class="btn subtle" type="button">Cancel</button>
-        <button id="account-submit" class="btn primary" type="submit">Confirm settings</button>
+      <p id="composer-error" class="problem" role="alert"></p>
+      <div class="foot">
+        <button id="send" class="solid capsule" type="button"><svg><use href="#i-sent"/></svg><span>Send</span></button>
+        <button id="save" class="ghost" type="button">Save draft</button>
+        <span class="grow"></span>
+        <button id="help" class="ghost" type="button" aria-expanded="false" aria-controls="helper"><svg><use href="#i-sparkle"/></svg><span>Yu AI</span></button>
       </div>
     </form>
   </dialog>
 
-  <div id="more" class="more-tools" hidden></div>
-  <div id="tool-result" aria-live="polite"></div>
+  <dialog id="account-dialog" class="account-dialog" aria-label="Add account">
+    <button id="account-close" class="ghost square corner" type="button" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+    <form id="account-form" class="account-form">
+      <img id="service" src="brands/mail.svg" alt="">
+      <div class="group">
+        <input id="address" type="email" placeholder="Email address" aria-label="Email address" autocomplete="email" required>
+        <div id="details" hidden>
+          <input id="secret" type="password" placeholder="Password" aria-label="Password" autocomplete="off">
+          <input id="name" type="text" placeholder="Display name" aria-label="Display name" autocomplete="name">
+          <div id="servers" hidden>
+            <input id="imap" type="text" placeholder="IMAP host:993" aria-label="IMAP host:993">
+            <input id="smtp" type="text" placeholder="SMTP host:465" aria-label="SMTP host:465">
+          </div>
+        </div>
+      </div>
+      <button id="connect" class="solid wide" type="submit">Continue</button>
+      <p id="account-error" class="problem" role="alert"></p>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="shared/i18n.js"></script>
   <script src="shared/client.js"></script>
   <script src="shared/ui.js"></script>
+  <script src="letter.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
