@@ -11,13 +11,14 @@ policy/budgets, and signed package installation.
 | --- | --- |
 | `apps/yuos-mail/main.py` | The mail engine: SQLite mailbox, sync, drafts, sending, and every business operation |
 | `apps/yuos-mail/transport.py` | One interface over IMAP/SMTP, Gmail, Outlook and the optional `himalaya` CLI; MIME parsing and building |
-| `apps/yuos-mail/worker.py` | Background program: keeps accounts in sync while the owner is signed in |
+| `apps/yuos-mail/pgp.py` | PGP keys, signing, encryption and reading (RFC 3156, Autocrypt) with Mail's own GnuPG keyring |
+| `apps/yuos-mail/worker.py` | Background program: keeps accounts in sync, sends the Outbox and brings back snoozed mail |
 | `apps/yuos-mail/invite.py` | Reads calendar invitations and writes answers |
 | `apps/yuos-mail/html_mail.py` | Readable text and images of HTML messages |
 | `apps/yuos-mail/ai_helpers.py` | Six AI operations (`summarize`, `smart_reply`, `smart_compose`, `translate`, `triage`, `chat`) |
 | `apps/yuos-mail/bridge.py` | The native program's way into the engine: one JSON request, one JSON answer |
 | `apps/yuos-mail/server.py`, `apps/yuos-mail/app.json` | Python MCP service and unified App manifest |
-| `native/yuos-mail/` | The installed program: mail window, MCP service, command line and background start. `src/service.rs` runs the engine, `src/backend.rs` is what the window asks for, `src/app.rs` and `src/app/compose.rs` hold state, `src/app/view.rs` surfaces, `src/writing.rs` formatting and recipients, `src/page.rs` HTML messages (Blitz, no scripts or network), `i18n/` text |
+| `native/yuos-mail/` | The installed program: mail window, MCP service, command line and background start. `src/service.rs` runs the engine, `src/backend.rs` is what the window asks for, `src/app.rs` and `src/app/compose.rs` hold state, `src/app/view.rs` surfaces, `src/app/later.rs` choosing a time, `src/app/settings.rs` account settings, `src/clip.rs` pasted and dropped files, `src/writing.rs` formatting and recipients, `src/page.rs` HTML messages (Blitz, no scripts or network), `i18n/` text |
 | `web/` | Bilingual (`zh-CN` / `en`) Web UI with the same design as the native window; `letter.js` cleans and isolates HTML messages |
 | `desktop/`, `package.json` | Desktop launcher (`yuos-mail`, `com.yuos.Mail.desktop`, icon) staged into `yuos-app-mail-desktop` |
 | `PROVENANCE.md` | First-party provenance and architectural lineage |
@@ -48,6 +49,36 @@ namespace, never in the mailbox file. Google and Microsoft accounts use the
 system sign-in. The system's Google sign-in currently grants reading, sending
 and drafts only, so moving, starring and marking Gmail messages needs an
 account added with an app password.
+
+## Outbox
+
+Every letter enters the local `Outbox` folder first; `at` sets when it leaves.
+The background program sends it at that time. When the service cannot be
+reached it tries again with growing pauses, and at once when a connection to
+the account returns; a refused letter stays in the Outbox with the reason. A
+send whose answer was lost is never repeated by itself.
+
+The window sends ten seconds from now, which is the time to undo:
+`email.outbox_cancel` turns the letter back into a draft, and
+`email.outbox_send` sends it at once.
+
+`email.snooze` hides an inbox message until a time and then marks it unread
+and notifies. `Outbox` and `Snoozed` exist only on this computer.
+
+## Rules and other addresses
+
+Rules (`email.rules`, `rule_add`, `rule_remove`, `block`) belong to this
+mailbox, not to the service. They apply to mail as `email.sync` brings it, and
+a new rule also to what is in the inbox. `email.account_update` keeps the
+other addresses that an account may send from.
+
+## PGP
+
+Mail has its own keyring in `$YUOS_DATA_DIR/pgp`; each private key's passphrase
+is in the system credential store. Correspondents' keys arrive with their mail
+(Autocrypt) or through `email.pgp_import`. A draft of an encrypted letter is
+encrypted on the service too. Encrypted mail is decrypted when it is synced and
+kept readable in the local mailbox, so search finds it.
 
 ## Activity message objects
 
@@ -81,7 +112,8 @@ message, and with `remote` also the web images, which the owner allows once per
 sender because loading them can tell the sender that the message was opened.
 Web images are limited to public addresses, image content types, and 5 MiB per
 message. The Web UI runs in a sandbox that cannot open windows, so it copies a
-link instead of opening it.
+link instead of opening it, saves an attachment instead of opening it, and
+cannot print. It hands files to the engine in parts through `email.upload`.
 
 ## Desktop widgets
 

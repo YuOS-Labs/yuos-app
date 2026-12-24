@@ -26,6 +26,11 @@ YuOsApp.ready.then((app) => {
   let reading = 0;
   let writing = null;
   let toastTimer = 0;
+  let picked = new Set();
+  let lastPicked = null;
+  let keys = [];
+  /* Seconds in which a letter can be taken back. */
+  const REGRET = 10;
 
   /* Building blocks */
 
@@ -69,7 +74,7 @@ YuOsApp.ready.then((app) => {
     return element;
   }
 
-  function toast(text, undo) {
+  function toast(text, undo, seconds = 6) {
     $("toast").firstElementChild.textContent = text;
     $("toast").hidden = !text;
     $("undo").hidden = !undo;
@@ -78,7 +83,7 @@ YuOsApp.ready.then((app) => {
       void undo();
     };
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 6000);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, seconds * 1000);
   }
 
   function parsePerson(raw) {
@@ -99,7 +104,7 @@ YuOsApp.ready.then((app) => {
   }
 
   function shortDate(date) {
-    return daysAgo(date) < 300
+    return Math.abs(daysAgo(date)) < 300
       ? date.toLocaleDateString(language, { month: "short", day: "numeric" })
       : date.toLocaleDateString(language, { year: "numeric", month: "numeric", day: "numeric" });
   }
@@ -117,7 +122,9 @@ YuOsApp.ready.then((app) => {
 
   /* Menus */
 
-  const menus = [["account", "account-menu"], ["ai", "ai-menu"], ["more", "more-menu"]];
+  const menus = [
+    ["account", "account-menu"], ["ai", "ai-menu"], ["more", "more-menu"], ["folder-more", "folder-menu"], ["pick-move", "pick-move-menu"],
+  ];
   function toggleMenu(opener) {
     for (const [trigger, menu] of menus) {
       const open = trigger === opener && $(menu).hidden;
@@ -132,6 +139,7 @@ YuOsApp.ready.then((app) => {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
     if (menus.some(([, menu]) => !$(menu).hidden)) toggleMenu(null);
+    else if (picked.size) unpick();
     else closeReader();
   });
 
@@ -139,30 +147,105 @@ YuOsApp.ready.then((app) => {
 
   function folderKind(item) {
     if (item.id === STARRED) return "star";
-    const names = { inbox: "inbox", drafts: "drafts", sent: "sent", archives: "archive", archive: "archive", trash: "trash", junk: "junk", spam: "junk" };
+    const names = { inbox: "inbox", drafts: "drafts", sent: "sent", archives: "archive", archive: "archive", trash: "trash", junk: "junk", spam: "junk", outbox: "outbox", snoozed: "clock" };
     return names[(item.special_use || []).find((use) => names[use])] || names[item.id.toLowerCase()] || "folder";
   }
 
   function folderName(item) {
-    const names = { inbox: "Inbox", drafts: "Drafts", sent: "Sent", archive: "Archive", trash: "Trash", junk: "Junk" };
+    const names = { inbox: "Inbox", drafts: "Drafts", sent: "Sent", archive: "Archive", trash: "Trash", junk: "Junk", outbox: "Outbox", clock: "Snoozed" };
     const kind = folderKind(item);
     return names[kind] ? localized(names[kind]) : item.name || item.id;
   }
 
   const activeFolder = () => folders.find((item) => item.id === folder);
-  const ownMail = () => ["drafts", "sent"].includes(folderKind(activeFolder() || { id: folder }));
+  const ownMail = () => ["drafts", "sent", "outbox"].includes(folderKind(activeFolder() || { id: folder }));
 
   function renderFolders() {
     $("folders").replaceChildren(...folders.map((item) => {
       const element = button("", [icon(folderKind(item)), node("span", folderName(item))], () => openFolder(item.id));
-      if (item.unread_count > 0) element.append(node("span", item.unread_count));
+      const count = item.id === "Outbox" ? item.total_count : item.unread_count;
+      if (count > 0) element.append(node("span", count));
       element.setAttribute("aria-current", String(item.id === folder && !query));
       return element;
     }));
+    if (account !== EVERY && has("folder_create")) {
+      $("folders").append(button("ghost", [icon("plus"), node("span", localized("New folder"))], () => nameFolder(null)));
+    }
     const active = activeFolder();
     $("title").textContent = query ? localized("Search") : active ? folderName(active) : "";
     $("count").textContent = !query && active?.unread_count > 0 ? active.unread_count : "";
-    $("filter").hidden = Boolean(query);
+    $("filter").hidden = Boolean(query) || folder === "Outbox";
+    renderFolderActions();
+  }
+
+  /** What the owner can do with the folder in view. */
+  function renderFolderActions() {
+    const active = query ? null : activeFolder();
+    const emptied = ["Trash", "Junk"].includes(active?.id) && messages.length && has("folder_empty");
+    $("empty-folder").hidden = !emptied;
+    $("empty-folder").textContent = localized("Empty");
+    $("empty-folder").classList.remove("danger");
+    const own = active && !active.special_use?.length && active.id !== STARRED && account !== EVERY;
+    $("folder-more").hidden = !own || !has("folder_rename");
+    const remove = button("", [icon("trash"), node("span", localized("Delete folder"))], async (event) => {
+      event.stopPropagation();
+      if (!remove.dataset.sure) {
+        remove.dataset.sure = "yes";
+        remove.lastElementChild.textContent = localized("Delete it with its mail");
+        return;
+      }
+      toggleMenu(null);
+      const gone = folder;
+      try {
+        await call("folder_remove", { account, folder: gone, confirm: true });
+        await loadFolders();
+        await openFolder("INBOX");
+      } catch (error) {
+        toast(error.message);
+      }
+    });
+    $("folder-menu").replaceChildren(
+      button("", [icon("compose"), node("span", localized("Rename folder"))], () => { toggleMenu(null); nameFolder(folder); }), remove,
+    );
+  }
+
+  async function emptyFolder() {
+    const element = $("empty-folder");
+    if (!element.classList.contains("danger")) {
+      element.classList.add("danger");
+      element.textContent = localized("Delete everything forever");
+      return;
+    }
+    element.hidden = true;
+    closeReader();
+    try {
+      await Promise.all(chosenAccounts().map((item) => call("folder_empty", { account: item.id, folder, confirm: true })));
+    } catch (error) {
+      toast(error.message);
+    }
+    await reload();
+  }
+
+  function nameFolder(id) {
+    $("folder-heading").textContent = localized(id ? "Rename folder" : "New folder");
+    const place = id ? id.replace(/[^/.]*$/, "") : "";
+    $("folder-name").value = id ? id.slice(place.length) : "";
+    $("folder-error").textContent = "";
+    $("folder-form").onsubmit = async (event) => {
+      event.preventDefault();
+      const name = $("folder-name").value.trim();
+      try {
+        if (id) await call("folder_rename", { account, folder: id, name });
+        else await call("folder_create", { account, name });
+        $("folder-dialog").close();
+        await loadFolders();
+        if (id) await openFolder(place + name);
+      } catch (error) {
+        $("folder-error").textContent = error.message;
+      }
+    };
+    $("folder-dialog").showModal();
+    $("folder-name").focus();
   }
 
   const chosenAccounts = () => accounts.filter((item) => item.id !== EVERY && (account === EVERY || item.id === account));
@@ -175,12 +258,14 @@ YuOsApp.ready.then((app) => {
     const merged = new Map();
     for (const item of results.flatMap((result) => rows(result, ["folders"]))) {
       const known = merged.get(item.id);
-      if (known) known.unread_count += item.unread_count;
+      if (known) for (const count of ["unread_count", "total_count"]) known[count] += item[count];
       else merged.set(item.id, { ...item });
     }
-    folders = [...merged.values()];
+    const order = ["INBOX", "Snoozed", "Drafts", "Outbox", "Sent", "Archive", "Junk", "Trash"];
+    const place = (item) => (order.includes(item.id) ? order.indexOf(item.id) : order.length);
+    folders = [...merged.values()].sort((a, b) => place(a) - place(b));
     if (takes("list", "starred")) {
-      const after = folders.findIndex((item) => item.id === "INBOX") + 1;
+      const after = folders.findLastIndex((item) => ["INBOX", "Snoozed"].includes(item.id)) + 1;
       folders.splice(after, 0, { id: STARRED, name: localized("Starred"), unread_count: 0 });
     }
     if (!activeFolder() && folders.length) folder = folders[0].id;
@@ -204,9 +289,19 @@ YuOsApp.ready.then((app) => {
   /* Messages */
 
   const restartList = () => {
+    unpick();
     limit = PAGE;
     exhausted = extending = everywhere = false;
     return loadMessages();
+  };
+
+  /** Waiting messages are in the order of their time. */
+  const inOrder = () => !query && ["Outbox", "Snoozed"].includes(folder);
+  const when = (message) => new Date(message.due > message.date ? message.due : message.date);
+  const rowDate = (message) => {
+    const date = when(message);
+    if (message.due && (message.folder === "Outbox" || folder === "Snoozed")) return `${shortDate(date)} ${clock(date)}`;
+    return daysAgo(date) <= 1 ? clock(date) : shortDate(date);
   };
 
   function listCall(owner) {
@@ -226,7 +321,7 @@ YuOsApp.ready.then((app) => {
       })));
       if (request !== listing) return;
       messages = results.flatMap((result) => rows(result, ["messages"]))
-        .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, limit);
+        .sort((a, b) => (inOrder() ? new Date(a.due) - new Date(b.due) : when(b) - when(a))).slice(0, limit);
       renderMessages();
       const problem = results.map((result) => result.sync_error).find(Boolean);
       if (problem) toast(problem);
@@ -241,7 +336,7 @@ YuOsApp.ready.then((app) => {
     extending = true;
     const [shown, request] = [messages.length, listing];
     if (shown < limit) {
-      if (query || folder === STARRED || !takes("sync", "older")) exhausted = true;
+      if (query || [STARRED, "Outbox", "Snoozed"].includes(folder) || !takes("sync", "older")) exhausted = true;
       else await Promise.all(chosenAccounts().map((item) => call("sync", { account: item.id, folder, older: true }).catch(() => {})));
     }
     if (!exhausted && request === listing) {
@@ -256,19 +351,20 @@ YuOsApp.ready.then((app) => {
     const children = [];
     let group = "";
     for (const message of messages) {
-      const date = new Date(message.date);
-      if (period(date) !== group) children.push(node("h3", group = period(date)));
+      const date = when(message);
+      if (!inOrder() && period(date) !== group) children.push(node("h3", group = period(date)));
       const other = ownMail() && list(message.to).length ? parsePerson(list(message.to).join(", ")) : parsePerson(message.from);
       const row = button(message.unread ? "row unread" : "row", [
         node("span", null, { class: "dot" }),
-        avatar(other.name, other.address || other.name),
+        rowAvatar(message, other),
         node("span", other.name, { class: "name" }),
         node("span", subjectOf(message), { class: "title" }),
         node("span", message.snippet || "", { class: "snippet" }),
         marks(message),
-        node("span", daysAgo(date) <= 1 ? clock(date) : shortDate(date), { class: "date" }),
-      ], () => openMessage(message));
+        node("span", rowDate(message), { class: "date" }),
+      ], (event) => pressRow(message, event));
       row.dataset.id = message.id;
+      row.classList.toggle("picked", picked.has(message.id));
       row.setAttribute("aria-current", String(message.id === current?.id));
       children.push(row);
     }
@@ -279,7 +375,163 @@ YuOsApp.ready.then((app) => {
     if (!messages.length) $("empty").append(...elsewhere);
     $("messages").hidden = !messages.length;
     $("empty").hidden = Boolean(messages.length);
+    picked = new Set(messages.filter((message) => picked.has(message.id)).map((message) => message.id));
+    renderPicked();
+    renderFolderActions();
     $("empty").querySelector("span").textContent = query ? localized("No results") : localized("No messages");
+  }
+
+  /** The avatar picks its message. */
+  function rowAvatar(message, person) {
+    const element = avatar(person.name, person.address || person.name);
+    if (!has("batch")) return element;
+    element.append(icon("check"));
+    element.onclick = (event) => {
+      event.stopPropagation();
+      togglePicked(message.id);
+    };
+    return element;
+  }
+
+  function pressRow(message, event) {
+    if (has("batch") && event.shiftKey && lastPicked) {
+      const [from, to] = [lastPicked, message.id].map((id) => messages.findIndex((item) => item.id === id)).sort((a, b) => a - b);
+      for (const item of messages.slice(Math.max(from, 0), to + 1)) picked.add(item.id);
+      renderPicked();
+    } else if (has("batch") && (event.ctrlKey || event.metaKey || picked.size)) togglePicked(message.id);
+    else void openMessage(message);
+  }
+
+  function togglePicked(id) {
+    if (!picked.delete(id)) picked.add(id);
+    lastPicked = id;
+    renderPicked();
+  }
+
+  function unpick() {
+    picked.clear();
+    renderPicked();
+  }
+
+  const pickedMessages = () => messages.filter((message) => picked.has(message.id));
+
+  function renderPicked() {
+    for (const row of $("messages").querySelectorAll(".row")) row.classList.toggle("picked", picked.has(row.dataset.id));
+    $("messages").classList.toggle("picking", picked.size > 0);
+    $("picked-bar").hidden = !picked.size;
+    $("list-bar").hidden = Boolean(picked.size);
+    if (!picked.size) return;
+    const chosen = pickedMessages();
+    $("picked-count").textContent = localized("{count} selected", { count: picked.size });
+    $("pick-all").hidden = picked.size >= messages.length;
+    const waiting = chosen.every((message) => message.folder === "Outbox");
+    const unread = chosen.some((message) => message.unread);
+    $("pick-read").replaceChildren(icon(unread ? "read" : "unread"));
+    $("pick-read").title = localized(unread ? "Mark as read" : "Mark as unread");
+    $("pick-read").setAttribute("aria-label", $("pick-read").title);
+    for (const id of ["pick-read", "pick-star", "pick-delete", "pick-move"]) $(id).hidden = waiting;
+    $("pick-later").hidden = !has("snooze") || !chosen.every((message) => message.folder === "INBOX");
+    $("pick-archive").hidden = waiting || chosen.every((message) => message.folder === "Archive");
+    $("pick-move-menu").replaceChildren(...targets(chosen.every((message) => message.folder === chosen[0].folder) && chosen[0].folder).map((target) =>
+      button("", [icon(folderKind(target)), node("span", folderName(target))], () => { toggleMenu(null); void relocate(chosen, target.id); })));
+  }
+
+  /** Run a tool for messages of several accounts, once per account. */
+  async function forAccounts(chosen, tool, args) {
+    const owners = [...new Set(chosen.map((message) => message.account))];
+    return Promise.all(owners.map((owner) => {
+      const own = chosen.filter((message) => message.account === owner);
+      return call(tool, { account: owner, ids: own.map((message) => message.id), ...args }).then((result) => [own, result]);
+    }));
+  }
+
+  /** Folders that take messages from another one. */
+  const targets = (from) => folders.filter((target) => ![STARRED, "Drafts", "Sent", "Outbox", "Snoozed", from].includes(target.id));
+
+  function takeAway(chosen) {
+    const gone = new Set(chosen.map((message) => message.id));
+    if (gone.has(current?.id)) closeReader();
+    messages = messages.filter((message) => !gone.has(message.id));
+    picked.clear();
+    renderMessages();
+  }
+
+  async function relocate(chosen, target) {
+    const moving = chosen.filter((message) => message.folder !== target);
+    if (!moving.length) return;
+    takeAway(moving);
+    try {
+      const results = await forAccounts(moving, "batch", { action: "move", folder: target });
+      const moved = results.flatMap(([own, result]) => own.map((message, at) => ({ account: message.account, id: result.ids[at], from: message.folder })));
+      toast(moved.length > 1 ? localized("{count} messages moved.", { count: moved.length }) : localized("Message moved."), async () => {
+        for (const from of new Set(moved.map((message) => message.from))) {
+          await forAccounts(moved.filter((message) => message.from === from), "batch", { action: "move", folder: from }).catch((error) => toast(error.message));
+        }
+        await reload();
+      });
+    } catch (error) {
+      toast(error.message);
+    }
+    await reload();
+  }
+
+  async function discardAll(chosen) {
+    const last = chosen.filter((message) => ["Trash", "Junk", "Drafts"].includes(message.folder));
+    if (last.length) {
+      takeAway(last);
+      await forAccounts(last, "batch_delete", { confirm: true }).catch((error) => toast(error.message));
+      await reload();
+    }
+    await relocate(chosen.filter((message) => !last.includes(message)), "Trash");
+  }
+
+  async function markAll(state) {
+    const chosen = pickedMessages();
+    unpick();
+    await forAccounts(chosen, "batch", { action: state }).catch((error) => toast(error.message));
+    await reload();
+  }
+
+  /* Later */
+
+  const wallClock = (date) => new Date(date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+  /** Ask for a time and hand it over. */
+  function chooseTime(label, done) {
+    const now = new Date();
+    const at = (days, hour) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour);
+    const weekday = (now.getDay() + 6) % 7;
+    const choices = [
+      ...(now.getHours() < 17 ? [["This evening", at(0, 18)]] : []), ["Tomorrow", at(1, 8)],
+      ...(weekday < 4 ? [["This weekend", at(5 - weekday, 9)]] : []), ...(weekday < 6 ? [["Next week", at(7 - weekday, 8)]] : []),
+    ];
+    const finish = (date) => { $("later-dialog").close(); void done(wallClock(date), `${shortDate(date)} ${clock(date)}`); };
+    $("later-choices").replaceChildren(...choices.map(([name, date]) =>
+      button("choice", [node("span", localized(name)), node("span", daysAgo(date) ? `${shortDate(date)} ${clock(date)}` : clock(date), { class: "muted" })], () => finish(date))));
+    $("later-time").value = wallClock(choices[0][1]);
+    $("later-done").textContent = label;
+    $("later-dialog").setAttribute("aria-label", label);
+    $("later-error").textContent = "";
+    $("later-form").onsubmit = (event) => {
+      event.preventDefault();
+      const date = new Date($("later-time").value);
+      if (date > new Date()) finish(date);
+      else $("later-error").textContent = localized("Choose a time in the future.");
+    };
+    $("later-dialog").showModal();
+  }
+
+  function snooze(chosen) {
+    chooseTime(localized("Remind me"), async (until, shown) => {
+      takeAway(chosen);
+      try {
+        await forAccounts(chosen, "snooze", { until });
+        toast(localized("It comes back at {time}.", { time: shown }));
+      } catch (error) {
+        toast(error.message);
+      }
+      await reload();
+    });
   }
 
   function marks(message) {
@@ -358,14 +610,80 @@ YuOsApp.ready.then((app) => {
 
   function renderMore() {
     const item = (name, label, run) => button("", [icon(name), node("span", label)], () => { toggleMenu(null); void run(); });
-    const fixed = [STARRED, "Drafts", "Sent", current.folder];
-    const targets = has("move") && current.folder !== "Drafts" ? folders.filter((target) => !fixed.includes(target.id)) : [];
+    const places = has("move") && current.folder !== "Drafts" ? targets(current.folder) : [];
     $("more-menu").replaceChildren(
       ...(has("mark") ? [item("unread", localized("Mark as unread"), async () => { const done = mark("unread"); closeReader(); await done; })] : []),
-      ...(targets.length ? [node("hr"), node("small", localized("Move to"))] : []),
-      ...targets.map((target) => item(folderKind(target), folderName(target), () => move(target.id))),
+      ...(has("block") && !["Drafts", "Sent", "Junk"].includes(current.folder) ? [item("block", localized("Block sender"), blockSender)] : []),
+      ...(places.length ? [node("hr"), node("small", localized("Move to"))] : []),
+      ...places.map((target) => item(folderKind(target), folderName(target), () => move(target.id))),
     );
     $("more").hidden = !$("more-menu").childElementCount;
+  }
+
+  async function blockSender() {
+    const { account: owner, id, from } = current;
+    takeAway([current]);
+    try {
+      await call("block", { account: owner, id });
+      toast(localized("Mail from {name} now goes to Junk.", { name: parsePerson(from).name }));
+    } catch (error) {
+      toast(error.message);
+    }
+    await reload();
+  }
+
+  async function unsubscribe() {
+    try {
+      const result = await call("unsubscribe", { account: current.account, id: current.id });
+      if (result.page) return openLink(result.page);
+      $("unsubscribe").hidden = true;
+      toast(localized("You left this mailing list."));
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  const SEALS = {
+    signed: ["seal", "good", "The signature is the sender’s"], sign: ["seal", "good", "Sign"], unverified: ["seal", "", "The signature could not be checked"],
+    invalid: ["junk", "bad", "The message was changed after it was signed"], encrypted: ["lock", "good", "Encrypted"], encrypt: ["lock", "good", "Encrypt"],
+    locked: ["lock", "bad", "No key on this computer opens it"],
+  };
+
+  function renderSeals() {
+    $("seals").replaceChildren(...(current.security || []).filter((seal) => SEALS[seal]).map((seal) => {
+      const [name, tone, hint] = SEALS[seal];
+      const element = node("span", null, { class: tone, title: localized(hint), role: "img", "aria-label": localized(hint) });
+      element.append(icon(name));
+      return element;
+    }));
+    $("unsubscribe").hidden = !current.unsubscribe || !has("unsubscribe");
+  }
+
+  /** Why a letter has not left yet, or when a message comes back. */
+  function renderWaiting() {
+    const due = current.due ? new Date(current.due) : null;
+    const time = due && `${shortDate(due)} ${clock(due)}`;
+    const element = $("waiting");
+    element.hidden = false;
+    if (current.folder === "Outbox") {
+      const text = current.problem || (current.waiting ? localized("The mail server did not answer. Mail keeps trying.") : localized("Will be sent at {time}", { time }));
+      element.replaceChildren(icon(current.problem ? "junk" : "clock"), node("span", text, { class: current.problem ? "problem" : "" }));
+    } else if (current.folder === "INBOX" && due > new Date()) {
+      element.replaceChildren(icon("clock"), node("span", localized("Comes back at {time}", { time })), button("soft", [node("span", localized("Return now"))], async () => {
+        const back = current;
+        closeReader();
+        await call("snooze", { account: back.account, ids: [back.id] }).catch((error) => toast(error.message));
+        await reload();
+      }));
+    } else element.hidden = true;
+  }
+
+  /** Take a letter back from the Outbox and open it again. */
+  async function takeBack(letter) {
+    const { draft: back } = await call("outbox_cancel", { account: letter.account, id: letter.id });
+    closeReader();
+    editDraft(back);
+    await reload();
   }
 
   function renderConversation() {
@@ -434,6 +752,12 @@ YuOsApp.ready.then((app) => {
     $("delete").title = localized(forGood() ? "Delete forever" : "Delete");
     renderStar();
     renderMore();
+    renderSeals();
+    renderWaiting();
+    const outgoing = message.folder === "Outbox";
+    $("later").hidden = !has("snooze") || message.folder !== "INBOX";
+    for (const id of ["archive", "delete", "star", "more", "ai"]) $(id).hidden ||= outgoing;
+    if (!outgoing) $("ai").hidden = !assistants.length;
     renderConversation();
     renderInvitation();
 
@@ -445,7 +769,21 @@ YuOsApp.ready.then((app) => {
     $("files").replaceChildren(...(message.attachments || []).filter((file) => !file.inline).map(fileCard));
 
     const soft = (name, label, run) => button("soft", [icon(name), node("span", localized(label))], run);
-    if (folderKind({ id: message.folder }) === "drafts") {
+    if (outgoing) {
+      const now = button("solid capsule", [icon("sent"), node("span", localized("Send now"))], async () => {
+        now.disabled = true;
+        try {
+          await call("outbox_send", { account: message.account, id: message.id });
+          toast(localized("Message sent."));
+          closeReader();
+        } catch (error) {
+          toast(error.message);
+          now.disabled = false;
+        }
+        await reload();
+      });
+      $("actions").replaceChildren(soft("compose", "Edit draft", () => takeBack(message).catch((error) => toast(error.message))), now);
+    } else if (folderKind({ id: message.folder }) === "drafts") {
       $("actions").replaceChildren();
       void loadDraft();
     } else if (has("send") || has("draft_save")) {
@@ -499,7 +837,7 @@ YuOsApp.ready.then((app) => {
   function fileCard(file) {
     const extension = (file.name.match(/\.([^.]{1,4})$/)?.[1] || "").toLowerCase();
     const kinds = { pdf: "#e5484d", doc: "#3b82f6", docx: "#3b82f6", txt: "#3b82f6", md: "#3b82f6", xls: "#16a34a", xlsx: "#16a34a", csv: "#16a34a", ppt: "#ea7317", pptx: "#ea7317", png: "#8b5cf6", jpg: "#8b5cf6", jpeg: "#8b5cf6", gif: "#8b5cf6", webp: "#8b5cf6", svg: "#8b5cf6" };
-    const size = file.size < 1024 ? `${file.size} B` : file.size < 1048576 ? `${Math.floor(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB`;
+    const size = sizeOf(file.size);
     const what = node("span", null, { class: "what" });
     what.append(node("span", file.name), node("small", size));
     const { account: owner, id } = current;
@@ -519,32 +857,9 @@ YuOsApp.ready.then((app) => {
   const forGood = () => ["Trash", "Junk", "Drafts"].includes(current.folder);
   const reload = () => Promise.all([loadFolders(), loadMessages()]);
 
-  async function move(target) {
-    const { account: owner, id, folder: from } = current;
-    try {
-      const moved = await call("move", { account: owner, id, folder: target });
-      closeReader();
-      toast(localized("Message moved."), async () => {
-        await call("move", { account: owner, id: moved.id, folder: from }).catch((error) => toast(error.message));
-        await reload();
-      });
-      await reload();
-    } catch (error) {
-      toast(error.message);
-    }
-  }
+  const move = (target) => relocate([current], target);
 
-  async function remove() {
-    if (!forGood()) return move("Trash");
-    const { account: owner, id } = current;
-    try {
-      await call("delete", { account: owner, id, confirm: true });
-      closeReader();
-      await reload();
-    } catch (error) {
-      toast(error.message);
-    }
-  }
+  const remove = () => discardAll([current]);
 
   async function loadDraft() {
     if (!has("native_draft")) return;
@@ -553,23 +868,19 @@ YuOsApp.ready.then((app) => {
       const result = await call("native_draft", { id });
       if (current?.id !== id || !result.draft) return;
       draft = result.draft;
-      const edit = button("soft", [icon("compose"), node("span", localized("Edit draft"))], () => compose({
-        to: list(draft.message.to).join(", "), cc: list(draft.message.cc).join(", "), bcc: list(draft.message.bcc).join(", "),
-        subject: draft.message.subject, text: draft.message.body, account: draft.account, draft,
-        inReplyTo: draft.message.in_reply_to, references: draft.message.references,
-      }));
+      const edit = button("soft", [icon("compose"), node("span", localized("Edit draft"))], () => editDraft(draft));
       $("actions").replaceChildren(edit);
       if (has("draft_send")) {
         const send = button("solid capsule", [icon("sent"), node("span", localized("Send"))], async () => {
           send.disabled = true;
           try {
-            await call("draft_send", {
+            const sent = await call("draft_send", {
               account: draft.account, id: draft.id, "sender-account": draft.account,
-              review: draft.review, confirm: true, "request-id": crypto.randomUUID(),
+              review: draft.review, confirm: true, at: soon(), "request-id": crypto.randomUUID(),
             });
-            toast(localized("Message sent."));
             closeReader();
-            await Promise.all([loadFolders(), loadMessages()]);
+            regret(sent);
+            await reload();
           } catch (error) {
             toast(error.message);
             send.disabled = false;
@@ -580,6 +891,42 @@ YuOsApp.ready.then((app) => {
     } catch (error) {
       toast(error.message);
     }
+  }
+
+  function editDraft(saved) {
+    const { message } = saved;
+    const asked = (wish) => (message.security || []).some((seal) => seal.startsWith(wish));
+    compose({
+      to: list(message.to).join(", "), cc: list(message.cc).join(", "), bcc: list(message.bcc).join(", "),
+      subject: message.subject, text: message.body, account: saved.account, from: message.from, draft: saved,
+      inReplyTo: message.in_reply_to, references: message.references, sign: asked("sign"), encrypt: asked("encrypt"),
+      kept: (message.attachments || []).map(({ id, name, size }) => ({ id, name, size })),
+    });
+  }
+
+  const soon = () => new Date(Date.now() + REGRET * 1000).toISOString();
+
+  /** Offer to take a letter back until it leaves. */
+  function regret(sent, restore) {
+    // Without the background program this page sends the letter itself.
+    const timer = setTimeout(async () => {
+      await call("outbox_send", { account: sent.account, id: sent.id }).catch(() => {});
+      await reload();
+    }, (REGRET + 2) * 1000);
+    toast(localized("Message sent."), async () => {
+      clearTimeout(timer);
+      try {
+        const { draft: back } = await call("outbox_cancel", { account: sent.account, id: sent.id });
+        closeReader();
+        if (restore) {
+          restore();
+          await call("delete", { account: back.account, id: back.id, confirm: true });
+        } else editDraft(back);
+      } catch (error) {
+        toast(error.message);
+      }
+      await reload();
+    }, REGRET - 1);
   }
 
   /* Yu AI */
@@ -625,12 +972,16 @@ YuOsApp.ready.then((app) => {
   /* Composer */
 
   function reply(all, text = "") {
-    const own = accounts.find((item) => item.id === current.account)?.email || "";
+    const own = identities().filter((item) => item.account === current.account);
+    const isOwn = (address) => own.some((item) => same(item.address, address));
     const sender = parsePerson(current.from);
     // Answering one's own message goes to the people it was sent to.
-    const mine = same(sender.address, own);
-    const to = mine ? list(current.to) : [current.from];
-    const known = [own, ...to.map((person) => parsePerson(person).address)];
+    const mine = isOwn(sender.address);
+    const to = mine ? list(current.to) : [current.reply_to || current.from];
+    const known = [...own.map((item) => item.address), ...to.map((person) => parsePerson(person).address)];
+    // The answer comes from the address the message was sent to.
+    const from = [...list(current.to), ...list(current.cc)].map((person) => parsePerson(person).address).find(isOwn);
+    const secret = (current.security || []).includes("encrypted");
     const cc = [];
     for (const person of all ? [...(mine ? [] : list(current.to)), ...list(current.cc)] : []) {
       const { address } = parsePerson(person);
@@ -640,7 +991,7 @@ YuOsApp.ready.then((app) => {
       }
     }
     compose({
-      to: to.join(", "), cc: cc.join(", "), text, account: current.account, replyTo: current.id, quote: `${sender.name}: ${current.snippet || ""}`,
+      to: to.join(", "), cc: cc.join(", "), text, account: current.account, from, sign: secret, encrypt: secret, replyTo: current.id, quote: `${sender.name}: ${current.snippet || ""}`,
       inReplyTo: current.rfc_message_id, references: `${current.references || ""} ${current.rfc_message_id}`.trim(),
       subject: /^re:/i.test(current.subject || "") ? current.subject : `Re: ${current.subject || ""}`,
     });
@@ -663,24 +1014,37 @@ YuOsApp.ready.then((app) => {
     $("add-cc").hidden = visible;
   }
 
+  /** The addresses the owner sends from. An alias is named, the account's own address is not. */
+  const identities = () => accounts.filter((item) => item.id !== EVERY && item.can_send !== false).flatMap((item) => [
+    { account: item.id, address: item.email, alias: "" },
+    ...(item.aliases || []).map((alias) => ({ account: item.id, address: parsePerson(alias).address, alias })),
+  ]);
+
+  const chosenSender = () => identities()[$("sender").value];
+
   function signature() {
-    const text = accounts.find((item) => item.id === $("sender").value)?.signature;
+    const text = accounts.find((item) => item.id === chosenSender()?.account)?.signature;
     return text ? `\n\n-- \n${text}` : "";
   }
 
   function compose(message = {}) {
-    writing = { ...message };
-    const senders = accounts.filter((item) => item.id !== EVERY && item.can_send !== false);
-    $("sender").replaceChildren(...senders.map((item) => node("option", item.email || item.name, { value: item.id })));
-    $("sender").value = message.account || (account !== EVERY && account) || senders.find((item) => item.default)?.id || senders[0]?.id || "";
+    writing = { files: [], kept: [], removed: [], ...message };
+    const senders = identities();
+    const owner = message.account || (account !== EVERY && account) || accounts.find((item) => item.default)?.id || senders[0]?.account;
+    const from = message.from ? parsePerson(message.from).address : "";
+    const exact = senders.findIndex((item) => item.account === owner && same(item.address, from));
+    $("sender").replaceChildren(...senders.map((item, at) => node("option", item.address, { value: at })));
+    $("sender").value = Math.max(exact < 0 ? senders.findIndex((item) => item.account === owner) : exact, 0);
     $("sender-line").hidden = senders.length < 2;
+    void loadKeys();
+    renderFiles();
     $("to").value = message.to || "";
     $("cc").value = message.cc || "";
     $("bcc").value = message.bcc || "";
     showCopies(Boolean(message.cc || message.bcc));
     $("subject-line").value = message.subject || "";
-    writing.signature = message.draft ? "" : signature();
-    $("text").value = `${message.text || ""}${writing.signature}`;
+    writing.signature = message.draft ? "" : message.signature ?? signature();
+    $("text").value = `${message.text || ""}${message.signature === undefined ? writing.signature : ""}`;
     $("quote").hidden = !message.quote;
     $("quote").firstElementChild.textContent = message.quote || "";
     $("intent").value = "";
@@ -695,17 +1059,24 @@ YuOsApp.ready.then((app) => {
     }
   }
 
-  const isBlank = () => !["to", "cc", "bcc", "subject-line"].some((id) => $(id).value.trim()) && $("text").value.trim() === writing.signature.trim();
+  const isBlank = () => !writing.files.length && !["to", "cc", "bcc", "subject-line"].some((id) => $(id).value.trim()) && $("text").value.trim() === writing.signature.trim();
 
-  async function finish(asDraft) {
+  /** Send the letter, now or at a time, or keep it as a draft. */
+  async function finish(asDraft, at, shown) {
     const [to, cc, bcc, subject] = ["to", "cc", "bcc", "subject-line"].map((id) => $(id).value.trim().replace(/,$/, ""));
     if (!asDraft && !to && !cc && !bcc) {
       $("composer-error").textContent = localized("Add at least one recipient.");
       return;
     }
+    const sender = chosenSender();
+    const letter = {
+      ...writing, to, cc, bcc, subject, text: $("text").value, account: sender.account, from: sender.alias || sender.address,
+    };
     const args = {
-      account: $("sender").value, subject, body: $("text").value.trimEnd(), "request-id": crypto.randomUUID(),
-      ...(to && { to }), ...(cc && { cc }), ...((bcc || writing.draft) && { bcc }),
+      account: sender.account, subject, body: letter.text.trimEnd(), "request-id": crypto.randomUUID(),
+      ...(sender.alias && { from: sender.alias }), ...(to && { to }), ...(cc && { cc }), ...((bcc || writing.draft) && { bcc }),
+      ...(writing.sign && { sign: true }), ...(writing.encrypt && { encrypt: true }),
+      ...(writing.files.length && { attachments: writing.files.map((file) => file.path) }),
     };
     if (writing.replyTo) args["reply-to"] = writing.replyTo;
     else if (writing.forward) args.forward = writing.forward;
@@ -713,34 +1084,109 @@ YuOsApp.ready.then((app) => {
       if (writing.inReplyTo) args["in-reply-to"] = writing.inReplyTo;
       if (writing.references) args.references = writing.references;
     }
-    $("send").disabled = $("composer-close").disabled = $("discard").disabled = true;
+    const busy = (value) => { for (const id of ["send", "send-later", "composer-close", "discard"]) $(id).disabled = value; };
+    busy(true);
     $("composer-error").textContent = "";
     try {
       if (asDraft || writing.draft) {
         const { draft: saved } = await call("draft_save", {
-          ...args, ...(writing.draft && { id: writing.draft.id, "source-account": writing.draft.account }),
+          ...args, ...(writing.draft && {
+            id: writing.draft.id, "source-account": writing.draft.account, "remove-attachments": writing.removed,
+          }),
         });
-        writing.draft = saved;
+        Object.assign(writing, { draft: saved, files: [], removed: [] });
         delete writing.replyTo;
         delete writing.forward;
-        if (!asDraft) {
-          await call("draft_send", {
-            account: saved.account, id: saved.id, "sender-account": saved.account,
-            review: saved.review, confirm: true, "request-id": crypto.randomUUID(),
-          });
-        }
         closeReader();
-      } else {
-        await call("send", args);
-      }
+        if (asDraft) toast(localized("Draft saved."));
+        else {
+          sent(await call("draft_send", {
+            account: saved.account, id: saved.id, "sender-account": saved.account,
+            review: saved.review, confirm: true, at: at || soon(), "request-id": crypto.randomUUID(),
+          }), shown);
+        }
+      } else sent(await call("send", { ...args, at: at || soon() }), shown, () => compose(letter));
       $("composer").close();
-      toast(asDraft ? localized("Draft saved.") : localized("Message sent."));
       await reload();
     } catch (error) {
       $("composer-error").textContent = error.message;
     } finally {
+      busy(false);
       $("send").disabled = !has("send");
-      $("composer-close").disabled = $("discard").disabled = false;
+    }
+  }
+
+  function sent(letter, shown, restore) {
+    if (shown) toast(localized("It will be sent at {time}.", { time: shown }));
+    else regret(letter, restore);
+  }
+
+  /* Files */
+
+  const sizeOf = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.floor(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`);
+
+  function renderFiles() {
+    const chip = (file, remove) => {
+      const element = node("span", null, { class: "chip" });
+      const close = button("ghost square tiny", [icon("close")], () => { remove(); renderFiles(); });
+      close.setAttribute("aria-label", localized("Remove"));
+      element.append(icon("clip"), node("span", file.name), node("small", file.path || file.id ? sizeOf(file.size) : "…"), close);
+      return element;
+    };
+    $("attached").replaceChildren(
+      ...writing.kept.map((file) => chip(file, () => { writing.kept = writing.kept.filter((item) => item !== file); writing.removed.push(file.id); })),
+      ...writing.files.map((file) => chip(file, () => { writing.files = writing.files.filter((item) => item !== file); })),
+    );
+  }
+
+  /** Bring files to the computer in pieces that fit a tool call. */
+  async function attach(files) {
+    const letter = writing;
+    $("send").disabled = $("send-later").disabled = true;
+    try {
+      for (const source of files) {
+        const file = { name: source.name || localized("Picture"), size: source.size };
+        letter.files.push(file);
+        renderFiles();
+        const PIECE = 45000;
+        const bytes = new Uint8Array(await source.arrayBuffer());
+        try {
+          let path;
+          for (let at = 0; at === 0 || at < bytes.length; at += 14 * PIECE) {
+            const data = [];
+            for (let start = at; start < Math.min(at + 14 * PIECE, bytes.length); start += PIECE) {
+              data.push(btoa(Array.from(bytes.subarray(start, start + PIECE), (byte) => String.fromCharCode(byte)).join("")));
+            }
+            ({ path } = await call("upload", { name: file.name, data, ...(path && { path }) }));
+          }
+          file.path = path;
+        } catch (error) {
+          letter.files = letter.files.filter((item) => item !== file);
+          throw error;
+        }
+      }
+    } catch (error) {
+      $("composer-error").textContent = error.message;
+    } finally {
+      $("send").disabled = !has("send");
+      $("send-later").disabled = false;
+      if (writing === letter) renderFiles();
+    }
+  }
+
+  /* PGP */
+
+  async function loadKeys() {
+    if (has("pgp_keys")) keys = rows(await call("pgp_keys").catch(() => ({})), ["keys"]);
+    renderSecurity();
+  }
+
+  function renderSecurity() {
+    const address = chosenSender()?.address.toLowerCase();
+    const able = keys.some((key) => key.own && key.addresses.includes(address));
+    for (const wish of ["sign", "encrypt"]) {
+      $(wish).hidden = !able && !writing?.[wish];
+      $(wish).setAttribute("aria-pressed", String(Boolean(writing?.[wish])));
     }
   }
 
@@ -861,29 +1307,179 @@ YuOsApp.ready.then((app) => {
     $("settings-address").textContent = item.email;
     $("settings-name").value = item.name;
     $("settings-signature").value = item.signature || "";
-    $("settings-error").textContent = "";
+    const fail = (error) => { $("settings-error").textContent = error.message; };
+    /** Run a tool for the account and pass its result on, or show why it failed. */
+    const store = async (tool, args, done) => {
+      $("settings-error").textContent = "";
+      try {
+        await done(await call(tool, { account: item.id, ...args }));
+      } catch (error) {
+        fail(error);
+      }
+    };
+    const entry = (text, remove, ...tools) => {
+      const line = node("div", null, { class: "settings-line" });
+      const close = button("ghost square tiny", [icon("close")], remove);
+      close.setAttribute("aria-label", localized("Remove"));
+      line.append(node("span", text), ...tools, close);
+      return line;
+    };
+    const show = (page) => {
+      for (const tab of $("settings-tabs").children) {
+        tab.setAttribute("aria-pressed", String(tab.dataset.page === page));
+        $(`page-${tab.dataset.page}`).hidden = tab.dataset.page !== page;
+      }
+      $("settings-error").textContent = "";
+    };
+    for (const tab of $("settings-tabs").children) tab.onclick = () => show(tab.dataset.page);
+    $("settings-tabs").hidden = !has("rules") || !has("pgp_keys");
+
+    const aliases = [...(item.aliases || [])];
+    const renderAliases = () => $("aliases").replaceChildren(...aliases.map((alias, at) => entry(alias, () => { aliases.splice(at, 1); renderAliases(); })));
+    const takeAlias = () => {
+      const alias = $("alias").value.trim();
+      if (!alias.includes("@")) return;
+      aliases.push(alias);
+      $("alias").value = "";
+      renderAliases();
+    };
+    $("alias").value = "";
+    $("alias").onkeydown = (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      takeAlias();
+    };
+    renderAliases();
+
     const removal = $("remove-account");
     removal.textContent = localized("Remove account");
     removal.hidden = !has("account_remove");
     let sure = false;
-    const store = async (tool, args) => {
-      try {
-        await call(tool, { account: item.id, ...args });
-        $("settings-dialog").close();
-        await loadAccounts(tool === "account_remove" ? undefined : account);
-      } catch (error) {
-        $("settings-error").textContent = error.message;
-      }
+    const leave = (preferred) => async () => {
+      $("settings-dialog").close();
+      await loadAccounts(preferred);
     };
     removal.onclick = () => {
-      if (sure) return void store("account_remove", { confirm: true });
+      if (sure) return void store("account_remove", { confirm: true }, leave());
       sure = true;
       removal.textContent = localized("Remove it and its mail from this computer");
     };
     $("settings-form").onsubmit = (event) => {
       event.preventDefault();
-      void store("account_update", { name: $("settings-name").value.trim(), signature: $("settings-signature").value });
+      takeAlias();
+      void store("account_update", {
+        name: $("settings-name").value.trim(), signature: $("settings-signature").value, ...(takes("account_update", "aliases") && { aliases }),
+      }, leave(account));
     };
+
+    /* Rules */
+    let own = [];
+    const place = (id) => { const found = own.find((target) => target.id === id); return found ? folderName(found) : id; };
+    const renderRules = (result) => {
+      const found = rows(result, ["rules"]);
+      $("rules").hidden = !found.length;
+      $("rules").replaceChildren(...found.map((rule) => {
+        const what = [rule.sender, rule.recipient, rule.subject].filter(Boolean).join(" · ");
+        const then = [rule.folder && place(rule.folder), rule.mark_read && localized("Mark as read"), rule.star && localized("Star")].filter(Boolean).join(" · ");
+        return entry(`${what} → ${then}`, () => store("rule_remove", { rule: rule.id }, renderRules));
+      }));
+    };
+    const loadRules = () => store("rules", {}, renderRules);
+    const wishes = ["rule-read", "rule-star"];
+    const resetRule = () => {
+      for (const id of ["rule-sender", "rule-subject", "rule-recipient", "rule-folder"]) $(id).value = "";
+      for (const id of wishes) $(id).setAttribute("aria-pressed", "false");
+    };
+    for (const id of wishes) $(id).onclick = () => $(id).setAttribute("aria-pressed", String($(id).getAttribute("aria-pressed") !== "true"));
+    const wish = (id) => $(id).getAttribute("aria-pressed") === "true";
+    $("add-rule").onclick = () => store("rule_add", {
+      sender: $("rule-sender").value.trim(), subject: $("rule-subject").value.trim(), recipient: $("rule-recipient").value.trim(),
+      folder: $("rule-folder").value, "mark-read": wish("rule-read"), star: wish("rule-star"),
+    }, async () => {
+      resetRule();
+      await loadRules();
+      await reload();
+    });
+    if (has("rules")) {
+      void store("folders", {}, async (result) => {
+        own = rows(result, ["folders"]);
+        const open = own.filter((target) => !["INBOX", "Drafts", "Sent", "Outbox", "Snoozed"].includes(target.id));
+        $("rule-folder").replaceChildren(node("option", localized("Move to"), { value: "" }), ...open.map((target) => node("option", folderName(target), { value: target.id })));
+        resetRule();
+        await loadRules();
+      });
+    }
+
+    /* Keys */
+    const renderKeys = (result) => {
+      keys = rows(result, ["keys"]);
+      $("keys").hidden = !keys.length;
+      $("keys").replaceChildren(...keys.map((key) => {
+        const save = button("ghost square tiny", [icon("download")], () => command(app, "pgp_export", { fingerprint: key.fingerprint }, (saved) => toast(localized("Saved to {path}", { path: saved.path })), {
+          title: localized("Save public key"), description: "", submitLabel: localized("Save"),
+          fields: { fingerprint: { hidden: true }, output: { label: localized("Path"), type: "text", placeholder: `/tmp/${key.addresses[0] || "key"}.asc` } },
+        }));
+        save.setAttribute("aria-label", localized("Save public key"));
+        const line = entry(key.addresses[0] || key.user, () => {
+          if (line.dataset.sure) return void onlyKeys("pgp_remove", { fingerprint: key.fingerprint, confirm: true });
+          line.dataset.sure = "yes";
+          line.lastElementChild.replaceChildren(node("span", localized("Delete key"), { class: "problem" }));
+        }, ...(key.own ? [save] : []));
+        line.prepend(icon(key.own ? "key" : "lock"));
+        return line;
+      }));
+      $("create-key").hidden = keys.some((key) => key.own && key.addresses.includes(item.email.toLowerCase()));
+      $("create-key").disabled = false;
+      $("key-password").hidden = true;
+      $("key-password").value = "";
+    };
+    const onlyKeys = async (tool, args = {}) => {
+      $("settings-error").textContent = "";
+      try {
+        renderKeys(await call(tool, args));
+      } catch (error) {
+        $("create-key").disabled = false;
+        fail(error);
+      }
+    };
+    $("create-key").onclick = () => {
+      $("create-key").disabled = true;
+      void onlyKeys("pgp_create", { account: item.id });
+    };
+    let keyFile = null;
+    const importKey = async () => {
+      const bytes = new Uint8Array(await keyFile.arrayBuffer());
+      const text = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
+      if (text.includes("PRIVATE KEY BLOCK") && $("key-password").hidden) {
+        $("key-password").hidden = false;
+        $("key-password").focus();
+        return;
+      }
+      const data = (btoa(text).match(/.{1,60000}/g) || []);
+      try {
+        const { path } = await call("upload", { name: keyFile.name, data });
+        await onlyKeys("pgp_import", { path, password: $("key-password").value });
+        if ($("key-password").hidden) keyFile = null;
+      } catch (error) {
+        fail(error);
+      }
+    };
+    $("key-file").onchange = () => {
+      [keyFile] = $("key-file").files;
+      $("key-file").value = "";
+      $("key-password").hidden = true;
+      if (keyFile) void importKey();
+    };
+    $("import-key").onclick = () => (keyFile && !$("key-password").hidden ? void importKey() : $("key-file").click());
+    $("key-password").onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      void importKey();
+    };
+    if (has("pgp_keys")) void onlyKeys("pgp_keys");
+
+    show("general");
+    $("settings-error").textContent = "";
     $("settings-dialog").showModal();
   }
 
@@ -955,6 +1551,24 @@ YuOsApp.ready.then((app) => {
   $("account").onclick = () => toggleMenu("account");
   $("ai").onclick = () => toggleMenu("ai");
   $("more").onclick = () => toggleMenu("more");
+  $("later").onclick = () => snooze([current]);
+  $("unsubscribe").onclick = unsubscribe;
+  $("empty-folder").onclick = emptyFolder;
+  $("folder-more").onclick = () => toggleMenu("folder-more");
+  $("unpick").onclick = unpick;
+  $("pick-all").onclick = () => {
+    for (const message of messages) picked.add(message.id);
+    renderPicked();
+  };
+  $("pick-read").onclick = () => markAll(pickedMessages().some((message) => message.unread) ? "read" : "unread");
+  $("pick-star").onclick = () => markAll(pickedMessages().every((message) => message.starred) ? "unstarred" : "starred");
+  $("pick-later").onclick = () => snooze(pickedMessages());
+  $("pick-archive").onclick = () => relocate(pickedMessages(), "Archive");
+  $("pick-move").onclick = () => toggleMenu("pick-move");
+  $("pick-delete").onclick = () => discardAll(pickedMessages());
+  for (const id of ["later-dialog", "folder-dialog"]) {
+    $(id).onclick = ({ target }) => { if (target === $(id)) $(id).close(); };
+  }
   $("star").onclick = () => mark(current.starred ? "unstarred" : "starred");
   $("messages").onscroll = ({ target }) => {
     if (target.scrollHeight - target.scrollTop - target.clientHeight < 200) void extendList();
@@ -1014,6 +1628,7 @@ YuOsApp.ready.then((app) => {
     $("quote").hidden = true;
   };
   $("sender").onchange = () => {
+    renderSecurity();
     if (writing.draft || !$("text").value.endsWith(writing.signature)) return;
     const text = $("text").value.slice(0, $("text").value.length - writing.signature.length);
     writing.signature = signature();
@@ -1034,6 +1649,33 @@ YuOsApp.ready.then((app) => {
   $("send").disabled = !has("send");
   // Only this button sends: Enter in a field must never do so.
   $("send").onclick = () => finish(false);
+  $("send-later").hidden = !takes("send", "at");
+  $("send-later").onclick = () => chooseTime(localized("Schedule"), (at, shown) => finish(false, at, shown));
+  for (const wish of ["sign", "encrypt"]) {
+    $(wish).onclick = () => {
+      writing[wish] = !writing[wish];
+      renderSecurity();
+    };
+  }
+  $("attach").hidden = !has("upload");
+  $("attach").onclick = () => $("picker").click();
+  $("picker").onchange = () => {
+    void attach([...$("picker").files]);
+    $("picker").value = "";
+  };
+  if (has("upload")) {
+    $("composer").ondragover = (event) => event.preventDefault();
+    $("composer").ondrop = (event) => {
+      if (!event.dataTransfer.files.length) return;
+      event.preventDefault();
+      void attach([...event.dataTransfer.files]);
+    };
+    $("composer").onpaste = (event) => {
+      if (!event.clipboardData.files.length || event.clipboardData.types.includes("text/plain")) return;
+      event.preventDefault();
+      void attach([...event.clipboardData.files]);
+    };
+  }
   $("composer").oncancel = (event) => {
     event.preventDefault();
     closeComposer();
@@ -1050,7 +1692,7 @@ YuOsApp.ready.then((app) => {
 
   // Mail also changes in the background and at the Agent's hands.
   setInterval(() => {
-    if (document.hidden || !accounts.length || extending || $("sync").disabled) return;
+    if (document.hidden || !accounts.length || extending || $("sync").disabled || picked.size) return;
     void loadFolders().then(loadMessages).catch(() => {});
   }, 30000);
 

@@ -98,8 +98,8 @@ def test_reply_message_preserves_rfc822_thread_headers():
 def test_gmail_flags_and_moves_change_only_labels():
     with patch.object(email.transport, "_oauth_json", return_value={}) as request:
         gmail = email.transport._Gmail()
-        gmail.mark("INBOX", "gmail-message-id", unread=False)
-        gmail.move("INBOX", "gmail-message-id", "TRASH")
+        gmail.mark("INBOX", ["gmail-message-id"], unread=False)
+        gmail.move("INBOX", ["gmail-message-id"], "TRASH")
 
     url = f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify"
     assert [call.args for call in request.call_args_list] == [

@@ -2,12 +2,14 @@
 
 //! The composer's state and what the owner does in it.
 
-use super::{MailApp, Message, parse_sender, view};
-use crate::backend::{self, AiProgress, AttachmentSummary, Contact, Draft, Letter, Source};
-use crate::fl;
+use super::{MailApp, Message, REGRET, Undo, later, parse_sender, view};
+use crate::backend::{self, AiProgress, AttachmentSummary, Contact, Draft, Letter, Queued, Source};
+use crate::clip::Clip;
 use crate::writing::{self, MailTo};
+use crate::{fl, time};
 use cosmic::action;
 use cosmic::app::Task;
+use cosmic::iced::clipboard;
 use cosmic::iced::widget::text_editor::{self, Content};
 use cosmic::iced::window;
 use cosmic::widget::text_input;
@@ -33,11 +35,14 @@ pub enum Change {
     Field(Field, String),
     Person(Field, Contact),
     ShowCopies,
-    Sender(String),
+    /// An account, and one of its aliases or nothing.
+    Sender(String, String),
     Body(text_editor::Action),
     Format(Style),
     Attach,
     Attached(Result<Option<String>, String>),
+    Paste,
+    Pasted(Option<Clip>),
     RemoveFile(usize),
     RemoveKept(String),
     DropQuote,
@@ -49,8 +54,11 @@ pub enum Change {
     Save,
     Saved(bool, Result<String, String>),
     Discard,
+    Sign,
+    Encrypt,
     Send,
-    Sent(Result<Option<String>, String>),
+    /// The letter is in the Outbox; the text says when it goes if that is later.
+    Sent(Option<String>, Result<Queued, String>),
 }
 
 /// A file from this computer that goes out with the letter.
@@ -64,6 +72,8 @@ pub struct Attached {
 #[derive(Debug, Default)]
 pub struct ComposeState {
     pub account: String,
+    /// The alias to send from, or nothing for the account's own address.
+    pub from: String,
     pub to: String,
     pub cc: String,
     pub bcc: String,
@@ -76,6 +86,8 @@ pub struct ComposeState {
     pub kept: Vec<AttachmentSummary>,
     pub draft: Option<Draft>,
     pub source: Option<Source>,
+    pub sign: bool,
+    pub encrypt: bool,
     /// First words of the quoted message.
     pub quote: String,
     in_reply_to: String,
@@ -133,6 +145,7 @@ impl ComposeState {
         let body = self.body.text().trim_end().to_string();
         Letter {
             account: self.account.clone(),
+            from: self.from.clone(),
             to: recipients(&self.to),
             cc: recipients(&self.cc),
             bcc: recipients(&self.bcc),
@@ -144,6 +157,17 @@ impl ComposeState {
             source: self.source.clone(),
             in_reply_to: self.in_reply_to.clone(),
             references: self.references.clone(),
+            sign: self.sign,
+            encrypt: self.encrypt,
+            at: String::new(),
+        }
+    }
+
+    fn attach(&mut self, path: String) {
+        let size = std::fs::metadata(&path).map_or(0, |file| file.len());
+        let name = path.rsplit('/').next().unwrap_or(&path).to_string();
+        if !self.files.iter().any(|file| file.path == path) {
+            self.files.push(Attached { path, name, size });
         }
     }
 
@@ -154,7 +178,8 @@ impl ComposeState {
 }
 
 impl MailApp {
-    fn open_letter(&mut self, mut letter: ComposeState, text: &str) -> Task<Message> {
+    /// Choose the sender when there is none yet, and end the text with their signature.
+    fn sign_off(&self, letter: &mut ComposeState, text: &str) {
         if letter.account.is_empty() {
             let active = self.active_account.as_deref().unwrap_or_default();
             letter.account = self
@@ -172,6 +197,21 @@ impl MailApp {
                 .unwrap_or_default();
         }
         letter.body = Content::with_text(&format!("{text}{}", signed(&letter.signature)));
+    }
+
+    /// A link can open the composer before the accounts are known.
+    pub(super) fn finish_letter(&mut self) {
+        if let Some(mut letter) = self.compose.take() {
+            if letter.account.is_empty() {
+                let text = letter.body.text().trim_end().to_string();
+                self.sign_off(&mut letter, &text);
+            }
+            self.compose = Some(letter);
+        }
+    }
+
+    fn open_letter(&mut self, mut letter: ComposeState, text: &str) -> Task<Message> {
+        self.sign_off(&mut letter, text);
         letter.copies |= !letter.cc.is_empty() || !letter.bcc.is_empty();
         let focus = if letter.to.is_empty() {
             view::compose_to_id()
@@ -184,7 +224,10 @@ impl MailApp {
         let contacts = Task::perform(backend::contacts(), |result| {
             action::app(Message::ContactsLoaded(result))
         });
-        Task::batch([text_input::focus(focus), contacts])
+        let keys = Task::perform(backend::keys(), |result| {
+            action::app(Message::KeysLoaded(result))
+        });
+        Task::batch([text_input::focus(focus), contacts, keys])
     }
 
     pub(super) fn compose_to(&mut self, link: MailTo) -> Task<Message> {
@@ -202,33 +245,53 @@ impl MailApp {
         let Some(message) = &self.selected else {
             return Task::none();
         };
-        let own = self
-            .account(&message.summary.account)
-            .map(|account| account.email.to_lowercase())
-            .unwrap_or_default();
+        let own: Vec<(String, &str)> = self
+            .identities()
+            .into_iter()
+            .filter(|(account, _)| account.id == message.summary.account)
+            .map(|(account, alias)| {
+                let sender = if alias.is_empty() {
+                    &account.email
+                } else {
+                    alias
+                };
+                (parse_sender(sender).1.to_lowercase(), alias)
+            })
+            .collect();
+        let is_own = |address: &str| own.iter().any(|(own, _)| own == address);
+        let everyone = || message.summary.recipients.iter().chain(&message.cc);
+        // The answer comes from the address the message was sent to.
+        let from = everyone()
+            .map(|person| parse_sender(person).1.to_lowercase())
+            .find_map(|address| own.iter().find(|(own, _)| *own == address))
+            .map_or("", |(_, alias)| alias)
+            .to_string();
         // Answering one's own message goes to the people it was sent to.
-        let mine = parse_sender(&message.summary.sender).1.to_lowercase() == own;
+        let mine = is_own(&parse_sender(&message.summary.sender).1.to_lowercase());
         let (to, others) = if mine {
             (message.summary.recipients.join(", "), message.cc.clone())
         } else {
-            let others = message
-                .summary
-                .recipients
-                .iter()
-                .chain(&message.cc)
-                .cloned();
-            (message.summary.sender.clone(), others.collect())
+            let to = if message.reply_to.is_empty() {
+                &message.summary.sender
+            } else {
+                &message.reply_to
+            };
+            (to.clone(), everyone().cloned().collect())
         };
         let mut cc = Vec::<String>::new();
         for person in others.into_iter().filter(|_| all) {
             let address = parse_sender(&person).1.to_lowercase();
             let known = |listed: &str| listed.to_lowercase().contains(&address);
-            if address != own && !known(&to) && !cc.iter().any(|listed| known(listed)) {
+            if !is_own(&address) && !known(&to) && !cc.iter().any(|listed| known(listed)) {
                 cc.push(person);
             }
         }
+        let private = message.security.iter().any(|seal| seal == "encrypted");
         let letter = ComposeState {
             account: message.summary.account.clone(),
+            from,
+            encrypt: private,
+            sign: private,
             to,
             cc: cc.join(", "),
             subject: prefixed("Re:", &message.summary.subject),
@@ -257,8 +320,18 @@ impl MailApp {
         let Some(message) = self.selected.clone() else {
             return Task::none();
         };
+        let alias = |alias: &&str| parse_sender(alias).1 == parse_sender(&message.summary.sender).1;
+        let from = self
+            .account(&message.summary.account)
+            .and_then(|account| account.aliases.iter().map(String::as_str).find(alias))
+            .unwrap_or_default()
+            .to_string();
+        let asked = |wish: &str| message.security.iter().any(|seal| seal.starts_with(wish));
         let letter = ComposeState {
             account: message.summary.account.clone(),
+            from,
+            sign: asked("sign"),
+            encrypt: asked("encrypt"),
             to: message.summary.recipients.join(", "),
             cc: message.cc.join(", "),
             bcc: message.bcc.join(", "),
@@ -298,6 +371,44 @@ impl MailApp {
         })
     }
 
+    /// Whether the letter's sender has a PGP key to sign and encrypt with.
+    pub(super) fn has_key(&self, letter: &ComposeState) -> bool {
+        let own = self.account(&letter.account).map(|account| &account.email);
+        let sender = if letter.from.is_empty() {
+            own.cloned().unwrap_or_default()
+        } else {
+            parse_sender(&letter.from).1
+        };
+        let sender = sender.to_lowercase();
+        self.keys
+            .iter()
+            .any(|key| key.own && key.addresses.contains(&sender))
+    }
+
+    /// Hand the letter to the Outbox, to go out at a time or once the owner can no longer regret it.
+    pub(super) fn send_letter(&mut self, at: Option<jiff::civil::DateTime>) -> Task<Message> {
+        let Some(letter) = &mut self.compose else {
+            return Task::none();
+        };
+        if [&letter.to, &letter.cc, &letter.bcc]
+            .iter()
+            .all(|field| field.trim().is_empty())
+        {
+            letter.error = Some(fl!("error-recipient"));
+            return Task::none();
+        }
+        letter.busy = true;
+        letter.error = None;
+        let shown = at.map(view::short_moment);
+        let letter = Letter {
+            at: at.map_or_else(|| time::seconds_from_now(REGRET), later::plain),
+            ..letter.letter()
+        };
+        Task::perform(backend::send(letter), move |result| {
+            action::app(Message::Letter(Change::Sent(shown.clone(), result)))
+        })
+    }
+
     pub(super) fn change_letter(&mut self, change: Change) -> Task<Message> {
         let Some(letter) = &mut self.compose else {
             return Task::none();
@@ -317,7 +428,7 @@ impl MailApp {
                 letter.copies = true;
                 return text_input::focus(view::compose_cc_id());
             }
-            Change::Sender(account) => {
+            Change::Sender(account, from) => {
                 self.menu = None;
                 let signature = self
                     .accounts
@@ -326,6 +437,7 @@ impl MailApp {
                     .map(|item| item.signature.clone())
                     .unwrap_or_default();
                 letter.account = account;
+                letter.from = from;
                 let text = letter.body.text();
                 let earlier = signed(&letter.signature);
                 if letter.draft.is_none()
@@ -350,13 +462,22 @@ impl MailApp {
                     action::app(Message::Letter(Change::Attached(result)))
                 });
             }
-            Change::Attached(Ok(Some(path))) => {
-                let size = std::fs::metadata(&path).map_or(0, |file| file.len());
-                let name = path.rsplit('/').next().unwrap_or(&path).to_string();
-                if !letter.files.iter().any(|file| file.path == path) {
-                    letter.files.push(Attached { path, name, size });
+            Change::Attached(Ok(Some(path))) => letter.attach(path),
+            Change::Paste => {
+                return clipboard::read_data::<Clip>()
+                    .map(|clip| action::app(Message::Letter(Change::Pasted(clip))));
+            }
+            Change::Pasted(Some(Clip::Files(paths))) => {
+                for path in paths {
+                    letter.attach(path);
                 }
             }
+            Change::Pasted(Some(Clip::Picture(content))) => match backend::keep_picture(&content) {
+                Ok(path) => letter.attach(path),
+                Err(error) => letter.error = Some(error),
+            },
+            Change::Pasted(Some(Clip::Text(text))) => writing::paste(&mut letter.body, text),
+            Change::Pasted(None) => {}
             Change::Attached(Ok(None)) => {}
             Change::Attached(Err(error)) => letter.error = Some(error),
             Change::RemoveFile(index) => {
@@ -429,7 +550,9 @@ impl MailApp {
                 }
                 return self.reload_folders();
             }
-            Change::Saved(_, Err(error)) | Change::Sent(Err(error)) => letter.failed(error),
+            Change::Saved(_, Err(error)) | Change::Sent(_, Err(error)) => letter.failed(error),
+            Change::Sign => letter.sign = !letter.sign,
+            Change::Encrypt => letter.encrypt = !letter.encrypt,
             Change::Discard => {
                 let draft = letter.draft.take();
                 self.compose = None;
@@ -440,27 +563,22 @@ impl MailApp {
                     });
                 }
             }
-            Change::Send => {
-                if [&letter.to, &letter.cc, &letter.bcc]
-                    .iter()
-                    .all(|field| field.trim().is_empty())
-                {
-                    letter.error = Some(fl!("error-recipient"));
-                    return Task::none();
-                }
-                letter.busy = true;
-                letter.error = None;
-                return Task::perform(backend::send(letter.letter()), |result| {
-                    action::app(Message::Letter(Change::Sent(result)))
+            Change::Send => return self.send_letter(None),
+            Change::Sent(later, Ok(queued)) => {
+                self.tell(match later {
+                    Some(time) => fl!("scheduled", time = time),
+                    None => fl!("sent"),
                 });
-            }
-            Change::Sent(Ok(problem)) => {
-                let replaced = letter.draft.is_some();
-                self.compose = None;
-                self.tell(problem.unwrap_or_else(|| fl!("sent")));
-                if replaced {
+                let mut letter = self.compose.take();
+                if letter.as_ref().is_some_and(|letter| letter.draft.is_some()) {
+                    // Its files are only in the draft that the Outbox gives back.
+                    letter = None;
                     self.close_reader();
                 }
+                if let Some(letter) = &mut letter {
+                    letter.busy = false;
+                }
+                self.undo = Some(Undo::Letter(queued, letter.map(Box::new)));
                 return self.reload_folders();
             }
         }

@@ -42,7 +42,7 @@ pub fn formatted(text: &str) -> Option<String> {
     })
 }
 
-fn paste(content: &mut Content, text: String) {
+pub fn paste(content: &mut Content, text: String) {
     content.perform(Action::Edit(Edit::Paste(Arc::new(text))));
 }
 

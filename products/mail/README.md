@@ -13,6 +13,10 @@ MCP tools retain the `email.*` namespace.
 - **Standard mail protocols**: brokered-first IMAP/SMTP (`yuos_sdk.egress` +
   `yuos_sdk.smtp`), optional `himalaya` CLI integration, and zero-config local
   mailbox bootstrap for immediate cloud/offline operation.
+- **Outbox**: undo, send later, and automatic retries while offline.
+- **Organizing**: several messages at once, folders, snooze, rules, blocked
+  senders and one-click unsubscribe.
+- **PGP**: sign, encrypt and read, with keys exchanged through Autocrypt.
 - **Integrated Mail AI**: `summarize`, `smart_reply`, `smart_compose`,
   `translate`, `triage`, `chat`, and `draft` gated through `yuos_sdk.ai`.
 - **Unified three-pane Web & desktop UI**: bilingual (`zh-CN` / `en`) interface

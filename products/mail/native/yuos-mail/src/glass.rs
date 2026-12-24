@@ -130,6 +130,10 @@ pub fn tag(theme: &Theme) -> container::Style {
     surface(wash(theme, 0.07), ink(theme), 6.0)
 }
 
+pub fn tag_round(theme: &Theme) -> container::Style {
+    surface(wash(theme, 0.07), ink(theme), 999.0)
+}
+
 pub fn quote_bar(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(Background::Color(secondary(theme).scale_alpha(0.35))),
@@ -143,6 +147,11 @@ pub fn unread_dot(_theme: &Theme) -> container::Style {
 
 pub fn all_accounts(_theme: &Theme) -> container::Style {
     surface(Color { a: 0.14, ..ACCENT }, ACCENT, 999.0)
+}
+
+/// Takes the avatar's place on a picked message.
+pub fn picked(_theme: &Theme) -> container::Style {
+    surface(ACCENT, Color::WHITE, 999.0)
 }
 
 /// Stable pastel for one correspondent.
@@ -237,6 +246,10 @@ pub fn faint_icon() -> theme::Svg {
 
 pub fn accent_icon() -> theme::Svg {
     tint(|_| ACCENT)
+}
+
+pub fn danger_icon() -> theme::Svg {
+    tint(|_| DANGER)
 }
 
 pub fn star_icon() -> theme::Svg {
@@ -347,6 +360,18 @@ pub fn soft() -> theme::Button {
             ink(theme),
             999.0,
         )
+    })
+}
+
+/// A day in a calendar.
+pub fn round(marked: bool) -> theme::Button {
+    button_class(move |theme, hovered| {
+        let shade = match (marked, hovered) {
+            (_, true) => Some(0.09),
+            (true, _) => Some(0.05),
+            _ => None,
+        };
+        filled(shade.map(|shade| wash(theme, shade)), ink(theme), 999.0)
     })
 }
 

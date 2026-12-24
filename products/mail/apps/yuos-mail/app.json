@@ -1,6 +1,6 @@
 {
   "id": "yuos-mail",
-  "version": "0.4.0",
+  "version": "0.3.0",
   "schema_version": 2,
   "name": {
     "en": "Email",
@@ -172,8 +172,8 @@
     },
     "account_update": {
       "label": {
-        "en": "Change an account's display name or signature, or make it the default sender",
-        "zh-CN": "更改账户的显示名称或签名，或将其设为默认发件账户"
+        "en": "Change an account's display name, signature or further sender addresses, or make it the default sender",
+        "zh-CN": "更改账户的显示名称、签名或其他发件地址，或将其设为默认发件账户"
       },
       "args": [
         {
@@ -191,6 +191,16 @@
         {
           "name": "signature",
           "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "aliases",
+          "kind": "json",
+          "label": {
+            "en": "Further sender addresses: a JSON array such as [\"Sales <sales@example.com>\"], replacing the earlier list",
+            "zh-CN": "其他发件地址：JSON 数组，例如 [\"销售 <sales@example.com>\"]，会替换原来的列表"
+          },
           "required": false,
           "binding": "flag"
         },
@@ -265,6 +275,154 @@
           "label": {
             "en": "Read folders in the selected mailbox.",
             "zh-CN": "读取所选邮箱中的文件夹。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "folder_create": {
+      "label": {
+        "en": "Create a mail folder",
+        "zh-CN": "新建邮件文件夹"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Create the folder on the account's mail service.",
+            "zh-CN": "在该账户的邮件服务上新建文件夹。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "folder_rename": {
+      "label": {
+        "en": "Rename a mail folder the owner made",
+        "zh-CN": "重命名用户自建的邮件文件夹"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Rename the folder on the account's mail service.",
+            "zh-CN": "在该账户的邮件服务上重命名文件夹。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "folder_remove": {
+      "label": {
+        "en": "Delete a mail folder the owner made, with its messages",
+        "zh-CN": "删除用户自建的邮件文件夹及其中的邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete the folder and its messages on the account's mail service. They cannot be restored.",
+            "zh-CN": "在该账户的邮件服务上删除文件夹及其中的邮件，无法恢复。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "folder_empty": {
+      "label": {
+        "en": "Permanently delete everything in Trash or Junk",
+        "zh-CN": "永久删除“废纸篓”或“垃圾邮件”中的全部邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "name",
+          "required": true,
+          "choices": [
+            "Trash",
+            "Junk"
+          ],
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete every message of the folder on the account's mail service. They cannot be restored.",
+            "zh-CN": "在该账户的邮件服务上删除此文件夹中的全部邮件，无法恢复。"
           },
           "recovery": "unknown"
         }
@@ -495,6 +653,16 @@
           "binding": "flag"
         },
         {
+          "name": "from",
+          "kind": "text",
+          "label": {
+            "en": "Sender address: the account's own or one of its aliases",
+            "zh-CN": "发件地址：账户自己的地址或它的别名"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
           "name": "to",
           "kind": "text",
           "required": false,
@@ -575,6 +743,38 @@
           "kind": "text",
           "required": false,
           "binding": "flag"
+        },
+        {
+          "name": "sign",
+          "kind": "bool",
+          "label": {
+            "en": "Sign with the sender's PGP key",
+            "zh-CN": "用发件人的 PGP 密钥签名"
+          },
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        },
+        {
+          "name": "encrypt",
+          "kind": "bool",
+          "label": {
+            "en": "Encrypt with PGP; needs a key of every recipient",
+            "zh-CN": "用 PGP 加密；需要每位收件人的密钥"
+          },
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        },
+        {
+          "name": "at",
+          "kind": "text",
+          "label": {
+            "en": "Send at this time instead of now: YYYY-MM-DDTHH:MM in the owner's time zone. Until then outbox_cancel takes it back",
+            "zh-CN": "不立即发送，改为在此时间发送：YYYY-MM-DDTHH:MM，按用户所在时区。在此之前可用 outbox_cancel 取回"
+          },
+          "required": false,
+          "binding": "flag"
         }
       ],
       "effects": [
@@ -591,6 +791,66 @@
           "label": {
             "en": "May transmit the message through the account's configured mail server.",
             "zh-CN": "可能会通过该账户所配置的邮件服务器传输邮件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "outbox_cancel": {
+      "label": {
+        "en": "Take a letter back from the Outbox into Drafts before it is sent",
+        "zh-CN": "在发送前将“发件箱”中的邮件取回到“草稿”"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Move the letter to Drafts.",
+            "zh-CN": "将邮件移到“草稿”。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "outbox_send": {
+      "label": {
+        "en": "Send a letter that waits in the Outbox now",
+        "zh-CN": "立即发送“发件箱”中等待的邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "external",
+          "label": {
+            "en": "Transmit the letter through the account's configured mail server.",
+            "zh-CN": "通过该账户所配置的邮件服务器传输邮件。"
           },
           "recovery": "unknown"
         }
@@ -628,6 +888,16 @@
             "kind": "arg-present",
             "arg": "id"
           },
+          "binding": "flag"
+        },
+        {
+          "name": "from",
+          "kind": "text",
+          "label": {
+            "en": "Sender address: the account's own or one of its aliases",
+            "zh-CN": "发件地址：账户自己的地址或它的别名"
+          },
+          "required": false,
           "binding": "flag"
         },
         {
@@ -721,6 +991,28 @@
           },
           "required": false,
           "binding": "flag"
+        },
+        {
+          "name": "sign",
+          "kind": "bool",
+          "label": {
+            "en": "Sign with the sender's PGP key",
+            "zh-CN": "用发件人的 PGP 密钥签名"
+          },
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        },
+        {
+          "name": "encrypt",
+          "kind": "bool",
+          "label": {
+            "en": "Encrypt with PGP; needs a key of every recipient",
+            "zh-CN": "用 PGP 加密；需要每位收件人的密钥"
+          },
+          "required": false,
+          "default": false,
+          "binding": "flag"
         }
       ],
       "effects": [
@@ -785,6 +1077,16 @@
           "choices": [
             true
           ],
+          "binding": "flag"
+        },
+        {
+          "name": "at",
+          "kind": "text",
+          "label": {
+            "en": "Send at this time instead of now: YYYY-MM-DDTHH:MM in the owner's time zone. Until then outbox_cancel takes it back",
+            "zh-CN": "不立即发送，改为在此时间发送：YYYY-MM-DDTHH:MM，按用户所在时区。在此之前可用 outbox_cancel 取回"
+          },
+          "required": false,
           "binding": "flag"
         }
       ],
@@ -931,10 +1233,159 @@
         }
       ]
     },
-    "invite_respond": {
+    "batch": {
       "label": {
-        "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
-        "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
+        "en": "Mark or move many messages of one account at once",
+        "zh-CN": "一次标记或移动同一账户的多封邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "ids",
+          "kind": "json",
+          "label": {
+            "en": "Message ids of this account: a JSON array of up to 500",
+            "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+          },
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "action",
+          "kind": "name",
+          "required": true,
+          "choices": [
+            "read",
+            "unread",
+            "starred",
+            "unstarred",
+            "move"
+          ],
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "label": {
+            "en": "Where to move them",
+            "zh-CN": "移动到的文件夹"
+          },
+          "required": false,
+          "required_when": {
+            "kind": "arg-equals",
+            "arg": "action",
+            "value": "move"
+          },
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Change the messages here and on the account's mail service.",
+            "zh-CN": "在本机和该账户的邮件服务上更改这些邮件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "batch_delete": {
+      "label": {
+        "en": "Permanently delete many messages that are in Trash, Junk or Drafts",
+        "zh-CN": "永久删除“废纸篓”“垃圾邮件”或“草稿”中的多封邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "ids",
+          "kind": "json",
+          "label": {
+            "en": "Message ids of this account: a JSON array of up to 500",
+            "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+          },
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete the messages here and on the account's mail service. They cannot be restored.",
+            "zh-CN": "在本机和该账户的邮件服务上删除这些邮件，无法恢复。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "snooze": {
+      "label": {
+        "en": "Hide inbox messages until a later time, or bring them back now",
+        "zh-CN": "让收件箱中的邮件稍后再出现，或立即恢复"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "ids",
+          "kind": "json",
+          "label": {
+            "en": "Message ids of this account: a JSON array of up to 500",
+            "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+          },
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "until",
+          "kind": "text",
+          "label": {
+            "en": "When they return: YYYY-MM-DDTHH:MM in the owner's time zone. Leave out to bring them back now",
+            "zh-CN": "再次出现的时间：YYYY-MM-DDTHH:MM，按用户所在时区。留空则立即恢复"
+          },
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Hide or show the messages in the inbox of this computer.",
+            "zh-CN": "在本机的收件箱中隐藏或显示这些邮件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "unsubscribe": {
+      "label": {
+        "en": "Leave the mailing list a message came from",
+        "zh-CN": "退订此邮件所属的邮件列表"
       },
       "args": [
         {
@@ -948,31 +1399,342 @@
           "kind": "text",
           "required": true,
           "binding": "flag"
-        },
+        }
+      ],
+      "effects": [
         {
-          "name": "response",
+          "kind": "external",
+          "label": {
+            "en": "Ask the sender's service to stop sending, or return the web page where the owner can do it.",
+            "zh-CN": "请求发件方停止发送，或返回可由用户自行退订的网页。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "block": {
+      "label": {
+        "en": "Send everything from a message's sender to Junk, in every account",
+        "zh-CN": "将此邮件发件人的所有邮件移到“垃圾邮件”，对全部账户生效"
+      },
+      "args": [
+        {
+          "name": "account",
           "kind": "name",
-          "required": false,
-          "choices": [
-            "accept",
-            "tentative",
-            "decline"
-          ],
+          "required": true,
           "binding": "flag"
         },
         {
-          "name": "approval-id",
+          "name": "id",
           "kind": "text",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Add a rule that moves this sender's mail to Junk.",
+            "zh-CN": "添加规则，将此发件人的邮件移到“垃圾邮件”。"
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "update",
+          "label": {
+            "en": "Move this sender's messages out of the inbox.",
+            "zh-CN": "将此发件人的邮件移出收件箱。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "rules": {
+      "label": {
+        "en": "List the rules for arriving mail",
+        "zh-CN": "列出收信规则"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read the rules of the account.",
+            "zh-CN": "读取该账户的规则。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "rule_add": {
+      "label": {
+        "en": "Add a rule for arriving mail and run it over the inbox",
+        "zh-CN": "添加收信规则，并对收件箱执行一次"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "sender",
+          "kind": "text",
+          "label": {
+            "en": "The sender contains",
+            "zh-CN": "发件人包含"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "recipient",
+          "kind": "text",
+          "label": {
+            "en": "The recipients contain",
+            "zh-CN": "收件人包含"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "subject",
+          "kind": "text",
+          "label": {
+            "en": "The subject contains",
+            "zh-CN": "主题包含"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "label": {
+            "en": "Move to this folder",
+            "zh-CN": "移动到此文件夹"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "mark-read",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        },
+        {
+          "name": "star",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Store the rule on this computer.",
+            "zh-CN": "在本机保存规则。"
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "update",
+          "label": {
+            "en": "Change the inbox messages it fits.",
+            "zh-CN": "更改收件箱中符合规则的邮件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "rule_remove": {
+      "label": {
+        "en": "Remove a rule for arriving mail",
+        "zh-CN": "移除收信规则"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "rule",
+          "kind": "integer",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Remove the rule. Messages it moved stay where they are.",
+            "zh-CN": "移除规则。已移动的邮件保持不动。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "pgp_keys": {
+      "label": {
+        "en": "List the PGP keys Mail knows",
+        "zh-CN": "列出“邮件”已有的 PGP 密钥"
+      },
+      "args": [],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read the names and fingerprints of the keys.",
+            "zh-CN": "读取密钥的名称和指纹。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "pgp_create": {
+      "label": {
+        "en": "Create a PGP key for an account's address",
+        "zh-CN": "为账户的地址创建 PGP 密钥"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Create a key and store its password in the system's credential store.",
+            "zh-CN": "创建密钥，并将其密码存入系统凭据存储。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "pgp_import": {
+      "label": {
+        "en": "Add PGP keys from a file or from a message's attachment",
+        "zh-CN": "从文件或邮件附件导入 PGP 密钥"
+      },
+      "args": [
+        {
+          "name": "path",
+          "kind": "path",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "attachment",
+          "kind": "name",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "password",
+          "kind": "text",
+          "label": {
+            "en": "Password of a private key",
+            "zh-CN": "私钥的密码"
+          },
           "required": false,
           "binding": "flag"
         }
       ],
       "effects": [
         {
-          "kind": "update",
+          "kind": "create",
           "label": {
-            "en": "Create, update, or remove the matching local Calendar event.",
-            "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+            "en": "Add the keys to Mail's own key ring.",
+            "zh-CN": "将密钥添加到“邮件”自己的钥匙串。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "pgp_export": {
+      "label": {
+        "en": "Save a public PGP key to an explicitly authorized new file",
+        "zh-CN": "将 PGP 公钥保存到明确授权的新文件"
+      },
+      "args": [
+        {
+          "name": "fingerprint",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "output",
+          "kind": "path",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Create the selected file.",
+            "zh-CN": "创建所选文件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "pgp_remove": {
+      "label": {
+        "en": "Delete a PGP key; mail encrypted for it can no longer be opened",
+        "zh-CN": "删除 PGP 密钥；用它加密的邮件将无法再打开"
+      },
+      "args": [
+        {
+          "name": "fingerprint",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete the key from this computer. It cannot be restored.",
+            "zh-CN": "从本机删除密钥，无法恢复。"
           },
           "recovery": "unknown"
         }
@@ -1025,6 +1787,53 @@
         }
       ]
     },
+    "invite_respond": {
+      "label": {
+        "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
+        "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "response",
+          "kind": "name",
+          "required": false,
+          "choices": [
+            "accept",
+            "tentative",
+            "decline"
+          ],
+          "binding": "flag"
+        },
+        {
+          "name": "approval-id",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Create, update, or remove the matching local Calendar event.",
+            "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
     "attachment_download": {
       "label": {
         "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file",
@@ -1059,7 +1868,7 @@
           "name": "max-bytes",
           "kind": "integer",
           "required": false,
-          "default": 16777216,
+          "default": 67108864,
           "binding": "flag"
         }
       ],
@@ -1077,6 +1886,74 @@
           "label": {
             "en": "Persist the attachment without overwriting an existing file.",
             "zh-CN": "保存附件，不覆盖现有文件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "attachment_file": {
+      "label": {
+        "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
+        "zh-CN": "解析明确授权的已下载附件路径的元数据"
+      },
+      "args": [
+        {
+          "name": "path",
+          "kind": "path",
+          "required": true,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "read",
+          "label": {
+            "en": "Read file metadata; the path does not prove mail origin.",
+            "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "upload": {
+      "label": {
+        "en": "Receive a file to attach, in pieces, and return its path for send or draft_save",
+        "zh-CN": "分段接收要附加的文件，并返回可用于 send 或 draft_save 的路径"
+      },
+      "args": [
+        {
+          "name": "name",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "data",
+          "kind": "json",
+          "label": {
+            "en": "A JSON array of base64 pieces, each at most 60000 characters",
+            "zh-CN": "由 base64 片段组成的 JSON 数组，每段不超过 60000 个字符"
+          },
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "path",
+          "kind": "path",
+          "label": {
+            "en": "Path returned for the earlier pieces of the same file",
+            "zh-CN": "同一文件先前片段返回的路径"
+          },
+          "required": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "create",
+          "label": {
+            "en": "Keep the file in Mail's own data for a day.",
+            "zh-CN": "将文件在“邮件”自己的数据中保留一天。"
           },
           "recovery": "unknown"
         }
@@ -1130,30 +2007,6 @@
           "label": {
             "en": "With remote, remember that this sender's web images may be shown.",
             "zh-CN": "使用 remote 时，记住可以显示此发件人的网络图片。"
-          },
-          "recovery": "unknown"
-        }
-      ]
-    },
-    "attachment_file": {
-      "label": {
-        "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
-        "zh-CN": "解析明确授权的已下载附件路径的元数据"
-      },
-      "args": [
-        {
-          "name": "path",
-          "kind": "path",
-          "required": true,
-          "binding": "flag"
-        }
-      ],
-      "effects": [
-        {
-          "kind": "read",
-          "label": {
-            "en": "Read file metadata; the path does not prove mail origin.",
-            "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
           },
           "recovery": "unknown"
         }
@@ -1364,8 +2217,8 @@
       {
         "name": "email.account_update",
         "summary": {
-          "en": "Change an account's display name or signature, or make it the default sender",
-          "zh-CN": "更改账户的显示名称或签名，或将其设为默认发件账户"
+          "en": "Change an account's display name, signature or further sender addresses, or make it the default sender",
+          "zh-CN": "更改账户的显示名称、签名或其他发件地址，或将其设为默认发件账户"
         },
         "args": [
           {
@@ -1381,6 +2234,15 @@
           {
             "name": "signature",
             "kind": "text",
+            "required": false
+          },
+          {
+            "name": "aliases",
+            "kind": "json",
+            "label": {
+              "en": "Further sender addresses: a JSON array such as [\"Sales <sales@example.com>\"], replacing the earlier list",
+              "zh-CN": "其他发件地址：JSON 数组，例如 [\"销售 <sales@example.com>\"]，会替换原来的列表"
+            },
             "required": false
           },
           {
@@ -1452,6 +2314,147 @@
             "label": {
               "en": "Read folders in the selected mailbox.",
               "zh-CN": "读取所选邮箱中的文件夹。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.folder_create",
+        "summary": {
+          "en": "Create a mail folder",
+          "zh-CN": "新建邮件文件夹"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "name",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create the folder on the account's mail service.",
+              "zh-CN": "在该账户的邮件服务上新建文件夹。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.folder_rename",
+        "summary": {
+          "en": "Rename a mail folder the owner made",
+          "zh-CN": "重命名用户自建的邮件文件夹"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "name",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Rename the folder on the account's mail service.",
+              "zh-CN": "在该账户的邮件服务上重命名文件夹。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.folder_remove",
+        "summary": {
+          "en": "Delete a mail folder the owner made, with its messages",
+          "zh-CN": "删除用户自建的邮件文件夹及其中的邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete the folder and its messages on the account's mail service. They cannot be restored.",
+              "zh-CN": "在该账户的邮件服务上删除文件夹及其中的邮件，无法恢复。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.folder_empty",
+        "summary": {
+          "en": "Permanently delete everything in Trash or Junk",
+          "zh-CN": "永久删除“废纸篓”或“垃圾邮件”中的全部邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "Trash",
+              "Junk"
+            ]
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete every message of the folder on the account's mail service. They cannot be restored.",
+              "zh-CN": "在该账户的邮件服务上删除此文件夹中的全部邮件，无法恢复。"
             },
             "recovery": "unknown"
           }
@@ -1686,6 +2689,15 @@
             "required": true
           },
           {
+            "name": "from",
+            "kind": "text",
+            "label": {
+              "en": "Sender address: the account's own or one of its aliases",
+              "zh-CN": "发件地址：账户自己的地址或它的别名"
+            },
+            "required": false
+          },
+          {
             "name": "to",
             "kind": "text",
             "required": false
@@ -1755,6 +2767,35 @@
             "name": "references",
             "kind": "text",
             "required": false
+          },
+          {
+            "name": "sign",
+            "kind": "bool",
+            "label": {
+              "en": "Sign with the sender's PGP key",
+              "zh-CN": "用发件人的 PGP 密钥签名"
+            },
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "encrypt",
+            "kind": "bool",
+            "label": {
+              "en": "Encrypt with PGP; needs a key of every recipient",
+              "zh-CN": "用 PGP 加密；需要每位收件人的密钥"
+            },
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "at",
+            "kind": "text",
+            "label": {
+              "en": "Send at this time instead of now: YYYY-MM-DDTHH:MM in the owner's time zone. Until then outbox_cancel takes it back",
+              "zh-CN": "不立即发送，改为在此时间发送：YYYY-MM-DDTHH:MM，按用户所在时区。在此之前可用 outbox_cancel 取回"
+            },
+            "required": false
           }
         ],
         "effects": [
@@ -1771,6 +2812,64 @@
             "label": {
               "en": "May transmit the message through the account's configured mail server.",
               "zh-CN": "可能会通过该账户所配置的邮件服务器传输邮件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.outbox_cancel",
+        "summary": {
+          "en": "Take a letter back from the Outbox into Drafts before it is sent",
+          "zh-CN": "在发送前将“发件箱”中的邮件取回到“草稿”"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Move the letter to Drafts.",
+              "zh-CN": "将邮件移到“草稿”。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.outbox_send",
+        "summary": {
+          "en": "Send a letter that waits in the Outbox now",
+          "zh-CN": "立即发送“发件箱”中等待的邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Transmit the letter through the account's configured mail server.",
+              "zh-CN": "通过该账户所配置的邮件服务器传输邮件。"
             },
             "recovery": "unknown"
           }
@@ -1806,6 +2905,15 @@
               "kind": "arg-present",
               "arg": "id"
             }
+          },
+          {
+            "name": "from",
+            "kind": "text",
+            "label": {
+              "en": "Sender address: the account's own or one of its aliases",
+              "zh-CN": "发件地址：账户自己的地址或它的别名"
+            },
+            "required": false
           },
           {
             "name": "to",
@@ -1886,6 +2994,26 @@
               "zh-CN": "替换草稿时：要去掉的附件 ID，JSON 数组"
             },
             "required": false
+          },
+          {
+            "name": "sign",
+            "kind": "bool",
+            "label": {
+              "en": "Sign with the sender's PGP key",
+              "zh-CN": "用发件人的 PGP 密钥签名"
+            },
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "encrypt",
+            "kind": "bool",
+            "label": {
+              "en": "Encrypt with PGP; needs a key of every recipient",
+              "zh-CN": "用 PGP 加密；需要每位收件人的密钥"
+            },
+            "required": false,
+            "default": false
           }
         ],
         "effects": [
@@ -1951,6 +3079,15 @@
             "choices": [
               true
             ]
+          },
+          {
+            "name": "at",
+            "kind": "text",
+            "label": {
+              "en": "Send at this time instead of now: YYYY-MM-DDTHH:MM in the owner's time zone. Until then outbox_cancel takes it back",
+              "zh-CN": "不立即发送，改为在此时间发送：YYYY-MM-DDTHH:MM，按用户所在时区。在此之前可用 outbox_cancel 取回"
+            },
+            "required": false
           }
         ],
         "effects": [
@@ -2090,10 +3227,152 @@
         ]
       },
       {
-        "name": "email.invite_respond",
+        "name": "email.batch",
         "summary": {
-          "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
-          "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
+          "en": "Mark or move many messages of one account at once",
+          "zh-CN": "一次标记或移动同一账户的多封邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "ids",
+            "kind": "json",
+            "label": {
+              "en": "Message ids of this account: a JSON array of up to 500",
+              "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+            },
+            "required": true
+          },
+          {
+            "name": "action",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "read",
+              "unread",
+              "starred",
+              "unstarred",
+              "move"
+            ]
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "label": {
+              "en": "Where to move them",
+              "zh-CN": "移动到的文件夹"
+            },
+            "required": false,
+            "required_when": {
+              "kind": "arg-equals",
+              "arg": "action",
+              "value": "move"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Change the messages here and on the account's mail service.",
+              "zh-CN": "在本机和该账户的邮件服务上更改这些邮件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.batch_delete",
+        "summary": {
+          "en": "Permanently delete many messages that are in Trash, Junk or Drafts",
+          "zh-CN": "永久删除“废纸篓”“垃圾邮件”或“草稿”中的多封邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "ids",
+            "kind": "json",
+            "label": {
+              "en": "Message ids of this account: a JSON array of up to 500",
+              "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+            },
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete the messages here and on the account's mail service. They cannot be restored.",
+              "zh-CN": "在本机和该账户的邮件服务上删除这些邮件，无法恢复。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.snooze",
+        "summary": {
+          "en": "Hide inbox messages until a later time, or bring them back now",
+          "zh-CN": "让收件箱中的邮件稍后再出现，或立即恢复"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "ids",
+            "kind": "json",
+            "label": {
+              "en": "Message ids of this account: a JSON array of up to 500",
+              "zh-CN": "此账户的邮件 ID：JSON 数组，最多 500 个"
+            },
+            "required": true
+          },
+          {
+            "name": "until",
+            "kind": "text",
+            "label": {
+              "en": "When they return: YYYY-MM-DDTHH:MM in the owner's time zone. Leave out to bring them back now",
+              "zh-CN": "再次出现的时间：YYYY-MM-DDTHH:MM，按用户所在时区。留空则立即恢复"
+            },
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Hide or show the messages in the inbox of this computer.",
+              "zh-CN": "在本机的收件箱中隐藏或显示这些邮件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.unsubscribe",
+        "summary": {
+          "en": "Leave the mailing list a message came from",
+          "zh-CN": "退订此邮件所属的邮件列表"
         },
         "args": [
           {
@@ -2105,29 +3384,330 @@
             "name": "id",
             "kind": "text",
             "required": true
-          },
+          }
+        ],
+        "effects": [
           {
-            "name": "response",
+            "kind": "external",
+            "label": {
+              "en": "Ask the sender's service to stop sending, or return the web page where the owner can do it.",
+              "zh-CN": "请求发件方停止发送，或返回可由用户自行退订的网页。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.block",
+        "summary": {
+          "en": "Send everything from a message's sender to Junk, in every account",
+          "zh-CN": "将此邮件发件人的所有邮件移到“垃圾邮件”，对全部账户生效"
+        },
+        "args": [
+          {
+            "name": "account",
             "kind": "name",
-            "required": false,
-            "choices": [
-              "accept",
-              "tentative",
-              "decline"
-            ]
+            "required": true
           },
           {
-            "name": "approval-id",
+            "name": "id",
             "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Add a rule that moves this sender's mail to Junk.",
+              "zh-CN": "添加规则，将此发件人的邮件移到“垃圾邮件”。"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "update",
+            "label": {
+              "en": "Move this sender's messages out of the inbox.",
+              "zh-CN": "将此发件人的邮件移出收件箱。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.rules",
+        "summary": {
+          "en": "List the rules for arriving mail",
+          "zh-CN": "列出收信规则"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the rules of the account.",
+              "zh-CN": "读取该账户的规则。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.rule_add",
+        "summary": {
+          "en": "Add a rule for arriving mail and run it over the inbox",
+          "zh-CN": "添加收信规则，并对收件箱执行一次"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "sender",
+            "kind": "text",
+            "label": {
+              "en": "The sender contains",
+              "zh-CN": "发件人包含"
+            },
+            "required": false
+          },
+          {
+            "name": "recipient",
+            "kind": "text",
+            "label": {
+              "en": "The recipients contain",
+              "zh-CN": "收件人包含"
+            },
+            "required": false
+          },
+          {
+            "name": "subject",
+            "kind": "text",
+            "label": {
+              "en": "The subject contains",
+              "zh-CN": "主题包含"
+            },
+            "required": false
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "label": {
+              "en": "Move to this folder",
+              "zh-CN": "移动到此文件夹"
+            },
+            "required": false
+          },
+          {
+            "name": "mark-read",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "star",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Store the rule on this computer.",
+              "zh-CN": "在本机保存规则。"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "update",
+            "label": {
+              "en": "Change the inbox messages it fits.",
+              "zh-CN": "更改收件箱中符合规则的邮件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.rule_remove",
+        "summary": {
+          "en": "Remove a rule for arriving mail",
+          "zh-CN": "移除收信规则"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "rule",
+            "kind": "integer",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Remove the rule. Messages it moved stay where they are.",
+              "zh-CN": "移除规则。已移动的邮件保持不动。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.pgp_keys",
+        "summary": {
+          "en": "List the PGP keys Mail knows",
+          "zh-CN": "列出“邮件”已有的 PGP 密钥"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the names and fingerprints of the keys.",
+              "zh-CN": "读取密钥的名称和指纹。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.pgp_create",
+        "summary": {
+          "en": "Create a PGP key for an account's address",
+          "zh-CN": "为账户的地址创建 PGP 密钥"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create a key and store its password in the system's credential store.",
+              "zh-CN": "创建密钥，并将其密码存入系统凭据存储。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.pgp_import",
+        "summary": {
+          "en": "Add PGP keys from a file or from a message's attachment",
+          "zh-CN": "从文件或邮件附件导入 PGP 密钥"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": false
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "attachment",
+            "kind": "name",
+            "required": false
+          },
+          {
+            "name": "password",
+            "kind": "text",
+            "label": {
+              "en": "Password of a private key",
+              "zh-CN": "私钥的密码"
+            },
             "required": false
           }
         ],
         "effects": [
           {
-            "kind": "update",
+            "kind": "create",
             "label": {
-              "en": "Create, update, or remove the matching local Calendar event.",
-              "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+              "en": "Add the keys to Mail's own key ring.",
+              "zh-CN": "将密钥添加到“邮件”自己的钥匙串。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.pgp_export",
+        "summary": {
+          "en": "Save a public PGP key to an explicitly authorized new file",
+          "zh-CN": "将 PGP 公钥保存到明确授权的新文件"
+        },
+        "args": [
+          {
+            "name": "fingerprint",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "output",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Create the selected file.",
+              "zh-CN": "创建所选文件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.pgp_remove",
+        "summary": {
+          "en": "Delete a PGP key; mail encrypted for it can no longer be opened",
+          "zh-CN": "删除 PGP 密钥；用它加密的邮件将无法再打开"
+        },
+        "args": [
+          {
+            "name": "fingerprint",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete the key from this computer. It cannot be restored.",
+              "zh-CN": "从本机删除密钥，无法恢复。"
             },
             "recovery": "unknown"
           }
@@ -2178,6 +3758,50 @@
         ]
       },
       {
+        "name": "email.invite_respond",
+        "summary": {
+          "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
+          "zh-CN": "将邮件中的日历邀请应用到本地日历，不发送 RSVP"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "response",
+            "kind": "name",
+            "required": false,
+            "choices": [
+              "accept",
+              "tentative",
+              "decline"
+            ]
+          },
+          {
+            "name": "approval-id",
+            "kind": "text",
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Create, update, or remove the matching local Calendar event.",
+              "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "email.attachment_download",
         "summary": {
           "en": "Save a Yu Mail MIME attachment to an explicitly authorized new file",
@@ -2208,7 +3832,7 @@
             "name": "max-bytes",
             "kind": "integer",
             "required": false,
-            "default": 16777216
+            "default": 67108864
           }
         ],
         "effects": [
@@ -2225,6 +3849,72 @@
             "label": {
               "en": "Persist the attachment without overwriting an existing file.",
               "zh-CN": "保存附件，不覆盖现有文件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.attachment_file",
+        "summary": {
+          "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
+          "zh-CN": "解析明确授权的已下载附件路径的元数据"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read file metadata; the path does not prove mail origin.",
+              "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.upload",
+        "summary": {
+          "en": "Receive a file to attach, in pieces, and return its path for send or draft_save",
+          "zh-CN": "分段接收要附加的文件，并返回可用于 send 或 draft_save 的路径"
+        },
+        "args": [
+          {
+            "name": "name",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "data",
+            "kind": "json",
+            "label": {
+              "en": "A JSON array of base64 pieces, each at most 60000 characters",
+              "zh-CN": "由 base64 片段组成的 JSON 数组，每段不超过 60000 个字符"
+            },
+            "required": true
+          },
+          {
+            "name": "path",
+            "kind": "path",
+            "label": {
+              "en": "Path returned for the earlier pieces of the same file",
+              "zh-CN": "同一文件先前片段返回的路径"
+            },
+            "required": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Keep the file in Mail's own data for a day.",
+              "zh-CN": "将文件在“邮件”自己的数据中保留一天。"
             },
             "recovery": "unknown"
           }
@@ -2276,30 +3966,6 @@
             "label": {
               "en": "With remote, remember that this sender's web images may be shown.",
               "zh-CN": "使用 remote 时，记住可以显示此发件人的网络图片。"
-            },
-            "recovery": "unknown"
-          }
-        ]
-      },
-      {
-        "name": "email.attachment_file",
-        "summary": {
-          "en": "Resolve metadata for an explicitly authorized downloaded attachment path",
-          "zh-CN": "解析明确授权的已下载附件路径的元数据"
-        },
-        "args": [
-          {
-            "name": "path",
-            "kind": "path",
-            "required": true
-          }
-        ],
-        "effects": [
-          {
-            "kind": "read",
-            "label": {
-              "en": "Read file metadata; the path does not prove mail origin.",
-              "zh-CN": "读取文件元数据；该路径不能证明文件来自邮件。"
             },
             "recovery": "unknown"
           }

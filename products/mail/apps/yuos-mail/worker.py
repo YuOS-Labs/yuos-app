@@ -54,6 +54,24 @@ def _watch(account_id: str) -> None:
             time.sleep(RETRY_S)
 
 
+def _keep_time() -> None:
+    """Send letters and bring back messages at their time, and at once when that time changes."""
+    mailbox = os.path.join(main._private_directory("mail"), "mailbox.db")
+    seen, due = None, None
+    while True:
+        changed = os.stat(mailbox).st_mtime_ns
+        if changed != seen or (due is not None and time.time() * 1000 >= due):
+            seen = changed
+            try:
+                main.send_due()
+                main.remind()
+                due = main.next_due()
+            except Exception as error:
+                print(error, file=sys.stderr)
+                due = time.time() * 1000 + RETRY_S * 1000
+        time.sleep(1)
+
+
 def run() -> None:
     """Watch every account until none is left. Only one of these runs per owner."""
     lock = os.open(
@@ -65,6 +83,8 @@ def run() -> None:
         return
     engine = os.stat(main.__file__).st_mtime_ns
     watched: dict[str, threading.Thread] = {}
+    if _remote_accounts():
+        threading.Thread(target=_keep_time, daemon=True).start()
     while accounts := _remote_accounts():
         for account in accounts:
             thread = watched.get(account["id"])

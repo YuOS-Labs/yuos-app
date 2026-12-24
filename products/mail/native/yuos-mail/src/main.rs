@@ -2,6 +2,7 @@
 
 mod app;
 mod backend;
+mod clip;
 mod glass;
 mod icons;
 mod localize;

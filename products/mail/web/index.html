@@ -38,6 +38,13 @@
     <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
     <symbol id="i-picture" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5V12l3.5 2"/></symbol>
+    <symbol id="i-outbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M8 4H7.24a2 2 0 0 0-1.79 1.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H16"/><path d="M12 10V2.5"/><path d="m9 5 3-3 3 3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-seal" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-block" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m5.3 5.3 13.4 13.4"/></symbol>
+    <symbol id="i-read" viewBox="0 0 24 24"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></symbol>
     <symbol id="i-offline" viewBox="0 0 24 24"><path d="m2 2 20 20"/><path d="M5.78 5.78A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.31-.19"/><path d="M21.53 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7 7 0 0 0 10 5.07"/></symbol>
   </svg>
 
@@ -60,10 +67,30 @@
 
     <main class="sheet">
       <section class="list" aria-labelledby="title">
-        <div class="bar">
+        <div id="picked-bar" class="bar" hidden>
+          <button id="unpick" class="ghost square" type="button" title="Close" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+          <strong id="picked-count"></strong>
+          <button id="pick-all" class="ghost" type="button">Select all</button>
+          <span class="grow"></span>
+          <button id="pick-read" class="ghost square" type="button"></button>
+          <button id="pick-star" class="ghost square" type="button" title="Star" aria-label="Star"><svg><use href="#i-star"/></svg></button>
+          <button id="pick-later" class="ghost square" type="button" title="Remind me later" aria-label="Remind me later"><svg><use href="#i-clock"/></svg></button>
+          <button id="pick-archive" class="ghost square" type="button" title="Archive" aria-label="Archive"><svg><use href="#i-archive"/></svg></button>
+          <div class="anchor">
+            <button id="pick-move" class="ghost square" type="button" title="Move to" aria-label="Move to" aria-haspopup="true" aria-expanded="false" aria-controls="pick-move-menu"><svg><use href="#i-folder"/></svg></button>
+            <div id="pick-move-menu" class="menu small-menu to-left" hidden></div>
+          </div>
+          <button id="pick-delete" class="ghost square" type="button" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>
+        </div>
+        <div id="list-bar" class="bar">
           <button id="drawer" class="ghost square only-narrow" type="button" title="Folders" aria-label="Folders"><svg><use href="#i-menu"/></svg></button>
           <h1 id="title"></h1>
           <span id="count" class="muted"></span>
+          <button id="empty-folder" class="ghost" type="button" hidden></button>
+          <div class="anchor">
+            <button id="folder-more" class="ghost square" type="button" title="More" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="folder-menu" hidden><svg><use href="#i-more"/></svg></button>
+            <div id="folder-menu" class="menu small-menu" hidden></div>
+          </div>
           <span class="grow"></span>
           <div id="filter" class="segments" role="group">
             <button type="button" aria-pressed="true">All</button>
@@ -81,6 +108,7 @@
           <button id="archive" class="ghost square" type="button" title="Archive" aria-label="Archive"><svg><use href="#i-archive"/></svg></button>
           <button id="delete" class="ghost square" type="button" title="Delete" aria-label="Delete"><svg><use href="#i-trash"/></svg></button>
           <button id="star" class="ghost square" type="button" aria-pressed="false"><svg><use href="#i-star"/></svg></button>
+          <button id="later" class="ghost square" type="button" title="Remind me later" aria-label="Remind me later"><svg><use href="#i-clock"/></svg></button>
           <div class="anchor">
             <button id="more" class="ghost square" type="button" title="More" aria-label="More" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu"><svg><use href="#i-more"/></svg></button>
             <div id="more-menu" class="menu small-menu" hidden></div>
@@ -96,11 +124,12 @@
             <div class="people">
               <span id="avatar" class="avatar"></span>
               <div class="names">
-                <div><strong id="from-name"></strong> <span id="from-address" class="muted"></span></div>
+                <div><strong id="from-name"></strong> <span id="from-address" class="muted"></span> <span id="seals"></span> <button id="unsubscribe" class="soft chip" type="button" hidden>Unsubscribe</button></div>
                 <div class="muted"><span>To</span> <span id="to-line"></span></div>
               </div>
               <time id="date" class="muted"></time>
             </div>
+            <div id="waiting" class="card waiting" hidden></div>
             <div id="conversation" class="card conversation" hidden></div>
             <div id="assistant" class="assistant" hidden>
               <svg><use href="#i-sparkle"/></svg>
@@ -134,6 +163,7 @@
       <div class="line"><label for="subject-line">Subject</label><input id="subject-line" type="text" autocomplete="off"></div>
       <textarea id="text" placeholder="Write your message…" aria-label="Message"></textarea>
       <div id="quote" class="quote" hidden><span class="muted"></span><button id="drop-quote" class="ghost square tiny" type="button" title="Remove" aria-label="Remove"><svg><use href="#i-close"/></svg></button></div>
+      <div id="attached" class="attached"></div>
       <div id="helper" class="helper" hidden>
         <svg><use href="#i-sparkle"/></svg>
         <input id="intent" type="text" placeholder="What should Yu write?" aria-label="What should Yu write?" autocomplete="off">
@@ -147,6 +177,11 @@
       <p id="composer-error" class="problem" role="alert"></p>
       <div class="foot">
         <button id="send" class="solid capsule" type="button"><svg><use href="#i-sent"/></svg><span>Send</span></button>
+        <button id="send-later" class="ghost square" type="button" title="Send later" aria-label="Send later"><svg><use href="#i-clock"/></svg></button>
+        <button id="attach" class="ghost square" type="button" title="Attach a file" aria-label="Attach a file"><svg><use href="#i-clip"/></svg></button>
+        <input id="picker" type="file" multiple hidden>
+        <button id="sign" class="ghost square" type="button" title="Sign" aria-label="Sign" aria-pressed="false"><svg><use href="#i-seal"/></svg></button>
+        <button id="encrypt" class="ghost square" type="button" title="Encrypt" aria-label="Encrypt" aria-pressed="false"><svg><use href="#i-lock"/></svg></button>
         <span class="grow"></span>
         <button id="help" class="ghost" type="button" aria-expanded="false" aria-controls="helper"><svg><use href="#i-sparkle"/></svg><span>Yu AI</span></button>
         <button id="discard" class="ghost square" type="button" title="Discard" aria-label="Discard"><svg><use href="#i-trash"/></svg></button>
@@ -159,13 +194,60 @@
     <form id="settings-form" class="account-form">
       <span id="settings-avatar" class="avatar"></span>
       <p id="settings-address"></p>
-      <div class="group">
-        <input id="settings-name" type="text" placeholder="Display name" aria-label="Display name" autocomplete="name" required>
-        <div><textarea id="settings-signature" placeholder="Signature" aria-label="Signature" rows="4"></textarea></div>
+      <div id="settings-tabs" class="segments" role="group">
+        <button type="button" aria-pressed="true" data-page="general">General</button>
+        <button type="button" aria-pressed="false" data-page="rules">Rules</button>
+        <button type="button" aria-pressed="false" data-page="keys">PGP</button>
       </div>
-      <button class="solid wide" type="submit">Save</button>
-      <button id="remove-account" class="ghost danger wide" type="button"></button>
+      <div id="page-general" class="settings-page">
+        <div class="group">
+          <input id="settings-name" type="text" placeholder="Display name" aria-label="Display name" autocomplete="name" required>
+          <div><textarea id="settings-signature" placeholder="Signature" aria-label="Signature" rows="3"></textarea></div>
+        </div>
+        <div class="group"><div id="aliases"></div><div><input id="alias" form="" type="text" placeholder="Add another address to send from" aria-label="Add another address to send from" autocomplete="off"></div></div>
+        <button class="solid wide" type="submit">Save</button>
+        <button id="remove-account" class="ghost danger wide" type="button"></button>
+      </div>
+      <div id="page-rules" class="settings-page" hidden>
+        <div id="rules" class="group"></div>
+        <div class="group">
+          <input id="rule-sender" form="" type="text" placeholder="Sender contains" aria-label="Sender contains" autocomplete="off">
+          <div><input id="rule-subject" form="" type="text" placeholder="Subject contains" aria-label="Subject contains" autocomplete="off"></div>
+          <div><input id="rule-recipient" form="" type="text" placeholder="Recipient contains" aria-label="Recipient contains" autocomplete="off"></div>
+        </div>
+        <div class="choices">
+          <select id="rule-folder" aria-label="Move to"></select>
+          <button id="rule-read" class="soft" type="button" aria-pressed="false">Mark as read</button>
+          <button id="rule-star" class="soft" type="button" aria-pressed="false">Star</button>
+        </div>
+        <button id="add-rule" class="solid wide" type="button">Add rule</button>
+      </div>
+      <div id="page-keys" class="settings-page" hidden>
+        <div id="keys" class="group"></div>
+        <button id="create-key" class="solid wide" type="button">Create a key</button>
+        <input id="key-password" form="" class="group-input" type="password" placeholder="Password" aria-label="Password" autocomplete="off" hidden>
+        <button id="import-key" class="ghost wide" type="button">Import a key</button>
+        <input id="key-file" type="file" hidden>
+      </div>
       <p id="settings-error" class="problem" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="later-dialog" class="small-dialog" aria-label="Remind me later">
+    <form id="later-form">
+      <div id="later-choices"></div>
+      <div class="group"><input id="later-time" type="datetime-local" aria-label="Choose a time" required></div>
+      <button id="later-done" class="solid wide" type="submit"></button>
+      <p id="later-error" class="problem" role="alert"></p>
+    </form>
+  </dialog>
+
+  <dialog id="folder-dialog" class="small-dialog" aria-label="Folder">
+    <form id="folder-form">
+      <strong id="folder-heading"></strong>
+      <div class="group"><input id="folder-name" type="text" placeholder="Name" aria-label="Name" autocomplete="off" required></div>
+      <button class="solid wide" type="submit">Save</button>
+      <p id="folder-error" class="problem" role="alert"></p>
     </form>
   </dialog>
 

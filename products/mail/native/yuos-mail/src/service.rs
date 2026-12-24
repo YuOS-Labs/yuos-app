@@ -35,6 +35,28 @@ pub fn data_dir() -> PathBuf {
         .join(APP_ID)
 }
 
+/// A new private place for a file that another App opens. Earlier ones go after a day.
+pub fn scratch(name: &str) -> std::io::Result<PathBuf> {
+    let root = data_dir().join("opened");
+    std::fs::create_dir_all(&root)?;
+    for earlier in std::fs::read_dir(&root)?.flatten() {
+        let age = earlier.metadata()?.modified()?.elapsed();
+        if age.is_ok_and(|age| age.as_secs() > 86400) {
+            std::fs::remove_dir_all(earlier.path())?;
+        }
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |now| now.as_nanos());
+    let place = root.join(now.to_string());
+    std::fs::create_dir(&place)?;
+    let name = name.rsplit('/').next().unwrap_or_default();
+    Ok(place.join(match name.trim_start_matches('.') {
+        "" => "file",
+        name => name,
+    }))
+}
+
 pub fn manifest_path() -> PathBuf {
     std::env::var_os("YUOS_APP_MANIFEST").map_or_else(|| app_dir().join("app.json"), PathBuf::from)
 }

@@ -21,9 +21,11 @@ use cosmic::iced::keyboard::{self, Key};
 use cosmic::iced::{Event, Length, Point, Rectangle, Size, mouse};
 use cosmic::{Element, Renderer, Theme};
 use data_url::DataUrl;
+use flate2::{Compression, write::ZlibEncoder};
 use parley::fontique::{FontInfoOverride, GenericFamily};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::Arc;
 
 /// Image content as `data:` URLs, by the address the message uses.
@@ -98,7 +100,11 @@ fn fonts() -> FontContext {
     fonts
 }
 
-struct Offline(Images);
+#[derive(Default)]
+pub struct Offline(Images);
+
+/// Images a page already has.
+pub type Pictures = Arc<Offline>;
 
 impl NetProvider for Offline {
     fn fetch(&self, _document: usize, request: Request, handler: Box<dyn NetHandler>) {
@@ -137,18 +143,117 @@ struct Canvas {
     tiles: HashMap<u32, Handle>,
 }
 
+/// An A4 sheet in points, and the margin around its content.
+const SHEET: (f32, f32) = (595.0, 842.0);
+const MARGIN: f32 = 42.0;
+
+/// The message as a PDF, to print it.
+pub fn pdf(html: &str, images: Pictures) -> Vec<u8> {
+    const WIDTH: f32 = 700.0;
+    const SCALE: f32 = 2.0;
+    let mut canvas = Page::with(html, images).open(false);
+    canvas.fit(WIDTH, SCALE);
+    let across = (WIDTH * SCALE) as usize;
+    let point = (SHEET.0 - 2.0 * MARGIN) / across as f32;
+    let sheet = ((SHEET.1 - 2.0 * MARGIN) / point) as usize;
+    let total = ((canvas.height * SCALE).ceil() as usize).max(1);
+
+    let mut objects = Vec::<Vec<u8>>::new();
+    let mut pages = Vec::new();
+    let mut top = 0;
+    while top < total {
+        let mut rows = sheet.min(total - top);
+        let pixels = canvas.paint(top as u32, rows as u32);
+        if top + rows < total {
+            // Break between lines, where a row of pixels has one color.
+            let blank = |row: &usize| {
+                let row = &pixels[(row - 1) * across * 4..row * across * 4];
+                row.chunks_exact(4).all(|pixel| pixel == &row[..4])
+            };
+            rows = (rows * 3 / 4..=rows).rev().find(blank).unwrap_or(rows);
+        }
+        let mut colors = ZlibEncoder::new(Vec::new(), Compression::default());
+        for pixel in pixels[..rows * across * 4].chunks_exact(4) {
+            colors
+                .write_all(&pixel[..3])
+                .expect("memory takes every write");
+        }
+        let colors = colors.finish().expect("memory takes every write");
+        let (width, height) = (across as f32 * point, rows as f32 * point);
+        let content = format!(
+            "q {width} 0 0 {height} {MARGIN} {} cm /P Do Q",
+            SHEET.1 - MARGIN - height
+        );
+        // The first two objects are the catalog and the list of pages.
+        let at = objects.len() + 3;
+        pages.push(at);
+        objects.push(
+            format!(
+                "<</Type/Page/Parent 2 0 R/MediaBox[0 0 {} {}]/Contents {} 0 R/Resources<</XObject<</P {} 0 R>>>>>>",
+                SHEET.0, SHEET.1, at + 1, at + 2
+            )
+            .into_bytes(),
+        );
+        objects.push(
+            format!("<</Length {}>>stream\n{content}\nendstream", content.len()).into_bytes(),
+        );
+        let mut picture = format!(
+            "<</Type/XObject/Subtype/Image/Width {across}/Height {rows}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/FlateDecode/Length {}>>stream\n",
+            colors.len()
+        )
+        .into_bytes();
+        picture.extend(colors);
+        picture.extend(b"\nendstream");
+        objects.push(picture);
+        top += rows;
+    }
+    let kids: String = pages.iter().map(|page| format!("{page} 0 R ")).collect();
+    let front = [
+        "<</Type/Catalog/Pages 2 0 R>>".to_string(),
+        format!("<</Type/Pages/Count {}/Kids[{kids}]>>", pages.len()),
+    ];
+
+    let mut file = b"%PDF-1.4\n".to_vec();
+    let mut places = Vec::new();
+    let all = front.into_iter().map(String::into_bytes).chain(objects);
+    for (index, object) in all.enumerate() {
+        places.push(file.len());
+        file.extend(format!("{} 0 obj\n", index + 1).into_bytes());
+        file.extend(object);
+        file.extend(b"\nendobj\n");
+    }
+    let table = file.len();
+    file.extend(format!("xref\n0 {}\n0000000000 65535 f \n", places.len() + 1).into_bytes());
+    for place in &places {
+        file.extend(format!("{place:010} 00000 n \n").into_bytes());
+    }
+    let size = places.len() + 1;
+    file.extend(
+        format!("trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n").into_bytes(),
+    );
+    file
+}
+
 impl Page {
     pub fn new(html: &str, images: Images) -> Self {
-        let lower = html.to_ascii_lowercase();
         let images = images
             .into_iter()
             .filter_map(|(url, data)| {
                 Some((blitz_traits::net::Url::parse(&url).ok()?.into(), data))
             })
             .collect();
+        Self::with(html, Arc::new(Offline(images)))
+    }
+
+    pub fn pictures(&self) -> Pictures {
+        self.images.clone()
+    }
+
+    fn with(html: &str, images: Pictures) -> Self {
+        let lower = html.to_ascii_lowercase();
         Self {
             html: html.to_string(),
-            images: Arc::new(Offline(images)),
+            images,
             styled: ["bgcolor", "background", "color:", "color="]
                 .iter()
                 .any(|mark| lower.contains(mark)),
@@ -193,6 +298,7 @@ impl Page {
              body{{margin:0;overflow-wrap:break-word}}\
              img:not([height]){{max-width:100%}}\
              a[href]{{color:{link}}}\
+             table[align=center i],:is(center,[align=center i])>table{{margin-inline:auto}}\
              table[border]:not([border='0']),\
              table[border]:not([border='0'])>*>tr>:is(td,th){{border:1px solid #a1a1aa}}\
              blockquote{{margin:.6em 0;padding-left:1em;border-left:2px solid {line}}}"
@@ -270,24 +376,30 @@ impl Canvas {
     }
 
     fn tile(&mut self, index: u32) -> Handle {
+        if let Some(tile) = self.tiles.get(&index) {
+            return tile.clone();
+        }
+        let width = (self.width * self.scale).round() as u32;
+        let tile = Handle::from_rgba(width, TILE, self.paint(index * TILE, TILE));
+        self.tiles.insert(index, tile.clone());
+        tile
+    }
+
+    /// Pixels of a strip across the page, `top` and `height` in physical pixels.
+    fn paint(&mut self, top: u32, height: u32) -> Vec<u8> {
         let width = (self.width * self.scale).round() as u32;
         let (document, scale) = (&mut self.document, self.scale * self.zoom);
-        self.tiles
-            .entry(index)
-            .or_insert_with(|| {
-                document.set_viewport_scroll(DocPoint {
-                    x: 0.0,
-                    y: f64::from(index * TILE) / f64::from(scale),
-                });
-                let pixels = render_to_buffer::<VelloCpuImageRenderer, _>(
-                    |scene| paint_scene(scene, document, 1.0, width, TILE, 0, 0),
-                    width,
-                    TILE,
-                );
-                document.set_viewport_scroll(DocPoint { x: 0.0, y: 0.0 });
-                Handle::from_rgba(width, TILE, pixels)
-            })
-            .clone()
+        document.set_viewport_scroll(DocPoint {
+            x: 0.0,
+            y: f64::from(top) / f64::from(scale),
+        });
+        let pixels = render_to_buffer::<VelloCpuImageRenderer, _>(
+            |scene| paint_scene(scene, document, 1.0, width, height, 0, 0),
+            width,
+            height,
+        );
+        document.set_viewport_scroll(DocPoint { x: 0.0, y: 0.0 });
+        pixels
     }
 
     fn link(&self, at: Point) -> Option<String> {

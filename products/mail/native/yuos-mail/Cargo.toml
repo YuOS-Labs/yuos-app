@@ -1,6 +1,6 @@
 [package]
 name = "yuos-mail"
-version = "0.4.0"
+version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-only"
 rust-version = "1.96"
@@ -17,10 +17,12 @@ blitz-html = { version = "=0.3.0-beta.8", default-features = false }
 blitz-paint = { version = "=0.3.0-beta.8", default-features = false, features = ["svg"] }
 blitz-traits = "=0.3.0-beta.8"
 data-url = "0.3"
+flate2 = "1"
 i18n-embed = { version = "0.16", features = ["fluent-system"] }
 i18n-embed-fl = "0.10"
 # Decoders for the images Blitz shows in messages.
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
+jiff = "0.2"
 open = "5"
 percent-encoding = "2"
 pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }

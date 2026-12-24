@@ -4,21 +4,25 @@
 
 use super::compose::{Change, ComposeState, Field, Style};
 use super::{
-    AccountField, AccountForm, AddAccountState, Assistant, MailApp, Menu, Message, Provider,
-    Question, parse_sender,
+    AccountField, AddAccountState, Assistant, FolderForm, MailApp, Menu, Message, Provider,
+    Question, later, parse_sender,
 };
 use crate::backend::{
     Account, AiAction, AttachmentSummary, EVERY, Folder, FullMessage, Invitation, MessageSummary,
     Proposal, STARRED, json_in,
 };
+use crate::clip::Clip;
 use crate::{fl, glass, icons, time, writing};
 use cosmic::iced::alignment::Horizontal;
+use cosmic::iced::clipboard::dnd::DndAction;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
+use cosmic::iced::widget::text_editor::Binding;
 use cosmic::iced::widget::{
     Column, Row, column, container, mouse_area, row, scrollable as iced_scrollable, stack,
     text_editor,
 };
 use cosmic::iced::{Alignment, Length, Padding};
+use cosmic::widget::dnd_destination::dnd_destination_for_data;
 use cosmic::widget::popover::{Position, popover};
 use cosmic::widget::space::{horizontal as h_space, vertical as v_space};
 use cosmic::widget::{Id, button, text, text_input, tooltip};
@@ -69,17 +73,36 @@ pub fn account_password_id() -> Id {
     Id::new("account-password")
 }
 
-fn label<'a>(content: impl Into<std::borrow::Cow<'a, str>> + 'a, size: f32) -> Text<'a> {
+pub fn field_id(name: &'static str) -> Id {
+    Id::new(name)
+}
+
+/// A text field inside a tinted block.
+pub(super) fn bare_field<'a>(
+    hint: impl Into<std::borrow::Cow<'a, str>>,
+    value: &'a str,
+) -> text_input::TextInput<'a, Message> {
+    text_input::text_input(hint, value)
+        .style(glass::bare_input())
+        .size(14.0)
+        .padding([13, 16])
+        .width(Length::Fill)
+}
+
+pub(super) fn label<'a>(content: impl Into<std::borrow::Cow<'a, str>> + 'a, size: f32) -> Text<'a> {
     text::body(content)
         .size(size)
         .line_height(cosmic::iced::core::text::LineHeight::Relative(1.4))
 }
 
-fn one_line(content: Text<'_>) -> Text<'_> {
+pub(super) fn one_line(content: Text<'_>) -> Text<'_> {
     content.ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
 }
 
-fn strong<'a>(content: impl Into<std::borrow::Cow<'a, str>> + 'a, size: f32) -> Text<'a> {
+pub(super) fn strong<'a>(
+    content: impl Into<std::borrow::Cow<'a, str>> + 'a,
+    size: f32,
+) -> Text<'a> {
     label(content, size).font(font::semibold())
 }
 
@@ -103,6 +126,16 @@ fn scroller<'a>(
         .class(theme::iced::Scrollable::Minimal)
         .width(Length::Fill)
         .height(Length::Fill)
+}
+
+/// Content that scrolls once it is higher than `height`.
+pub(super) fn scroll_within<'a>(
+    content: impl Into<Element<'a, Message>>,
+    height: f32,
+) -> Element<'a, Message> {
+    container(scroller(Id::new("dialog"), content).height(Length::Shrink))
+        .max_height(height)
+        .into()
 }
 
 fn drag<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
@@ -136,7 +169,7 @@ fn tool<'a>(
     .into()
 }
 
-fn avatar<'a>(name: &str, key: &str, size: f32) -> Element<'a, Message> {
+pub(super) fn avatar<'a>(name: &str, key: &str, size: f32) -> Element<'a, Message> {
     let initial = name
         .chars()
         .find(|c| c.is_alphanumeric())
@@ -173,7 +206,10 @@ fn pill<'a>(icon: &'static [u8], content: String, message: Message) -> Element<'
     .into()
 }
 
-fn segments<'a>(options: Vec<(String, Message)>, selected: usize) -> Element<'a, Message> {
+pub(super) fn segments<'a>(
+    options: Vec<(String, Message)>,
+    selected: usize,
+) -> Element<'a, Message> {
     container(Row::with_children(
         options
             .into_iter()
@@ -192,7 +228,7 @@ fn segments<'a>(options: Vec<(String, Message)>, selected: usize) -> Element<'a,
     .into()
 }
 
-fn menu<'a>(items: Column<'a, Message, Theme>, width: f32) -> Element<'a, Message> {
+pub(super) fn menu<'a>(items: Column<'a, Message, Theme>, width: f32) -> Element<'a, Message> {
     container(
         container(items.spacing(1))
             .width(Length::Fixed(width))
@@ -203,7 +239,7 @@ fn menu<'a>(items: Column<'a, Message, Theme>, width: f32) -> Element<'a, Messag
     .into()
 }
 
-fn menu_item<'a>(
+pub(super) fn menu_item<'a>(
     icon: Option<&'static [u8]>,
     name: String,
     message: Message,
@@ -220,14 +256,16 @@ fn menu_item<'a>(
         .into()
 }
 
-fn menu_line<'a>() -> Element<'a, Message> {
+pub(super) fn menu_line<'a>() -> Element<'a, Message> {
     container(glass::hairline()).padding([5, 8]).into()
 }
 
-fn folder_label(folder: &Folder) -> String {
+pub(super) fn folder_label(folder: &Folder) -> String {
     match folder.id.as_str() {
         "INBOX" => fl!("folder-inbox"),
         "Drafts" => fl!("folder-drafts"),
+        "Outbox" => fl!("folder-outbox"),
+        "Snoozed" => fl!("folder-snoozed"),
         "Sent" => fl!("folder-sent"),
         "Archive" => fl!("folder-archive"),
         "Trash" => fl!("folder-trash"),
@@ -237,13 +275,15 @@ fn folder_label(folder: &Folder) -> String {
     }
 }
 
-fn folder_icon(folder: &Folder) -> &'static [u8] {
+pub(super) fn folder_icon(folder: &Folder) -> &'static [u8] {
     if folder.id == STARRED {
         return icons::STAR;
     }
     let by_name = |name: &str| match name {
         "inbox" => Some(icons::INBOX),
         "drafts" => Some(icons::DRAFTS),
+        "outbox" => Some(icons::OUTBOX),
+        "snoozed" => Some(icons::CLOCK),
         "sent" => Some(icons::SENT),
         "archive" | "archives" => Some(icons::ARCHIVE),
         "trash" => Some(icons::TRASH),
@@ -307,6 +347,80 @@ fn full_date(iso: &str) -> String {
         return iso.chars().take(16).collect();
     };
     format!("{} {}", day(&at), clock(&at))
+}
+
+/// A chosen time, without the date when it is today.
+pub(super) fn short_moment(at: jiff::civil::DateTime) -> String {
+    let clock = format!("{:02}:{:02}", at.hour(), at.minute());
+    let today = jiff::Zoned::now().date();
+    if at.date() == today {
+        return clock;
+    }
+    if at.year() != today.year() {
+        return format!("{}/{}/{} {clock}", at.year(), at.month(), at.day());
+    }
+    let day = fl!(
+        "short-date",
+        month = i32::from(at.month()),
+        day = i32::from(at.day())
+    );
+    format!("{day} {clock}")
+}
+
+/// Files that a double click would run as a program.
+pub(super) fn runs(name: &str) -> bool {
+    let extension = name.rsplit('.').next().unwrap_or_default();
+    [
+        "appimage",
+        "bat",
+        "com",
+        "deb",
+        "desktop",
+        "exe",
+        "flatpakref",
+        "jar",
+        "js",
+        "msi",
+        "pl",
+        "ps1",
+        "py",
+        "rpm",
+        "run",
+        "scr",
+        "sh",
+        "vbs",
+    ]
+    .contains(&extension.to_ascii_lowercase().as_str())
+}
+
+fn escaped(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+/// The message as one HTML page with its heading.
+pub(super) fn printed(message: &FullMessage) -> String {
+    let summary = &message.summary;
+    let everyone = summary.recipients.iter().chain(&message.cc);
+    let recipients = everyone.map(String::as_str).collect::<Vec<_>>().join(", ");
+    let body = if message.html.trim().is_empty() {
+        format!(
+            "<div style=\"white-space:pre-wrap\">{}</div>",
+            escaped(&message.body)
+        )
+    } else {
+        message.html.clone()
+    };
+    format!(
+        "<h2 style=\"margin:0 0 12px\">{}</h2><div style=\"color:#52525b;font-size:13px\">{}<br>{} {}<br>{}</div>\
+         <div style=\"border-top:1px solid #d4d4d8;margin:14px 0 20px\"></div>{body}",
+        escaped(&subject_or_placeholder(&summary.subject)),
+        escaped(&summary.sender),
+        fl!("to"),
+        escaped(&recipients),
+        full_date(&summary.date),
+    )
 }
 
 /// When an event takes place, without repeating the date for its end.
@@ -500,9 +614,14 @@ impl MailApp {
             layers = layers.push(self.account_dialog(state));
         } else if let Some(form) = &self.account_form {
             layers = layers.push(self.account_settings(form));
+        } else if let Some(form) = &self.folder_form {
+            layers = layers.push(folder_dialog(form));
+        }
+        if let Some(later) = &self.later {
+            layers = layers.push(self.later_dialog(later));
         }
         if let Some(notice) = self.notice.as_ref().filter(|_| self.compose.is_none()) {
-            let undo = self.undo.clone().map(Message::UndoMove);
+            let undo = self.undo.is_some().then_some(Message::Undo);
             layers = layers.push(toast(notice, undo));
         }
         layers.into()
@@ -615,7 +734,7 @@ impl MailApp {
                 entry = entry.push(tool(
                     icons::SETTINGS,
                     fl!("account-settings"),
-                    Message::EditAccount(candidate.id.clone()),
+                    Message::Settings(super::settings::Change::Open(candidate.id.clone())),
                 ));
             }
             items = items.push(entry);
@@ -698,9 +817,14 @@ impl MailApp {
             ]
             .spacing(10)
             .align_y(Alignment::Center);
-            if folder.unread_count > 0 {
-                line =
-                    line.push(label(folder.unread_count.to_string(), 12.0).class(glass::muted()));
+            // Every letter in the Outbox still wants something.
+            let count = if folder.id == "Outbox" {
+                folder.total_count
+            } else {
+                folder.unread_count
+            };
+            if count > 0 {
+                line = line.push(label(count.to_string(), 12.0).class(glass::muted()));
             }
             folders = folders.push(
                 button::custom(line)
@@ -708,6 +832,20 @@ impl MailApp {
                     .padding([7, 10])
                     .class(glass::item(active))
                     .on_press(Message::FolderSelected(folder.id.clone())),
+            );
+        }
+
+        if self.active_account.as_deref().is_some_and(|id| id != EVERY) {
+            folders = folders.push(
+                button::custom(
+                    row![icons::line(icons::PLUS, 16), label(fl!("new-folder"), 13.5)]
+                        .spacing(10)
+                        .align_y(Alignment::Center),
+                )
+                .width(Length::Fill)
+                .padding([7, 10])
+                .class(glass::ghost(false))
+                .on_press(Message::NameFolder(None)),
             );
         }
 
@@ -755,7 +893,7 @@ impl MailApp {
             )
     }
 
-    fn list(&self, full: bool) -> Element<'_, Message> {
+    fn list_bar(&self) -> Row<'_, Message, Theme> {
         let (title, unread) = self.list_title();
         let mut heading = row![one_line(strong(title, 16.0))]
             .spacing(8)
@@ -763,11 +901,15 @@ impl MailApp {
         if unread > 0 {
             heading = heading.push(label(unread.to_string(), 13.0).class(glass::muted()));
         }
-        let mut bar = row![heading, drag_space()]
+        let mut bar = row![heading]
             .spacing(4)
             .height(Length::Fixed(BAR))
             .align_y(Alignment::Center);
         if !self.searching() {
+            bar = bar.push_maybe(self.folder_actions());
+        }
+        bar = bar.push(drag_space());
+        if !self.searching() && self.active_folder != "Outbox" {
             bar = bar.push(segments(
                 vec![
                     (fl!("filter-all"), Message::SetUnreadOnly(false)),
@@ -776,11 +918,242 @@ impl MailApp {
                 usize::from(self.unread_only),
             ));
         }
-        bar = bar.push(tool(
+        bar.push(tool(
             icons::REFRESH,
             fl!("sync"),
             (!self.syncing).then_some(Message::Sync),
-        ));
+        ))
+    }
+
+    /// What the owner can do with the folder in view.
+    fn folder_actions(&self) -> Option<Element<'_, Message>> {
+        let folder = self
+            .folders
+            .iter()
+            .find(|folder| folder.id == self.active_folder)?;
+        if matches!(folder.id.as_str(), "Trash" | "Junk") {
+            if self.messages.is_empty() {
+                return None;
+            }
+            let name = if self.sure {
+                label(fl!("empty-sure"), 12.5).class(glass::danger())
+            } else {
+                label(fl!("empty"), 12.5)
+            };
+            return Some(
+                button::custom(name)
+                    .padding([5, 8])
+                    .class(glass::ghost(false))
+                    .on_press(Message::EmptyFolder)
+                    .into(),
+            );
+        }
+        let own = folder.special_use.is_empty() && folder.id != STARRED;
+        if !own || self.active_account.as_deref() == Some(EVERY) {
+            return None;
+        }
+        let open = self.menu == Some(Menu::Folder);
+        let anchor = popover(
+            button::custom(icons::line(icons::MORE, 16))
+                .padding(6)
+                .class(glass::ghost(open))
+                .on_press(Message::ToggleMenu(Menu::Folder)),
+        )
+        .position(Position::Bottom)
+        .on_close(Message::CloseMenus);
+        if !open {
+            return Some(anchor.into());
+        }
+        let remove = if self.sure {
+            fl!("delete-folder-sure")
+        } else {
+            fl!("delete-folder")
+        };
+        let items = Column::new()
+            .push(menu_item(
+                Some(icons::COMPOSE),
+                fl!("rename-folder"),
+                Message::NameFolder(Some(folder.id.clone())),
+            ))
+            .push(menu_item(Some(icons::TRASH), remove, Message::RemoveFolder));
+        Some(anchor.popup(menu(items, 224.0)).into())
+    }
+
+    /// Actions for the picked messages, in place of the list's own.
+    fn picked_bar(&self, full: bool) -> Row<'_, Message, Theme> {
+        let picked = |test: fn(&MessageSummary) -> bool| {
+            let mut chosen = self
+                .messages
+                .iter()
+                .filter(|message| self.picked.contains(&message.id));
+            chosen.all(test)
+        };
+        let mut bar = row![
+            tool(icons::CLOSE, fl!("close"), Message::ClearPicked),
+            one_line(strong(fl!("picked", count = self.picked.len()), 14.0)),
+        ]
+        .spacing(2)
+        .height(Length::Fixed(BAR))
+        .align_y(Alignment::Center);
+        if full && self.picked.len() < self.messages.len() {
+            bar = bar.push(
+                button::custom(label(fl!("pick-all"), 12.5))
+                    .padding([5, 8])
+                    .class(glass::ghost(false))
+                    .on_press(Message::PickAll),
+            );
+        }
+        bar = bar.push(drag_space());
+        if picked(|message| message.folder == "Outbox") {
+            return bar;
+        }
+        let read = if picked(|message| !message.unread) {
+            tool(
+                icons::UNREAD,
+                fl!("mark-unread"),
+                Message::MarkPicked("unread"),
+            )
+        } else {
+            tool(icons::READ, fl!("mark-read"), Message::MarkPicked("read"))
+        };
+        let star = if picked(|message| message.starred) {
+            tool(icons::STAR, fl!("unstar"), Message::MarkPicked("unstarred"))
+        } else {
+            tool(icons::STAR, fl!("star"), Message::MarkPicked("starred"))
+        };
+        bar = bar.push(read).push(star);
+        if picked(|message| message.folder == "INBOX") {
+            bar = bar.push(self.later_button(Menu::PickedLater, later::Purpose::Picked));
+        }
+        if !picked(|message| message.folder == "Archive") {
+            bar = bar.push(tool(
+                icons::ARCHIVE,
+                fl!("archive"),
+                Message::MovePicked("Archive".into()),
+            ));
+        }
+        bar.push(self.move_button())
+            .push(tool(icons::TRASH, fl!("delete"), Message::DeletePicked))
+    }
+
+    fn later_button(&self, name: Menu, purpose: later::Purpose) -> Element<'_, Message> {
+        let open = self.menu == Some(name);
+        let hint = if purpose == later::Purpose::Letter {
+            fl!("send-later")
+        } else {
+            fl!("snooze")
+        };
+        let anchor = popover(tooltip(
+            button::custom(icons::line(icons::CLOCK, 16))
+                .padding(8)
+                .class(glass::ghost(open))
+                .on_press(Message::ToggleMenu(name)),
+            text::caption(hint),
+            tooltip::Position::Bottom,
+        ))
+        .position(Position::Bottom)
+        .on_close(Message::CloseMenus);
+        if open {
+            anchor.popup(later::choices(purpose)).into()
+        } else {
+            anchor.into()
+        }
+    }
+
+    fn move_button(&self) -> Element<'_, Message> {
+        let open = self.menu == Some(Menu::PickedMove);
+        let anchor = popover(tooltip(
+            button::custom(icons::line(icons::FOLDER, 16))
+                .padding(8)
+                .class(glass::ghost(open))
+                .on_press(Message::ToggleMenu(Menu::PickedMove)),
+            text::caption(fl!("move-to")),
+            tooltip::Position::Bottom,
+        ))
+        .position(Position::Bottom)
+        .on_close(Message::CloseMenus);
+        if !open {
+            return anchor.into();
+        }
+        let mut chosen = self
+            .messages
+            .iter()
+            .filter(|message| self.picked.contains(&message.id));
+        let from = chosen.next().map_or("", |first| first.folder.as_str());
+        let from = if chosen.all(|message| message.folder == from) {
+            from
+        } else {
+            ""
+        };
+        let items = self.targets(from).fold(Column::new(), |items, folder| {
+            items.push(menu_item(
+                Some(folder_icon(folder)),
+                folder_label(folder),
+                Message::MovePicked(folder.id.clone()),
+            ))
+        });
+        anchor.popup(menu(items, 208.0)).into()
+    }
+
+    /// Folders that take messages from another one.
+    fn targets<'a>(&'a self, from: &'a str) -> impl Iterator<Item = &'a Folder> {
+        self.folders.iter().filter(move |folder| {
+            !matches!(
+                folder.id.as_str(),
+                STARRED | "Drafts" | "Sent" | "Outbox" | "Snoozed"
+            ) && folder.id != from
+        })
+    }
+
+    /// The avatar picks its message, and shows so under the pointer.
+    fn picker<'a>(
+        &self,
+        message: &MessageSummary,
+        name: &str,
+        address: &str,
+        size: f32,
+    ) -> Element<'a, Message> {
+        let badge = |icon: cosmic::widget::icon::Icon| {
+            container(icon)
+                .center_x(Length::Fixed(size))
+                .center_y(Length::Fixed(size))
+        };
+        let face: Element<'a, Message> = if self.picked.contains(&message.id) {
+            badge(icons::line(icons::CHECK, (size * 0.5) as u16))
+                .class(theme::Container::custom(glass::picked))
+                .into()
+        } else if self.pointed.as_ref() == Some(&message.id) || !self.picked.is_empty() {
+            badge(icons::line(icons::CHECK, (size * 0.5) as u16).class(glass::muted_icon()))
+                .class(theme::Container::custom(glass::tag_round))
+                .into()
+        } else {
+            avatar(name, address, size)
+        };
+        mouse_area(face)
+            .on_enter(Message::Pointed(message.id.clone(), true))
+            .on_exit(Message::Pointed(message.id.clone(), false))
+            .on_press(Message::TogglePicked(message.id.clone()))
+            .into()
+    }
+
+    /// The time a list shows: when a letter leaves or a message returned, else its date.
+    fn row_date(&self, message: &MessageSummary, today: i64) -> String {
+        if message.due.is_empty() {
+            return list_date(&message.date, today);
+        }
+        match message.folder.as_str() {
+            "Outbox" => full_date(&message.due),
+            _ if self.active_folder == "Snoozed" => full_date(&message.due),
+            _ => list_date(message.when(), today),
+        }
+    }
+
+    fn list(&self, full: bool) -> Element<'_, Message> {
+        let mut bar = if self.picked.is_empty() {
+            self.list_bar()
+        } else {
+            self.picked_bar(full)
+        };
         if full {
             bar = bar.push(self.window_controls());
         }
@@ -820,8 +1193,10 @@ impl MailApp {
             let today = time::today();
             let mut group = String::new();
             for message in &self.messages {
-                let next = day_group(&message.date, today);
-                if next != group {
+                let next = day_group(message.when(), today);
+                // Waiting messages are in the order of their time, which each one shows.
+                let grouped = !matches!(self.active_folder.as_str(), "Outbox" | "Snoozed");
+                if next != group && (grouped || self.searching()) {
                     let top = if group.is_empty() { 4 } else { 18 };
                     rows = rows.push(
                         container(label(next.clone(), 12.0).class(glass::muted()))
@@ -866,7 +1241,8 @@ impl MailApp {
                 .into()
         };
 
-        container(column![container(bar).padding([0, 8, 0, 20]), body])
+        let left = if self.picked.is_empty() { 20 } else { 10 };
+        container(column![container(bar).padding([0, 8, 0, left]), body])
             .width(if full {
                 Length::Fill
             } else {
@@ -938,7 +1314,7 @@ impl MailApp {
     /// The other side of the conversation: recipients for mail the owner wrote.
     fn correspondent(&self, message: &MessageSummary) -> (String, String) {
         match message.recipients.first() {
-            Some(recipient) if matches!(message.folder.as_str(), "Drafts" | "Sent") => {
+            Some(recipient) if matches!(message.folder.as_str(), "Drafts" | "Outbox" | "Sent") => {
                 parse_sender(recipient)
             }
             _ => parse_sender(&message.sender),
@@ -957,7 +1333,7 @@ impl MailApp {
         };
         let mut line = row![
             dot(message.unread),
-            avatar(&name, &address, 28.0),
+            self.picker(message, &name, &address, 28.0),
             weight(name).width(Length::Fixed(if self.width < SPLIT_WIDTH {
                 120.0
             } else {
@@ -979,12 +1355,12 @@ impl MailApp {
         if message.has_attachments {
             line = line.push(icons::line(icons::PAPERCLIP, 14).class(glass::faint_icon()));
         }
-        line = line.push(label(list_date(&message.date, today), 12.5).class(glass::muted()));
+        line = line.push(label(self.row_date(message, today), 12.5).class(glass::muted()));
         button::custom(line)
             .width(Length::Fill)
             .padding([8, 12])
-            .class(glass::item(false))
-            .on_press(Message::MessageSelected(message.id.clone()))
+            .class(glass::item(self.picked.contains(&message.id)))
+            .on_press(Message::RowPressed(message.id.clone()))
             .into()
     }
 
@@ -1011,11 +1387,11 @@ impl MailApp {
         button::custom(
             row![
                 container(dot(message.unread)).padding([13, 0, 0, 0]),
-                avatar(&name, &address, 32.0),
+                self.picker(message, &name, &address, 32.0),
                 column![
                     row![
                         weight(name, 13.5),
-                        label(list_date(&message.date, today), 12.0).class(glass::muted()),
+                        label(self.row_date(message, today), 12.0).class(glass::muted()),
                     ]
                     .spacing(8)
                     .align_y(Alignment::Center),
@@ -1030,9 +1406,10 @@ impl MailApp {
         .width(Length::Fill)
         .padding([9, 10])
         .class(glass::item(
-            self.selected_id.as_deref() == Some(message.id.as_str()),
+            self.selected_id.as_deref() == Some(message.id.as_str())
+                || self.picked.contains(&message.id),
         ))
-        .on_press(Message::MessageSelected(message.id.clone()))
+        .on_press(Message::RowPressed(message.id.clone()))
         .into()
     }
 
@@ -1044,7 +1421,9 @@ impl MailApp {
         )]
         .height(Length::Fixed(BAR))
         .align_y(Alignment::Center);
-        if let Some(message) = &self.selected {
+        if let Some(message) = &self.selected
+            && !self.in_outbox()
+        {
             let folder = message.summary.folder.as_str();
             if !matches!(folder, "Archive" | "Drafts") {
                 bar = bar.push(tool(
@@ -1064,7 +1443,11 @@ impl MailApp {
                     },
                     Message::DeleteSelected,
                 ))
-                .push(self.star(message.summary.starred))
+                .push(self.star(message.summary.starred));
+            if folder == "INBOX" {
+                bar = bar.push(self.later_button(Menu::Later, later::Purpose::Message));
+            }
+            bar = bar
                 .push(self.more_menu(message))
                 .push(self.assistant_menu());
         }
@@ -1084,7 +1467,19 @@ impl MailApp {
                 .padding([12, 32, 32, 32]),
         ));
 
-        let actions = if message.summary.folder == "Drafts" {
+        let actions = if self.in_outbox() {
+            row![
+                pill(icons::COMPOSE, fl!("edit-draft"), Message::EditQueued),
+                button::custom(
+                    row![icons::line(icons::SENT, 15), label(fl!("send-now"), 13.0)]
+                        .spacing(7)
+                        .align_y(Alignment::Center),
+                )
+                .padding([7, 16])
+                .class(glass::primary(999.0))
+                .on_press(Message::SendQueued),
+            ]
+        } else if message.summary.folder == "Drafts" {
             row![
                 pill(icons::COMPOSE, fl!("edit-draft"), Message::EditDraft),
                 button::custom(
@@ -1167,14 +1562,15 @@ impl MailApp {
                 fl!("add-task"),
                 Message::AddTask,
             ));
+        items = items.push(menu_item(Some(icons::PRINT), fl!("print"), Message::Print));
         if message.summary.folder != "Drafts" {
+            if !matches!(message.summary.folder.as_str(), "Sent" | "Junk") {
+                items = items.push(menu_item(Some(icons::BLOCK), fl!("block"), Message::Block));
+            }
             items = items.push(menu_line()).push(
                 container(label(fl!("move-to"), 12.0).class(glass::muted())).padding([2, 10]),
             );
-            for folder in self.folders.iter().filter(|folder| {
-                !matches!(folder.id.as_str(), STARRED | "Drafts" | "Sent")
-                    && folder.id != message.summary.folder
-            }) {
+            for folder in self.targets(&message.summary.folder) {
                 items = items.push(menu_item(
                     Some(folder_icon(folder)),
                     folder_label(folder),
@@ -1345,8 +1741,17 @@ impl MailApp {
             .spacing(8)
             .align_y(Alignment::Center);
         if !address.is_empty() && address != name {
+            identity = identity.push(one_line(label(address.clone(), 12.5).class(glass::muted())));
+        }
+        for seal in &message.security {
+            identity = identity.push_maybe(security_seal(seal));
+        }
+        if !message.unsubscribe.is_empty() {
             identity = identity.push(
-                one_line(label(address.clone(), 12.5).class(glass::muted())).width(Length::Fill),
+                button::custom(label(fl!("unsubscribe"), 12.0))
+                    .padding([1, 8])
+                    .class(glass::soft())
+                    .on_press(Message::Unsubscribe),
             );
         }
         let mut people = column![identity].spacing(1).width(Length::Fill);
@@ -1370,6 +1775,9 @@ impl MailApp {
         .spacing(20)
         .width(Length::Fill);
 
+        if let Some(state) = self.waiting(message) {
+            letter = letter.push(state);
+        }
         if !message.conversation.is_empty() {
             letter = letter.push(self.conversation(&message.conversation));
         }
@@ -1417,6 +1825,49 @@ impl MailApp {
             );
         }
         letter
+    }
+
+    /// Why a letter has not left yet, or when a message comes back.
+    fn waiting<'a>(&self, message: &'a FullMessage) -> Option<Element<'a, Message>> {
+        let summary = &message.summary;
+        let mut content = Row::new().spacing(12).align_y(Alignment::Center);
+        if summary.folder == "Outbox" {
+            content = if message.problem.is_empty() {
+                let text = if message.waiting {
+                    fl!("trying-again")
+                } else {
+                    fl!("goes-out", time = full_date(&summary.due))
+                };
+                content
+                    .push(icons::line(icons::CLOCK, 16).class(glass::muted_icon()))
+                    .push(label(text, 13.5))
+            } else {
+                content
+                    .push(icons::line(icons::JUNK, 16).class(glass::danger_icon()))
+                    .push(
+                        label(message.problem.as_str(), 13.5)
+                            .class(glass::danger())
+                            .width(Length::Fill),
+                    )
+            };
+        } else if summary.folder == "INBOX" && time::is_ahead(&summary.due) {
+            content = content
+                .push(icons::line(icons::CLOCK, 16).class(glass::muted_icon()))
+                .push(
+                    label(fl!("comes-back", time = full_date(&summary.due)), 13.5)
+                        .width(Length::Fill),
+                )
+                .push(pill(icons::INBOX, fl!("return-now"), Message::ReturnNow));
+        } else {
+            return None;
+        }
+        Some(
+            container(content)
+                .padding([12, 16])
+                .width(Length::Fill)
+                .class(theme::Container::custom(glass::group))
+                .into(),
+        )
     }
 
     fn composer<'a>(&'a self, state: &'a ComposeState) -> Element<'a, Message> {
@@ -1498,7 +1949,7 @@ impl MailApp {
                 .push_maybe(people(Field::Bcc, &state.bcc))
                 .push(glass::hairline());
         }
-        if self.own_accounts().count() > 1 {
+        if self.identities().len() > 1 {
             fields = fields
                 .push(field(fl!("from"), self.sender_picker(state)))
                 .push(glass::hairline());
@@ -1525,6 +1976,13 @@ impl MailApp {
                     .id(compose_body_id())
                     .placeholder(fl!("write-message"))
                     .on_action(|action| Message::Letter(Change::Body(action)))
+                    .key_binding(|press| match Binding::from_key_press(press) {
+                        // A picture or files become attachments.
+                        Some(Binding::Paste) => {
+                            Some(Binding::Custom(Message::Letter(Change::Paste)))
+                        }
+                        binding => binding,
+                    })
                     .size(14.5)
                     .line_height(cosmic::iced::core::text::LineHeight::Relative(1.6))
                     .padding([12, 0])
@@ -1625,6 +2083,30 @@ impl MailApp {
                 tooltip::Position::Top,
             )
         };
+        let security = if self.has_key(state) || state.sign || state.encrypt {
+            let choice = |icon: &'static [u8], hint: String, on: bool, change: Change| {
+                let icon = icons::line(icon, 16);
+                tooltip(
+                    button::custom(if on {
+                        icon.class(glass::accent_icon())
+                    } else {
+                        icon
+                    })
+                    .padding(8)
+                    .class(glass::ghost(on))
+                    .on_press(Message::Letter(change)),
+                    text::caption(hint),
+                    tooltip::Position::Top,
+                )
+            };
+            row![
+                choice(icons::SEAL, fl!("sign"), state.sign, Change::Sign),
+                choice(icons::LOCK, fl!("encrypt"), state.encrypt, Change::Encrypt),
+            ]
+            .spacing(2)
+        } else {
+            Row::new()
+        };
         card = card.push(
             container(
                 row![
@@ -1647,11 +2129,13 @@ impl MailApp {
                     .class(glass::primary(999.0))
                     .on_press_maybe((!state.busy).then_some(Message::Letter(Change::Send))),
                     h_space().width(Length::Fixed(4.0)),
+                    self.later_button(Menu::SendLater, later::Purpose::Letter),
                     edit(icons::PAPERCLIP, fl!("attach-file"), Change::Attach),
                     edit(icons::BOLD, fl!("bold"), Change::Format(Style::Bold)),
                     edit(icons::ITALIC, fl!("italic"), Change::Format(Style::Italic)),
                     edit(icons::LIST, fl!("list"), Change::Format(Style::List)),
                     edit(icons::LINK, fl!("link"), Change::Format(Style::Link)),
+                    security,
                     h_space().width(Length::Fill),
                     button::custom(
                         row![icons::line(icons::SPARKLE, 16), label("Yu AI", 13.5)]
@@ -1669,23 +2153,35 @@ impl MailApp {
             .padding([10, 0, 0, 0]),
         );
 
+        let sheet = container(card)
+            .width(Length::Fill)
+            .max_width(680.0)
+            .height(Length::Fill)
+            .max_height(640.0)
+            .padding([16, 20, 18, 24])
+            .class(theme::Container::custom(glass::dialog));
         overlay(
-            container(card)
-                .width(Length::Fill)
-                .max_width(680.0)
-                .height(Length::Fill)
-                .max_height(640.0)
-                .padding([16, 20, 18, 24])
-                .class(theme::Container::custom(glass::dialog)),
+            dnd_destination_for_data::<Clip, _>(sheet, |clip, _| {
+                Message::Letter(Change::Pasted(clip))
+            })
+            .action(DndAction::Copy)
+            .preferred_action(DndAction::Copy),
             Message::Noop,
         )
     }
 
     fn sender_picker<'a>(&'a self, state: &'a ComposeState) -> Element<'a, Message> {
         let open = self.menu == Some(Menu::Senders);
+        let title = |account: &Account, alias: &str| {
+            if alias.is_empty() {
+                account_title(account)
+            } else {
+                parse_sender(alias).1
+            }
+        };
         let current = self
             .account(&state.account)
-            .map(account_title)
+            .map(|account| title(account, &state.from))
             .unwrap_or_default();
         let anchor = popover(
             button::custom(
@@ -1703,12 +2199,13 @@ impl MailApp {
         .position(Position::Bottom)
         .on_close(Message::CloseMenus);
         let picker: Element<'_, Message> = if open {
-            let items = self.own_accounts().fold(Column::new(), |items, account| {
+            let choices = self.identities().into_iter();
+            let items = choices.fold(Column::new(), |items, (account, alias)| {
                 items.push(
                     button::custom(
                         row![
                             self.account_avatar(account, 22.0),
-                            one_line(label(account_title(account), 13.5)),
+                            one_line(label(title(account, alias), 13.5)),
                         ]
                         .spacing(10)
                         .align_y(Alignment::Center),
@@ -1716,7 +2213,10 @@ impl MailApp {
                     .width(Length::Fill)
                     .padding([7, 8])
                     .class(glass::item(false))
-                    .on_press(Message::Letter(Change::Sender(account.id.clone()))),
+                    .on_press(Message::Letter(Change::Sender(
+                        account.id.clone(),
+                        alias.to_string(),
+                    ))),
                 )
             });
             anchor.popup(menu(items, 264.0)).into()
@@ -1762,7 +2262,7 @@ impl MailApp {
     }
 
     /// A dialog of one column with its close button in the corner.
-    fn dialog<'a>(&'a self, content: Element<'a, Message>) -> Element<'a, Message> {
+    pub(super) fn dialog<'a>(&'a self, content: Element<'a, Message>) -> Element<'a, Message> {
         let close = container(
             button::custom(icons::line(icons::CLOSE, 16))
                 .padding(7)
@@ -1782,73 +2282,6 @@ impl MailApp {
 
     fn account_dialog<'a>(&'a self, state: &'a AddAccountState) -> Element<'a, Message> {
         self.dialog(self.account_setup(state))
-    }
-
-    fn account_settings<'a>(&'a self, form: &'a AccountForm) -> Element<'a, Message> {
-        let divider = || container(glass::hairline()).padding([0, 0, 0, 16]);
-        let input = |hint: String, value: &'a str, field: AccountField| {
-            text_input::text_input(hint, value)
-                .on_input(move |text| Message::EditFieldChanged(field, text))
-                .style(glass::bare_input())
-                .size(14.0)
-                .padding([13, 16])
-                .width(Length::Fill)
-        };
-        let mut fields = column![
-            input(fl!("display-name"), &form.name, AccountField::Name),
-            divider(),
-            text_editor(&form.signature)
-                .placeholder(fl!("signature"))
-                .on_action(Message::EditSignature)
-                .size(14.0)
-                .line_height(cosmic::iced::core::text::LineHeight::Relative(1.5))
-                .padding([13, 16])
-                .height(Length::Fixed(112.0))
-                .class(theme::iced::TextEditor::Custom(Box::new(
-                    glass::bare_editor
-                ))),
-        ];
-        if form.account.backend == "imap" {
-            fields = fields.push(divider()).push(
-                input(fl!("new-password"), &form.password, AccountField::Password).password(),
-            );
-        }
-        let centered = |content: String, size: f32| {
-            label(content, size)
-                .align_x(Horizontal::Center)
-                .width(Length::Fill)
-        };
-        let mut content = column![
-            container(avatar(&form.account.email, &form.account.email, 64.0))
-                .center_x(Length::Fill),
-            centered(form.account.email.clone(), 14.0),
-            container(fields).class(theme::Container::custom(glass::group)),
-            button::custom(centered(fl!("save"), 14.0))
-                .width(Length::Fill)
-                .padding([11, 14])
-                .class(glass::primary(12.0))
-                .on_press_maybe((!form.busy).then_some(Message::SaveAccount)),
-            button::custom(
-                centered(
-                    if form.removing {
-                        fl!("remove-account-confirm")
-                    } else {
-                        fl!("remove-account")
-                    },
-                    13.0
-                )
-                .class(glass::danger())
-            )
-            .width(Length::Fill)
-            .padding([7, 14])
-            .class(glass::ghost(false))
-            .on_press_maybe((!form.busy).then_some(Message::RemoveAccount)),
-        ]
-        .spacing(12);
-        if let Some(error) = &form.error {
-            content = content.push(centered(error.clone(), 13.0).class(glass::danger()));
-        }
-        self.dialog(content.into())
     }
 
     /// One field for the address; the rest appears only when the service needs it.
@@ -1980,6 +2413,7 @@ fn subject_or_placeholder(subject: &str) -> String {
     }
 }
 
+/// Opens the file; the arrow saves it.
 fn attachment_card(attachment: &AttachmentSummary) -> Element<'_, Message> {
     let extension = attachment
         .name
@@ -1987,30 +2421,108 @@ fn attachment_card(attachment: &AttachmentSummary) -> Element<'_, Message> {
         .map(|(_, extension)| extension.to_ascii_lowercase())
         .filter(|extension| extension.len() <= 4)
         .unwrap_or_default();
+    let is_key = attachment.content_type == "application/pgp-keys";
+    let tile: Element<'_, Message> = if is_key {
+        icons::line(icons::KEY, 16).into()
+    } else {
+        strong(extension.to_uppercase(), 9.5).into()
+    };
     button::custom(
         row![
-            container(strong(extension.to_uppercase(), 9.5))
+            container(tile)
                 .center_x(Length::Fixed(36.0))
                 .center_y(Length::Fixed(36.0))
                 .class(glass::file_tile(&extension)),
             column![
                 one_line(label(attachment.name.as_str(), 13.0)),
-                label(file_size(attachment.size), 12.0).class(glass::muted()),
+                label(
+                    if is_key {
+                        fl!("add-key")
+                    } else {
+                        file_size(attachment.size)
+                    },
+                    12.0
+                )
+                .class(glass::muted()),
             ]
             .width(Length::Fill),
-            icons::line(icons::DOWNLOAD, 15).class(glass::muted_icon()),
+            tool(
+                icons::DOWNLOAD,
+                fl!("save-attachment"),
+                Message::SaveAttachment(attachment.id.clone(), attachment.name.clone()),
+            ),
         ]
         .spacing(10)
         .align_y(Alignment::Center),
     )
     .width(Length::Fixed(236.0))
-    .padding([8, 14, 8, 8])
+    .padding([8, 6, 8, 8])
     .class(glass::tile())
-    .on_press(Message::SaveAttachment(
-        attachment.id.clone(),
-        attachment.name.clone(),
-    ))
+    .on_press(Message::OpenAttachment(attachment.id.clone()))
     .into()
+}
+
+/// What PGP says about a message, or was asked to do for a letter.
+fn security_seal<'a>(seal: &str) -> Option<Element<'a, Message>> {
+    let (icon, class, hint) = match seal {
+        "signed" => (icons::SEAL, glass::accent_icon(), fl!("seal-signed")),
+        "sign" => (icons::SEAL, glass::accent_icon(), fl!("sign")),
+        "unverified" => (icons::SEAL, glass::muted_icon(), fl!("seal-unverified")),
+        "invalid" => (icons::JUNK, glass::danger_icon(), fl!("seal-invalid")),
+        "encrypted" => (icons::LOCK, glass::accent_icon(), fl!("seal-encrypted")),
+        "encrypt" => (icons::LOCK, glass::accent_icon(), fl!("encrypt")),
+        "locked" => (icons::LOCK, glass::danger_icon(), fl!("seal-locked")),
+        _ => return None,
+    };
+    Some(
+        tooltip(
+            icons::line(icon, 15).class(class),
+            text::caption(hint),
+            tooltip::Position::Bottom,
+        )
+        .into(),
+    )
+}
+
+fn folder_dialog(form: &FolderForm) -> Element<'_, Message> {
+    let ready = !form.busy && !form.name.trim().is_empty();
+    let mut content = column![
+        strong(
+            if form.folder.is_some() {
+                fl!("rename-folder")
+            } else {
+                fl!("new-folder")
+            },
+            15.0
+        ),
+        container(
+            bare_field(fl!("folder-name"), &form.name)
+                .id(field_id("folder-name"))
+                .on_input(Message::FolderName)
+                .on_submit(|_| Message::SaveFolder)
+        )
+        .class(theme::Container::custom(glass::group)),
+        button::custom(
+            label(fl!("save"), 14.0)
+                .align_x(Horizontal::Center)
+                .width(Length::Fill)
+        )
+        .width(Length::Fill)
+        .padding([11, 14])
+        .class(glass::primary(12.0))
+        .on_press_maybe(ready.then_some(Message::SaveFolder)),
+    ]
+    .spacing(14);
+    if let Some(error) = &form.error {
+        content = content.push(label(error.as_str(), 13.0).class(glass::danger()));
+    }
+    overlay(
+        container(content)
+            .width(Length::Fixed(340.0))
+            .padding(24)
+            .class(theme::Container::custom(glass::dialog)),
+        Message::Escape,
+    )
 }
 
 /// A file in the composer, with a way to take it off again.
@@ -2061,7 +2573,10 @@ fn toast(notice: &str, undo: Option<Message>) -> Element<'_, Message> {
     .into()
 }
 
-fn overlay<'a>(card: impl Into<Element<'a, Message>>, outside: Message) -> Element<'a, Message> {
+pub(super) fn overlay<'a>(
+    card: impl Into<Element<'a, Message>>,
+    outside: Message,
+) -> Element<'a, Message> {
     mouse_area(
         container(mouse_area(card).on_press(Message::Noop))
             .center(Length::Fill)

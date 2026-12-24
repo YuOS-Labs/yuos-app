@@ -127,11 +127,11 @@ def _require_public(url: str) -> None:
     """Keep a message from reaching services inside the owner's network."""
     parts = urllib.parse.urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise ValueError("image address is not a web address")
+        raise ValueError("not a web address")
     port = parts.port or (443 if parts.scheme == "https" else 80)
     for *_, address in socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM):
         if not ipaddress.ip_address(address[0].partition("%")[0]).is_global:
-            raise ValueError("image address is not public")
+            raise ValueError("the address is not public")
 
 
 class _PublicRedirects(urllib.request.HTTPRedirectHandler):
@@ -156,6 +156,16 @@ def _fetch(url: str) -> tuple[str, bytes] | None:
     if not kind.startswith("image/") or len(content) > MAX_IMAGE_BYTES:
         return None
     return kind, content
+
+
+def post_form(url: str, fields: dict[str, str]) -> None:
+    """Submit a form that a message offers."""
+    _require_public(url)
+    request = urllib.request.Request(
+        url, data=urllib.parse.urlencode(fields).encode("ascii"), headers={"User-Agent": "Mozilla/5.0"}
+    )
+    with urllib.request.build_opener(_PublicRedirects).open(request, timeout=_IMAGE_TIMEOUT_S):
+        pass
 
 
 def load_images(html: str, inline: dict[str, tuple[str, bytes]], *, remote: bool) -> list[dict]:

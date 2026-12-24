@@ -2,7 +2,7 @@
 
 //! What the window asks of the mail engine, Yu AI, Calendar and Workspace.
 
-use crate::page::Images;
+use crate::page::{self, Images, Pictures};
 use crate::{fl, localize, service, time};
 use cosmic::iced::futures::Stream;
 use cosmic::iced::futures::channel::mpsc;
@@ -25,6 +25,8 @@ pub struct Account {
     pub backend: String,
     pub default: bool,
     pub signature: String,
+    /// Further addresses to send from, such as `Sales <sales@example.com>`.
+    pub aliases: Vec<String>,
     pub sync_error: String,
 }
 
@@ -35,6 +37,7 @@ pub struct Folder {
     pub name: String,
     pub special_use: Vec<String>,
     pub unread_count: u64,
+    pub total_count: u64,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -50,9 +53,22 @@ pub struct MessageSummary {
     pub subject: String,
     pub snippet: String,
     pub date: String,
+    /// When a letter goes out, or when a message comes back to the inbox.
+    pub due: String,
     pub unread: bool,
     pub starred: bool,
     pub has_attachments: bool,
+}
+
+impl MessageSummary {
+    /// The time that places the message in a list.
+    pub fn when(&self) -> &str {
+        if self.due > self.date {
+            &self.due
+        } else {
+            &self.date
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -74,6 +90,16 @@ pub struct FullMessage {
     /// Whether the owner already chose to see this sender's web images.
     pub images_allowed: bool,
     pub invitation: Option<Invitation>,
+    /// Where answers go when that is not the sender.
+    pub reply_to: String,
+    /// `direct`, or the web page where the owner leaves the mailing list.
+    pub unsubscribe: String,
+    /// What PGP did for this message, or shall do for this letter.
+    pub security: Vec<String>,
+    /// Why a letter is still in the Outbox.
+    pub problem: String,
+    /// The mail service did not answer, and Mail tries again.
+    pub waiting: bool,
     /// The other messages of this conversation, oldest first.
     pub conversation: Vec<MessageSummary>,
 }
@@ -83,6 +109,7 @@ pub struct FullMessage {
 pub struct AttachmentSummary {
     pub id: String,
     pub name: String,
+    pub content_type: String,
     pub size: u64,
     /// Shown inside the message instead of below it.
     pub inline: bool,
@@ -134,10 +161,50 @@ pub struct SystemAccounts {
     pub microsoft: SystemAccount,
 }
 
+/// What happens to arriving mail.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Rule {
+    pub id: u64,
+    pub sender: String,
+    pub recipient: String,
+    pub subject: String,
+    pub folder: String,
+    pub mark_read: bool,
+    pub star: bool,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct Key {
+    pub fingerprint: String,
+    pub user: String,
+    pub addresses: Vec<String>,
+    /// The owner has its private half.
+    pub own: bool,
+}
+
+/// A message after a move, with the way back.
+#[derive(Clone, Debug)]
+pub struct Moved {
+    pub account: String,
+    pub id: String,
+    pub from: String,
+}
+
+/// A letter in the Outbox.
+#[derive(Clone, Debug)]
+pub struct Queued {
+    pub account: String,
+    pub id: String,
+}
+
 /// Everything the composer hands over for sending or saving.
 #[derive(Clone, Debug, Default)]
 pub struct Letter {
     pub account: String,
+    /// The sender's address when it is not the account's own.
+    pub from: String,
     pub to: String,
     pub cc: String,
     pub bcc: String,
@@ -150,6 +217,10 @@ pub struct Letter {
     pub source: Option<Source>,
     pub in_reply_to: String,
     pub references: String,
+    pub sign: bool,
+    pub encrypt: bool,
+    /// When to send.
+    pub at: String,
 }
 
 #[derive(Clone, Debug)]
@@ -261,9 +332,11 @@ pub async fn update_account(
     account: String,
     name: String,
     signature: String,
+    aliases: Vec<String>,
     password: String,
 ) -> Result<(), String> {
-    let mut input = json!({ "account": account, "name": name, "signature": signature });
+    let mut input =
+        json!({ "account": account, "name": name, "signature": signature, "aliases": aliases });
     if !password.is_empty() {
         input["password"] = json!(password);
     }
@@ -301,11 +374,24 @@ pub async fn folders(account: String) -> Result<Vec<Folder>, String> {
         let found = run("folders", json!({ "account": account })).await?;
         for folder in read::<Vec<Folder>>(&found["folders"])? {
             match merged.iter_mut().find(|item| item.id == folder.id) {
-                Some(known) => known.unread_count += folder.unread_count,
+                Some(known) => {
+                    known.unread_count += folder.unread_count;
+                    known.total_count += folder.total_count;
+                }
                 None => merged.push(folder),
             }
         }
     }
+    // An outbox that only a later account has still belongs near the top.
+    let order = [
+        "INBOX", "Snoozed", "Drafts", "Outbox", "Sent", "Archive", "Junk", "Trash",
+    ];
+    merged.sort_by_key(|folder| {
+        order
+            .iter()
+            .position(|id| *id == folder.id)
+            .unwrap_or(order.len())
+    });
     Ok(merged)
 }
 
@@ -339,7 +425,11 @@ pub async fn messages(query: Query) -> Result<Vec<MessageSummary>, String> {
         };
         found.extend(read::<Vec<MessageSummary>>(&listed["messages"])?);
     }
-    found.sort_by(|left, right| right.date.cmp(&left.date));
+    if matches!(query.folder.as_str(), "Outbox" | "Snoozed") && search.is_empty() {
+        found.sort_by(|left, right| left.due.cmp(&right.due));
+    } else {
+        found.sort_by(|left, right| right.when().cmp(left.when()));
+    }
     found.truncate(query.limit);
     Ok(found)
 }
@@ -373,15 +463,190 @@ pub async fn mark(
     Ok(service_problem(&run("mark", input).await?))
 }
 
-/// Move a message and return its new id.
-pub async fn move_to(account: String, id: String, folder: String) -> Result<String, String> {
-    let input = json!({ "account": account, "id": id, "folder": folder });
-    Ok(text(&run("move", input).await?, "id"))
+/// The chosen messages by account, because each call works on one.
+fn by_account(messages: Vec<MessageSummary>) -> Vec<(String, Vec<MessageSummary>)> {
+    let mut groups = Vec::<(String, Vec<MessageSummary>)>::new();
+    for message in messages {
+        match groups.iter_mut().find(|(id, _)| *id == message.account) {
+            Some((_, group)) => group.push(message),
+            None => groups.push((message.account.clone(), vec![message])),
+        }
+    }
+    groups
+}
+
+fn ids(messages: &[MessageSummary]) -> Vec<&str> {
+    messages.iter().map(|message| message.id.as_str()).collect()
+}
+
+pub async fn mark_all(
+    messages: Vec<MessageSummary>,
+    state: &'static str,
+) -> Result<Option<String>, String> {
+    let mut problem = None;
+    for (account, group) in by_account(messages) {
+        let input = json!({ "account": account, "ids": ids(&group), "action": state });
+        problem = problem.or(service_problem(&run("batch", input).await?));
+    }
+    Ok(problem)
+}
+
+pub async fn move_all(messages: Vec<MessageSummary>, folder: String) -> Result<Vec<Moved>, String> {
+    let mut moves = Vec::new();
+    for (account, group) in by_account(messages) {
+        let input = json!({
+            "account": account, "ids": ids(&group), "action": "move", "folder": folder,
+        });
+        let now: Vec<String> = read(&run("batch", input).await?["ids"])?;
+        moves.extend(now.into_iter().zip(group).map(|(id, message)| Moved {
+            account: account.clone(),
+            id,
+            from: message.folder,
+        }));
+    }
+    Ok(moves)
+}
+
+pub async fn move_back(moves: Vec<Moved>) -> Result<(), String> {
+    let mut groups = Vec::<(String, Vec<MessageSummary>)>::new();
+    for moved in moves {
+        let message = MessageSummary {
+            id: moved.id,
+            account: moved.account,
+            ..MessageSummary::default()
+        };
+        match groups.iter_mut().find(|(from, _)| *from == moved.from) {
+            Some((_, group)) => group.push(message),
+            None => groups.push((moved.from, vec![message])),
+        }
+    }
+    for (folder, group) in groups {
+        move_all(group, folder).await?;
+    }
+    Ok(())
+}
+
+pub async fn delete_all(messages: Vec<MessageSummary>) -> Result<(), String> {
+    for (account, group) in by_account(messages) {
+        let input = json!({ "account": account, "ids": ids(&group), "confirm": true });
+        run("batch_delete", input).await?;
+    }
+    Ok(())
 }
 
 pub async fn delete(account: String, id: String) -> Result<(), String> {
     let input = json!({ "account": account, "id": id, "confirm": true });
     run("delete", input).await.map(drop)
+}
+
+/// Hide messages until a time, or bring them back now.
+pub async fn snooze(messages: Vec<MessageSummary>, until: Option<String>) -> Result<(), String> {
+    for (account, group) in by_account(messages) {
+        let mut input = json!({ "account": account, "ids": ids(&group) });
+        if let Some(until) = &until {
+            input["until"] = json!(until);
+        }
+        run("snooze", input).await?;
+    }
+    Ok(())
+}
+
+/// Leave a mailing list. Returns the page to open when Mail cannot do it alone.
+pub async fn unsubscribe(account: String, id: String) -> Result<Option<String>, String> {
+    let done = run("unsubscribe", json!({ "account": account, "id": id })).await?;
+    Ok(done["page"].as_str().map(str::to_string))
+}
+
+pub async fn block(account: String, id: String) -> Result<(), String> {
+    run("block", json!({ "account": account, "id": id }))
+        .await
+        .map(drop)
+}
+
+pub async fn create_folder(account: String, name: String) -> Result<(), String> {
+    run("folder_create", json!({ "account": account, "name": name }))
+        .await
+        .map(drop)
+}
+
+pub async fn rename_folder(account: String, folder: String, name: String) -> Result<(), String> {
+    let input = json!({ "account": account, "folder": folder, "name": name });
+    run("folder_rename", input).await.map(drop)
+}
+
+pub async fn remove_folder(account: String, folder: String) -> Result<(), String> {
+    let input = json!({ "account": account, "folder": folder, "confirm": true });
+    run("folder_remove", input).await.map(drop)
+}
+
+pub async fn empty_folder(account: String, folder: String) -> Result<(), String> {
+    for account in chosen(&account).await? {
+        let input = json!({ "account": account, "folder": folder, "confirm": true });
+        run("folder_empty", input).await?;
+    }
+    Ok(())
+}
+
+// Rules and keys
+
+pub async fn rules(account: String) -> Result<Vec<Rule>, String> {
+    read(&run("rules", json!({ "account": account })).await?["rules"])
+}
+
+pub async fn add_rule(account: String, rule: Rule) -> Result<Vec<Rule>, String> {
+    let input = json!({
+        "account": account,
+        "sender": rule.sender,
+        "recipient": rule.recipient,
+        "subject": rule.subject,
+        "folder": rule.folder,
+        "mark-read": rule.mark_read,
+        "star": rule.star,
+    });
+    run("rule_add", input).await?;
+    rules(account).await
+}
+
+pub async fn remove_rule(account: String, rule: u64) -> Result<Vec<Rule>, String> {
+    let input = json!({ "account": account, "rule": rule });
+    read(&run("rule_remove", input).await?["rules"])
+}
+
+pub async fn keys() -> Result<Vec<Key>, String> {
+    read(&run("pgp_keys", json!({})).await?["keys"])
+}
+
+pub async fn create_key(account: String) -> Result<Vec<Key>, String> {
+    read(&run("pgp_create", json!({ "account": account })).await?["keys"])
+}
+
+pub async fn import_key(path: String, password: String) -> Result<Vec<Key>, String> {
+    let input = json!({ "path": path, "password": password });
+    read(&run("pgp_import", input).await?["keys"])
+}
+
+/// Add the keys attached to a message.
+pub async fn import_attached_key(id: String, attachment: String) -> Result<(), String> {
+    let input = json!({ "id": id, "attachment": attachment });
+    run("pgp_import", input).await.map(drop)
+}
+
+pub async fn remove_key(fingerprint: String) -> Result<Vec<Key>, String> {
+    let input = json!({ "fingerprint": fingerprint, "confirm": true });
+    read(&run("pgp_remove", input).await?["keys"])
+}
+
+/// Save a public key where the owner chooses.
+pub async fn export_key(key: Key) -> Result<(), String> {
+    let title = fl!("export-key");
+    let address = key.addresses.first().cloned().unwrap_or_default();
+    let picked =
+        blocking(move || yuos_sdk::gui::save_file(&format!("{address}.asc"), &title)).await?;
+    let Some(output) = picked else {
+        return Ok(());
+    };
+    let input = json!({ "fingerprint": key.fingerprint, "output": output });
+    run("pgp_export", input).await.map(drop)
 }
 
 pub async fn images(account: String, id: String, remote: bool) -> Result<Images, String> {
@@ -422,6 +687,42 @@ pub async fn save_attachment(
     run("attachment_download", input).await.map(|_| true)
 }
 
+/// Open an attachment in the App for its kind.
+pub async fn open_attachment(
+    account: String,
+    id: String,
+    attachment: String,
+    name: String,
+) -> Result<(), String> {
+    let output = service::scratch(&name).map_err(|error| error.to_string())?;
+    let input = json!({ "account": account, "id": id, "attachment": attachment, "output": output });
+    run("attachment_download", input).await?;
+    open::that_detached(output).map_err(|error| error.to_string())
+}
+
+/// Lay a message out as a PDF and open it, ready to print.
+pub async fn print(title: String, html: String, images: Pictures) -> Result<(), String> {
+    blocking(move || {
+        let name: String = title
+            .chars()
+            .map(|c| if c == '/' || c.is_control() { ' ' } else { c })
+            .take(60)
+            .collect();
+        let output =
+            service::scratch(&format!("{}.pdf", name.trim())).map_err(|error| error.to_string())?;
+        std::fs::write(&output, page::pdf(&html, images)).map_err(|error| error.to_string())?;
+        open::that_detached(output).map_err(|error| error.to_string())
+    })
+    .await
+}
+
+/// Keep a pasted picture as a file to attach.
+pub fn keep_picture(content: &[u8]) -> Result<String, String> {
+    let output = service::scratch(&format!("{}.png", fl!("picture"))).map_err(|e| e.to_string())?;
+    std::fs::write(&output, content).map_err(|error| error.to_string())?;
+    Ok(output.to_string_lossy().into_owned())
+}
+
 pub async fn pick_file() -> Result<Option<String>, String> {
     let title = fl!("attach-file");
     blocking(move || yuos_sdk::gui::open_file(&title)).await
@@ -440,6 +741,7 @@ impl Letter {
             input.insert(key.into(), json!(value));
         }
         for (key, value) in [
+            ("from", &self.from),
             ("to", &self.to),
             ("cc", &self.cc),
             ("in-reply-to", &self.in_reply_to),
@@ -456,6 +758,11 @@ impl Letter {
         if let Some(html) = &self.html {
             input.insert("html".into(), json!(html));
         }
+        for (key, wanted) in [("sign", self.sign), ("encrypt", self.encrypt)] {
+            if wanted {
+                input.insert(key.into(), json!(true));
+            }
+        }
         if !self.files.is_empty() {
             input.insert("attachments".into(), json!(self.files));
         }
@@ -468,13 +775,28 @@ impl Letter {
     }
 }
 
-pub async fn send(letter: Letter) -> Result<Option<String>, String> {
-    if letter.draft.is_none() {
-        return Ok(service_problem(&run("send", letter.input()).await?));
+/// Put a letter into the Outbox, where the background program sends it in time.
+pub async fn send(letter: Letter) -> Result<Queued, String> {
+    let (account, at) = (letter.account.clone(), letter.at.clone());
+    if letter.draft.is_some() {
+        let saved = save_draft(letter).await?;
+        return send_draft(account, saved, at).await;
     }
-    let account = letter.account.clone();
-    let saved = save_draft(letter).await?;
-    send_draft(account, saved).await
+    let mut input = letter.input();
+    input["at"] = json!(at);
+    let id = text(&run("send", input).await?, "id");
+    Ok(Queued { account, id })
+}
+
+/// Take a letter back from the Outbox and return the draft it becomes.
+pub async fn take_back(queued: Queued) -> Result<String, String> {
+    let input = json!({ "account": queued.account, "id": queued.id });
+    Ok(text(&run("outbox_cancel", input).await?["draft"], "id"))
+}
+
+pub async fn send_queued(queued: Queued) -> Result<(), String> {
+    let input = json!({ "account": queued.account, "id": queued.id });
+    run("outbox_send", input).await.map(drop)
 }
 
 /// Save a draft and return its id.
@@ -488,7 +810,7 @@ pub async fn save_draft(letter: Letter) -> Result<String, String> {
     Ok(text(&run("draft_save", input).await?["draft"], "id"))
 }
 
-pub async fn send_draft(account: String, id: String) -> Result<Option<String>, String> {
+pub async fn send_draft(account: String, id: String, at: String) -> Result<Queued, String> {
     let found = run("native_draft", json!({ "id": id })).await?;
     let input = json!({
         "account": found["draft"]["account"],
@@ -496,8 +818,10 @@ pub async fn send_draft(account: String, id: String) -> Result<Option<String>, S
         "sender-account": account,
         "review": found["draft"]["review"],
         "confirm": true,
+        "at": at,
     });
-    Ok(service_problem(&run("draft_send", input).await?))
+    let id = text(&run("draft_send", input).await?, "id");
+    Ok(Queued { account, id })
 }
 
 // The rest of Yu OS

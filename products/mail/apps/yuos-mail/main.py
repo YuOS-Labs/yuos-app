@@ -31,6 +31,7 @@ from yuos_sdk.atomic import atomic_create_bytes, atomic_write_json, _fsync_dir  
 from yuos_sdk.paths import safe_realpath  # noqa: E402
 import html_mail  # noqa: E402
 import invite  # noqa: E402
+import pgp  # noqa: E402
 import transport  # noqa: E402
 from yuos_sdk import ai, app, calendar, events, kernel  # noqa: E402
 from yuos_sdk.i18n import localized  # noqa: E402
@@ -39,7 +40,7 @@ from yuos_sdk.objects import format_reference  # noqa: E402
 _IS_POSIX = os.name != "nt" and hasattr(os, "geteuid")
 _O_NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 
-MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024
+MAX_ATTACHMENT_BYTES = 64 * 1024 * 1024
 MAX_OUTGOING_BYTES = 25 * 1024 * 1024
 MAX_BODY_BYTES = 256 * 1024
 MAX_HTML_BYTES = 1024 * 1024
@@ -49,11 +50,17 @@ DEFAULT_ACCOUNT_ID = f"{DEFAULT_PROFILE}:local"
 STANDARD_FOLDERS = (
     ("INBOX", "Inbox", ["inbox"], 0),
     ("Drafts", "Drafts", ["drafts"], 1),
+    ("Outbox", "Outbox", ["outbox"], 2),
     ("Sent", "Sent", ["sent"], 2),
     ("Archive", "Archive", ["archives"], 3),
     ("Junk", "Junk", ["junk"], 4),
     ("Trash", "Trash", ["trash"], 5),
 )
+# A letter in the Outbox whose service is taking it right now.
+SENDING = "sending"
+# Values of ``announced``: the owner still has to hear of a message, has heard
+# of it, or wants to be reminded once its time comes.
+NEW, KNOWN, REMIND = 0, 1, 2
 
 
 def _account(value: str) -> str:
@@ -152,6 +159,7 @@ def _lock(path: str) -> int:
 _ADDED_COLUMNS = {
     "accounts": {
         "signature": "TEXT NOT NULL DEFAULT ''",
+        "aliases": "TEXT NOT NULL DEFAULT '[]'",
         "sync_error": "TEXT NOT NULL DEFAULT ''",
     },
     # ``remote`` is the service's own name for the folder, ``depth`` how many
@@ -162,12 +170,20 @@ _ADDED_COLUMNS = {
         "validity": "TEXT NOT NULL DEFAULT ''",
     },
     # An empty ``remote_id`` means the message exists only on this computer.
+    # ``due_ms`` is when a letter in the Outbox goes out, and otherwise until
+    # when the inbox hides a message. ``problem`` keeps a letter in the Outbox.
     "messages": {
         "in_reply_to": "TEXT NOT NULL DEFAULT ''",
         "references_header": "TEXT NOT NULL DEFAULT ''",
         "remote_id": "TEXT NOT NULL DEFAULT ''",
         "starred": "INTEGER NOT NULL DEFAULT 0",
         "announced": "INTEGER NOT NULL DEFAULT 1",
+        "reply_to": "TEXT NOT NULL DEFAULT ''",
+        "unsubscribe": "TEXT NOT NULL DEFAULT ''",
+        "security": "TEXT NOT NULL DEFAULT ''",
+        "due_ms": "INTEGER NOT NULL DEFAULT 0",
+        "attempts": "INTEGER NOT NULL DEFAULT 0",
+        "problem": "TEXT NOT NULL DEFAULT ''",
     },
     "attachments": {"content_id": "TEXT NOT NULL DEFAULT ''"},
 }
@@ -251,6 +267,17 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             PRIMARY KEY (account_id, uid)
         );
         CREATE TABLE IF NOT EXISTS image_senders (address TEXT PRIMARY KEY);
+        -- What happens to arriving mail. The account ``*`` stands for every account.
+        CREATE TABLE IF NOT EXISTS rules (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            recipient TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            folder TEXT NOT NULL,
+            mark_read INTEGER NOT NULL,
+            star INTEGER NOT NULL
+        );
         CREATE INDEX IF NOT EXISTS messages_by_date ON messages (account_id, folder_id, date_ms);
         CREATE INDEX IF NOT EXISTS messages_by_rfc_id ON messages (account_id, rfc_message_id);
         DROP TRIGGER IF EXISTS messages_fts_insert;
@@ -264,6 +291,9 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
     if any(name == "content_id" for _, name, _ in missing):
         _rewrite_markup_bodies(conn)
+    if any(name == "due_ms" for _, name, _ in missing):
+        for row in conn.execute("SELECT id FROM accounts").fetchall():
+            _seed_standard_folders(conn, row["id"])
 
 
 def _rewrite_markup_bodies(conn: sqlite3.Connection) -> None:
@@ -403,6 +433,7 @@ def _public_account(row: sqlite3.Row | dict) -> dict:
         "can_send": bool(item["can_send"]),
         "default": bool(item["is_default"]),
         "signature": item["signature"],
+        "aliases": json.loads(item["aliases"]),
         "sync_error": item["sync_error"],
     }
 
@@ -474,6 +505,32 @@ def _remote_ids(mailbox, remotes: dict[str, str], row: dict) -> list[str]:
         ]
     first = row["remote_id"] or mailbox.find(folder, row["rfc_message_id"])
     return [first, *copies] if first else copies
+
+
+@contextmanager
+def _using(account: dict, opened=None):
+    """An open mailbox of the account, or a new one."""
+    if opened:
+        yield opened
+    else:
+        with open_mailbox(account) as fresh:
+            yield fresh
+
+
+def _moment(value: str) -> int:
+    """A date and time in milliseconds; without a zone it is the owner's own time."""
+    try:
+        return int(datetime.fromisoformat(value).timestamp() * 1000)
+    except ValueError as error:
+        raise ValueError(localized("give the time as YYYY-MM-DDTHH:MM")) from error
+
+
+def _now() -> int:
+    return int(time.time() * 1000)
+
+
+def _iso(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def _row(conn: sqlite3.Connection, account_id: str, folder_id: str, rfc_id: str) -> dict:
@@ -571,6 +628,7 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
         "starred": bool(item["starred"]),
         "in_reply_to": item.get("in_reply_to", ""),
         "references": item.get("references_header", ""),
+        "due": _iso(item["due_ms"]) if item["due_ms"] else "",
         "has_attachments": bool(files),
         "attachment_count": files,
         "object": _reference("mail-message", msg_id),
@@ -592,6 +650,12 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
             "images_allowed": conn.execute(
                 "SELECT 1 FROM image_senders WHERE address = ?", (_sender_address(item["sender"]),)
             ).fetchone() is not None,
+            "reply_to": item["reply_to"],
+            # A web page the owner has to open, or ``direct`` when Mail can do it.
+            "unsubscribe": item["unsubscribe"] if item["unsubscribe"].startswith("https:") else item["unsubscribe"] and "direct",
+            "security": item["security"].split(),
+            "problem": _problem(item),
+            "waiting": bool(item["attempts"]),
             "invitation": _invitation(conn, item),
             "conversation": _conversation(conn, item),
         })
@@ -599,6 +663,14 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
             for att in atts:
                 att["inline"] = att["inline"] and att["content_type"] != "text/calendar"
     return payload
+
+
+def _problem(item: dict) -> str:
+    """Why a letter stays in the Outbox."""
+    if item["problem"] != SENDING:
+        return item["problem"]
+    # Mail stopped between handing the letter over and hearing back.
+    return localized("It is not known whether this message was sent.") if _now() - item["due_ms"] > 120_000 else ""
 
 
 def _calendar_part(conn: sqlite3.Connection, item: dict) -> str | None:
@@ -635,7 +707,7 @@ def _conversation(conn: sqlite3.Connection, item: dict) -> list[dict]:
     rows = conn.execute(
         f"""
         SELECT * FROM messages WHERE account_id = ? AND rfc_message_id != ?
-          AND folder_id NOT IN ('Drafts', 'Trash', 'Junk')
+          AND folder_id NOT IN ('Drafts', 'Outbox', 'Trash', 'Junk')
           AND (rfc_message_id IN ({marks}) OR in_reply_to = ? OR instr(references_header, ?))
         GROUP BY rfc_message_id ORDER BY date_ms LIMIT 50
         """,
@@ -744,6 +816,10 @@ def _insert_message_in_tx(
     remote_id: str = "",
     date_iso: str = "",
     date_ms: int = 0,
+    reply_to: str = "",
+    unsubscribe: str = "",
+    security: str = "",
+    due_ms: int = 0,
     attachments: list[dict] | None = None,
 ) -> sqlite3.Row:
     if not date_ms:
@@ -755,13 +831,13 @@ def _insert_message_in_tx(
         INSERT INTO messages (
             account_id, folder_id, rfc_message_id, sender, recipients, cc, bcc,
             subject, body, html, snippet, date_iso, date_ms, unread, starred, announced,
-            in_reply_to, references_header, remote_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            in_reply_to, references_header, remote_id, reply_to, unsubscribe, security, due_ms
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             account_id, folder_id, rfc_message_id, sender, recipients, cc, bcc,
             subject, body, html, _snippet(html_mail.to_text(html) if html else body), date_iso, date_ms, int(unread), int(starred), int(announced),
-            in_reply_to, references_header, remote_id,
+            in_reply_to, references_header, remote_id, reply_to, unsubscribe, security, due_ms,
         ),
     )
     conn.executemany(
@@ -801,11 +877,7 @@ def _stored_attachments(conn: sqlite3.Connection, row: dict) -> list[dict]:
 
 def _deliver_local_copies(conn: sqlite3.Connection, sent: dict) -> None:
     """Put a sent message into the inboxes of recipients that live on this computer."""
-    addresses = {
-        address.strip().lower()
-        for _, address in getaddresses([sent["recipients"], sent["cc"], sent["bcc"]])
-        if address.strip()
-    }
+    addresses = {address.lower() for address in transport.addresses(sent["recipients"], sent["cc"], sent["bcc"])}
     marks = ",".join("?" for _ in addresses)
     for target in conn.execute(
         f"SELECT id FROM accounts WHERE backend = 'local' AND LOWER(email) IN ({marks})", tuple(addresses)
@@ -819,7 +891,7 @@ def _deliver_local_copies(conn: sqlite3.Connection, sent: dict) -> None:
             attachments=_stored_attachments(conn, sent),
             **{key: sent[key] for key in (
                 "rfc_message_id", "sender", "recipients", "cc", "subject", "body", "html",
-                "in_reply_to", "references_header",
+                "in_reply_to", "references_header", "security",
             )},
         )
 
@@ -943,6 +1015,7 @@ def cmd_account_update(args: list[str]) -> dict:
     parser = _account_parser("account_update")
     parser.add_argument("--name")
     parser.add_argument("--signature")
+    parser.add_argument("--aliases", type=json.loads)
     parser.add_argument("--password")
     parser.add_argument("--default", action="store_true")
     options = parser.parse_args(args)
@@ -950,6 +1023,13 @@ def cmd_account_update(args: list[str]) -> dict:
         raise ValueError(localized("the display name must have between 1 and 128 characters"))
     if options.signature is not None and len(options.signature) > 4096:
         raise ValueError(localized("the signature is too long"))
+    if options.aliases is not None and (
+        not isinstance(options.aliases, list)
+        or len(options.aliases) > 50
+        or not all(isinstance(item, str) and len(item) <= 320 and re.fullmatch(r"[^\s@,]+@[^\s@,]+", parseaddr(item)[1])
+                   and not re.search(r"[\r\n\0]", item) for item in options.aliases)
+    ):
+        raise ValueError(localized("email must be a valid bounded address"))
     if options.password:
         with _mailbox_ro() as conn:
             account = _account_row_or_raise(conn, options.account)
@@ -963,6 +1043,8 @@ def cmd_account_update(args: list[str]) -> dict:
             conn.execute(
                 "UPDATE accounts SET signature = ? WHERE id = ?", (options.signature.strip(), options.account)
             )
+        if options.aliases is not None:
+            conn.execute("UPDATE accounts SET aliases = ? WHERE id = ?", (json.dumps(options.aliases), options.account))
         if options.password:
             conn.execute("UPDATE accounts SET password = '', sync_error = '' WHERE id = ?", (options.account,))
         if options.default:
@@ -976,7 +1058,7 @@ def cmd_account_remove(args: list[str]) -> dict:
     options = parser.parse_args(args)
     with _mailbox_rw() as conn:
         account = _account_row_or_raise(conn, options.account)
-        for table in ("messages", "attachments", "copies", "folders", "invite_answers"):
+        for table in ("messages", "attachments", "copies", "folders", "invite_answers", "rules"):
             conn.execute(f"DELETE FROM {table} WHERE account_id = ?", (options.account,))
         conn.execute("DELETE FROM accounts WHERE id = ?", (options.account,))
     if account["backend"] == "imap":
@@ -985,6 +1067,10 @@ def cmd_account_remove(args: list[str]) -> dict:
         except (RuntimeError, kernel.KernelDenied, kernel.KernelUnavailable):
             pass  # It was never stored.
     return {"account": options.account, "removed": True}
+
+
+# Messages that left the inbox until a later time.
+_SNOOZED = "folder_id = 'INBOX' AND due_ms > ?"
 
 
 def cmd_folders(args: list[str]) -> dict:
@@ -998,13 +1084,22 @@ def cmd_folders(args: list[str]) -> dict:
                    COALESCE(SUM(m.unread != 0), 0) AS unread_count
             FROM folders f
             LEFT JOIN messages m
-              ON m.account_id = f.account_id AND m.folder_id = f.id
+              ON m.account_id = f.account_id AND m.folder_id = f.id AND (m.due_ms <= ? OR f.id = 'Outbox')
             WHERE f.account_id = ?
             GROUP BY f.account_id, f.id
             ORDER BY f.sort_order ASC, f.id ASC
             """,
-            (options.account,),
+            (_now(), options.account),
         ).fetchall()
+        rows = [dict(row) for row in rows if row["id"] != "Outbox" or row["total_count"]]
+        snoozed = conn.execute(
+            f"SELECT COUNT(*) FROM messages WHERE account_id = ? AND {_SNOOZED}", (options.account, _now())
+        ).fetchone()[0]
+        if snoozed:
+            after = next((at for at, row in enumerate(rows) if row["id"] == "INBOX"), -1) + 1
+            rows.insert(after, {
+                "id": "Snoozed", "name": "Snoozed", "special_use": '["snoozed"]', "total_count": snoozed, "unread_count": 0,
+            })
     return {
         "account": options.account,
         "folders": [
@@ -1035,14 +1130,23 @@ def cmd_list(args: list[str]) -> dict:
     if not folder_id and not options.starred:
         folder_id = "INBOX"
     sql, params = "SELECT * FROM messages WHERE account_id = ?", [options.account]
-    if folder_id:
-        sql += " AND folder_id = ?"
-        params.append(folder_id)
+    order = "date_ms DESC, seq DESC"
+    if folder_id == "Snoozed":
+        sql += f" AND {_SNOOZED}"
+        params.append(_now())
+        order = "due_ms, seq"
+    elif folder_id == "Outbox":
+        sql += " AND folder_id = 'Outbox'"
+        order = "due_ms, seq"
+    elif folder_id:
+        sql += " AND folder_id = ? AND due_ms <= ?"
+        params += [folder_id, _now()]
+        order = "max(date_ms, due_ms) DESC, seq DESC"
     if options.unread:
         sql += " AND unread != 0"
     if options.starred:
         sql += " AND starred != 0"
-    sql += " ORDER BY date_ms DESC, seq DESC LIMIT ? OFFSET ?"
+    sql += f" ORDER BY {order} LIMIT ? OFFSET ?"
     with _mailbox_ro() as conn:
         _account_row_or_raise(conn, options.account)
         rows = conn.execute(sql, (*params, options.max_results, options.offset)).fetchall()
@@ -1053,11 +1157,32 @@ def cmd_list(args: list[str]) -> dict:
         }
 
 
+def _identities(account: dict) -> list[tuple[str, str]]:
+    """The addresses an account sends from, each with its full sender header."""
+    headers = [transport.sender_header(account), *json.loads(account["aliases"])]
+    return [(parseaddr(header)[1].lower(), header) for header in headers]
+
+
+def _identity(account: dict, wanted: str | None, original: dict | None = None) -> str:
+    """The sender header for a letter: as asked, or the address the original was sent to."""
+    known = dict(reversed(_identities(account)))
+    if wanted:
+        header = known.get(parseaddr(wanted)[1].lower())
+        if header is None:
+            raise ValueError(localized("{address} is not an address of this account", address=wanted))
+        return header
+    if original:
+        for address in transport.addresses(original["recipients"], original["cc"]):
+            if address.lower() in known:
+                return known[address.lower()]
+    return transport.sender_header(account)
+
+
 def contacts() -> list[dict]:
     """People the owner corresponds with, the most frequent first."""
     found: dict[str, dict] = {}
     with _mailbox_ro() as conn:
-        own = {row["email"].lower() for row in conn.execute("SELECT email FROM accounts")}
+        own = {address for row in conn.execute("SELECT * FROM accounts") for address, _ in _identities(dict(row))}
         rows = conn.execute(
             "SELECT sender, recipients, cc, folder_id FROM messages WHERE folder_id NOT IN ('Junk', 'Trash')"
             " ORDER BY date_ms DESC LIMIT 5000"
@@ -1065,7 +1190,8 @@ def contacts() -> list[dict]:
     for row in rows:
         # Writing to someone says more than receiving their mail.
         sent = row["folder_id"] == "Sent"
-        for name, address in getaddresses([row["recipients"], row["cc"]] if sent else [row["sender"]]):
+        fields = [row["recipients"], row["cc"]] if sent else [row["sender"]]
+        for name, address in getaddresses([field for field in fields if field]):
             key = address.lower()
             if "@" not in key or key in own or re.search(r"no-?reply|do-?not-?reply", key):
                 continue
@@ -1077,7 +1203,7 @@ def contacts() -> list[dict]:
 
 def widget_unread() -> dict:
     with _mailbox_ro() as conn:
-        unread = "FROM messages WHERE folder_id = 'INBOX' AND unread != 0"
+        unread = f"FROM messages WHERE folder_id = 'INBOX' AND unread != 0 AND due_ms <= {_now()}"
         count = conn.execute(f"SELECT COUNT(*) {unread}").fetchone()[0]
         rows = conn.execute(f"SELECT * {unread} ORDER BY date_ms DESC, seq DESC LIMIT 8").fetchall()
         messages = [{**_format_message(conn, row, full=False), "time": row["date_ms"] // 1000} for row in rows]
@@ -1288,23 +1414,27 @@ def cmd_native_draft(args: list[str]) -> dict:
         ).fetchone()
         if row is None or folder_id != "Drafts":
             raise ValueError(localized("draft not found in Drafts"))
-        message = _format_message(conn, row, full=True)
-        review = _draft_review_fingerprint(message)
-        return {
-            "account": ref_account,
-            "draft": {
-                "id": options.id,
-                "account": ref_account,
-                "review": review,
-                "object": _reference("mail-draft", options.id),
-                "message": message,
-            },
-        }
+        return _draft_result(conn, row)
+
+
+def _draft_result(conn: sqlite3.Connection, row: sqlite3.Row | dict) -> dict:
+    message = _format_message(conn, row, full=True)
+    return {
+        "account": message["account"],
+        "draft": {
+            "id": message["id"],
+            "account": message["account"],
+            "review": _draft_review_fingerprint(message),
+            "object": _reference("mail-draft", message["id"]),
+            "message": message,
+        },
+    }
 
 
 def _outgoing_parser(command: str) -> argparse.ArgumentParser:
     parser = _parser(command)
     parser.add_argument("--account", required=True, type=_account)
+    parser.add_argument("--from", dest="sender")
     parser.add_argument("--to", default="")
     parser.add_argument("--subject", required=True)
     parser.add_argument("--body", required=True)
@@ -1316,6 +1446,8 @@ def _outgoing_parser(command: str) -> argparse.ArgumentParser:
     parser.add_argument("--forward")
     parser.add_argument("--in-reply-to")
     parser.add_argument("--references")
+    parser.add_argument("--sign", action="store_true")
+    parser.add_argument("--encrypt", action="store_true")
     parser.add_argument("--request-id")
     return parser
 
@@ -1379,7 +1511,7 @@ def _outgoing(conn: sqlite3.Connection, account: dict, options) -> dict:
     body, html = options.body, options.html or ""
     in_reply_to, references = options.in_reply_to or "", options.references or ""
     files = _read_files(options.attachments)
-    source = options.reply_to or options.forward
+    source, original = options.reply_to or options.forward, None
     if options.reply_to and options.forward:
         raise ValueError("a message either replies or forwards")
     if source:
@@ -1395,7 +1527,7 @@ def _outgoing(conn: sqlite3.Connection, account: dict, options) -> dict:
         files = [*needed, *files]
     return {
         "account_id": account["id"],
-        "sender": transport.sender_header(account),
+        "sender": _identity(account, options.sender, original if options.reply_to else None),
         "recipients": options.to.strip(),
         "cc": (options.cc or "").strip(),
         "bcc": (options.bcc or "").strip(),
@@ -1404,6 +1536,7 @@ def _outgoing(conn: sqlite3.Connection, account: dict, options) -> dict:
         "html": html,
         "in_reply_to": in_reply_to,
         "references_header": references,
+        "security": " ".join(name for name in ("encrypt", "sign") if getattr(options, name)),
         "attachments": files,
     }
 
@@ -1412,7 +1545,7 @@ def _numbered(files: list[dict]) -> list[dict]:
     return [{**item, "part_id": f"1.{index}"} for index, item in enumerate(files, start=2)]
 
 
-def _mime(row: dict, files: list[dict]) -> transport.EmailMessage:
+def _mime(row: dict, files: list[dict], *, draft: bool = False) -> bytes:
     _, message = transport.build_rfc822_message(
         sender=row["sender"],
         to=row["recipients"],
@@ -1428,20 +1561,62 @@ def _mime(row: dict, files: list[dict]) -> transport.EmailMessage:
     )
     if row.get("date_ms"):
         message.replace_header("Date", formatdate(row["date_ms"] / 1000, localtime=True))
-    return message
+    announced = pgp.announcement(parseaddr(row["sender"])[1])
+    if announced:
+        message["Autocrypt"] = announced
+    sign, encrypt = "sign" in row["security"].split(), "encrypt" in row["security"].split()
+    if encrypt or (sign and not draft):
+        return transport.protect(message, sign=sign and not draft, encrypt=encrypt, draft=draft)
+    return transport.to_wire(message)
 
 
-def _deliver(account: dict, letter: dict) -> dict:
-    """Send a message row, keep it in Sent, and return that stored row."""
+def _queue(account: dict, letter: dict, due_ms: int) -> dict:
+    """Put a letter into the Outbox and return its row."""
     if not account["can_send"]:
         raise ValueError(localized("selected account is not configured for sending"))
-    files = _numbered(letter["attachments"])
-    domain = account["email"].rpartition("@")[2] or "yuos.local"
-    letter = {**letter, "account_id": account["id"], "rfc_message_id": make_msgid(domain=domain)}
-    if account["backend"] != "local":
-        transport.send_remote(_with_password(account), _mime(letter, files))
+    people = transport.addresses(letter["recipients"], letter["cc"], letter["bcc"])
+    chosen = letter["security"].split()
+    if chosen:
+        pgp.check(parseaddr(letter["sender"])[1], people, sign="sign" in chosen, encrypt="encrypt" in chosen)
+    letter = {
+        **letter,
+        "account_id": account["id"],
+        "rfc_message_id": make_msgid(domain=account["email"].rpartition("@")[2] or "yuos.local"),
+        "attachments": _numbered(letter["attachments"]),
+    }
     with _mailbox_rw() as conn:
-        sent = dict(_insert_message_in_tx(conn, **{**letter, "folder_id": "Sent", "attachments": files}))
+        return dict(_insert_message_in_tx(conn, folder_id="Outbox", due_ms=due_ms, **letter))
+
+
+def _send_queued(row: dict) -> dict | None:
+    """Send a letter from the Outbox and file it in Sent. ``None`` when another part of Mail has it."""
+    with _mailbox_rw() as conn:
+        claimed = conn.execute(
+            "UPDATE messages SET problem = ?, due_ms = ? WHERE seq = ? AND folder_id = 'Outbox' AND problem != ?",
+            (SENDING, _now(), row["seq"], SENDING),
+        ).rowcount
+        if not claimed:
+            return None
+        account = _account_row_or_raise(conn, row["account_id"])
+        files = _stored_attachments(conn, row)
+    row, refused = {**row, "date_ms": _now()}, []
+    try:
+        if account["backend"] != "local":
+            refused = transport.send_remote(_with_password(account), _mime(row, files))
+    except transport.TryAgain:
+        with _mailbox_rw() as conn:
+            conn.execute(
+                "UPDATE messages SET problem = '', attempts = attempts + 1, due_ms = ? WHERE seq = ?",
+                (_now() + 1000 * min(1800, 60 * 2 ** row["attempts"]), row["seq"]),
+            )
+        raise
+    except Exception as error:
+        with _mailbox_rw() as conn:
+            conn.execute("UPDATE messages SET problem = ? WHERE seq = ?", (str(error) or type(error).__name__, row["seq"]))
+        raise
+    with _mailbox_rw() as conn:
+        _refile(conn, row, "Sent", date_iso=_iso(row["date_ms"]), date_ms=row["date_ms"])
+        sent = _row(conn, row["account_id"], "Sent", row["rfc_message_id"])
         _deliver_local_copies(conn, sent)
     if transport.has_remote(account) and not transport.saves_sent_mail(account):
         try:
@@ -1449,7 +1624,106 @@ def _deliver(account: dict, letter: dict) -> dict:
                 _upload_local(mailbox, remotes, account, "Sent")
         except (OSError, RuntimeError, ValueError):
             pass  # The next sync files it.
-    return sent
+    return {**sent, "refused": refused}
+
+
+def _refile(conn: sqlite3.Connection, row: dict, folder_id: str, **changes) -> None:
+    """Put a stored message into another folder, ready for that folder."""
+    key = (row["account_id"], row["folder_id"], row["rfc_message_id"])
+    _forget(conn, row["account_id"], folder_id, row["rfc_message_id"])
+    conn.execute("DELETE FROM copies WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?", key)
+    conn.execute(
+        "UPDATE attachments SET folder_id = ? WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
+        (folder_id, *key),
+    )
+    changes = {
+        "folder_id": folder_id, "remote_id": "", "announced": KNOWN, "due_ms": 0, "attempts": 0, "problem": "", **changes,
+    }
+    conn.execute(
+        f"UPDATE messages SET {', '.join(f'{name} = ?' for name in changes)}"
+        " WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
+        (*changes.values(), *key),
+    )
+
+
+def _dispatch(account: dict, letter: dict, at: str | None) -> dict:
+    """Send a letter now, or leave it in the Outbox until its time."""
+    due_ms = _moment(at) if at else _now()
+    row = _queue(account, letter, due_ms)
+    result = {"account": account["id"], "sent": False, "rfc_message_id": row["rfc_message_id"]}
+    if at:
+        result["scheduled"] = _iso(due_ms)
+    else:
+        try:
+            row = _send_queued(row) or row
+            result["sent"] = row["folder_id"] == "Sent"
+            if row.get("refused"):
+                result["refused"] = row["refused"]
+        except transport.TryAgain as error:
+            # The background program tries again until the service answers.
+            result.update(queued=True, sync_error=str(error))
+        except Exception:
+            with _mailbox_rw() as conn:
+                _forget(conn, account["id"], "Outbox", row["rfc_message_id"])
+            raise
+    result["id"] = encode_message_id(row["account_id"], row["folder_id"], row["rfc_message_id"])
+    result["object"] = _reference("mail-message", result["id"])
+    return result
+
+
+def send_due() -> None:
+    """Send the letters whose time has come."""
+    while True:
+        with _mailbox_ro() as conn:
+            row = conn.execute(
+                "SELECT * FROM messages WHERE folder_id = 'Outbox' AND problem = '' AND due_ms <= ? ORDER BY due_ms LIMIT 1",
+                (_now(),),
+            ).fetchone()
+        if row is None:
+            return
+        try:
+            sent = _send_queued(dict(row))
+            if sent:
+                reference = encode_message_id(sent["account_id"], "Sent", sent["rfc_message_id"])
+                _publish("message.sent", {"account": sent["account_id"], "object": _reference("mail-message", reference)}, reference)
+                if sent["refused"]:
+                    _notify(localized("Some people did not get your message"), ", ".join(sent["refused"]))
+        except transport.TryAgain:
+            pass
+        except Exception as error:
+            _notify(localized("Not sent: {subject}", subject=row["subject"]), str(error))
+
+
+def remind() -> None:
+    """Bring back the messages whose time has come."""
+    with _mailbox_ro() as conn:
+        rows = [
+            (_account_row_or_raise(conn, row["account_id"]), dict(row))
+            for row in conn.execute(
+                "SELECT * FROM messages WHERE announced = ? AND due_ms <= ?", (REMIND, _now())
+            ).fetchall()
+        ]
+    for account, row in rows:
+        with _mailbox_rw() as conn:
+            conn.execute("UPDATE messages SET announced = ? WHERE seq = ?", (KNOWN, row["seq"]))
+        _mark(account, [row], unread=True)
+        _notify(parseaddr(row["sender"])[0] or row["sender"], row["subject"])
+
+
+def next_due() -> int | None:
+    """When ``send_due`` or ``remind`` has work again."""
+    with _mailbox_ro() as conn:
+        return conn.execute(
+            "SELECT min(due_ms) FROM messages WHERE (folder_id = 'Outbox' AND problem = '') OR announced = ?", (REMIND,)
+        ).fetchone()[0]
+
+
+def _notify(title: str, text: str) -> bool:
+    try:
+        app.notify(title, text)
+        return True
+    except (OSError, RuntimeError, kernel.KernelDenied, kernel.KernelUnavailable):
+        return False  # The owner may have turned notifications off.
 
 
 def _upload_local(mailbox, remotes: dict[str, str], account: dict, folder_id: str) -> None:
@@ -1465,26 +1739,62 @@ def _upload_local(mailbox, remotes: dict[str, str], account: dict, folder_id: st
     for row, files in rows:
         remote = _remote_folder(mailbox, remotes, account["id"], folder_id)
         remote_id = mailbox.find(remote, row["rfc_message_id"]) or mailbox.add(
-            remote, _mime(row, files), draft=folder_id == "Drafts"
+            remote, _mime(row, files, draft=folder_id == "Drafts"), row["rfc_message_id"], draft=folder_id == "Drafts"
         )
         with _mailbox_rw() as conn:
             conn.execute("UPDATE messages SET remote_id = ? WHERE seq = ?", (remote_id, row["seq"]))
 
 
 def cmd_send(args: list[str]) -> dict:
-    options = _outgoing_parser("send").parse_args(args)
+    parser = _outgoing_parser("send")
+    parser.add_argument("--at")
+    options = parser.parse_args(args)
     _check_outgoing(options)
     with _mailbox_ro() as conn:
         account = _account_row_or_raise(conn, options.account)
         letter = _outgoing(conn, account, options)
-    sent = _deliver(account, letter)
-    reference = encode_message_id(sent["account_id"], sent["folder_id"], sent["rfc_message_id"])
+    return _dispatch(account, letter, options.at)
+
+
+def _queued(account_id: str, reference: str) -> dict:
+    _, row = _referenced(account_id, reference)
+    if row["folder_id"] != "Outbox":
+        raise ValueError(localized("this message is no longer in the Outbox"))
+    return row
+
+
+def cmd_outbox_cancel(args: list[str]) -> dict:
+    parser = _account_parser("outbox_cancel")
+    parser.add_argument("--id", required=True)
+    options = parser.parse_args(args)
+    row = _queued(options.account, options.id)
+    with _mailbox_rw() as conn:
+        # Whoever changes ``problem`` first wins: this, or the background program that sends.
+        if not conn.execute(
+            "UPDATE messages SET problem = 'held' WHERE seq = ? AND folder_id = 'Outbox' AND (problem != ? OR due_ms < ?)",
+            (row["seq"], SENDING, _now() - 120_000),
+        ).rowcount:
+            raise ValueError(localized("this message is already being sent"))
+        _refile(conn, row, "Drafts")
+        return _draft_result(conn, _row(conn, options.account, "Drafts", row["rfc_message_id"]))
+
+
+def cmd_outbox_send(args: list[str]) -> dict:
+    parser = _account_parser("outbox_send")
+    parser.add_argument("--id", required=True)
+    options = parser.parse_args(args)
+    row = _queued(options.account, options.id)
+    if row["problem"] == SENDING and _now() - row["due_ms"] <= 120_000:
+        raise ValueError(localized("this message is already being sent"))
+    with _mailbox_rw() as conn:
+        conn.execute("UPDATE messages SET problem = '', attempts = 0 WHERE seq = ?", (row["seq"],))
+    sent = _send_queued({**row, "attempts": 0})
+    if sent is None:
+        raise ValueError(localized("this message is already being sent"))
+    reference = encode_message_id(options.account, "Sent", sent["rfc_message_id"])
     return {
-        "account": options.account,
-        "sent": True,
-        "id": reference,
-        "rfc_message_id": sent["rfc_message_id"],
-        "object": _reference("mail-message", reference),
+        "account": options.account, "sent": True, "id": reference, "object": _reference("mail-message", reference),
+        **({"refused": sent["refused"]} if sent["refused"] else {}),
     }
 
 
@@ -1526,17 +1836,7 @@ def cmd_draft_save(args: list[str]) -> dict:
         )
         if earlier:
             _forget(conn, earlier["account_id"], "Drafts", earlier["rfc_message_id"])
-        message = _format_message(conn, row, full=True)
-    result = {
-        "account": options.account,
-        "draft": {
-            "id": message["id"],
-            "account": options.account,
-            "review": _draft_review_fingerprint(message),
-            "object": _reference("mail-draft", message["id"]),
-            "message": message,
-        },
-    }
+        result = _draft_result(conn, row)
     try:
         if earlier:
             _discard_remote(earlier)
@@ -1555,8 +1855,9 @@ def _discard_remote(row: dict) -> None:
     if not transport.has_remote(account):
         return
     with open_mailbox(account) as (mailbox, remotes):
-        for remote_id in _remote_ids(mailbox, remotes, row):
-            mailbox.delete(remotes[row["folder_id"]], remote_id)
+        ids = _remote_ids(mailbox, remotes, row)
+        if ids:
+            mailbox.delete(remotes[row["folder_id"]], ids)
 
 
 def cmd_draft_send(args: list[str]) -> dict:
@@ -1565,6 +1866,7 @@ def cmd_draft_send(args: list[str]) -> dict:
     parser.add_argument("--sender-account", required=True, type=_account)
     parser.add_argument("--review", required=True)
     parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
+    parser.add_argument("--at")
     parser.add_argument("--request-id")
     options = parser.parse_args(args)
     if (
@@ -1590,26 +1892,22 @@ def cmd_draft_send(args: list[str]) -> dict:
             return {"account": options.account, "error": localized("draft changed since review"), "conflicted": True}
         letter = {
             key: draft[key]
-            for key in ("recipients", "cc", "bcc", "subject", "body", "html", "in_reply_to", "references_header")
+            for key in (
+                "sender", "recipients", "cc", "bcc", "subject", "body", "html", "in_reply_to", "references_header", "security",
+            )
         }
+        if parseaddr(draft["sender"])[1].lower() not in dict(_identities(sender)):
+            letter["sender"] = transport.sender_header(sender)
         letter["attachments"] = _stored_attachments(conn, draft)
     if not any(letter[key].strip() for key in ("recipients", "cc", "bcc")):
         raise ValueError(localized("mail recipient list cannot be empty"))
-    sent = _deliver(sender, {**letter, "sender": transport.sender_header(sender)})
-    result = {
-        "account": options.sender_account,
-        "sent": True,
-        "draft_id": options.id,
-        "draft_removed": True,
-    }
+    result = {**_dispatch(sender, letter, options.at), "draft_id": options.id, "draft_removed": True}
     try:
         _discard_remote(draft)
     except (OSError, RuntimeError, ValueError) as error:
         result["sync_error"] = str(error)
     with _mailbox_rw() as conn:
         _forget(conn, options.account, folder_id, rfc_id)
-    result["id"] = encode_message_id(sent["account_id"], sent["folder_id"], sent["rfc_message_id"])
-    result["object"] = _reference("mail-message", result["id"])
     return result
 
 
@@ -1623,40 +1921,41 @@ def cmd_move(args: list[str]) -> dict:
     if not target or len(target) > 128:
         raise ValueError("folder must be a valid mailbox folder id")
     account, row = _referenced(options.account, options.id)
+    if target == row["folder_id"]:
+        return _mark(account, [row], unread=False)[0] if options.mark_read else _stored(row)
+    return _move(account, [row], target, mark_read=options.mark_read)[0]
+
+
+def _grouped(rows: list[dict]) -> dict[str, list[dict]]:
+    groups: dict[str, list[dict]] = {}
+    for row in rows:
+        groups.setdefault(row["folder_id"], []).append(row)
+    return groups
+
+
+def _move(account: dict, rows: list[dict], target: str, *, mark_read: bool = False, opened=None) -> list[dict]:
+    """Move messages on the service, then here. Returns them as they are now."""
+    if any(row["folder_id"] == "Outbox" for row in rows):
+        raise ValueError(localized("take the message back from the Outbox first"))
     with _mailbox_ro() as conn:
-        if conn.execute(
-            "SELECT 1 FROM folders WHERE account_id = ? AND id = ?", (options.account, target)
+        if target in transport.LOCAL_FOLDERS or conn.execute(
+            "SELECT 1 FROM folders WHERE account_id = ? AND id = ?", (account["id"], target)
         ).fetchone() is None:
             raise ValueError(localized("unknown folder: {folder}", folder=target))
-    if target == row["folder_id"]:
-        return _mark(account, row, unread=False) if options.mark_read else _stored(row)
-
-    if transport.has_remote(account):
-        with open_mailbox(account) as (mailbox, remotes):
-            for remote_id in _remote_ids(mailbox, remotes, row):
-                if options.mark_read and row["unread"]:
-                    mailbox.mark(remotes[row["folder_id"]], remote_id, unread=False)
-                mailbox.move(
-                    remotes[row["folder_id"]], remote_id, _remote_folder(mailbox, remotes, options.account, target)
-                )
-    key = (options.account, row["folder_id"], row["rfc_message_id"])
+    moving = [row for row in rows if row["folder_id"] != target]
+    if moving and transport.has_remote(account):
+        with _using(account, opened) as (mailbox, remotes):
+            for folder, group in _grouped(moving).items():
+                ids = [remote_id for row in group for remote_id in _remote_ids(mailbox, remotes, row)]
+                if not ids:
+                    continue
+                if mark_read:
+                    mailbox.mark(remotes[folder], ids, unread=False)
+                mailbox.move(remotes[folder], ids, _remote_folder(mailbox, remotes, account["id"], target))
     with _mailbox_rw() as conn:
-        _forget(conn, options.account, target, row["rfc_message_id"])
-        conn.execute(
-            "DELETE FROM copies WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?", key
-        )
-        conn.execute(
-            "UPDATE attachments SET folder_id = ? WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
-            (target, *key),
-        )
-        conn.execute(
-            """
-            UPDATE messages SET folder_id = ?, unread = ?, remote_id = '', announced = 1
-            WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?
-            """,
-            (target, 0 if options.mark_read else row["unread"], *key),
-        )
-    return _stored({**row, "folder_id": target})
+        for row in moving:
+            _refile(conn, row, target, unread=0 if mark_read else row["unread"])
+    return [_stored({**row, "folder_id": target}) for row in rows]
 
 
 def _stored(row: dict) -> dict:
@@ -1664,21 +1963,28 @@ def _stored(row: dict) -> dict:
         return _format_message(conn, _row(conn, row["account_id"], row["folder_id"], row["rfc_message_id"]))
 
 
-def _mark(account: dict, row: dict, *, unread: bool | None = None, starred: bool | None = None) -> dict:
-    """Change a message's flags here at once, then on its service."""
+def _mark(
+    account: dict, rows: list[dict], *, unread: bool | None = None, starred: bool | None = None, opened=None
+) -> list[dict]:
+    """Change the flags of messages here at once, then on their service."""
     changes = {name: value for name, value in (("unread", unread), ("starred", starred)) if value is not None}
     with _mailbox_rw() as conn:
         for name, value in changes.items():
-            conn.execute(f"UPDATE messages SET {name} = ? WHERE seq = ?", (int(value), row["seq"]))
-    result = _stored(row)
-    if transport.has_remote(account) and any(bool(row[name]) != value for name, value in changes.items()):
+            conn.executemany(
+                f"UPDATE messages SET {name} = ? WHERE seq = ?", [(int(value), row["seq"]) for row in rows]
+            )
+    results = [_stored(row) for row in rows]
+    changed = [row for row in rows if any(bool(row[name]) != value for name, value in changes.items())]
+    if changed and transport.has_remote(account):
         try:
-            with open_mailbox(account) as (mailbox, remotes):
-                for remote_id in _remote_ids(mailbox, remotes, row):
-                    mailbox.mark(remotes[row["folder_id"]], remote_id, **changes)
+            with _using(account, opened) as (mailbox, remotes):
+                for folder, group in _grouped(changed).items():
+                    ids = [remote_id for row in group for remote_id in _remote_ids(mailbox, remotes, row)]
+                    if ids:
+                        mailbox.mark(remotes[folder], ids, **changes)
         except (OSError, RuntimeError, ValueError) as error:
-            result["sync_error"] = str(error)
-    return result
+            results[0]["sync_error"] = str(error)
+    return results
 
 
 def cmd_mark(args: list[str]) -> dict:
@@ -1687,9 +1993,26 @@ def cmd_mark(args: list[str]) -> dict:
     parser.add_argument("--state", required=True, choices=["read", "unread", "starred", "unstarred"])
     options = parser.parse_args(args)
     account, row = _referenced(options.account, options.id)
-    if options.state in ("read", "unread"):
-        return _mark(account, row, unread=options.state == "unread")
-    return _mark(account, row, starred=options.state == "starred")
+    return _mark(account, [row], **_STATES[options.state])[0]
+
+
+_STATES = {
+    "read": {"unread": False}, "unread": {"unread": True}, "starred": {"starred": True}, "unstarred": {"starred": False},
+}
+
+
+def _delete(account: dict, rows: list[dict]) -> None:
+    if any(row["folder_id"] not in ("Drafts", "Junk", "Trash") for row in rows):
+        raise ValueError(localized("move the message to Trash before deleting it for good"))
+    if transport.has_remote(account):
+        with open_mailbox(account) as (mailbox, remotes):
+            for folder, group in _grouped(rows).items():
+                ids = [remote_id for row in group for remote_id in _remote_ids(mailbox, remotes, row)]
+                if ids:
+                    mailbox.delete(remotes[folder], ids)
+    with _mailbox_rw() as conn:
+        for row in rows:
+            _forget(conn, account["id"], row["folder_id"], row["rfc_message_id"])
 
 
 def cmd_delete(args: list[str]) -> dict:
@@ -1697,13 +2020,438 @@ def cmd_delete(args: list[str]) -> dict:
     parser.add_argument("--id", required=True)
     parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
     options = parser.parse_args(args)
-    _, row = _referenced(options.account, options.id)
-    if row["folder_id"] not in ("Drafts", "Junk", "Trash"):
-        raise ValueError(localized("move the message to Trash before deleting it for good"))
-    _discard_remote(row)
-    with _mailbox_rw() as conn:
-        _forget(conn, options.account, row["folder_id"], row["rfc_message_id"])
+    account, row = _referenced(options.account, options.id)
+    _delete(account, [row])
     return {"account": options.account, "id": options.id, "deleted": True}
+
+
+def _several(account_id: str, references: list[str]) -> tuple[dict, list[dict]]:
+    """The account and the stored messages behind several references."""
+    if not isinstance(references, list) or not 1 <= len(references) <= 500:
+        raise ValueError("ids must be a JSON array of 1 to 500 message ids")
+    found = [_referenced(account_id, reference) for reference in dict.fromkeys(references)]
+    return found[0][0], [row for _, row in found]
+
+
+def cmd_batch_delete(args: list[str]) -> dict:
+    parser = _account_parser("batch_delete")
+    parser.add_argument("--ids", required=True, type=json.loads)
+    parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
+    options = parser.parse_args(args)
+    _delete(*_several(options.account, options.ids))
+    return {"account": options.account, "ids": options.ids, "deleted": True}
+
+
+def cmd_batch(args: list[str]) -> dict:
+    parser = _account_parser("batch")
+    parser.add_argument("--ids", required=True, type=json.loads)
+    parser.add_argument("--action", required=True, choices=[*_STATES, "move"])
+    parser.add_argument("--folder")
+    options = parser.parse_args(args)
+    account, rows = _several(options.account, options.ids)
+    if options.action == "move":
+        changed = _move(account, rows, (options.folder or "").strip())
+    else:
+        changed = _mark(account, rows, **_STATES[options.action])
+    problem = next((item["sync_error"] for item in changed if "sync_error" in item), None)
+    return {
+        "account": options.account, "ids": [item["id"] for item in changed],
+        **({"sync_error": problem} if problem else {}),
+    }
+
+
+def cmd_snooze(args: list[str]) -> dict:
+    parser = _account_parser("snooze")
+    parser.add_argument("--ids", required=True, type=json.loads)
+    parser.add_argument("--until")
+    options = parser.parse_args(args)
+    _, rows = _several(options.account, options.ids)
+    if any(row["folder_id"] != "INBOX" for row in rows):
+        raise ValueError(localized("only messages in the inbox can come back later"))
+    due_ms = _moment(options.until) if options.until else 0
+    if options.until and due_ms <= _now():
+        raise ValueError(localized("choose a time in the future"))
+    with _mailbox_rw() as conn:
+        conn.executemany(
+            "UPDATE messages SET due_ms = ?, announced = ? WHERE seq = ?",
+            [(due_ms, REMIND if due_ms else KNOWN, row["seq"]) for row in rows],
+        )
+    return {"account": options.account, "ids": options.ids, "until": _iso(due_ms) if due_ms else None}
+
+
+def cmd_unsubscribe(args: list[str]) -> dict:
+    parser = _account_parser("unsubscribe")
+    parser.add_argument("--id", required=True)
+    options = parser.parse_args(args)
+    account, row = _referenced(options.account, options.id)
+    link = row["unsubscribe"]
+    if not link:
+        raise ValueError(localized("this message offers no way to unsubscribe"))
+    if link.startswith("https:"):
+        return {"account": options.account, "unsubscribed": False, "page": link}
+    transport.unsubscribe(_with_password(account), link)
+    with _mailbox_rw() as conn:
+        conn.execute("UPDATE messages SET unsubscribe = '' WHERE account_id = ? AND unsubscribe = ?", (options.account, link))
+    return {"account": options.account, "unsubscribed": True}
+
+
+# Rules for arriving mail
+
+
+def _public_rule(row: sqlite3.Row | dict) -> dict:
+    return {
+        **{key: row[key] for key in ("id", "sender", "recipient", "subject", "folder")},
+        "mark_read": bool(row["mark_read"]), "star": bool(row["star"]), "every_account": row["account_id"] == "*",
+    }
+
+
+def _rules(conn: sqlite3.Connection, account_id: str) -> list[dict]:
+    return [
+        dict(row) for row in conn.execute("SELECT * FROM rules WHERE account_id IN (?, '*') ORDER BY id", (account_id,))
+    ]
+
+
+def _applies(rule: dict, row: dict) -> bool:
+    found = {"sender": row["sender"], "recipient": f"{row['recipients']} {row['cc']}", "subject": row["subject"]}
+    return all(rule[field].casefold() in text.casefold() for field, text in found.items())
+
+
+def _apply_rules(account: dict, rules: list[dict], rows: list[dict], opened=None) -> int:
+    """Run rules over inbox messages and return how many they changed."""
+    changed = set()
+    for rule in rules:
+        # The first rule that moves a message decides where it goes.
+        hits = [row for row in rows if row["folder_id"] == "INBOX" and _applies(rule, row)]
+        if not hits:
+            continue
+        changed |= {row["seq"] for row in hits}
+        if rule["mark_read"] or rule["star"]:
+            _mark(
+                account, hits, unread=False if rule["mark_read"] else None, starred=True if rule["star"] else None, opened=opened,
+            )
+        for row in hits:
+            row["unread"] = 0 if rule["mark_read"] else row["unread"]
+        if rule["folder"]:
+            _move(account, hits, rule["folder"], opened=opened)
+            for row in hits:
+                row["folder_id"] = rule["folder"]
+        elif rule["mark_read"]:
+            with _mailbox_rw() as conn:
+                conn.executemany("UPDATE messages SET announced = ? WHERE seq = ?", [(KNOWN, row["seq"]) for row in hits])
+    return len(changed)
+
+
+def _add_rule(account: dict, **rule) -> dict:
+    """Store a rule and run it over the inbox."""
+    with _mailbox_rw() as conn:
+        cursor = conn.execute(
+            f"INSERT INTO rules ({', '.join(rule)}) VALUES ({', '.join('?' for _ in rule)})", tuple(rule.values())
+        )
+        stored = dict(conn.execute("SELECT * FROM rules WHERE id = ?", (cursor.lastrowid,)).fetchone())
+        rows = [
+            dict(row) for row in conn.execute(
+                "SELECT * FROM messages WHERE account_id = ? AND folder_id = 'INBOX'", (account["id"],)
+            )
+        ]
+    return {"account": account["id"], "rule": _public_rule(stored), "changed": _apply_rules(account, [stored], rows)}
+
+
+def cmd_rules(args: list[str]) -> dict:
+    options = _account_parser("rules").parse_args(args)
+    with _mailbox_ro() as conn:
+        _account_row_or_raise(conn, options.account)
+        return {"account": options.account, "rules": [_public_rule(rule) for rule in _rules(conn, options.account)]}
+
+
+def cmd_rule_add(args: list[str]) -> dict:
+    parser = _account_parser("rule_add")
+    for field in ("sender", "recipient", "subject", "folder"):
+        parser.add_argument(f"--{field}", default="")
+    parser.add_argument("--mark-read", action="store_true")
+    parser.add_argument("--star", action="store_true")
+    options = parser.parse_args(args)
+    texts = {field: getattr(options, field).strip()[:512] for field in ("sender", "recipient", "subject", "folder")}
+    if not (texts["sender"] or texts["recipient"] or texts["subject"]):
+        raise ValueError(localized("say which messages the rule is for"))
+    if not (texts["folder"] or options.mark_read or options.star):
+        raise ValueError(localized("say what the rule does"))
+    with _mailbox_ro() as conn:
+        account = _account_row_or_raise(conn, options.account)
+        if texts["folder"] and (texts["folder"] in ("INBOX", "Drafts", "Sent", *transport.LOCAL_FOLDERS) or conn.execute(
+            "SELECT 1 FROM folders WHERE account_id = ? AND id = ?", (options.account, texts["folder"])
+        ).fetchone() is None):
+            raise ValueError(localized("unknown folder: {folder}", folder=texts["folder"]))
+    return _add_rule(
+        account, account_id=options.account, **texts, mark_read=int(options.mark_read), star=int(options.star),
+    )
+
+
+def cmd_rule_remove(args: list[str]) -> dict:
+    parser = _account_parser("rule_remove")
+    parser.add_argument("--rule", required=True, type=int)
+    options = parser.parse_args(args)
+    with _mailbox_rw() as conn:
+        conn.execute("DELETE FROM rules WHERE id = ? AND account_id IN (?, '*')", (options.rule, options.account))
+        return {"account": options.account, "rules": [_public_rule(rule) for rule in _rules(conn, options.account)]}
+
+
+def cmd_block(args: list[str]) -> dict:
+    parser = _account_parser("block")
+    parser.add_argument("--id", required=True)
+    options = parser.parse_args(args)
+    account, row = _referenced(options.account, options.id)
+    address = _sender_address(row["sender"])
+    if not address or address in dict(_identities(account)):
+        raise ValueError(localized("this sender cannot be blocked"))
+    return _add_rule(
+        account, account_id="*", sender=address, recipient="", subject="", folder="Junk", mark_read=0, star=0,
+    )
+
+
+# Folders
+
+
+def _change_folders(account_id: str, change) -> dict:
+    """Change folders on the service, then take over its list."""
+    with _mailbox_ro() as conn:
+        account = _account_row_or_raise(conn, account_id)
+    if transport.has_remote(account):
+        with open_mailbox(account) as (mailbox, _):
+            change(mailbox, {folder["id"]: folder["remote"] for folder in mailbox.folders()})
+            _save_folders(account_id, mailbox.folders())
+    else:
+        change(None, {})
+    return cmd_folders([f"--account={account_id}"])
+
+
+def _folder_name(value: str) -> str:
+    name = value.strip()
+    if not 1 <= len(name) <= 100 or re.search(r'[\x00-\x1f\x7f"\\*%/]', name) or name in transport.LOCAL_FOLDERS:
+        raise ValueError(localized("choose another folder name"))
+    return name
+
+
+def _own_folder(remotes: dict[str, str], folder_id: str) -> str:
+    """The service's name of a folder the owner made."""
+    if folder_id in {item[0] for item in STANDARD_FOLDERS}:
+        raise ValueError(localized("this folder belongs to the mail service"))
+    if folder_id not in remotes:
+        raise ValueError(localized("unknown folder: {folder}", folder=folder_id))
+    return remotes[folder_id]
+
+
+def cmd_folder_create(args: list[str]) -> dict:
+    parser = _account_parser("folder_create")
+    parser.add_argument("--name", required=True)
+    options = parser.parse_args(args)
+    name = _folder_name(options.name)
+
+    def change(mailbox, remotes):
+        if mailbox:
+            mailbox.create(name)
+        else:
+            _save_local_folder(options.account, name)
+    return _change_folders(options.account, change)
+
+
+def _save_local_folder(account_id: str, name: str) -> None:
+    with _mailbox_rw() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO folders (account_id, id, name, special_use, sort_order) VALUES (?, ?, ?, '[]', 100)",
+            (account_id, name, name),
+        )
+
+
+def cmd_folder_rename(args: list[str]) -> dict:
+    parser = _account_parser("folder_rename")
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--name", required=True)
+    options = parser.parse_args(args)
+    name = _folder_name(options.name)
+    # A folder keeps its place inside another folder.
+    renamed = re.sub(r"[^/.]*$", "", options.folder) + name
+
+    def change(mailbox, remotes):
+        if mailbox:
+            mailbox.rename(_own_folder(remotes, options.folder), name)
+        else:
+            _own_folder({options.folder: ""}, options.folder)
+            _save_local_folder(options.account, renamed)
+        with _mailbox_rw() as conn:
+            for table in ("messages", "attachments", "copies"):
+                conn.execute(
+                    f"UPDATE {table} SET folder_id = ? WHERE account_id = ? AND folder_id = ?",
+                    (renamed, options.account, options.folder),
+                )
+            conn.execute(
+                "UPDATE rules SET folder = ? WHERE account_id = ? AND folder = ?", (renamed, options.account, options.folder)
+            )
+            conn.execute("DELETE FROM folders WHERE account_id = ? AND id = ?", (options.account, options.folder))
+    return _change_folders(options.account, change)
+
+
+def cmd_folder_remove(args: list[str]) -> dict:
+    parser = _account_parser("folder_remove")
+    parser.add_argument("--folder", required=True)
+    parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
+    options = parser.parse_args(args)
+
+    def change(mailbox, remotes):
+        if mailbox:
+            mailbox.remove_folder(_own_folder(remotes, options.folder))
+        else:
+            _own_folder({options.folder: ""}, options.folder)
+        with _mailbox_rw() as conn:
+            for table, column in _FOLDER_TABLES:
+                conn.execute(f"DELETE FROM {table} WHERE account_id = ? AND {column} = ?", (options.account, options.folder))
+            conn.execute("DELETE FROM rules WHERE account_id = ? AND folder = ?", (options.account, options.folder))
+    return _change_folders(options.account, change)
+
+
+def cmd_folder_empty(args: list[str]) -> dict:
+    parser = _account_parser("folder_empty")
+    parser.add_argument("--folder", required=True, choices=["Trash", "Junk"])
+    parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
+    options = parser.parse_args(args)
+
+    def change(mailbox, remotes):
+        if mailbox and options.folder in remotes:
+            mailbox.empty(remotes[options.folder])
+        with _mailbox_rw() as conn:
+            for table, column in _FOLDER_TABLES[:3]:
+                conn.execute(f"DELETE FROM {table} WHERE account_id = ? AND {column} = ?", (options.account, options.folder))
+    return _change_folders(options.account, change)
+
+
+_FOLDER_TABLES = (("messages", "folder_id"), ("attachments", "folder_id"), ("copies", "folder_id"), ("folders", "id"))
+
+
+# PGP keys
+
+
+def _public_keys(found: list[dict]) -> list[dict]:
+    return [
+        {
+            "fingerprint": key["fingerprint"], "user": key["users"][0] if key["users"] else "",
+            "addresses": key["addresses"], "own": key["secret"], "usable": key["usable"],
+        }
+        for key in found
+    ]
+
+
+def cmd_pgp_keys(args: list[str]) -> dict:
+    _parser("pgp_keys").parse_args(args)
+    return {"keys": _public_keys(pgp.keys())}
+
+
+def cmd_pgp_create(args: list[str]) -> dict:
+    options = _account_parser("pgp_create").parse_args(args)
+    with _mailbox_ro() as conn:
+        account = _account_row_or_raise(conn, options.account)
+    pgp.create(account["name"], account["email"].lower())
+    return {"keys": _public_keys(pgp.keys())}
+
+
+def cmd_pgp_import(args: list[str]) -> dict:
+    parser = _parser("pgp_import")
+    parser.add_argument("--path")
+    parser.add_argument("--id")
+    parser.add_argument("--attachment")
+    parser.add_argument("--password", default="")
+    options = parser.parse_args(args)
+    if options.path:
+        with open(options.path, "rb") as source:
+            content = source.read(1024 * 1024)
+    elif options.id and options.attachment:
+        with _mailbox_ro() as conn:
+            files = _stored_attachments(conn, _row(conn, *decode_message_id(options.id)))
+        content = next((item["content"] for item in files if item["part_id"] == options.attachment), b"")
+    else:
+        raise ValueError("name a file, or a message and its attachment")
+    added = pgp.add(content, options.password)
+    if any(key["secret"] for key in added):
+        _unlock()
+    return {"added": _public_keys(added), "keys": _public_keys(pgp.keys())}
+
+
+def _unlock() -> None:
+    """Open the stored messages that a new key fits."""
+    with _mailbox_ro() as conn:
+        rows = [
+            (dict(row), _stored_attachments(conn, row))
+            for row in conn.execute("SELECT * FROM messages WHERE security = 'locked'").fetchall()
+        ]
+    for row, files in rows:
+        locked = next((item["content"] for item in files if b"BEGIN PGP MESSAGE" in item["content"][:200]), None)
+        plain, seals = pgp.decrypt(locked or row["body"].encode("utf-8"), _sender_address(row["sender"]))
+        if plain is None:
+            continue
+        if locked:
+            found = transport.parse_content(transport.read_message(plain), plain, _sender_address(row["sender"]))
+        else:
+            found = {"body": plain.decode("utf-8", "replace").strip(), "html": "", "attachments": files, "security": ""}
+        columns = {
+            key: row[key] for key in (
+                "account_id", "folder_id", "rfc_message_id", "sender", "recipients", "subject", "cc", "bcc", "unread", "starred",
+                "announced", "in_reply_to", "references_header", "remote_id", "date_iso", "date_ms", "reply_to", "unsubscribe", "due_ms",
+            )
+        }
+        found["security"] = " ".join(sorted({"encrypted", *seals, *found["security"].split()}))
+        with _mailbox_rw() as conn:
+            _insert_message_in_tx(conn, **columns, **found)
+
+
+def cmd_pgp_export(args: list[str]) -> dict:
+    parser = _parser("pgp_export")
+    parser.add_argument("--fingerprint", required=True)
+    parser.add_argument("--output", required=True)
+    options = parser.parse_args(args)
+    if not re.fullmatch(r"[0-9A-F]{40,64}", options.fingerprint):
+        raise ValueError("fingerprint must come from pgp_keys")
+    try:
+        atomic_create_bytes(safe_realpath(options.output), pgp.export(options.fingerprint), mode=0o644)
+    except FileExistsError as error:
+        raise ValueError(localized("a file already exists at {path}", path=options.output)) from error
+    return {"path": options.output, "object": _reference("attachment-file", options.output)}
+
+
+def cmd_pgp_remove(args: list[str]) -> dict:
+    parser = _parser("pgp_remove")
+    parser.add_argument("--fingerprint", required=True)
+    parser.add_argument("--confirm", nargs="?", const=True, required=True, choices=[True])
+    options = parser.parse_args(args)
+    if not re.fullmatch(r"[0-9A-F]{40,64}", options.fingerprint):
+        raise ValueError("fingerprint must come from pgp_keys")
+    pgp.remove(options.fingerprint)
+    return {"keys": _public_keys(pgp.keys())}
+
+
+def cmd_upload(args: list[str]) -> dict:
+    """Receive a file in pieces from a page that cannot name files of this computer."""
+    parser = _parser("upload")
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--data", required=True, type=json.loads)
+    parser.add_argument("--path")
+    options = parser.parse_args(args)
+    root = Path(_private_directory("uploads"))
+    for earlier in root.iterdir():
+        if time.time() - earlier.stat().st_mtime > 86400:
+            shutil.rmtree(earlier, ignore_errors=True)
+    if options.path:
+        path = Path(options.path)
+        if path.parent.parent != root or ".." in path.parts or not path.is_file():
+            raise ValueError("path must come from an earlier upload")
+    else:
+        name = os.path.basename(options.name).strip(". ")[:150] or "file"
+        path = root / str(uuid.uuid4()) / name
+        path.parent.mkdir(mode=0o700)
+    content = b"".join(base64.b64decode(piece, validate=True) for piece in options.data)
+    size = (path.stat().st_size if path.exists() else 0) + len(content)
+    if size > MAX_OUTGOING_BYTES:
+        raise ValueError(localized("attachments can have at most 25 MB together"))
+    with open(path, "ab") as target:
+        target.write(content)
+    return {"path": str(path), "size": size}
 
 
 def cmd_invite_reply(args: list[str]) -> dict:
@@ -1731,7 +2479,7 @@ def cmd_invite_reply(args: list[str]) -> dict:
         calendar_reply=invite.answer(ics, account["email"], options.response),
         in_reply_to=row["rfc_message_id"],
     )
-    transport.send_remote(_with_password(account), message)
+    transport.send_remote(_with_password(account), transport.to_wire(message))
     with _mailbox_rw() as conn:
         conn.execute(
             "INSERT OR REPLACE INTO invite_answers VALUES (?, ?, ?)",
@@ -1799,7 +2547,7 @@ def cmd_attachment_download(args: list[str]) -> dict:
     ):
         raise ValueError("attachment must be its native MIME part identifier")
     if not 1 <= options.max_bytes <= MAX_ATTACHMENT_BYTES:
-        raise ValueError(localized("max-bytes must be between 1 and 16777216"))
+        raise ValueError(localized("max-bytes must be between 1 and 67108864"))
     path = safe_realpath(options.output)
     if not os.path.isabs(options.output) or path != options.output:
         raise ValueError(localized("attachment output must be absolute and canonical"))
@@ -1979,7 +2727,7 @@ def _save_folders(account_id: str, folders: list[dict]) -> None:
             if row["id"] in kept:
                 continue
             if row["id"] not in order:
-                for table, column in (("messages", "folder_id"), ("attachments", "folder_id"), ("copies", "folder_id"), ("folders", "id")):
+                for table, column in _FOLDER_TABLES:
                     conn.execute(f"DELETE FROM {table} WHERE account_id = ? AND {column} = ?", key)
             elif row["remote"]:
                 # Its messages went with it. The next one put here creates the folder again.
@@ -2000,7 +2748,7 @@ def _announce(account_id: str) -> tuple[int, str | None]:
                 "SELECT * FROM messages WHERE account_id = ? AND announced = 0 ORDER BY date_ms", (account_id,)
             ).fetchall()
         ]
-        conn.execute("UPDATE messages SET announced = 1 WHERE account_id = ?", (account_id,))
+        conn.execute("UPDATE messages SET announced = 1 WHERE account_id = ? AND announced = 0", (account_id,))
     published, problem = 0, None
     for message in arrived:
         key = hashlib.sha256(
@@ -2027,10 +2775,8 @@ def _announce(account_id: str) -> tuple[int, str | None]:
             for message in arrived
         ]
     for title, text in notes:
-        try:
-            app.notify(title, text)
-        except (OSError, RuntimeError, kernel.KernelDenied, kernel.KernelUnavailable):
-            break  # The owner may have turned notifications off.
+        if not _notify(title, text):
+            break
     return published, problem
 
 
@@ -2065,13 +2811,19 @@ def cmd_sync(args: list[str]) -> dict:
                             _upload_local(mailbox, remotes, account, "Sent")
                     for folder_id in sorted(chosen, key=lambda item: item != "INBOX"):
                         _sync_folder(mailbox, account, folder_id, chosen[folder_id], older=options.older)
+                    with _mailbox_ro() as conn:
+                        rules = _rules(conn, options.account)
+                        arrived = conn.execute(
+                            "SELECT * FROM messages WHERE account_id = ? AND folder_id = 'INBOX' AND announced = 0", (options.account,)
+                        ).fetchall()
+                    _apply_rules(account, rules, [dict(row) for row in arrived], opened=(mailbox, remotes))
             except Exception as error:
                 _note_sync(options.account, str(error))
                 raise
             _note_sync(options.account, "")
         if options.reset:
             with _mailbox_rw() as conn:
-                conn.execute("UPDATE messages SET announced = 1 WHERE account_id = ?", (options.account,))
+                conn.execute("UPDATE messages SET announced = 1 WHERE account_id = ? AND announced = 0", (options.account,))
         published, problem = _announce(options.account)
         return {
             "provider": "yuos-mail",
@@ -2091,7 +2843,21 @@ def _note_sync(account_id: str, error: str) -> None:
             return
     with _mailbox_rw() as conn:
         conn.execute("UPDATE accounts SET sync_error = ? WHERE id = ?", (error, account_id))
+        if not error:
+            # The service answers again, so letters that waited for it go out now.
+            conn.execute(
+                "UPDATE messages SET due_ms = ? WHERE account_id = ? AND folder_id = 'Outbox' AND problem = '' AND attempts > 0",
+                (_now(), account_id),
+            )
 
+
+OPERATIONS = (
+    "accounts", "account_update", "account_remove", "folders", "folder_create", "folder_rename", "folder_remove",
+    "folder_empty", "list", "search", "read", "native_message", "native_draft", "send", "outbox_cancel", "outbox_send",
+    "draft_save", "draft_send", "move", "mark", "delete", "batch", "batch_delete", "snooze", "unsubscribe", "block", "rules", "rule_add",
+    "rule_remove", "pgp_keys", "pgp_create", "pgp_import", "pgp_export", "pgp_remove", "invite_reply", "invite_respond",
+    "attachment_download", "attachment_file", "upload", "message_images", "sync", "draft",
+)
 
 _DRAFT_SYSTEMS = {
     "formal": (
@@ -2230,37 +2996,36 @@ def _request_guard(command: str, args: list[str], handler) -> dict:
         os.close(descriptor)
 
 
+_EVENTS = {
+    "send": "message.sent",
+    "draft_send": "message.sent",
+    "outbox_send": "message.sent",
+    "draft_save": "draft.saved",
+    "move": "message.moved",
+    "delete": "message.deleted",
+    "attachment_download": "attachment.downloaded",
+}
+
+
+def _publish(kind: str, payload: dict, unique: str) -> str | None:
+    """Tell the rest of the system what happened. Returns why it could not."""
+    payload = {"provider": "yuos-mail", **payload}
+    digest = hashlib.sha256(json.dumps([kind, payload, unique], sort_keys=True).encode("utf-8")).hexdigest()
+    try:
+        events.publish(kind, f"mutation-{digest}", payload=payload)
+    except Exception as error:
+        return str(error)
+    return None
+
+
 def run(command: str, args: list[str]) -> dict:
     from yuos_sdk.canonical_argv import normalize_argparse_booleans
 
     args = normalize_argparse_booleans(
         args,
-        bool_flags={"unread", "starred", "confirm", "reset", "mark_read", "remote", "older", "default"},
+        bool_flags={"unread", "starred", "confirm", "reset", "mark_read", "remote", "older", "default", "sign", "encrypt", "star"},
     )
-    handlers = {
-        "accounts": cmd_accounts,
-        "account_update": cmd_account_update,
-        "account_remove": cmd_account_remove,
-        "folders": cmd_folders,
-        "sync": cmd_sync,
-        "native_message": cmd_native_message,
-        "native_draft": cmd_native_draft,
-        "send": cmd_send,
-        "search": cmd_search,
-        "list": cmd_list,
-        "read": cmd_read,
-        "draft_save": cmd_draft_save,
-        "draft_send": cmd_draft_send,
-        "move": cmd_move,
-        "mark": cmd_mark,
-        "delete": cmd_delete,
-        "invite_respond": cmd_invite_respond,
-        "invite_reply": cmd_invite_reply,
-        "attachment_file": cmd_attachment_file,
-        "attachment_download": cmd_attachment_download,
-        "message_images": cmd_message_images,
-        "draft": cmd_draft,
-    }
+    handlers = {name: globals()[f"cmd_{name}"] for name in OPERATIONS}
     handler = handlers.get(command)
     if handler is None:
         return {"error": f"unknown command: {command}"}
@@ -2269,17 +3034,10 @@ def run(command: str, args: list[str]) -> dict:
         result = _request_guard(command, args, handler) if command in guarded_ops else handler(args)
         if command != "draft" and isinstance(result, dict):
             result = {**result, "provider": "yuos-mail"}
-        kinds = {
-            "send": "message.sent",
-            "draft_send": "message.sent",
-            "draft_save": "draft.saved",
-            "move": "message.moved",
-            "delete": "message.deleted",
-            "attachment_download": "attachment.downloaded",
-        }
-        if command in kinds and "error" not in result:
+        kind = _EVENTS.get(command)
+        # A letter that waits in the Outbox is announced once it is sent.
+        if kind and "error" not in result and (kind != "message.sent" or result["sent"]):
             reference = result.get("object") or result.get("draft", {}).get("object")
-            payload = {"provider": "yuos-mail", "account": result.get("account"), "object": reference}
             request_key = next(
                 (token.partition("=")[2] for token in args if token.startswith("--request-id=")),
                 None,
@@ -2288,22 +3046,12 @@ def run(command: str, args: list[str]) -> dict:
                 request_key = args[args.index("--request-id") + 1]
             if request_key is None and result.get("id") is None and reference is None:
                 request_key = str(uuid.uuid4())
-            key = "mutation-" + hashlib.sha256(
-                json.dumps(
-                    {
-                        "operation": command,
-                        "payload": payload,
-                        "id": result.get("id"),
-                        "draft_id": result.get("draft_id"),
-                        "request": request_key,
-                    },
-                    sort_keys=True,
-                ).encode("utf-8")
-            ).hexdigest()
-            try:
-                events.publish(kinds[command], key, payload=payload)
-            except Exception as error:
-                result = {**result, "event_error": str(error), "effects_not_repeated": True}
+            problem = _publish(
+                kind, {"account": result.get("account"), "object": reference},
+                json.dumps([command, result.get("id"), result.get("draft_id"), request_key]),
+            )
+            if problem:
+                result = {**result, "event_error": problem, "effects_not_repeated": True}
         return result
     except SystemExit:
         return {"error": "invalid Email arguments; use the declared Yu Mail tool schema"}
@@ -2329,11 +3077,7 @@ def run(command: str, args: list[str]) -> dict:
 
 from yuos_sdk.app import command as _sdk_command  # noqa: E402
 
-for _operation in (
-    "accounts", "account_update", "account_remove", "folders", "list", "search", "read", "native_message",
-    "native_draft", "send", "draft_save", "draft_send", "move", "mark", "delete", "invite_reply",
-    "attachment_download", "attachment_file", "message_images", "sync", "draft",
-):
+for _operation in OPERATIONS:
     _sdk_command(_operation)(lambda args, _op=_operation: run(_op, args))
 
 

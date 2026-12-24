@@ -129,3 +129,79 @@ answer-sent = Your answer was sent.
 search-server = Search the mail server
 syncing = Getting mail…
 error-recipient = Add at least one recipient.
+
+folder-outbox = Outbox
+folder-snoozed = Snoozed
+new-folder = New folder
+rename-folder = Rename folder
+folder-name = Name
+delete-folder = Delete folder
+delete-folder-sure = Delete it with its mail
+empty = Empty
+empty-sure = Delete everything forever
+picked = { $count } selected
+pick-all = Select all
+mark-read = Mark as read
+moved-many = { $count } messages moved.
+snooze = Remind me later
+snoozed = It comes back at { $time }.
+returned = Back in the inbox.
+comes-back = Comes back at { $time }
+return-now = Return now
+this-evening = This evening
+tomorrow = Tomorrow
+weekend = This weekend
+next-week = Next week
+choose-time = Choose a time…
+weekdays = Mo Tu We Th Fr Sa Su
+send-later = Send later
+send-then = Schedule
+remind-then = Remind me
+error-time = Enter a time in the future, such as 08:00.
+scheduled = It will be sent at { $time }.
+goes-out = Will be sent at { $time }
+trying-again = The mail server did not answer. Mail keeps trying.
+send-now = Send now
+unsubscribe = Unsubscribe
+unsubscribed = You left this mailing list.
+block = Block sender
+blocked = Mail from { $name } now goes to Junk.
+print = Print
+picture = Picture
+tab-general = General
+tab-rules = Rules
+tab-keys = PGP
+add-alias = Add another address to send from
+rule-sender = Sender contains
+rule-subject = Subject contains
+rule-recipient = Recipient contains
+add-rule = Add rule
+sign = Sign
+encrypt = Encrypt
+seal-signed = The signature is the sender’s
+seal-unverified = The signature could not be checked
+seal-invalid = The message was changed after it was signed
+seal-encrypted = Encrypted
+seal-locked = No key on this computer opens it
+create-key = Create a key
+creating-key = Creating…
+import-key = Import a key
+export-key = Save public key
+delete-key = Delete key
+key-password = Password of { $name }
+add-key = Add this key
+key-added = Key added.
+month = { $month ->
+     [1] January
+     [2] February
+     [3] March
+     [4] April
+     [5] May
+     [6] June
+     [7] July
+     [8] August
+     [9] September
+     [10] October
+     [11] November
+    *[12] December
+} { $year }

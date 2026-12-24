@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 mod compose;
+mod later;
+mod settings;
 mod view;
 
 use crate::backend::{
-    self, Account, AiAction, AiProgress, Contact, EVERY, Folder, FullMessage, MessageSummary,
-    Proposal, Query, STARRED, SystemAccounts,
+    self, Account, AiAction, AiProgress, Contact, EVERY, Folder, FullMessage, Key as PgpKey,
+    MessageSummary, Moved, Proposal, Query, Queued, STARRED, SystemAccounts,
 };
-use crate::page::{Images, Page};
-use crate::{fl, service, writing};
+use crate::page::{Images, Page, Pictures};
+use crate::{fl, service, time, writing};
 use compose::ComposeState;
 use cosmic::app::{Core, CosmicFlags, Task};
 use cosmic::iced::keyboard::key::Named;
-use cosmic::iced::keyboard::{Event as KeyEvent, Key};
-use cosmic::iced::widget::{scrollable, text_editor};
+use cosmic::iced::keyboard::{Event as KeyEvent, Key, Modifiers};
+use cosmic::iced::widget::scrollable;
 use cosmic::iced::{Event, Subscription, event, window};
 use cosmic::widget::text_input;
 use cosmic::{Application, ApplicationExt, Element, action};
@@ -21,6 +23,8 @@ use std::time::{Duration, SystemTime};
 
 /// Messages shown at first, and added each time the list reaches its end.
 const PAGE: usize = 50;
+/// Seconds in which the owner can take a letter back.
+const REGRET: i64 = 10;
 
 pub struct Flags {
     /// What the window opens with: a message, `mailto:` or an App link.
@@ -93,19 +97,6 @@ struct AddAccountState {
     error: Option<String>,
 }
 
-/// Settings of an account that already exists.
-#[derive(Debug)]
-struct AccountForm {
-    account: Account,
-    name: String,
-    signature: text_editor::Content,
-    password: String,
-    /// The owner pressed Remove once.
-    removing: bool,
-    busy: bool,
-    error: Option<String>,
-}
-
 /// Yu AI's work on the open message.
 #[derive(Debug)]
 struct Assistant {
@@ -129,6 +120,12 @@ pub enum Menu {
     Assistant,
     More,
     Senders,
+    Later,
+    PickedLater,
+    PickedMove,
+    SendLater,
+    Folder,
+    RuleFolder,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,12 +137,22 @@ pub enum AccountField {
     Smtp,
 }
 
-/// A move the owner can take back.
-#[derive(Clone, Debug)]
-pub struct Moved {
-    account: String,
-    id: String,
-    from: String,
+/// What the notice on screen can take back.
+#[derive(Debug)]
+enum Undo {
+    Moves(Vec<Moved>),
+    /// A letter that has not left yet. What the owner wrote comes back as it was,
+    /// or from the draft it was sent from.
+    Letter(Queued, Option<Box<ComposeState>>),
+}
+
+/// A name for a new folder, or a new name for one.
+#[derive(Debug, Default)]
+struct FolderForm {
+    folder: Option<String>,
+    name: String,
+    busy: bool,
+    error: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -161,6 +168,8 @@ pub enum Message {
     ToggleMenu(Menu),
     CloseMenus,
     DismissNotice,
+    Undo,
+    Modifiers(Modifiers),
     Tick,
 
     AccountsLoaded(Result<Vec<Account>, String>, Option<String>),
@@ -175,15 +184,17 @@ pub enum Message {
     SubmitPassword,
     SignIn(Provider),
     AccountConnected(Result<String, String>),
-    EditAccount(String),
-    EditFieldChanged(AccountField, String),
-    EditSignature(text_editor::Action),
-    SaveAccount,
-    RemoveAccount,
-    AccountSaved(Result<(), String>),
+    Settings(settings::Change),
 
     FoldersLoaded(Result<Vec<Folder>, String>),
     FolderSelected(String),
+    NameFolder(Option<String>),
+    FolderName(String),
+    SaveFolder,
+    FolderSaved(Result<(), String>),
+    /// Delete a folder or all of its messages, once the owner asked twice.
+    RemoveFolder,
+    EmptyFolder,
     SearchChanged(String),
     SearchEverywhere,
     SetUnreadOnly(bool),
@@ -197,6 +208,16 @@ pub enum Message {
     MailboxAnswer(u64, AiProgress),
     CloseAnswer,
 
+    RowPressed(String),
+    /// The pointer came to an avatar, or left it.
+    Pointed(String, bool),
+    TogglePicked(String),
+    PickAll,
+    ClearPicked,
+    MarkPicked(&'static str),
+    MovePicked(String),
+    DeletePicked,
+    Later(later::Change),
     MessageSelected(String),
     MessageLoaded(Result<FullMessage, String>),
     LinkedMessageLoaded(Result<FullMessage, String>),
@@ -204,6 +225,7 @@ pub enum Message {
     ShowImages,
     ImagesLoaded(String, Result<Images, String>),
     OpenLink(String),
+    OpenAttachment(String),
     SaveAttachment(String, String),
     AttachmentSaved(Result<bool, String>),
     ToggleStar,
@@ -211,8 +233,19 @@ pub enum Message {
     Marked(Result<Option<String>, String>),
     MoveSelected(String),
     DeleteSelected,
-    MovedTo(Moved, Result<String, String>),
-    UndoMove(Moved),
+    Moved(Result<Vec<Moved>, String>),
+    Snoozed(Option<String>, Result<(), String>),
+    ReturnNow,
+    Unsubscribe,
+    Unsubscribed(Result<Option<String>, String>),
+    Block,
+    Print,
+    EditQueued,
+    SendQueued,
+    QueuedSent(Result<(), String>),
+    TakenBack(Result<String, String>),
+    DraftBack(Result<FullMessage, String>),
+    KeysLoaded(Result<Vec<PgpKey>, String>),
     Changed(Result<(), String>),
     AnswerInvitation(&'static str),
     InvitationAnswered(Result<(), String>),
@@ -226,12 +259,14 @@ pub enum Message {
     CloseAssistant,
 
     Compose,
-    Reply { all: bool },
+    Reply {
+        all: bool,
+    },
     ReplyWith(String),
     Forward,
     EditDraft,
     SendDraft,
-    DraftSent(Result<Option<String>, String>),
+    DraftSent(Result<Queued, String>),
     Letter(compose::Change),
 }
 
@@ -249,6 +284,10 @@ pub struct MailApp {
     /// Neither this computer nor the service has older messages.
     exhausted: bool,
     loading_older: bool,
+    /// Messages chosen for one action together.
+    picked: Vec<String>,
+    pointed: Option<String>,
+    modifiers: Modifiers,
     selected_id: Option<String>,
     selected: Option<FullMessage>,
     page: Option<Page>,
@@ -266,10 +305,15 @@ pub struct MailApp {
     notice: Option<String>,
     /// How long the notice has been up, in ticks.
     notice_age: u8,
-    undo: Option<Moved>,
+    undo: Option<Undo>,
     assistant: Option<Assistant>,
     add_account: Option<AddAccountState>,
-    account_form: Option<AccountForm>,
+    account_form: Option<settings::AccountForm>,
+    folder_form: Option<FolderForm>,
+    later: Option<later::Later>,
+    /// The owner asked once for something that cannot be undone.
+    sure: bool,
+    keys: Vec<PgpKey>,
     compose: Option<ComposeState>,
     /// When the mailbox last changed, by any part of Mail.
     changed_at: Option<SystemTime>,
@@ -319,6 +363,15 @@ fn load_system_accounts() -> Task<Message> {
     Task::perform(backend::system_accounts(), |result| {
         action::app(Message::SystemAccountsLoaded(result))
     })
+}
+
+fn flag(message: &mut MessageSummary, state: &str) {
+    match state {
+        "read" => message.unread = false,
+        "unread" => message.unread = true,
+        "starred" => message.starred = true,
+        _ => message.starred = false,
+    }
 }
 
 fn scroll_to_top(id: cosmic::widget::Id) -> Task<Message> {
@@ -399,12 +452,7 @@ impl MailApp {
         let listed = self.messages.iter_mut().filter(|item| &item.id == id);
         let open = self.selected.iter_mut().map(|open| &mut open.summary);
         for item in listed.chain(open.filter(|item| &item.id == id)) {
-            match state {
-                "read" => item.unread = false,
-                "unread" => item.unread = true,
-                "starred" => item.starred = true,
-                _ => item.starred = false,
-            }
+            flag(item, state);
         }
         Task::perform(
             backend::mark(message.summary.account.clone(), id.clone(), state),
@@ -418,6 +466,117 @@ impl MailApp {
         self.page = None;
         self.assistant = None;
         self.menu = None;
+        self.sure = false;
+    }
+
+    fn picked_messages(&self) -> Vec<MessageSummary> {
+        let picked = |message: &&MessageSummary| self.picked.contains(&message.id);
+        self.messages.iter().filter(picked).cloned().collect()
+    }
+
+    /// The messages between the last picked one and this one, both included.
+    fn pick_range(&mut self, id: &str) {
+        let place = |id: &str| self.messages.iter().position(|item| item.id == id);
+        let from = self.picked.last().and_then(|last| place(last));
+        let (Some(to), Some(from)) = (place(id), from.or_else(|| place(id))) else {
+            return;
+        };
+        for message in &self.messages[from.min(to)..=from.max(to)] {
+            if !self.picked.contains(&message.id) {
+                self.picked.push(message.id.clone());
+            }
+        }
+    }
+
+    /// Take messages out of the list before the service answers.
+    fn drop_rows(&mut self, gone: &[MessageSummary]) -> Task<Message> {
+        self.picked.clear();
+        self.menu = None;
+        let gone = |id: &str| gone.iter().any(|item| item.id == id);
+        let open = self.selected_id.clone().filter(|id| gone(id));
+        let next = if open.is_some() {
+            self.leave_message()
+        } else {
+            Task::none()
+        };
+        self.messages.retain(|item| !gone(&item.id));
+        next
+    }
+
+    /// Move messages to Trash, or delete those for good that are already there.
+    fn discard(&mut self, messages: Vec<MessageSummary>) -> Task<Message> {
+        let last = |message: &MessageSummary| {
+            matches!(message.folder.as_str(), "Trash" | "Junk" | "Drafts")
+        };
+        let (deleted, moved): (Vec<_>, Vec<_>) = messages.into_iter().partition(last);
+        if deleted.is_empty() {
+            return self.relocate(moved, "Trash".into());
+        }
+        let next = self.drop_rows(&deleted);
+        let stored = Task::perform(backend::delete_all(deleted), |result| {
+            action::app(Message::Changed(result))
+        });
+        Task::batch([next, stored, self.relocate(moved, "Trash".into())])
+    }
+
+    fn in_outbox(&self) -> bool {
+        self.open_queued().is_some()
+    }
+
+    fn open_queued(&self) -> Option<Queued> {
+        let summary = &self.selected.as_ref()?.summary;
+        (summary.folder == "Outbox").then(|| Queued {
+            account: summary.account.clone(),
+            id: summary.id.clone(),
+        })
+    }
+
+    fn relocate(&mut self, messages: Vec<MessageSummary>, folder: String) -> Task<Message> {
+        let moving: Vec<_> = messages
+            .into_iter()
+            .filter(|message| message.folder != folder)
+            .collect();
+        if moving.is_empty() {
+            return Task::none();
+        }
+        let next = self.drop_rows(&moving);
+        let stored = Task::perform(backend::move_all(moving, folder), |result| {
+            action::app(Message::Moved(result))
+        });
+        Task::batch([next, stored])
+    }
+
+    /// Hide messages until a time, or bring them back now.
+    fn snooze(&mut self, picked: bool, until: Option<jiff::civil::DateTime>) -> Task<Message> {
+        let messages = if picked {
+            self.picked_messages()
+        } else {
+            let open = self.selected.iter();
+            open.map(|message| message.summary.clone()).collect()
+        };
+        if messages.is_empty() {
+            return Task::none();
+        }
+        let shown = until.map(view::short_moment);
+        let next = self.drop_rows(&messages);
+        let stored = Task::perform(
+            backend::snooze(messages, until.map(later::plain)),
+            move |result| action::app(Message::Snoozed(shown.clone(), result)),
+        );
+        Task::batch([next, stored])
+    }
+
+    /// The addresses the owner sends from, as `(account, sender)`. An empty
+    /// sender stands for the account's own address.
+    fn identities(&self) -> Vec<(&Account, &str)> {
+        self.own_accounts()
+            .flat_map(|account| {
+                let aliases = account.aliases.iter().map(String::as_str);
+                std::iter::once("")
+                    .chain(aliases)
+                    .map(move |alias| (account, alias))
+            })
+            .collect()
     }
 
     /// Take the open message out of the list and show the one after it.
@@ -500,6 +659,8 @@ impl MailApp {
         self.loading_older = false;
         self.searched_everywhere = false;
         self.question = None;
+        self.picked.clear();
+        self.sure = false;
         Task::batch([scroll_to_top(view::list_id()), self.reload_messages()])
     }
 
@@ -540,23 +701,6 @@ impl MailApp {
         });
         Task::run(progress, move |part| action::app(Message::Ai(run, part)))
     }
-
-    fn save_account(&mut self) -> Task<Message> {
-        let Some(form) = &mut self.account_form else {
-            return Task::none();
-        };
-        form.busy = true;
-        form.error = None;
-        Task::perform(
-            backend::update_account(
-                form.account.id.clone(),
-                form.name.trim().to_string(),
-                form.signature.text().trim().to_string(),
-                form.password.clone(),
-            ),
-            |result| action::app(Message::AccountSaved(result)),
-        )
-    }
 }
 
 impl Application for MailApp {
@@ -590,6 +734,9 @@ impl Application for MailApp {
             limit: PAGE,
             exhausted: false,
             loading_older: false,
+            picked: Vec::new(),
+            pointed: None,
+            modifiers: Modifiers::default(),
             selected_id: None,
             selected: None,
             page: None,
@@ -610,6 +757,10 @@ impl Application for MailApp {
             assistant: None,
             add_account: None,
             account_form: None,
+            folder_form: None,
+            later: None,
+            sure: false,
+            keys: Vec::new(),
             compose: None,
             changed_at: None,
             listing: 0,
@@ -673,17 +824,42 @@ impl Application for MailApp {
             Message::ToggleMenu(menu) => {
                 self.menu = (self.menu != Some(menu)).then_some(menu);
             }
-            Message::CloseMenus => self.menu = None,
+            Message::CloseMenus => {
+                self.menu = None;
+                self.sure = false;
+            }
             Message::DismissNotice => {
                 self.notice = None;
                 self.undo = None;
             }
+            Message::Undo => {
+                self.notice = None;
+                match self.undo.take() {
+                    Some(Undo::Moves(moves)) => {
+                        return Task::perform(backend::move_back(moves), |result| {
+                            action::app(Message::Changed(result))
+                        });
+                    }
+                    Some(Undo::Letter(queued, letter)) => {
+                        let back = Task::perform(backend::take_back(queued.clone()), |result| {
+                            action::app(Message::TakenBack(result))
+                        });
+                        self.undo = Some(Undo::Letter(queued, letter));
+                        return back;
+                    }
+                    None => {}
+                }
+            }
+            Message::Modifiers(modifiers) => self.modifiers = modifiers,
             Message::Escape => {
                 if self.menu.take().is_some() {
+                } else if self.later.take().is_some() || self.folder_form.take().is_some() {
                 } else if self.compose.is_some() {
                     return self.close_letter(false);
                 } else if self.add_account.is_some() || self.account_form.is_some() {
                     return self.update(Message::CloseDialog);
+                } else if !self.picked.is_empty() {
+                    self.picked.clear();
                 } else {
                     self.close_reader();
                 }
@@ -692,11 +868,23 @@ impl Application for MailApp {
                 if self.compose.is_some()
                     || self.add_account.is_some()
                     || self.account_form.is_some()
+                    || self.folder_form.is_some()
+                    || self.later.is_some()
                 {
                     return Task::none();
                 }
-                let open = self.selected.is_some();
+                let picked = !self.picked.is_empty();
+                let open = self.selected.is_some() && !self.in_outbox();
                 return match key {
+                    'z' if self.undo.is_some() => self.update(Message::Undo),
+                    'e' if picked => self.update(Message::MovePicked("Archive".into())),
+                    's' if picked => self.update(Message::MarkPicked("starred")),
+                    'u' if picked => self.update(Message::MarkPicked("unread")),
+                    '\u{7f}' if picked => self.update(Message::DeletePicked),
+                    'x' => match self.selected_id.clone() {
+                        Some(id) => self.update(Message::TogglePicked(id)),
+                        None => Task::none(),
+                    },
                     'c' => self.update(Message::Compose),
                     '/' => text_input::focus(view::search_id()),
                     'j' => self.step(true),
@@ -713,7 +901,11 @@ impl Application for MailApp {
             }
             Message::Tick => {
                 self.notice_age = self.notice_age.saturating_add(1);
-                if self.notice_age > 3 {
+                let ticks = match &self.undo {
+                    Some(Undo::Letter(..)) => REGRET / 2 - 1,
+                    _ => 3,
+                };
+                if i64::from(self.notice_age) > ticks {
                     self.notice = None;
                     self.undo = None;
                 }
@@ -764,6 +956,7 @@ impl Application for MailApp {
                         self.close_reader();
                     }
                 }
+                self.finish_letter();
                 return self.reload_folders();
             }
             Message::AccountsLoaded(Err(error), _) => {
@@ -889,65 +1082,12 @@ impl Application for MailApp {
                     state.error = Some(error);
                 }
             }
-            Message::EditAccount(id) => {
-                self.menu = None;
-                self.account_form = self.account(&id).cloned().map(|account| AccountForm {
-                    name: account.name.clone(),
-                    signature: text_editor::Content::with_text(&account.signature),
-                    account,
-                    password: String::new(),
-                    removing: false,
-                    busy: false,
-                    error: None,
-                });
-            }
-            Message::EditFieldChanged(field, value) => {
-                if let Some(form) = &mut self.account_form {
-                    match field {
-                        AccountField::Password => form.password = value,
-                        _ => form.name = value,
-                    }
-                }
-            }
-            Message::EditSignature(action) => {
-                if let Some(form) = &mut self.account_form {
-                    form.signature.perform(action);
-                }
-            }
-            Message::SaveAccount => return self.save_account(),
-            Message::RemoveAccount => {
-                let Some(form) = &mut self.account_form else {
-                    return Task::none();
-                };
-                if !form.removing {
-                    form.removing = true;
-                    return Task::none();
-                }
-                form.busy = true;
-                if self.accounts.len() == 1 {
-                    backend::keep_in_sync(false);
-                }
-                let id = self
-                    .account_form
-                    .as_ref()
-                    .map(|form| form.account.id.clone());
-                return Task::perform(backend::remove_account(id.unwrap_or_default()), |result| {
-                    action::app(Message::AccountSaved(result))
-                });
-            }
-            Message::AccountSaved(Ok(())) => {
-                self.account_form = None;
-                return self.reload_accounts(None);
-            }
-            Message::AccountSaved(Err(error)) => {
-                if let Some(form) = &mut self.account_form {
-                    form.busy = false;
-                    form.error = Some(error);
-                }
-            }
+            Message::Settings(change) => return self.change_settings(change),
 
             Message::FoldersLoaded(Ok(mut folders)) => {
-                let after_inbox = folders.iter().position(|folder| folder.id == "INBOX");
+                let after_inbox = folders
+                    .iter()
+                    .rposition(|folder| matches!(folder.id.as_str(), "INBOX" | "Snoozed"));
                 folders.insert(
                     after_inbox.map_or(0, |at| at + 1),
                     Folder {
@@ -975,6 +1115,91 @@ impl Application for MailApp {
                 self.loading_messages = true;
                 self.close_reader();
                 return self.restart_list();
+            }
+            Message::NameFolder(folder) => {
+                self.menu = None;
+                let known = self
+                    .folders
+                    .iter()
+                    .find(|item| Some(&item.id) == folder.as_ref());
+                let name = known.map_or("", |item| item.name.as_str());
+                self.folder_form = Some(FolderForm {
+                    name: name.rsplit(['/', '.']).next().unwrap_or(name).to_string(),
+                    folder,
+                    ..FolderForm::default()
+                });
+                return text_input::focus(view::field_id("folder-name"));
+            }
+            Message::FolderName(name) => {
+                if let Some(form) = &mut self.folder_form {
+                    form.name = name;
+                    form.error = None;
+                }
+            }
+            Message::SaveFolder => {
+                let account = self.active_account.clone().filter(|id| id != EVERY);
+                let (Some(form), Some(account)) = (&mut self.folder_form, account) else {
+                    return Task::none();
+                };
+                let name = form.name.trim().to_string();
+                if name.is_empty() || form.busy {
+                    return Task::none();
+                }
+                form.busy = true;
+                let done = |result| action::app(Message::FolderSaved(result));
+                return match form.folder.clone() {
+                    Some(folder) => {
+                        Task::perform(backend::rename_folder(account, folder, name), done)
+                    }
+                    None => Task::perform(backend::create_folder(account, name), done),
+                };
+            }
+            Message::FolderSaved(Ok(())) => {
+                let renamed = self.folder_form.take().and_then(|form| {
+                    let folder = form.folder?;
+                    let end = folder.rfind(['/', '.']).map_or(0, |mark| mark + 1);
+                    Some((
+                        folder.clone(),
+                        format!("{}{}", &folder[..end], form.name.trim()),
+                    ))
+                });
+                if let Some((_, now)) = renamed.filter(|(before, _)| *before == self.active_folder)
+                {
+                    self.active_folder = now;
+                    self.close_reader();
+                }
+                return self.reload_folders();
+            }
+            Message::FolderSaved(Err(error)) => {
+                if let Some(form) = &mut self.folder_form {
+                    form.busy = false;
+                    form.error = Some(error);
+                }
+            }
+            Message::RemoveFolder | Message::EmptyFolder if !self.sure => self.sure = true,
+            Message::RemoveFolder => {
+                self.menu = None;
+                self.sure = false;
+                if let Some(account) = self.active_account.clone() {
+                    let folder = std::mem::replace(&mut self.active_folder, "INBOX".into());
+                    self.close_reader();
+                    self.messages.clear();
+                    return Task::perform(backend::remove_folder(account, folder), |result| {
+                        action::app(Message::Changed(result))
+                    });
+                }
+            }
+            Message::EmptyFolder => {
+                self.sure = false;
+                if let Some(account) = self.active_account.clone() {
+                    self.close_reader();
+                    self.messages.clear();
+                    self.loading_messages = true;
+                    let folder = self.active_folder.clone();
+                    return Task::perform(backend::empty_folder(account, folder), |result| {
+                        action::app(Message::Changed(result))
+                    });
+                }
             }
             Message::SearchChanged(search) => {
                 self.search = search;
@@ -1016,6 +1241,9 @@ impl Application for MailApp {
                     self.exhausted = messages.len() <= self.messages.len();
                 }
                 self.messages = messages;
+                let listed = &self.messages;
+                self.picked
+                    .retain(|id| listed.iter().any(|item| &item.id == id));
             }
             Message::MessagesLoaded(_, Err(error)) => {
                 self.loading_messages = false;
@@ -1030,7 +1258,9 @@ impl Application for MailApp {
                     self.limit += PAGE;
                     return self.reload_messages();
                 }
-                if self.searching() || self.active_folder == STARRED {
+                if self.searching()
+                    || matches!(self.active_folder.as_str(), STARRED | "Snoozed" | "Outbox")
+                {
                     return Task::none();
                 }
                 let Some(account) = self.active_account.clone() else {
@@ -1100,8 +1330,56 @@ impl Application for MailApp {
             }
             Message::CloseAnswer => self.question = None,
 
+            Message::RowPressed(id) => {
+                if self.modifiers.shift() {
+                    self.pick_range(&id);
+                } else if self.modifiers.control() || !self.picked.is_empty() {
+                    return self.update(Message::TogglePicked(id));
+                } else {
+                    return self.update(Message::MessageSelected(id));
+                }
+            }
+            Message::Pointed(id, true) => self.pointed = Some(id),
+            Message::Pointed(id, false) => {
+                if self.pointed == Some(id) {
+                    self.pointed = None;
+                }
+            }
+            Message::TogglePicked(id) => {
+                match self.picked.iter().position(|picked| *picked == id) {
+                    Some(at) => drop(self.picked.remove(at)),
+                    None => self.picked.push(id),
+                }
+            }
+            Message::PickAll => {
+                self.picked = self.messages.iter().map(|item| item.id.clone()).collect();
+            }
+            Message::ClearPicked => self.picked.clear(),
+            Message::MarkPicked(state) => {
+                let messages = self.picked_messages();
+                self.picked.clear();
+                for item in &mut self.messages {
+                    if messages.iter().any(|picked| picked.id == item.id) {
+                        flag(item, state);
+                    }
+                }
+                return Task::perform(backend::mark_all(messages, state), |result| {
+                    action::app(Message::Marked(result))
+                });
+            }
+            Message::MovePicked(folder) => {
+                let messages = self.picked_messages();
+                return self.relocate(messages, folder);
+            }
+            Message::DeletePicked => {
+                let messages = self.picked_messages();
+                return self.discard(messages);
+            }
+            Message::Later(change) => return self.change_later(change),
+
             Message::MessageSelected(id) => {
                 self.selected_id = Some(id.clone());
+                self.pointed = None;
                 self.assistant = None;
                 self.menu = None;
                 return load_message(id);
@@ -1146,6 +1424,36 @@ impl Application for MailApp {
                 {
                     self.tell(error.to_string());
                 }
+            }
+            Message::OpenAttachment(id) => {
+                let Some(message) = &self.selected else {
+                    return Task::none();
+                };
+                let Some(file) = message.attachments.iter().find(|file| file.id == id) else {
+                    return Task::none();
+                };
+                let summary = &message.summary;
+                if file.content_type == "application/pgp-keys" {
+                    return Task::perform(
+                        backend::import_attached_key(summary.id.clone(), id),
+                        |result| {
+                            action::app(Message::Handed(result.map(|()| Some(fl!("key-added")))))
+                        },
+                    );
+                }
+                if view::runs(&file.name) {
+                    let name = file.name.clone();
+                    return self.update(Message::SaveAttachment(id, name));
+                }
+                return Task::perform(
+                    backend::open_attachment(
+                        summary.account.clone(),
+                        summary.id.clone(),
+                        id,
+                        file.name.clone(),
+                    ),
+                    |result| action::app(Message::Handed(result.map(|()| None))),
+                );
             }
             Message::SaveAttachment(attachment, name) => {
                 if let Some(message) = &self.selected {
@@ -1192,62 +1500,138 @@ impl Application for MailApp {
             }
             Message::Marked(Err(error)) => self.tell(error),
             Message::MoveSelected(folder) => {
-                let Some(message) = self
-                    .selected
-                    .as_ref()
-                    .map(|message| message.summary.clone())
-                else {
-                    return Task::none();
-                };
-                if message.folder == folder {
-                    return Task::none();
-                }
-                let moved = Moved {
-                    account: message.account.clone(),
-                    id: String::new(),
-                    from: message.folder,
-                };
-                let stored = Task::perform(
-                    backend::move_to(message.account, message.id, folder),
-                    move |result| action::app(Message::MovedTo(moved.clone(), result)),
-                );
-                return Task::batch([self.leave_message(), stored]);
+                self.menu = None;
+                let open = self.selected.iter();
+                let messages = open.map(|message| message.summary.clone()).collect();
+                return self.relocate(messages, folder);
             }
             Message::DeleteSelected => {
-                let Some(message) = self
-                    .selected
-                    .as_ref()
-                    .map(|message| message.summary.clone())
-                else {
+                let open = self.selected.iter();
+                let messages = open.map(|message| message.summary.clone()).collect();
+                return self.discard(messages);
+            }
+            Message::Moved(Ok(moves)) => {
+                self.tell(if moves.len() == 1 {
+                    fl!("moved")
+                } else {
+                    fl!("moved-many", count = moves.len())
+                });
+                self.undo = Some(Undo::Moves(moves));
+                return self.reload_folders();
+            }
+            Message::Moved(Err(error)) | Message::Changed(Err(error)) => {
+                self.tell(error);
+                return self.reload_folders();
+            }
+            Message::Snoozed(until, Ok(())) => {
+                self.tell(match until {
+                    Some(until) => fl!("snoozed", time = until),
+                    None => fl!("returned"),
+                });
+                return self.reload_folders();
+            }
+            Message::Snoozed(_, Err(error)) => {
+                self.tell(error);
+                return self.reload_folders();
+            }
+            Message::ReturnNow => return self.snooze(false, None),
+            Message::Unsubscribe => {
+                if let Some(message) = &self.selected {
+                    let summary = &message.summary;
+                    return Task::perform(
+                        backend::unsubscribe(summary.account.clone(), summary.id.clone()),
+                        |result| action::app(Message::Unsubscribed(result)),
+                    );
+                }
+            }
+            Message::Unsubscribed(Ok(Some(page))) => return self.update(Message::OpenLink(page)),
+            Message::Unsubscribed(Ok(None)) => {
+                self.tell(fl!("unsubscribed"));
+                if let Some(message) = &mut self.selected {
+                    message.unsubscribe.clear();
+                }
+            }
+            Message::Unsubscribed(Err(error)) => self.tell(error),
+            Message::Block => {
+                self.menu = None;
+                if let Some(message) = self.selected.clone() {
+                    let name = parse_sender(&message.summary.sender).0;
+                    let summary = message.summary;
+                    let next = self.drop_rows(std::slice::from_ref(&summary));
+                    let blocked =
+                        Task::perform(backend::block(summary.account, summary.id), move |result| {
+                            let notice = fl!("blocked", name = name.clone());
+                            action::app(Message::Handed(result.map(|()| Some(notice))))
+                        });
+                    return Task::batch([next, blocked]);
+                }
+            }
+            Message::Print => {
+                self.menu = None;
+                if let Some(message) = &self.selected {
+                    let pictures = self
+                        .page
+                        .as_ref()
+                        .map_or_else(Pictures::default, Page::pictures);
+                    return Task::perform(
+                        backend::print(
+                            message.summary.subject.clone(),
+                            view::printed(message),
+                            pictures,
+                        ),
+                        |result| action::app(Message::Handed(result.map(|()| None))),
+                    );
+                }
+            }
+            Message::EditQueued => {
+                if let Some(queued) = self.open_queued() {
+                    self.undo = Some(Undo::Letter(queued.clone(), None));
+                    return Task::perform(backend::take_back(queued), |result| {
+                        action::app(Message::TakenBack(result))
+                    });
+                }
+            }
+            Message::SendQueued => {
+                if let Some(queued) = self.open_queued() {
+                    self.tell(fl!("sending"));
+                    return Task::perform(backend::send_queued(queued), |result| {
+                        action::app(Message::QueuedSent(result))
+                    });
+                }
+            }
+            Message::QueuedSent(result) => {
+                self.tell(match result {
+                    Ok(()) => fl!("sent"),
+                    Err(error) => error,
+                });
+                self.close_reader();
+                return self.reload_folders();
+            }
+            Message::TakenBack(Ok(draft)) => {
+                let Some(Undo::Letter(queued, letter)) = self.undo.take() else {
                     return Task::none();
                 };
-                if !matches!(message.folder.as_str(), "Trash" | "Junk" | "Drafts") {
-                    return self.update(Message::MoveSelected("Trash".into()));
-                }
-                let deleted =
-                    Task::perform(backend::delete(message.account, message.id), |result| {
+                if let Some(letter) = letter {
+                    // The composer still has everything, so the draft is one copy too many.
+                    self.compose = Some(*letter);
+                    return Task::perform(backend::delete(queued.account, draft), |result| {
                         action::app(Message::Changed(result))
                     });
-                return Task::batch([self.leave_message(), deleted]);
+                }
+                self.close_reader();
+                self.active_folder = "Drafts".into();
+                let opened = Task::perform(backend::message(draft), |result| {
+                    action::app(Message::DraftBack(result))
+                });
+                return Task::batch([opened, self.reload_folders()]);
             }
-            Message::MovedTo(moved, Ok(id)) => {
-                self.tell(fl!("moved"));
-                self.undo = Some(Moved { id, ..moved });
-                return self.reload_folders();
+            Message::TakenBack(Err(error)) => self.tell(error),
+            Message::DraftBack(Ok(message)) => {
+                let opened = self.open_message(message);
+                return Task::batch([opened, self.edit_draft()]);
             }
-            Message::MovedTo(_, Err(error)) | Message::Changed(Err(error)) => {
-                self.tell(error);
-                self.undo = None;
-                return self.reload_folders();
-            }
-            Message::UndoMove(moved) => {
-                self.notice = None;
-                self.undo = None;
-                return Task::perform(
-                    backend::move_to(moved.account, moved.id, moved.from),
-                    |result| action::app(Message::Changed(result.map(drop))),
-                );
-            }
+            Message::DraftBack(Err(error)) => self.tell(error),
+            Message::KeysLoaded(result) => self.keys = result.unwrap_or_default(),
             Message::Changed(Ok(())) => return self.reload_folders(),
             Message::AnswerInvitation(response) => {
                 if let Some(message) = &mut self.selected {
@@ -1335,13 +1719,18 @@ impl Application for MailApp {
                 if let Some(message) = &self.selected {
                     let summary = &message.summary;
                     return Task::perform(
-                        backend::send_draft(summary.account.clone(), summary.id.clone()),
+                        backend::send_draft(
+                            summary.account.clone(),
+                            summary.id.clone(),
+                            time::seconds_from_now(REGRET),
+                        ),
                         |result| action::app(Message::DraftSent(result)),
                     );
                 }
             }
-            Message::DraftSent(Ok(problem)) => {
-                self.tell(problem.unwrap_or_else(|| fl!("sent")));
+            Message::DraftSent(Ok(queued)) => {
+                self.tell(fl!("sent"));
+                self.undo = Some(Undo::Letter(queued, None));
                 self.close_reader();
                 return self.reload_folders();
             }
@@ -1363,6 +1752,9 @@ impl Application for MailApp {
         let events = event::listen_with(|event, status, _id| match event {
             Event::Window(window::Event::CloseRequested) => Some(Message::WindowClose),
             Event::Window(window::Event::Rescaled(scale)) => Some(Message::Rescaled(scale)),
+            Event::Keyboard(KeyEvent::ModifiersChanged(modifiers)) => {
+                Some(Message::Modifiers(modifiers))
+            }
             Event::Keyboard(KeyEvent::KeyPressed { key, modifiers, .. }) => match key {
                 Key::Named(Named::Escape) => Some(Message::Escape),
                 _ if status == event::Status::Captured => None,
@@ -1370,6 +1762,9 @@ impl Application for MailApp {
                 Key::Character(text) if modifiers.control() => match text.as_str() {
                     "q" | "w" => Some(Message::WindowClose),
                     "n" => Some(Message::Compose),
+                    "a" => Some(Message::PickAll),
+                    "p" => Some(Message::Print),
+                    "z" => Some(Message::Undo),
                     _ => None,
                 },
                 Key::Character(text) if !modifiers.alt() && !modifiers.logo() => {

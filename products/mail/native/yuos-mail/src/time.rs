@@ -30,6 +30,18 @@ fn wall_clock(iso: &str) -> Option<Local> {
     })
 }
 
+/// Whether a moment still lies ahead.
+pub fn is_ahead(iso: &str) -> bool {
+    iso.parse::<jiff::Timestamp>()
+        .is_ok_and(|at| at > jiff::Timestamp::now())
+}
+
+/// A moment some seconds from now, for the engine.
+pub fn seconds_from_now(seconds: i64) -> String {
+    let at = jiff::Timestamp::now() + jiff::SignedDuration::from_secs(seconds);
+    at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
+}
+
 /// Today's date for a model that has to understand "next Monday".
 pub fn today_iso() -> String {
     now().map_or_else(String::new, |at| {
