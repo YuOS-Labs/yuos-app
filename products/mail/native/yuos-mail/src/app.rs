@@ -1,39 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+mod view;
+
 use crate::backend::{self, Account, Folder, FullMessage, MessageSummary, OAuthStatuses};
 use crate::fl;
-use crate::glass;
 use cosmic::app::{Core, Task};
-use cosmic::iced::alignment::{Horizontal, Vertical};
-use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::keyboard::{Event as KeyEvent, Key};
-use cosmic::iced::widget::{
-    Column, column, container, mouse_area, row, scrollable, stack, text_editor,
-};
-use cosmic::iced::{Alignment, Event, Length, Padding, Subscription, event, window};
-use cosmic::widget::space::{horizontal as horizontal_space, vertical as vertical_space};
-use cosmic::widget::{button, dropdown, icon, text, text_input};
-use cosmic::{Application, ApplicationExt, Apply, Element, action, font, theme};
-
-const APP_ICON_SVG: &[u8] = include_bytes!("../data/com.yuos.Mail.svg");
-const WINDOW_MINIMIZE_SVG: &[u8] = include_bytes!("../res/icons/window-minimize-symbolic.svg");
-const WINDOW_MAXIMIZE_SVG: &[u8] = include_bytes!("../res/icons/window-maximize-symbolic.svg");
-const WINDOW_RESTORE_SVG: &[u8] = include_bytes!("../res/icons/window-restore-symbolic.svg");
-const WINDOW_CLOSE_SVG: &[u8] = include_bytes!("../res/icons/window-close-symbolic.svg");
-
-// Crisp 24x24 Lucide-style symbolic SVGs so every icon renders razor-sharp at any HiDPI scale.
-const ICON_INBOX: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>"#;
-const ICON_DRAFTS: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>"#;
-const ICON_SENT: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>"#;
-const ICON_ARCHIVE: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>"#;
-const ICON_TRASH: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>"#;
-const ICON_FOLDER: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>"#;
-const ICON_PLUS: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>"#;
-const ICON_REFRESH: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>"#;
-const ICON_FILTER: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M10 16h4"/><path d="M7 8h10"/></svg>"#;
-const ICON_REPLY: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>"#;
-const ICON_FORWARD: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg>"#;
-const ICON_AI: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>"#;
+use cosmic::iced::widget::text_editor;
+use cosmic::iced::{Event, Subscription, event, window};
+use cosmic::widget::text_input;
+use cosmic::{Application, ApplicationExt, Element, action};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Provider {
@@ -48,23 +24,12 @@ pub enum Provider {
 impl Provider {
     fn title(self) -> String {
         match self {
-            Self::Google => "Google".into(),
+            Self::Google => "Gmail".into(),
             Self::Outlook => "Outlook".into(),
             Self::ICloud => "iCloud".into(),
             Self::Qq => fl!("provider-qq"),
             Self::NetEase163 => fl!("provider-163"),
-            Self::Imap => "IMAP".into(),
-        }
-    }
-
-    fn subtitle(self) -> String {
-        match self {
-            Self::Google => "Gmail".into(),
-            Self::Outlook => "Microsoft 365".into(),
-            Self::ICloud => fl!("provider-icloud"),
-            Self::Qq => "qq.com".into(),
-            Self::NetEase163 => "163.com".into(),
-            Self::Imap => fl!("provider-custom"),
+            Self::Imap => fl!("provider-other"),
         }
     }
 
@@ -89,9 +54,9 @@ pub enum AiAction {
     TranslateZh,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 struct AddAccountState {
-    provider: Provider,
+    provider: Option<Provider>,
     force_imap: bool,
     email: String,
     password: String,
@@ -102,23 +67,6 @@ struct AddAccountState {
     error: Option<String>,
 }
 
-impl Default for AddAccountState {
-    fn default() -> Self {
-        let (imap, smtp) = Provider::Google.default_endpoints();
-        Self {
-            provider: Provider::Google,
-            force_imap: false,
-            email: String::new(),
-            password: String::new(),
-            name: String::new(),
-            imap: imap.to_string(),
-            smtp: smtp.to_string(),
-            busy: false,
-            error: None,
-        }
-    }
-}
-
 #[derive(Debug)]
 struct ComposeState {
     account_id: Option<String>,
@@ -127,6 +75,8 @@ struct ComposeState {
     subject: String,
     body: text_editor::Content,
     draft_id: Option<String>,
+    show_cc: bool,
+    show_senders: bool,
     show_ai: bool,
     ai_intent: String,
     ai_style: usize,
@@ -138,6 +88,7 @@ struct ComposeState {
 
 impl ComposeState {
     fn new(to: String, cc: String, subject: String, body: &str, draft_id: Option<String>) -> Self {
+        let show_cc = !cc.is_empty();
         Self {
             account_id: None,
             to,
@@ -145,6 +96,8 @@ impl ComposeState {
             subject,
             body: text_editor::Content::with_text(body),
             draft_id,
+            show_cc,
+            show_senders: false,
             show_ai: false,
             ai_intent: String::new(),
             ai_style: 0,
@@ -153,6 +106,10 @@ impl ComposeState {
             in_reply_to: None,
             references: None,
         }
+    }
+
+    fn is_blank(&self) -> bool {
+        self.to.is_empty() && self.subject.is_empty() && self.body.text().trim().is_empty()
     }
 }
 
@@ -166,11 +123,16 @@ pub enum Message {
     AccountsLoaded(Result<Vec<Account>, String>, Option<String>),
     OAuthStatusesLoaded(Result<OAuthStatuses, String>),
     AccountSelected(usize),
+    ToggleAccountMenu,
+    CloseMenus,
+    DismissNotice,
+    Escape,
+    CloseReader,
     FoldersLoaded(Result<(Vec<Folder>, Option<String>), String>),
     FolderSelected(String),
     SearchChanged(String),
     SearchClear,
-    ToggleUnreadOnly,
+    SetUnreadOnly(bool),
     SyncClicked,
     SyncFinished(Result<(), String>),
     MessagesLoaded(Result<Vec<MessageSummary>, String>),
@@ -186,7 +148,8 @@ pub enum Message {
     OpenAddAccount,
     CloseModal,
     SelectProvider(Provider),
-    ToggleProviderImap,
+    BackToProviders,
+    UseAppPassword,
     AddEmailChanged(String),
     AddPasswordChanged(String),
     AddNameChanged(String),
@@ -202,7 +165,10 @@ pub enum Message {
     EditSelectedDraft,
     SendSelectedDraft,
     ComposeToChanged(String),
+    ComposeShowCc,
     ComposeCcChanged(String),
+    ComposeToggleSenders,
+    ComposeSenderSelected(String),
     ComposeSubjectChanged(String),
     ComposeBodyAction(text_editor::Action),
     ComposeToggleAi,
@@ -215,14 +181,13 @@ pub enum Message {
     ComposeDone(Result<(), String>),
     ToggleAiMenu,
     RunAi(AiAction),
-    AiFinished(Result<String, String>),
+    AiFinished(String, Result<String, String>),
     CloseAiPanel,
 }
 
 pub struct MailApp {
     core: Core,
     accounts: Vec<Account>,
-    account_labels: Vec<String>,
     active_account: Option<String>,
     folders: Vec<Folder>,
     active_folder: String,
@@ -233,51 +198,17 @@ pub struct MailApp {
     search_query: String,
     syncing: bool,
     loading_accounts: bool,
+    loading_messages: bool,
+    account_menu_open: bool,
+    width: f32,
     notice: Option<String>,
+    sync_error: Option<String>,
     oauth: OAuthStatuses,
     ai_menu_open: bool,
-    ai_styles: Vec<String>,
     ai_loading: bool,
     ai_output: Option<String>,
     add_account: Option<AddAccountState>,
     compose: Option<ComposeState>,
-}
-
-fn sym_icon(bytes: &'static [u8], size: u16) -> icon::Icon {
-    icon::icon(icon::from_svg_bytes(bytes).symbolic(true)).size(size)
-}
-
-fn folder_label(folder: &Folder) -> String {
-    match folder.id.as_str() {
-        "INBOX" => fl!("folder-inbox"),
-        "Drafts" => fl!("folder-drafts"),
-        "Sent" => fl!("folder-sent"),
-        "Archive" => fl!("folder-archive"),
-        "Trash" => fl!("folder-trash"),
-        _ if folder.name.is_empty() => folder.id.clone(),
-        _ => folder.name.clone(),
-    }
-}
-
-fn folder_svg(folder: &Folder) -> &'static [u8] {
-    for u in &folder.special_use {
-        match u.as_str() {
-            "inbox" => return ICON_INBOX,
-            "drafts" => return ICON_DRAFTS,
-            "sent" => return ICON_SENT,
-            "archives" => return ICON_ARCHIVE,
-            "trash" => return ICON_TRASH,
-            _ => {}
-        }
-    }
-    match folder.id.to_ascii_lowercase().as_str() {
-        "inbox" => ICON_INBOX,
-        "drafts" => ICON_DRAFTS,
-        "sent" => ICON_SENT,
-        "archive" => ICON_ARCHIVE,
-        "trash" => ICON_TRASH,
-        _ => ICON_FOLDER,
-    }
 }
 
 fn parse_sender(raw: &str) -> (String, String) {
@@ -299,155 +230,6 @@ fn parse_sender(raw: &str) -> (String, String) {
         String::new()
     };
     (trimmed.to_string(), addr)
-}
-
-fn short_date(iso: &str) -> String {
-    let Some(timestamp) = parse_rfc3339_timestamp(iso) else {
-        return iso.chars().take(10).collect();
-    };
-    #[cfg(target_os = "linux")]
-    {
-        let mut local = LinuxTm::default();
-        if unsafe { localtime_r(&timestamp, &mut local) }.is_null() {
-            return iso.chars().take(16).collect();
-        }
-        return format!(
-            "{:02}-{:02} {:02}:{:02}",
-            local.tm_mon + 1,
-            local.tm_mday,
-            local.tm_hour,
-            local.tm_min
-        );
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        iso.chars().take(16).collect()
-    }
-}
-
-fn parse_rfc3339_timestamp(value: &str) -> Option<i64> {
-    let bytes = value.as_bytes();
-    if bytes.len() < 20
-        || bytes.get(4) != Some(&b'-')
-        || bytes.get(7) != Some(&b'-')
-        || !matches!(bytes.get(10), Some(b'T' | b't'))
-        || bytes.get(13) != Some(&b':')
-        || bytes.get(16) != Some(&b':')
-    {
-        return None;
-    }
-    let number = |range: std::ops::Range<usize>| -> Option<i64> {
-        let digits = bytes.get(range)?;
-        digits.iter().try_fold(0i64, |value, byte| {
-            byte.is_ascii_digit()
-                .then(|| value * 10 + i64::from(byte - b'0'))
-        })
-    };
-    let year = number(0..4)?;
-    let month = number(5..7)?;
-    let day = number(8..10)?;
-    let hour = number(11..13)?;
-    let minute = number(14..16)?;
-    let second = number(17..19)?;
-    if !(1..=12).contains(&month) || !(0..=23).contains(&hour)
-        || !(0..=59).contains(&minute) || !(0..=60).contains(&second)
-    {
-        return None;
-    }
-    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
-    let month_days = [31, if leap { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    if day < 1 || day > month_days[(month - 1) as usize] {
-        return None;
-    }
-
-    let mut zone = 19;
-    if bytes.get(zone) == Some(&b'.') {
-        zone += 1;
-        let fraction_start = zone;
-        while bytes.get(zone).is_some_and(u8::is_ascii_digit) {
-            zone += 1;
-        }
-        if fraction_start == zone {
-            return None;
-        }
-    }
-    let offset = match bytes.get(zone)? {
-        b'Z' | b'z' if zone + 1 == bytes.len() => 0,
-        sign @ (b'+' | b'-') if bytes.get(zone + 3) == Some(&b':') => {
-            let hours = number(zone + 1..zone + 3)?;
-            let minutes = number(zone + 4..zone + 6)?;
-            if hours > 23 || minutes > 59 || zone + 6 != bytes.len() {
-                return None;
-            }
-
-            let offset = hours * 3600 + minutes * 60;
-            if *sign == b'+' { offset } else { -offset }
-        }
-        _ => return None,
-    };
-
-    let adjusted_year = year - i64::from(month <= 2);
-    let era = if adjusted_year >= 0 {
-        adjusted_year
-    } else {
-        adjusted_year - 399
-    } / 400;
-    let year_of_era = adjusted_year - era * 400;
-    let adjusted_month = month + if month > 2 { -3 } else { 9 };
-    let day_of_year = (153 * adjusted_month + 2) / 5 + day - 1;
-    let day_of_era =
-        year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
-    let days = era * 146097 + day_of_era - 719468;
-    Some(days * 86400 + hour * 3600 + minute * 60 + second - offset)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse_rfc3339_timestamp;
-
-    #[test]
-    fn parses_equivalent_rfc3339_offsets() {
-        assert_eq!(
-            parse_rfc3339_timestamp("1970-01-01T01:00:00+01:00"),
-            parse_rfc3339_timestamp("1970-01-01T00:00:00Z")
-        );
-        assert_eq!(
-            parse_rfc3339_timestamp("1970-01-01T00:00:00.25Z"),
-            Some(0)
-        );
-    }
-
-    #[test]
-    fn rejects_malformed_rfc3339_timezones() {
-        assert_eq!(parse_rfc3339_timestamp("1970-01-01T00:00:00"), None);
-        assert_eq!(parse_rfc3339_timestamp("1970-01-01T00:00:00.Z"), None);
-        assert_eq!(
-            parse_rfc3339_timestamp("1970-01-01T00:00:00Zextra"),
-            None
-        );
-    }
-}
-
-#[cfg(target_os = "linux")]
-#[repr(C)]
-#[derive(Default)]
-struct LinuxTm {
-    tm_sec: i32,
-    tm_min: i32,
-    tm_hour: i32,
-    tm_mday: i32,
-    tm_mon: i32,
-    tm_year: i32,
-    tm_wday: i32,
-    tm_yday: i32,
-    tm_isdst: i32,
-    tm_gmtoff: i64,
-    tm_zone: *const std::ffi::c_char,
-}
-
-#[cfg(target_os = "linux")]
-unsafe extern "C" {
-    fn localtime_r(timep: *const i64, result: *mut LinuxTm) -> *mut LinuxTm;
 }
 
 fn format_recipients(val: &serde_json::Value) -> String {
@@ -478,15 +260,20 @@ fn recipient_addresses(val: &serde_json::Value) -> Vec<String> {
 }
 
 impl MailApp {
-    fn active_folder_name(&self) -> String {
-        if !self.search_query.trim().is_empty() {
-            return fl!("search");
+    fn close_reader(&mut self) {
+        self.selected_id = None;
+        self.selected_message = None;
+        self.ai_loading = false;
+        self.ai_output = None;
+        self.ai_menu_open = false;
+    }
+
+    fn close_menus(&mut self) {
+        self.account_menu_open = false;
+        self.ai_menu_open = false;
+        if let Some(compose) = &mut self.compose {
+            compose.show_senders = false;
         }
-        self.folders
-            .iter()
-            .find(|f| f.id == self.active_folder)
-            .map(folder_label)
-            .unwrap_or_else(|| self.active_folder.clone())
     }
 
     fn reload_accounts(&mut self, select: Option<String>) -> Task<Message> {
@@ -517,886 +304,6 @@ impl MailApp {
         })
     }
 
-    fn window_controls(&self) -> Element<'_, Message> {
-        let win_btn = |bytes: &'static [u8], msg: Message, close: bool| {
-            button::custom(sym_icon(bytes, 16))
-                .padding(8)
-                .class(if close {
-                    glass::close_tool()
-                } else {
-                    glass::tool()
-                })
-                .on_press(msg)
-        };
-        row![
-            win_btn(WINDOW_MINIMIZE_SVG, Message::WindowMinimize, false),
-            win_btn(
-                if self.core.window.is_maximized {
-                    WINDOW_RESTORE_SVG
-                } else {
-                    WINDOW_MAXIMIZE_SVG
-                },
-                Message::WindowToggleMaximize,
-                false,
-            ),
-            win_btn(WINDOW_CLOSE_SVG, Message::WindowClose, true),
-        ]
-        .spacing(2)
-        .align_y(Alignment::Center)
-        .into()
-    }
-
-    fn sidebar_view(&self) -> Element<'_, Message> {
-        let brand = mouse_area(
-            container(
-                row![
-                    icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(24),
-                    text::body(fl!("app-title")).size(15).font(font::semibold()),
-                ]
-                .spacing(9)
-                .align_y(Alignment::Center),
-            )
-            .width(Length::Fill)
-            .height(Length::Fixed(52.0))
-            .padding([0, 14])
-            .align_y(Vertical::Center),
-        )
-        .on_drag(Message::WindowDrag)
-        .on_double_click(Message::WindowToggleMaximize);
-
-        let mut col = Column::new().spacing(3).padding([0, 10, 12, 10]);
-
-        if !self.accounts.is_empty() {
-            let selected_idx = self
-                .active_account
-                .as_ref()
-                .and_then(|id| self.accounts.iter().position(|a| &a.id == id));
-            col = col.push(
-                container(
-                    dropdown(&self.account_labels, selected_idx, Message::AccountSelected)
-                        .width(Length::Fill),
-                )
-                .padding([2, 2, 10, 2]),
-            );
-
-            for folder in &self.folders {
-                let active = folder.id == self.active_folder && self.search_query.trim().is_empty();
-                let label = folder_label(folder);
-                let mut item_row = row![
-                    sym_icon(folder_svg(folder), 15),
-                    text::body(label)
-                        .size(13.5)
-                        .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-                        .width(Length::Fill),
-                ]
-                .spacing(9)
-                .align_y(Alignment::Center);
-                if folder.unread_count > 0 {
-                    item_row = item_row.push(
-                        container(text::caption(folder.unread_count.to_string()).size(11))
-                            .padding([1, 6])
-                            .class(theme::Container::custom(glass::badge)),
-                    );
-                }
-                col = col.push(
-                    button::custom(item_row)
-                        .width(Length::Fill)
-                        .padding([7, 10])
-                        .class(glass::sidebar_item(active))
-                        .on_press(Message::FolderSelected(folder.id.clone())),
-                );
-            }
-        }
-
-        let add_btn = container(
-            button::custom(
-                row![
-                    sym_icon(ICON_PLUS, 15),
-                    text::body(fl!("add-account")).size(13.5),
-                ]
-                .spacing(8)
-                .align_y(Alignment::Center),
-            )
-            .width(Length::Fill)
-            .padding([8, 10])
-            .class(glass::tool())
-            .on_press(Message::OpenAddAccount),
-        )
-        .padding([8, 10, 12, 10]);
-
-        let body = column![
-            brand,
-            scrollable(col).height(Length::Fill),
-            glass::hairline(),
-            add_btn,
-        ]
-        .width(Length::Fill)
-        .height(Length::Fill);
-
-        container(body)
-            .width(Length::Fixed(216.0))
-            .height(Length::Fill)
-            .class(theme::Container::custom(glass::sidebar))
-            .into()
-    }
-
-    fn message_list_view(&self) -> Element<'_, Message> {
-        let header_title = mouse_area(
-            container(
-                text::body(self.active_folder_name())
-                    .size(14.5)
-                    .font(font::semibold())
-                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1))),
-            )
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .align_y(Vertical::Center),
-        )
-        .on_drag(Message::WindowDrag)
-        .on_double_click(Message::WindowToggleMaximize);
-
-        let top_bar = container(
-            row![
-                header_title,
-                button::custom(sym_icon(ICON_FILTER, 15))
-                    .padding(7)
-                    .class(glass::tool_active(self.unread_only))
-                    .on_press(Message::ToggleUnreadOnly),
-                button::custom(sym_icon(ICON_REFRESH, 15))
-                    .padding(7)
-                    .class(glass::tool())
-                    .on_press_maybe((!self.syncing).then_some(Message::SyncClicked)),
-            ]
-            .spacing(2)
-            .align_y(Alignment::Center),
-        )
-        .height(Length::Fixed(52.0))
-        .padding([0, 8, 0, 14]);
-
-        let mut search = text_input::search_input(fl!("search"), &self.search_query)
-            .on_input(Message::SearchChanged)
-            .width(Length::Fill);
-        if !self.search_query.is_empty() {
-            search = search.on_clear(Message::SearchClear);
-        }
-
-        let mut rows = Column::new().spacing(2).padding([6, 8, 12, 8]);
-        for msg in &self.messages {
-            let selected = self.selected_id.as_deref() == Some(msg.id.as_str());
-            let (sender_name, _) = parse_sender(&msg.sender);
-            let subject = if msg.subject.trim().is_empty() {
-                fl!("no-subject")
-            } else {
-                msg.subject.clone()
-            };
-
-            let dot: Element<'_, Message> = if msg.unread {
-                container(vertical_space().height(Length::Fixed(7.0)))
-                    .width(Length::Fixed(7.0))
-                    .height(Length::Fixed(7.0))
-                    .class(theme::Container::custom(glass::unread_dot))
-                    .into()
-            } else {
-                horizontal_space().width(Length::Fixed(7.0)).into()
-            };
-
-            let sender_txt = if msg.unread {
-                text::body(sender_name).size(13.5).font(font::semibold())
-            } else {
-                text::body(sender_name).size(13.5)
-            }
-            .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-            .width(Length::Fill);
-
-            let top = row![
-                sender_txt,
-                text::caption(short_date(&msg.date))
-                    .size(11.5)
-                    .class(glass::secondary_text()),
-            ]
-            .spacing(6)
-            .align_y(Alignment::Center);
-
-            let body_col = column![
-                top,
-                text::body(subject)
-                    .size(13.0)
-                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1))),
-                text::caption(msg.snippet.clone())
-                    .size(12.0)
-                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-                    .class(glass::secondary_text()),
-            ]
-            .spacing(2)
-            .width(Length::Fill);
-
-            let row_btn = button::custom(
-                row![
-                    container(dot).padding(Padding {
-                        top: 5.0,
-                        right: 0.0,
-                        bottom: 0.0,
-                        left: 0.0,
-                    }),
-                    body_col,
-                ]
-                .spacing(8),
-            )
-            .width(Length::Fill)
-            .padding([8, 9])
-            .class(glass::msg_row(selected))
-            .on_press(Message::MessageSelected(msg.id.clone()));
-
-            rows = rows.push(row_btn);
-        }
-
-        let content = column![
-            top_bar,
-            container(search).padding([0, 10, 10, 10]),
-            glass::hairline(),
-            scrollable(rows).height(Length::Fill),
-        ]
-        .width(Length::Fill)
-        .height(Length::Fill);
-
-        container(content)
-            .width(Length::Fixed(292.0))
-            .height(Length::Fill)
-            .class(theme::Container::custom(glass::content))
-            .into()
-    }
-
-    fn reader_toolbar(&self) -> Element<'_, Message> {
-        let mut left = row![].spacing(4).align_y(Alignment::Center);
-
-        if !self.accounts.is_empty() {
-            left = left.push(
-                button::custom(
-                    row![
-                        sym_icon(ICON_DRAFTS, 14),
-                        text::body(fl!("compose")).size(13.0)
-                    ]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-                )
-                .padding([6, 12])
-                .class(glass::primary_button())
-                .on_press(Message::OpenCompose),
-            );
-        }
-
-        if self.selected_message.is_some() {
-            left = left
-                .push(horizontal_space().width(Length::Fixed(6.0)))
-                .push(
-                    button::custom(sym_icon(ICON_REPLY, 15))
-                        .padding(7)
-                        .class(glass::tool())
-                        .on_press(Message::ReplySelected),
-                )
-                .push(
-                    button::custom(text::caption(fl!("reply-all")).size(11.5))
-                        .padding([5, 8])
-                        .class(glass::tool())
-                        .on_press(Message::ReplyAllSelected),
-                )
-                .push(
-                    button::custom(sym_icon(ICON_FORWARD, 15))
-                        .padding(7)
-                        .class(glass::tool())
-                        .on_press(Message::ForwardSelected),
-                )
-                .push(
-                    button::custom(sym_icon(ICON_ARCHIVE, 15))
-                        .padding(7)
-                        .class(glass::tool())
-                        .on_press(Message::MoveSelected("Archive".into())),
-                )
-                .push(
-                    button::custom(sym_icon(ICON_TRASH, 15))
-                        .padding(7)
-                        .class(glass::tool())
-                        .on_press(Message::MoveSelected("Trash".into())),
-                )
-                .push(
-                    button::custom(
-                        row![sym_icon(ICON_AI, 14), text::body("Yu AI").size(13.0)]
-                            .spacing(5)
-                            .align_y(Alignment::Center),
-                    )
-                    .padding([6, 9])
-                    .class(glass::tool_active(self.ai_menu_open))
-                    .on_press(Message::ToggleAiMenu),
-                );
-        }
-
-        let drag_spacer = mouse_area(
-            container(horizontal_space().width(Length::Fill))
-                .width(Length::Fill)
-                .height(Length::Fill),
-        )
-        .on_drag(Message::WindowDrag)
-        .on_double_click(Message::WindowToggleMaximize);
-
-        container(
-            row![
-                left,
-                drag_spacer,
-                container(glass::v_hairline())
-                    .height(Length::Fixed(18.0))
-                    .padding([0, 6]),
-                self.window_controls(),
-            ]
-            .align_y(Alignment::Center),
-        )
-        .height(Length::Fixed(52.0))
-        .padding([0, 10, 0, 14])
-        .into()
-    }
-
-    fn reader_body(&self) -> Element<'_, Message> {
-        let mut outer = Column::new().width(Length::Fill).height(Length::Fill);
-
-        if let Some(err) = &self.notice {
-            outer = outer.push(
-                container(text::caption(err.clone()).class(glass::danger_text())).padding([8, 20]),
-            );
-        }
-
-        if self.ai_menu_open && self.selected_message.is_some() {
-            let chip = |label: String, act: AiAction| {
-                button::custom(text::caption(label).size(12.5))
-                    .padding([5, 10])
-                    .class(glass::secondary_button())
-                    .on_press(Message::RunAi(act))
-            };
-            outer = outer
-                .push(
-                    container(
-                        row![
-                            chip(fl!("summarize"), AiAction::Summarize),
-                            chip(fl!("smart-reply"), AiAction::SmartReply),
-                            chip(fl!("triage"), AiAction::Triage),
-                            chip(fl!("translate-en"), AiAction::TranslateEn),
-                            chip(fl!("translate-zh"), AiAction::TranslateZh),
-                        ]
-                        .spacing(6),
-                    )
-                    .padding([8, 20]),
-                )
-                .push(glass::hairline());
-        }
-
-        if let Some(msg) = &self.selected_message {
-            let (sender_name, sender_addr) = parse_sender(&msg.sender);
-            let initial = sender_name
-                .chars()
-                .next()
-                .unwrap_or('?')
-                .to_uppercase()
-                .to_string();
-            let to_str = format_recipients(&msg.recipients);
-            let meta_sub = if !sender_addr.is_empty() && !to_str.is_empty() {
-                format!("{sender_addr}  →  {to_str}")
-            } else if !sender_addr.is_empty() {
-                sender_addr
-            } else {
-                to_str
-            };
-
-            let mut content = column![
-                text::body(if msg.subject.trim().is_empty() {
-                    fl!("no-subject")
-                } else {
-                    msg.subject.clone()
-                })
-                .size(19.0)
-                .font(font::semibold()),
-                row![
-                    container(
-                        text::body(initial)
-                            .size(14.0)
-                            .font(font::semibold())
-                            .class(glass::accent_text()),
-                    )
-                    .width(Length::Fixed(34.0))
-                    .height(Length::Fixed(34.0))
-                    .center_x(Length::Fixed(34.0))
-                    .center_y(Length::Fixed(34.0))
-                    .class(theme::Container::custom(glass::avatar)),
-                    column![
-                        text::body(sender_name).size(14.0).font(font::semibold()),
-                        text::caption(meta_sub)
-                            .size(12.0)
-                            .class(glass::secondary_text()),
-                    ]
-                    .spacing(1)
-                    .width(Length::Fill),
-                    text::caption(short_date(&msg.date))
-                        .size(12.0)
-                        .class(glass::secondary_text()),
-                ]
-                .spacing(12)
-                .align_y(Alignment::Center),
-            ]
-            .spacing(14)
-            .padding([20, 24, 24, 24])
-            .width(Length::Fill);
-
-            if self.ai_loading || self.ai_output.is_some() {
-                let ai_body = if self.ai_loading {
-                    fl!("thinking")
-                } else {
-                    self.ai_output.clone().unwrap_or_default()
-                };
-                let card = container(
-                    column![
-                        row![
-                            sym_icon(ICON_AI, 14),
-                            text::body("Yu AI")
-                                .size(13.0)
-                                .font(font::semibold())
-                                .class(glass::accent_text())
-                                .width(Length::Fill),
-                            button::custom(sym_icon(WINDOW_CLOSE_SVG, 13))
-                                .padding(4)
-                                .class(glass::tool())
-                                .on_press(Message::CloseAiPanel),
-                        ]
-                        .spacing(6)
-                        .align_y(Alignment::Center),
-                        text::body(ai_body).size(13.5),
-                    ]
-                    .spacing(8),
-                )
-                .padding([12, 14])
-                .width(Length::Fill)
-                .class(theme::Container::custom(glass::ai_card));
-                content = content.push(card);
-            }
-
-            content = content.push(glass::hairline()).push(
-                text::body(if msg.body.trim().is_empty() {
-                    msg.snippet.clone()
-                } else {
-                    msg.body.clone()
-                })
-                .size(14.0),
-            );
-            if !msg.attachments.is_empty() {
-                content = content.push(
-                    column![
-                        text::body(fl!("attachments", count = msg.attachments.len()))
-                            .size(13.0)
-                            .font(font::semibold()),
-                        Column::with_children(
-                            msg.attachments
-                                .iter()
-                                .map(|attachment| {
-                                    row![
-                                        text::caption(fl!(
-                                            "attachment-size",
-                                            name = attachment.name.clone(),
-                                            size = attachment.size
-                                        ))
-                                        .width(Length::Fill),
-                                        button::custom(text::caption(fl!("save")).size(11.5))
-                                            .padding([3, 8])
-                                            .class(glass::tool())
-                                            .on_press(Message::DownloadAttachment(
-                                                attachment.id.clone(),
-                                                attachment.name.clone(),
-                                            )),
-                                    ]
-                                    .spacing(8)
-                                    .align_y(Alignment::Center)
-                                    .into()
-                                })
-                                .collect::<Vec<_>>(),
-                        )
-                        .spacing(4),
-                    ]
-                    .spacing(6),
-                );
-            }
-
-            if self.active_folder == "Drafts" {
-                content = content.push(
-                    row![
-                        button::custom(text::body(fl!("edit-draft")).size(13.0))
-                            .padding([7, 14])
-                            .class(glass::secondary_button())
-                            .on_press(Message::EditSelectedDraft),
-                        button::custom(text::body(fl!("send")).size(13.0))
-                            .padding([7, 14])
-                            .class(glass::primary_button())
-                            .on_press(Message::SendSelectedDraft),
-                    ]
-                    .spacing(8),
-                );
-            }
-
-            outer = outer.push(scrollable(content).height(Length::Fill));
-        } else {
-            outer = outer.push(
-                container(
-                    icon::icon(icon::from_svg_bytes(ICON_INBOX).symbolic(true))
-                        .size(36)
-                        .class(theme::Svg::Custom(std::rc::Rc::new(|t| {
-                            cosmic::iced::widget::svg::Style {
-                                color: Some(glass::tertiary(t)),
-                            }
-                        }))),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .center_x(Length::Fill)
-                .center_y(Length::Fill),
-            );
-        }
-
-        outer.into()
-    }
-
-    fn empty_welcome_view(&self) -> Element<'_, Message> {
-        let top_bar = container(
-            row![
-                mouse_area(
-                    container(
-                        row![
-                            icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(24),
-                            text::body(fl!("app-title")).size(15).font(font::semibold()),
-                        ]
-                        .spacing(9)
-                        .align_y(Alignment::Center),
-                    )
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .padding([0, 16])
-                    .align_y(Vertical::Center),
-                )
-                .on_drag(Message::WindowDrag)
-                .on_double_click(Message::WindowToggleMaximize),
-                self.window_controls(),
-            ]
-            .align_y(Alignment::Center),
-        )
-        .height(Length::Fixed(52.0))
-        .padding([0, 10, 0, 0]);
-
-        let center = container(
-            column![
-                icon::icon(icon::from_svg_bytes(APP_ICON_SVG)).size(64),
-                text::body(fl!("app-title"))
-                    .size(20.0)
-                    .font(font::semibold()),
-                button::custom(
-                    row![
-                        sym_icon(ICON_PLUS, 15),
-                        text::body(fl!("add-account")).size(14.0)
-                    ]
-                    .spacing(8)
-                    .align_y(Alignment::Center),
-                )
-                .padding([9, 18])
-                .class(glass::primary_button())
-                .on_press(Message::OpenAddAccount),
-            ]
-            .spacing(16)
-            .align_x(Alignment::Center),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .center_x(Length::Fill)
-        .center_y(Length::Fill);
-
-        container(
-            column![top_bar, center]
-                .width(Length::Fill)
-                .height(Length::Fill),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .class(theme::Container::custom(glass::content))
-        .into()
-    }
-
-    fn add_account_modal<'a>(&'a self, state: &'a AddAccountState) -> Element<'a, Message> {
-        let header = row![
-            text::body(fl!("add-account"))
-                .size(16.0)
-                .font(font::semibold())
-                .width(Length::Fill),
-            button::custom(sym_icon(WINDOW_CLOSE_SVG, 15))
-                .padding(6)
-                .class(glass::tool())
-                .on_press(Message::CloseModal),
-        ]
-        .align_y(Alignment::Center);
-
-        let card_btn = |p: Provider| {
-            let selected = state.provider == p;
-            button::custom(
-                column![
-                    text::body(p.title()).size(13.5).font(font::semibold()),
-                    text::caption(p.subtitle())
-                        .size(11.5)
-                        .class(glass::secondary_text()),
-                ]
-                .spacing(2),
-            )
-            .width(Length::Fill)
-            .padding([10, 12])
-            .class(glass::provider_card(selected))
-            .on_press(Message::SelectProvider(p))
-        };
-
-        let grid = column![
-            row![
-                card_btn(Provider::Google),
-                card_btn(Provider::Outlook),
-                card_btn(Provider::ICloud),
-            ]
-            .spacing(8),
-            row![
-                card_btn(Provider::Qq),
-                card_btn(Provider::NetEase163),
-                card_btn(Provider::Imap),
-            ]
-            .spacing(8),
-        ]
-        .spacing(8);
-
-        let oauth_ready = match state.provider {
-            Provider::Google => self.oauth.google.client_configured || self.oauth.google.signed_in,
-            Provider::Outlook => {
-                self.oauth.microsoft.client_configured || self.oauth.microsoft.signed_in
-            }
-            _ => false,
-        };
-
-        let mut form = Column::new().spacing(10).width(Length::Fill);
-
-        if oauth_ready && !state.force_imap {
-            let label = match state.provider {
-                Provider::Google if self.oauth.google.signed_in => fl!("connect-google"),
-                Provider::Google => fl!("sign-in-google"),
-                Provider::Outlook if self.oauth.microsoft.signed_in => fl!("connect-outlook"),
-                _ => fl!("sign-in-microsoft"),
-            };
-            form = form.push(
-                button::custom(
-                    text::body(if state.busy { fl!("signing-in") } else { label })
-                        .size(14.0)
-                        .align_x(Horizontal::Center)
-                        .width(Length::Fill),
-                )
-                .width(Length::Fill)
-                .padding([10, 14])
-                .class(glass::primary_button())
-                .on_press_maybe(
-                    (!state.busy).then_some(Message::SubmitOAuthAccount(state.provider)),
-                ),
-            );
-            if state.provider == Provider::Google {
-                form = form.push(
-                    button::custom(
-                        text::caption(fl!("use-app-password"))
-                            .align_x(Horizontal::Center)
-                            .width(Length::Fill),
-                    )
-                    .width(Length::Fill)
-                    .padding([6, 10])
-                    .class(glass::tool())
-                    .on_press(Message::ToggleProviderImap),
-                );
-            }
-        } else {
-            form = form
-                .push(
-                    text_input::text_input(fl!("email-address"), &state.email)
-                        .on_input(Message::AddEmailChanged)
-                        .width(Length::Fill),
-                )
-                .push(
-                    text_input::text_input(fl!("app-password"), &state.password)
-                        .password()
-                        .on_input(Message::AddPasswordChanged)
-                        .on_submit(|_| Message::SubmitImapAccount)
-                        .width(Length::Fill),
-                )
-                .push(
-                    text_input::text_input(fl!("display-name"), &state.name)
-                        .on_input(Message::AddNameChanged)
-                        .width(Length::Fill),
-                );
-
-            if state.provider == Provider::Imap {
-                form = form.push(
-                    row![
-                        text_input::text_input(fl!("imap-host"), &state.imap)
-                            .on_input(Message::AddImapChanged)
-                            .width(Length::Fill),
-                        text_input::text_input(fl!("smtp-host"), &state.smtp)
-                            .on_input(Message::AddSmtpChanged)
-                            .width(Length::Fill),
-                    ]
-                    .spacing(8),
-                );
-            }
-
-            form = form.push(
-                button::custom(
-                    text::body(if state.busy {
-                        fl!("connecting")
-                    } else {
-                        fl!("connect")
-                    })
-                    .size(14.0)
-                    .align_x(Horizontal::Center)
-                    .width(Length::Fill),
-                )
-                .width(Length::Fill)
-                .padding([9, 14])
-                .class(glass::primary_button())
-                .on_press_maybe((!state.busy).then_some(Message::SubmitImapAccount)),
-            );
-        }
-
-        if let Some(err) = &state.error {
-            form = form.push(text::caption(err.clone()).class(glass::danger_text()));
-        }
-
-        let card = mouse_area(
-            container(column![header, grid, form].spacing(14))
-                .width(Length::Fixed(430.0))
-                .padding(20)
-                .class(theme::Container::custom(glass::modal_card)),
-        )
-        .on_press(Message::Noop);
-
-        mouse_area(
-            container(card)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .center_x(Length::Fill)
-                .center_y(Length::Fill)
-                .class(theme::Container::custom(glass::modal_backdrop)),
-        )
-        .on_press(Message::CloseModal)
-        .into()
-    }
-
-    fn compose_modal<'a>(&'a self, state: &'a ComposeState) -> Element<'a, Message> {
-        let header = row![
-            text::body(fl!("new-message"))
-                .size(15.5)
-                .font(font::semibold())
-                .width(Length::Fill),
-            button::custom(
-                row![sym_icon(ICON_AI, 14), text::body("Yu AI").size(12.5)]
-                    .spacing(5)
-                    .align_y(Alignment::Center),
-            )
-            .padding([5, 9])
-            .class(glass::tool_active(state.show_ai))
-            .on_press(Message::ComposeToggleAi),
-            button::custom(sym_icon(WINDOW_CLOSE_SVG, 15))
-                .padding(6)
-                .class(glass::tool())
-                .on_press(Message::CloseModal),
-        ]
-        .spacing(6)
-        .align_y(Alignment::Center);
-
-        let mut col = column![
-            header,
-            text_input::text_input(fl!("to"), &state.to)
-                .on_input(Message::ComposeToChanged)
-                .width(Length::Fill),
-            text_input::text_input(fl!("cc"), &state.cc)
-                .on_input(Message::ComposeCcChanged)
-                .width(Length::Fill),
-            text_input::text_input(fl!("subject"), &state.subject)
-                .on_input(Message::ComposeSubjectChanged)
-                .width(Length::Fill),
-        ]
-        .spacing(8);
-
-        if state.show_ai {
-            col = col.push(
-                row![
-                    text_input::text_input(fl!("ai-intent"), &state.ai_intent)
-                        .on_input(Message::ComposeAiIntentChanged)
-                        .on_submit(|_| Message::ComposeAiGenerate)
-                        .width(Length::Fill),
-                    dropdown(
-                        &self.ai_styles,
-                        Some(state.ai_style),
-                        Message::ComposeAiStyleChanged,
-                    ),
-                    button::custom(text::body(fl!("generate")).size(13.0))
-                        .padding([6, 12])
-                        .class(glass::primary_button())
-                        .on_press_maybe((!state.busy).then_some(Message::ComposeAiGenerate)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            );
-        }
-
-        col = col.push(
-            text_editor(&state.body)
-                .placeholder(fl!("write-message"))
-                .on_action(Message::ComposeBodyAction)
-                .height(Length::Fixed(240.0)),
-        );
-
-        if let Some(err) = &state.error {
-            col = col.push(text::caption(err.clone()).class(glass::danger_text()));
-        }
-
-        col = col.push(
-            row![
-                horizontal_space().width(Length::Fill),
-                button::custom(text::body(fl!("save-draft")).size(13.0))
-                    .padding([7, 14])
-                    .class(glass::secondary_button())
-                    .on_press_maybe((!state.busy).then_some(Message::ComposeSaveDraft)),
-                button::custom(
-                    text::body(if state.busy {
-                        fl!("sending")
-                    } else {
-                        fl!("send")
-                    })
-                    .size(13.0),
-                )
-                .padding([7, 16])
-                .class(glass::primary_button())
-                .on_press_maybe((!state.busy).then_some(Message::ComposeSend)),
-            ]
-            .spacing(8),
-        );
-
-        let card = mouse_area(
-            container(col)
-                .width(Length::Fixed(580.0))
-                .padding(20)
-                .class(theme::Container::custom(glass::modal_card)),
-        )
-        .on_press(Message::Noop);
-
-        mouse_area(
-            container(card)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .center_x(Length::Fill)
-                .center_y(Length::Fill)
-                .class(theme::Container::custom(glass::modal_backdrop)),
-        )
-        .on_press(Message::CloseModal)
-        .into()
-    }
 }
 
 impl Application for MailApp {
@@ -1421,7 +328,6 @@ impl Application for MailApp {
         let mut app = Self {
             core,
             accounts: Vec::new(),
-            account_labels: Vec::new(),
             active_account: None,
             folders: Vec::new(),
             active_folder: "INBOX".into(),
@@ -1432,10 +338,13 @@ impl Application for MailApp {
             search_query: String::new(),
             syncing: false,
             loading_accounts: true,
+            loading_messages: true,
+            account_menu_open: false,
+            width: 1080.0,
             notice: None,
+            sync_error: None,
             oauth: OAuthStatuses::default(),
             ai_menu_open: false,
-            ai_styles: vec![fl!("style-formal"), fl!("style-casual"), fl!("style-short")],
             ai_loading: false,
             ai_output: None,
             add_account: None,
@@ -1522,20 +431,6 @@ impl Application for MailApp {
                         },
                     );
                 }
-                self.account_labels = self
-                    .accounts
-                    .iter()
-                    .map(|a| {
-                        if a.id == "*" {
-                            fl!("all-inboxes")
-                        } else if !a.email.is_empty() {
-                            a.email.clone()
-                        } else {
-                            a.name.clone()
-                        }
-                    })
-                    .collect();
-
                 let desired = select.or_else(|| self.active_account.clone());
                 self.active_account = desired
                     .filter(|id| self.accounts.iter().any(|a| &a.id == id))
@@ -1552,8 +447,8 @@ impl Application for MailApp {
                 } else {
                     self.folders.clear();
                     self.messages.clear();
-                    self.selected_id = None;
-                    self.selected_message = None;
+                    self.close_reader();
+                    self.add_account.get_or_insert_default();
                 }
             }
             Message::AccountsLoaded(Err(err), _) => {
@@ -1564,16 +459,16 @@ impl Application for MailApp {
                 if let Some(acct) = self.accounts.get(idx) {
                     self.active_account = Some(acct.id.clone());
                     self.active_folder = "INBOX".into();
-                    self.selected_id = None;
-                    self.selected_message = None;
-                    self.ai_output = None;
-                    self.ai_menu_open = false;
+                    self.account_menu_open = false;
+                    self.messages.clear();
+                    self.loading_messages = true;
+                    self.close_reader();
                     return self.reload_folders();
                 }
             }
             Message::FoldersLoaded(Ok((folders, sync_error))) => {
                 self.folders = folders;
-                self.notice = sync_error;
+                self.sync_error = sync_error;
                 if !self.folders.iter().any(|f| f.id == self.active_folder)
                     && let Some(first) = self.folders.first()
                 {
@@ -1587,10 +482,9 @@ impl Application for MailApp {
             Message::FolderSelected(id) => {
                 self.active_folder = id;
                 self.search_query.clear();
-                self.selected_id = None;
-                self.selected_message = None;
-                self.ai_output = None;
-                self.ai_menu_open = false;
+                self.messages.clear();
+                self.loading_messages = true;
+                self.close_reader();
                 return self.reload_messages();
             }
             Message::SearchChanged(q) => {
@@ -1601,14 +495,13 @@ impl Application for MailApp {
                 self.search_query.clear();
                 return self.reload_messages();
             }
-            Message::ToggleUnreadOnly => {
-                self.unread_only = !self.unread_only;
+            Message::SetUnreadOnly(unread_only) => {
+                self.unread_only = unread_only;
                 return self.reload_messages();
             }
             Message::SyncClicked => {
                 if let Some(acct) = self.active_account.clone() {
                     self.syncing = true;
-                    self.notice = None;
                     return Task::perform(backend::sync_account(acct), |res| {
                         action::app(Message::SyncFinished(res))
                     });
@@ -1617,15 +510,17 @@ impl Application for MailApp {
             Message::SyncFinished(res) => {
                 self.syncing = false;
                 if let Err(err) = res {
-                    self.notice = Some(err);
+                    self.sync_error = Some(err);
                 } else {
                     return self.reload_folders();
                 }
             }
             Message::MessagesLoaded(Ok(messages)) => {
+                self.loading_messages = false;
                 self.messages = messages;
             }
             Message::MessagesLoaded(Err(err)) => {
+                self.loading_messages = false;
                 self.notice = Some(err);
             }
             Message::MessageSelected(id) => {
@@ -1633,6 +528,7 @@ impl Application for MailApp {
                     return Task::none();
                 };
                 self.selected_id = Some(id.clone());
+                self.ai_loading = false;
                 self.ai_output = None;
                 self.ai_menu_open = false;
                 return Task::perform(backend::read_message(acct, id), |res| {
@@ -1650,7 +546,7 @@ impl Application for MailApp {
                 if let Some(message) = &mut self.selected_message {
                     message.unread = false;
                 }
-                self.notice = sync_error;
+                self.sync_error = sync_error;
                 return self.reload_folders();
             }
             Message::MessageMarkedRead(Err(err)) => {
@@ -1726,10 +622,7 @@ impl Application for MailApp {
                 }
             }
             Message::MoveFinished(Ok(())) => {
-                self.selected_id = None;
-                self.selected_message = None;
-                self.ai_output = None;
-                self.ai_menu_open = false;
+                self.close_reader();
                 return self.reload_folders();
             }
             Message::MoveFinished(Err(err)) => {
@@ -1737,30 +630,60 @@ impl Application for MailApp {
             }
             Message::OpenAddAccount => {
                 self.compose = None;
+                self.account_menu_open = false;
                 self.add_account = Some(AddAccountState::default());
                 return Task::perform(backend::oauth_statuses(), |res| {
                     action::app(Message::OAuthStatusesLoaded(res))
                 });
             }
             Message::CloseModal => {
-                self.add_account = None;
+                self.add_account = self.accounts.is_empty().then(AddAccountState::default);
                 self.compose = None;
+            }
+            Message::ToggleAccountMenu => {
+                self.account_menu_open = !self.account_menu_open;
+            }
+            Message::CloseMenus => self.close_menus(),
+            Message::DismissNotice => {
+                self.notice = None;
+            }
+            Message::CloseReader => self.close_reader(),
+            Message::Escape => {
+                let menu_open = self.account_menu_open
+                    || self.ai_menu_open
+                    || self.compose.as_ref().is_some_and(|c| c.show_senders);
+                if menu_open {
+                    self.close_menus();
+                } else if let Some(compose) = &self.compose {
+                    if compose.is_blank() {
+                        self.compose = None;
+                    }
+                } else if self.add_account.is_some() {
+                    return self.update(Message::CloseModal);
+                } else {
+                    self.close_reader();
+                }
             }
             Message::SelectProvider(p) => {
                 if let Some(st) = &mut self.add_account {
-                    st.provider = p;
+                    st.provider = Some(p);
                     st.force_imap = false;
                     let (imap, smtp) = p.default_endpoints();
                     st.imap = imap.to_string();
                     st.smtp = smtp.to_string();
                     st.error = None;
                 }
+                return text_input::focus(view::account_email_id());
             }
-            Message::ToggleProviderImap => {
+            Message::BackToProviders => {
+                self.add_account = Some(AddAccountState::default());
+            }
+            Message::UseAppPassword => {
                 if let Some(st) = &mut self.add_account {
                     st.force_imap = true;
                     st.error = None;
                 }
+                return text_input::focus(view::account_email_id());
             }
             Message::AddEmailChanged(v) => {
                 if let Some(st) = &mut self.add_account {
@@ -1859,6 +782,7 @@ impl Application for MailApp {
                     .or_else(|| self.accounts.iter().find(|account| account.id != "*"))
                     .map(|account| account.id.clone());
                 self.compose = Some(compose);
+                return text_input::focus(view::compose_to_id());
             }
             Message::ReplySelected => {
                 if let Some(msg) = &self.selected_message {
@@ -1945,6 +869,7 @@ impl Application for MailApp {
                     );
                     compose.account_id = Some(msg.account.clone());
                     self.compose = Some(compose);
+                    return text_input::focus(view::compose_to_id());
                 }
             }
             Message::EditSelectedDraft => {
@@ -1977,6 +902,22 @@ impl Application for MailApp {
             Message::ComposeToChanged(v) => {
                 if let Some(c) = &mut self.compose {
                     c.to = v;
+                }
+            }
+            Message::ComposeShowCc => {
+                if let Some(c) = &mut self.compose {
+                    c.show_cc = true;
+                }
+            }
+            Message::ComposeToggleSenders => {
+                if let Some(c) = &mut self.compose {
+                    c.show_senders = !c.show_senders;
+                }
+            }
+            Message::ComposeSenderSelected(account) => {
+                if let Some(c) = &mut self.compose {
+                    c.account_id = Some(account);
+                    c.show_senders = false;
                 }
             }
             Message::ComposeCcChanged(v) => {
@@ -2139,6 +1080,7 @@ impl Application for MailApp {
                 } else {
                     msg.body.clone()
                 };
+                let id = msg.id.clone();
                 return Task::perform(
                     backend::run_ai(
                         kind.into(),
@@ -2147,10 +1089,11 @@ impl Application for MailApp {
                         body,
                         target,
                     ),
-                    |res| action::app(Message::AiFinished(res)),
+                    move |res| action::app(Message::AiFinished(id.clone(), res)),
                 );
             }
-            Message::AiFinished(res) => {
+            Message::AiFinished(id, _) if self.selected_id.as_ref() != Some(&id) => {}
+            Message::AiFinished(_, res) => {
                 self.ai_loading = false;
                 self.ai_output = Some(match res {
                     Ok(text) => text,
@@ -2165,42 +1108,12 @@ impl Application for MailApp {
         Task::none()
     }
 
+    fn on_window_resize(&mut self, _id: window::Id, width: f32, _height: f32) {
+        self.width = width;
+    }
+
     fn view(&self) -> Element<'_, Self::Message> {
-        let base: Element<'_, Message> = if self.accounts.is_empty() && !self.loading_accounts {
-            self.empty_welcome_view()
-        } else {
-            let reader_pane = container(
-                column![self.reader_toolbar(), glass::hairline(), self.reader_body(),]
-                    .width(Length::Fill)
-                    .height(Length::Fill),
-            )
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .class(theme::Container::custom(glass::content));
-
-            row![
-                self.sidebar_view(),
-                glass::v_hairline(),
-                self.message_list_view(),
-                glass::v_hairline(),
-                reader_pane,
-            ]
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .apply(container)
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .class(theme::Container::custom(glass::content))
-            .into()
-        };
-
-        if let Some(st) = &self.add_account {
-            stack![base, self.add_account_modal(st)].into()
-        } else if let Some(c) = &self.compose {
-            stack![base, self.compose_modal(c)].into()
-        } else {
-            base
-        }
+        self.root()
     }
 
     fn subscription(&self) -> Subscription<Self::Message> {
@@ -2209,7 +1122,7 @@ impl Application for MailApp {
             Event::Keyboard(KeyEvent::KeyPressed {
                 key: Key::Named(cosmic::iced::keyboard::key::Named::Escape),
                 ..
-            }) => Some(Message::CloseModal),
+            }) => Some(Message::Escape),
             Event::Keyboard(KeyEvent::KeyPressed {
                 key: Key::Character(ref c),
                 modifiers,

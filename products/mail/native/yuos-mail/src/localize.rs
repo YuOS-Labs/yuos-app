@@ -35,6 +35,11 @@ pub fn localizer() -> Box<dyn Localizer> {
     Box::from(DefaultLocalizer::new(&*LANGUAGE_LOADER, &Localizations))
 }
 
+/// BCP 47 tag of the language the App is shown in.
+pub fn language() -> String {
+    LANGUAGE_LOADER.current_language().to_string()
+}
+
 pub fn localize() {
     let localizer = localizer();
     let requested: Vec<_> = yuos_sdk::i18n::preferred_languages()

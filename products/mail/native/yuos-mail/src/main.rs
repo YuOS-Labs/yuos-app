@@ -3,9 +3,11 @@
 mod app;
 mod backend;
 mod glass;
+mod icons;
 mod localize;
 mod mcp;
 mod service;
+mod time;
 
 use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};

@@ -13,6 +13,7 @@ policy/budgets, and signed package installation.
 | `apps/yuos-mail/transport.py` | Brokered-first IMAP/SMTP (`yuos_sdk.egress` + `yuos_sdk.smtp`), MIME parser, and optional `himalaya` CLI adapter |
 | `apps/yuos-mail/ai_helpers.py` | Six AI operations (`summarize`, `smart_reply`, `smart_compose`, `translate`, `triage`, `chat`) |
 | `apps/yuos-mail/server.py`, `apps/yuos-mail/app.json` | Authenticated MCP service and unified App manifest |
+| `native/yuos-mail/` | Native mail window: `src/app.rs` state, `src/app/view.rs` surfaces, `src/glass.rs` styles, `i18n/` text; also hosts the MCP entry point |
 | `web/` | Bilingual (`zh-CN` / `en`) three-pane Yu Mail Web UI |
 | `desktop/`, `package.json` | Desktop launcher (`yuos-mail`, `com.yuos.Mail.desktop`, icon) staged into `yuos-app-mail-desktop` |
 | `PROVENANCE.md` | First-party provenance and architectural lineage |

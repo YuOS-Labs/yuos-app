@@ -1,369 +1,370 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Yu OS native glass palette matching Store / Files / Settings.
+//! Colors and styles: a quiet tinted ground with one raised sheet of content.
 
+use cosmic::iced::widget::{rule, svg, text as iced_text, text_editor};
 use cosmic::iced::{Background, Border, Color, Shadow, Vector};
-use cosmic::widget::{button, container};
-use cosmic::{Theme, theme};
+use cosmic::widget::{button, container, text_input};
+use cosmic::{Element, Theme, theme};
 
-pub const ACCENT: Color = Color::from_rgb(0x0a as f32 / 255.0, 0x84 as f32 / 255.0, 1.0);
-pub const DANGER: Color = Color::from_rgb(0xe5 as f32 / 255.0, 0x48 as f32 / 255.0, 0x4d as f32 / 255.0);
+pub const ACCENT: Color = Color::from_rgb8(0x0a, 0x84, 0xff);
+const ACCENT_HOVER: Color = Color::from_rgb8(0x00, 0x73, 0xe6);
+const DANGER: Color = Color::from_rgb8(0xe5, 0x48, 0x4d);
 
 fn dark(theme: &Theme) -> bool {
     theme.cosmic().is_dark
 }
 
-pub fn fg(theme: &Theme) -> Color {
-    if dark(theme) {
-        Color::from_rgb8(0xf5, 0xf5, 0xf7)
-    } else {
-        Color::from_rgb8(0x1d, 0x1d, 0x1f)
-    }
+fn pick(theme: &Theme, light: u32, dark_value: u32) -> Color {
+    let rgb = if dark(theme) { dark_value } else { light };
+    Color::from_rgb8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8)
+}
+
+pub fn ink(theme: &Theme) -> Color {
+    pick(theme, 0x18181b, 0xf4f4f5)
 }
 
 pub fn secondary(theme: &Theme) -> Color {
-    if dark(theme) {
-        Color::from_rgb8(0xa1, 0xa1, 0xa6)
-    } else {
-        Color::from_rgb8(0x6e, 0x6e, 0x73)
-    }
+    pick(theme, 0x71717a, 0xa1a1aa)
 }
 
-pub fn tertiary(theme: &Theme) -> Color {
-    if dark(theme) {
-        Color::from_rgb8(0x7a, 0x84, 0x93)
-    } else {
-        Color::from_rgb8(0x98, 0x98, 0x9d)
-    }
+fn tertiary(theme: &Theme) -> Color {
+    pick(theme, 0xa1a1aa, 0x71717a)
 }
 
-fn hair(theme: &Theme) -> Color {
-    if dark(theme) {
-        Color::from_rgba(1.0, 1.0, 1.0, 0.10)
-    } else {
-        Color::from_rgba(0.0, 0.0, 0.0, 0.09)
-    }
+fn sheet_color(theme: &Theme) -> Color {
+    pick(theme, 0xffffff, 0x1f1f22)
 }
 
 fn wash(theme: &Theme, alpha: f32) -> Color {
     if dark(theme) {
-        Color::from_rgba(1.0, 1.0, 1.0, alpha * 1.4)
+        Color::from_rgba(1.0, 1.0, 1.0, alpha * 1.5)
     } else {
-        Color::from_rgba(0.0, 0.0, 0.0, alpha)
+        Color::from_rgba8(0x18, 0x18, 0x1b, alpha)
     }
 }
 
-fn surface(bg: Color, text: Color) -> container::Style {
+fn surface(background: Color, text: Color, radius: f32) -> container::Style {
     container::Style {
         icon_color: Some(text),
         text_color: Some(text),
-        background: Some(Background::Color(bg)),
+        background: Some(Background::Color(background)),
+        border: Border {
+            radius: radius.into(),
+            ..Default::default()
+        },
         snap: true,
         ..Default::default()
     }
 }
 
-pub fn content(theme: &Theme) -> container::Style {
-    surface(
-        if dark(theme) {
-            Color::from_rgb8(0x1c, 0x1c, 0x1e)
-        } else {
-            Color::WHITE
-        },
-        fg(theme),
-    )
+fn floating(theme: &Theme, radius: f32, blur: f32) -> container::Style {
+    let mut style = surface(sheet_color(theme), ink(theme), radius);
+    style.border.width = 1.0;
+    style.border.color = wash(theme, 0.08);
+    style.shadow = Shadow {
+        color: Color::from_rgba(0.0, 0.0, 0.0, if dark(theme) { 0.5 } else { 0.12 }),
+        offset: Vector::new(0.0, blur / 5.0),
+        blur_radius: blur,
+    };
+    style
 }
 
-pub fn sidebar(theme: &Theme) -> container::Style {
-    surface(
-        if dark(theme) {
-            Color::from_rgb8(0x25, 0x25, 0x27)
-        } else {
-            Color::from_rgb8(0xf3, 0xf3, 0xf5)
-        },
-        fg(theme),
-    )
+pub fn ground(theme: &Theme) -> container::Style {
+    surface(pick(theme, 0xf4f4f5, 0x161618), ink(theme), 0.0)
 }
 
-pub fn modal_backdrop(_theme: &Theme) -> container::Style {
+pub fn sheet(theme: &Theme) -> container::Style {
+    let mut style = surface(sheet_color(theme), ink(theme), 12.0);
+    style.border.width = 1.0;
+    style.border.color = wash(theme, 0.07);
+    style
+}
+
+pub fn dialog(theme: &Theme) -> container::Style {
+    floating(theme, 16.0, 48.0)
+}
+
+pub fn menu(theme: &Theme) -> container::Style {
+    floating(theme, 12.0, 24.0)
+}
+
+pub fn backdrop(_theme: &Theme) -> container::Style {
     container::Style {
-        background: Some(Background::Color(Color::from_rgba(0.0, 0.0, 0.0, 0.34))),
+        background: Some(Background::Color(Color::from_rgba(0.0, 0.0, 0.0, 0.28))),
         ..Default::default()
     }
 }
 
-pub fn modal_card(theme: &Theme) -> container::Style {
-    let mut style = content(theme);
-    style.border = Border {
-        color: hair(theme),
-        width: 1.0,
-        radius: 14.0.into(),
-    };
-    style.shadow = Shadow {
-        color: Color::from_rgba(0.0, 0.0, 0.0, if dark(theme) { 0.45 } else { 0.18 }),
-        offset: Vector::new(0.0, 12.0),
-        blur_radius: 32.0,
-    };
+pub fn toast(theme: &Theme) -> container::Style {
+    let mut style = floating(theme, 12.0, 24.0);
+    style.background = Some(Background::Color(pick(theme, 0x27272a, 0x3f3f46)));
+    style.text_color = Some(Color::WHITE);
+    style.icon_color = Some(Color::WHITE);
     style
 }
 
-pub fn ai_card(theme: &Theme) -> container::Style {
-    let bg = if dark(theme) {
-        Color::from_rgb8(0x20, 0x2b, 0x3d)
-    } else {
-        Color::from_rgb8(0xf2, 0xf7, 0xff)
-    };
-    let mut style = surface(bg, fg(theme));
-    style.border = Border {
-        color: Color { a: 0.24, ..ACCENT },
-        width: 1.0,
-        radius: 10.0.into(),
-    };
-    style
+/// Tinted block for fields that belong together.
+pub fn group(theme: &Theme) -> container::Style {
+    surface(wash(theme, 0.045), ink(theme), 12.0)
 }
 
-pub fn avatar(theme: &Theme) -> container::Style {
-    let bg = if dark(theme) {
-        Color { a: 0.25, ..ACCENT }
-    } else {
-        Color { a: 0.14, ..ACCENT }
-    };
-    let mut style = surface(bg, ACCENT);
-    style.border.radius = 999.0.into();
-    style
+pub fn assistant(theme: &Theme) -> container::Style {
+    surface(
+        Color {
+            a: if dark(theme) { 0.16 } else { 0.07 },
+            ..ACCENT
+        },
+        ink(theme),
+        12.0,
+    )
+}
+
+pub fn tag(theme: &Theme) -> container::Style {
+    surface(wash(theme, 0.07), ink(theme), 6.0)
 }
 
 pub fn unread_dot(_theme: &Theme) -> container::Style {
-    let mut style = surface(ACCENT, ACCENT);
-    style.border.radius = 999.0.into();
-    style
+    surface(ACCENT, ACCENT, 999.0)
 }
 
-pub fn badge(theme: &Theme) -> container::Style {
-    let mut style = surface(wash(theme, 0.08), secondary(theme));
-    style.border.radius = 999.0.into();
-    style
+pub fn all_accounts(_theme: &Theme) -> container::Style {
+    surface(Color { a: 0.14, ..ACCENT }, ACCENT, 999.0)
 }
 
-pub fn rule() -> theme::Rule {
-    theme::Rule::Custom(Box::new(|theme| cosmic::iced::widget::rule::Style {
-        color: hair(theme),
+/// Stable pastel for one correspondent.
+pub fn avatar(key: &str) -> theme::Container<'static> {
+    const LIGHT: [(u32, u32); 8] = [
+        (0xffe4e6, 0xbe123c),
+        (0xffedd5, 0xc2410c),
+        (0xfef3c7, 0xb45309),
+        (0xd1fae5, 0x047857),
+        (0xccfbf1, 0x0f766e),
+        (0xe0f2fe, 0x0369a1),
+        (0xe0e7ff, 0x4338ca),
+        (0xede9fe, 0x6d28d9),
+    ];
+    const DARK: [u32; 8] = [
+        0xfda4af, 0xfdba74, 0xfcd34d, 0x6ee7b7, 0x5eead4, 0x7dd3fc, 0xa5b4fc, 0xc4b5fd,
+    ];
+    let index = key.bytes().fold(0x811c_9dc5u32, |hash, byte| {
+        (hash ^ u32::from(byte.to_ascii_lowercase())).wrapping_mul(0x0100_0193)
+    });
+    let index = (index ^ (index >> 15)) as usize % LIGHT.len();
+    theme::Container::custom(move |theme| {
+        let (background, foreground) = LIGHT[index];
+        let foreground = pick(theme, foreground, DARK[index]);
+        let background = if dark(theme) {
+            Color {
+                a: 0.2,
+                ..foreground
+            }
+        } else {
+            pick(theme, background, background)
+        };
+        surface(background, foreground, 999.0)
+    })
+}
+
+/// File tile tinted by document kind.
+pub fn file_tile(extension: &str) -> theme::Container<'static> {
+    let color = match extension {
+        "pdf" => 0xe5484d,
+        "doc" | "docx" | "txt" | "md" | "rtf" => 0x3b82f6,
+        "xls" | "xlsx" | "csv" => 0x16a34a,
+        "ppt" | "pptx" | "key" => 0xea7317,
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "heic" => 0x8b5cf6,
+        _ => 0x71717a,
+    };
+    theme::Container::custom(move |theme| surface(pick(theme, color, color), Color::WHITE, 8.0))
+}
+
+pub fn hairline<'a, M: 'a>() -> Element<'a, M> {
+    rule::horizontal(1).class(rule_class()).into()
+}
+
+pub fn v_hairline<'a, M: 'a>() -> Element<'a, M> {
+    rule::vertical(1).class(rule_class()).into()
+}
+
+fn rule_class() -> theme::Rule {
+    theme::Rule::Custom(Box::new(|theme| rule::Style {
+        color: wash(theme, 0.08),
         radius: 0.0.into(),
-        fill_mode: cosmic::iced::widget::rule::FillMode::Full,
+        fill_mode: rule::FillMode::Full,
         snap: true,
     }))
 }
 
-pub fn hairline<'a, M: 'a>() -> cosmic::Element<'a, M> {
-    cosmic::iced::widget::rule::horizontal(1).class(rule()).into()
-}
-
-pub fn v_hairline<'a, M: 'a>() -> cosmic::Element<'a, M> {
-    cosmic::iced::widget::rule::vertical(1).class(rule()).into()
-}
-
-pub fn secondary_text() -> theme::Text {
-    theme::Text::Custom(|t| cosmic::iced::widget::text::Style {
-        color: Some(secondary(t)),
+pub fn muted() -> theme::Text {
+    theme::Text::Custom(|theme| iced_text::Style {
+        color: Some(secondary(theme)),
     })
 }
 
-pub fn danger_text() -> theme::Text {
-    theme::Text::Custom(|_| cosmic::iced::widget::text::Style {
+pub fn danger() -> theme::Text {
+    theme::Text::Custom(|_| iced_text::Style {
         color: Some(DANGER),
     })
 }
 
-pub fn accent_text() -> theme::Text {
-    theme::Text::Custom(|_| cosmic::iced::widget::text::Style {
-        color: Some(ACCENT),
-    })
+fn tint(color: fn(&Theme) -> Color) -> theme::Svg {
+    theme::Svg::Custom(std::rc::Rc::new(move |theme| svg::Style {
+        color: Some(color(theme)),
+    }))
 }
 
-fn custom(f: fn(&Theme, bool) -> button::Style) -> theme::Button {
+pub fn muted_icon() -> theme::Svg {
+    tint(secondary)
+}
+
+pub fn faint_icon() -> theme::Svg {
+    tint(tertiary)
+}
+
+pub fn accent_icon() -> theme::Svg {
+    tint(|_| ACCENT)
+}
+
+fn button_class(style: impl Fn(&Theme, bool) -> button::Style + Clone + 'static) -> theme::Button {
+    let (active, hovered, pressed, disabled) = (style.clone(), style.clone(), style.clone(), style);
     theme::Button::Custom {
-        active: Box::new(move |_, theme| f(theme, false)),
-        hovered: Box::new(move |_, theme| f(theme, true)),
-        pressed: Box::new(move |_, theme| f(theme, true)),
+        active: Box::new(move |_, theme| active(theme, false)),
+        hovered: Box::new(move |_, theme| hovered(theme, true)),
+        pressed: Box::new(move |_, theme| pressed(theme, true)),
         disabled: Box::new(move |theme| {
-            let mut style = f(theme, false);
-            style.text_color = Some(tertiary(theme));
-            style.icon_color = Some(tertiary(theme));
+            let mut style = disabled(theme, false);
+            style.text_color = style.text_color.map(|color| Color { a: 0.55, ..color });
+            style.icon_color = style.icon_color.map(|color| Color { a: 0.45, ..color });
             style
         }),
     }
 }
 
-pub fn tool() -> theme::Button {
-    custom(|theme, hovered| {
-        let mut style = button::Style::new();
-        style.border_radius = 6.0.into();
+fn filled(background: Option<Color>, text: Color, radius: f32) -> button::Style {
+    let mut style = button::Style::new();
+    style.border_radius = radius.into();
+    style.background = background.map(Background::Color);
+    style.text_color = Some(text);
+    style.icon_color = Some(text);
+    style
+}
+
+/// Borderless button that only shows itself under the pointer.
+pub fn ghost(active: bool) -> theme::Button {
+    button_class(move |theme, hovered| {
+        let background = (active || hovered).then(|| wash(theme, 0.06));
+        let color = if active { ink(theme) } else { secondary(theme) };
+        filled(background, color, 8.0)
+    })
+}
+
+pub fn window_close() -> theme::Button {
+    button_class(|theme, hovered| {
         if hovered {
-            style.background = Some(Background::Color(wash(theme, 0.06)));
-        }
-        let color = if dark(theme) {
-            Color::from_rgb8(0xc7, 0xd0, 0xde)
+            filled(Some(DANGER), Color::WHITE, 8.0)
         } else {
-            Color::from_rgb8(0x4a, 0x4a, 0x4f)
+            filled(None, secondary(theme), 8.0)
+        }
+    })
+}
+
+/// Row in a list, menu, or sidebar.
+pub fn item(selected: bool) -> theme::Button {
+    button_class(move |theme, hovered| {
+        let background = if selected {
+            Some(wash(theme, 0.07))
+        } else {
+            hovered.then(|| wash(theme, 0.035))
         };
-        style.text_color = Some(color);
-        style.icon_color = Some(color);
-        style
+        filled(background, ink(theme), 9.0)
     })
 }
 
-pub fn tool_active(active: bool) -> theme::Button {
-    theme::Button::Custom {
-        active: Box::new(move |_, theme| tool_toggle_style(theme, active, false)),
-        hovered: Box::new(move |_, theme| tool_toggle_style(theme, active, true)),
-        pressed: Box::new(move |_, theme| tool_toggle_style(theme, active, true)),
-        disabled: Box::new(move |theme| tool_toggle_style(theme, active, false)),
-    }
+pub fn tile() -> theme::Button {
+    button_class(|theme, hovered| {
+        filled(
+            Some(wash(theme, if hovered { 0.08 } else { 0.04 })),
+            ink(theme),
+            14.0,
+        )
+    })
 }
 
-fn tool_toggle_style(theme: &Theme, active: bool, hovered: bool) -> button::Style {
-    let mut style = button::Style::new();
-    style.border_radius = 6.0.into();
-    if active {
-        style.background = Some(Background::Color(Color { a: 0.16, ..ACCENT }));
-        style.text_color = Some(ACCENT);
-        style.icon_color = Some(ACCENT);
-    } else {
-        if hovered {
-            style.background = Some(Background::Color(wash(theme, 0.06)));
+pub fn segment(selected: bool) -> theme::Button {
+    button_class(move |theme, hovered| {
+        if selected {
+            let mut style = filled(Some(pick(theme, 0xffffff, 0x4a4a50)), ink(theme), 6.0);
+            style.border_width = 1.0;
+            style.border_color = wash(theme, 0.08);
+            style
+        } else {
+            let color = if hovered {
+                ink(theme)
+            } else {
+                secondary(theme)
+            };
+            filled(None, color, 6.0)
         }
-        let color = secondary(theme);
-        style.text_color = Some(color);
-        style.icon_color = Some(color);
-    }
-    style
+    })
 }
 
-pub fn close_tool() -> theme::Button {
-    custom(|theme, hovered| {
-        let mut style = button::Style::new();
-        style.border_radius = 6.0.into();
-        if hovered {
-            style.background = Some(Background::Color(DANGER));
-            style.text_color = Some(Color::WHITE);
-            style.icon_color = Some(Color::WHITE);
-        } else {
-            let color = secondary(theme);
-            style.text_color = Some(color);
-            style.icon_color = Some(color);
+pub fn segment_track(theme: &Theme) -> container::Style {
+    surface(wash(theme, 0.05), ink(theme), 8.0)
+}
+
+pub fn primary(radius: f32) -> theme::Button {
+    button_class(move |_, hovered| {
+        filled(
+            Some(if hovered { ACCENT_HOVER } else { ACCENT }),
+            Color::WHITE,
+            radius,
+        )
+    })
+}
+
+pub fn soft() -> theme::Button {
+    button_class(|theme, hovered| {
+        filled(
+            Some(wash(theme, if hovered { 0.09 } else { 0.05 })),
+            ink(theme),
+            999.0,
+        )
+    })
+}
+
+/// Text field that leaves its shape to the surrounding layout.
+pub fn bare_input() -> theme::TextInput {
+    fn appearance(theme: &Theme) -> text_input::Appearance {
+        text_input::Appearance {
+            background: Color::TRANSPARENT.into(),
+            border_radius: 0.0.into(),
+            border_offset: None,
+            border_width: 0.0,
+            border_color: Color::TRANSPARENT,
+            label_color: secondary(theme),
+            placeholder_color: tertiary(theme),
+            selected_text_color: ink(theme),
+            icon_color: Some(secondary(theme)),
+            text_color: Some(ink(theme)),
+            selected_fill: Color { a: 0.28, ..ACCENT },
         }
-        style
-    })
-}
-
-pub fn sidebar_item(active: bool) -> theme::Button {
-    theme::Button::Custom {
-        active: Box::new(move |_, theme| sidebar_item_style(theme, active, false)),
-        hovered: Box::new(move |_, theme| sidebar_item_style(theme, active, true)),
-        pressed: Box::new(move |_, theme| sidebar_item_style(theme, active, true)),
-        disabled: Box::new(move |theme| sidebar_item_style(theme, active, false)),
+    }
+    theme::TextInput::Custom {
+        active: Box::new(appearance),
+        error: Box::new(appearance),
+        hovered: Box::new(appearance),
+        focused: Box::new(appearance),
+        disabled: Box::new(appearance),
     }
 }
 
-fn sidebar_item_style(theme: &Theme, active: bool, hovered: bool) -> button::Style {
-    let mut style = button::Style::new();
-    style.border_radius = 7.0.into();
-    if active {
-        style.background = Some(Background::Color(if dark(theme) {
-            Color::from_rgb8(0x3a, 0x3a, 0x3d)
-        } else {
-            Color::from_rgb8(0xe4, 0xe4, 0xe9)
-        }));
-        style.text_color = Some(fg(theme));
-        style.icon_color = Some(ACCENT);
-    } else {
-        if hovered {
-            style.background = Some(Background::Color(wash(theme, 0.05)));
-        }
-        style.text_color = Some(fg(theme));
-        style.icon_color = Some(ACCENT);
+pub fn bare_editor(theme: &Theme, _status: text_editor::Status) -> text_editor::Style {
+    text_editor::Style {
+        background: Color::TRANSPARENT.into(),
+        border: Border::default(),
+        placeholder: tertiary(theme),
+        value: ink(theme),
+        selection: Color { a: 0.28, ..ACCENT },
     }
-    style
-}
-
-pub fn msg_row(selected: bool) -> theme::Button {
-    theme::Button::Custom {
-        active: Box::new(move |_, theme| msg_row_style(theme, selected, false)),
-        hovered: Box::new(move |_, theme| msg_row_style(theme, selected, true)),
-        pressed: Box::new(move |_, theme| msg_row_style(theme, selected, true)),
-        disabled: Box::new(move |theme| msg_row_style(theme, selected, false)),
-    }
-}
-
-fn msg_row_style(theme: &Theme, selected: bool, hovered: bool) -> button::Style {
-    let mut style = button::Style::new();
-    style.border_radius = 8.0.into();
-    if selected {
-        style.background = Some(Background::Color(if dark(theme) {
-            Color::from_rgb8(0x21, 0x35, 0x52)
-        } else {
-            Color::from_rgb8(0xe8, 0xf2, 0xff)
-        }));
-    } else if hovered {
-        style.background = Some(Background::Color(wash(theme, 0.04)));
-    }
-    style.text_color = Some(fg(theme));
-    style
-}
-
-pub fn provider_card(selected: bool) -> theme::Button {
-    theme::Button::Custom {
-        active: Box::new(move |_, theme| provider_card_style(theme, selected, false)),
-        hovered: Box::new(move |_, theme| provider_card_style(theme, selected, true)),
-        pressed: Box::new(move |_, theme| provider_card_style(theme, selected, true)),
-        disabled: Box::new(move |theme| provider_card_style(theme, selected, false)),
-    }
-}
-
-fn provider_card_style(theme: &Theme, selected: bool, hovered: bool) -> button::Style {
-    let mut style = button::Style::new();
-    style.border_radius = 10.0.into();
-    style.border_width = 1.0;
-    if selected {
-        style.background = Some(Background::Color(Color { a: 0.12, ..ACCENT }));
-        style.border_color = ACCENT;
-    } else if hovered {
-        style.background = Some(Background::Color(wash(theme, 0.05)));
-        style.border_color = Color { a: 0.45, ..ACCENT };
-    } else {
-        style.background = Some(Background::Color(if dark(theme) {
-            Color::from_rgb8(0x2a, 0x2a, 0x2d)
-        } else {
-            Color::from_rgb8(0xf7, 0xf8, 0xfa)
-        }));
-        style.border_color = hair(theme);
-    }
-    style.text_color = Some(fg(theme));
-    style
-}
-
-pub fn primary_button() -> theme::Button {
-    custom(|_, hovered| {
-        let mut style = button::Style::new();
-        style.border_radius = 8.0.into();
-        style.background = Some(Background::Color(if hovered {
-            Color::from_rgb8(0x00, 0x70, 0xe0)
-        } else {
-            ACCENT
-        }));
-        style.text_color = Some(Color::WHITE);
-        style.icon_color = Some(Color::WHITE);
-        style
-    })
-}
-
-pub fn secondary_button() -> theme::Button {
-    custom(|theme, hovered| {
-        let mut style = button::Style::new();
-        style.border_radius = 8.0.into();
-        style.background = Some(Background::Color(wash(theme, if hovered { 0.10 } else { 0.06 })));
-        style.text_color = Some(fg(theme));
-        style.icon_color = Some(fg(theme));
-        style
-    })
 }
