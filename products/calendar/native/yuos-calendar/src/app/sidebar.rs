@@ -200,7 +200,7 @@ impl AppModel {
         let left_padding = spacing.space_s;
         let nav = widget::segmented_button::vertical(&self.nav)
             .on_activate(|id| cosmic::Action::Cosmic(cosmic::app::Action::NavBar(id)))
-            .on_context(|id| cosmic::Action::Cosmic(cosmic::app::Action::NavBarContext(id)))
+            .on_context(|id| cosmic::Action::App(Message::SidebarContext(id)))
             .context_menu(Some(self.sidebar_context_menu()))
             .close_icon(
                 widget::icon::from_name("view-refresh-symbolic")
@@ -208,8 +208,6 @@ impl AppModel {
                     .icon(),
             )
             .on_close(|id| cosmic::Action::App(Message::RefreshSidebarAccount(id)))
-            .window_id_maybe(self.core.main_window_id())
-            .on_surface_action(|action| cosmic::Action::App(Message::MenuSurface(action.flatten())))
             .button_height(ROW_HEIGHT)
             .button_padding([left_padding, row_spacing, left_padding, row_spacing])
             .button_spacing(row_spacing)
@@ -330,35 +328,28 @@ impl AppModel {
     }
 
     pub(super) fn sidebar_context_menu(&self) -> Vec<menu::Tree<cosmic::Action<Message>>> {
-        menu::nav_context(
+        menu::items(
             &HashMap::new(),
-            self.nav
-                .iter()
-                .map(|id| match self.nav.data::<Item>(id) {
-                    Some(Item::Calendar(CalendarKey::Local(id))) if !self.storage_read_only => {
-                        vec![
-                            menu::Item::Button(
-                                fl!("rename"),
-                                None,
-                                MenuAction::RenameCalendar(*id),
-                            ),
-                            menu::Item::Button(
-                                fl!("delete-calendar"),
-                                None,
-                                MenuAction::DeleteCalendar(*id),
-                            ),
-                        ]
-                    }
-                    Some(Item::Group(Group::Local)) if !self.storage_read_only => {
-                        vec![menu::Item::Button(
-                            fl!("new-calendar"),
+            match self.nav.data::<Item>(self.nav_context) {
+                Some(Item::Calendar(CalendarKey::Local(id))) if !self.storage_read_only => {
+                    vec![
+                        menu::Item::Button(fl!("rename"), None, MenuAction::RenameCalendar(*id)),
+                        menu::Item::Button(
+                            fl!("delete-calendar"),
                             None,
-                            MenuAction::NewCalendar,
-                        )]
-                    }
-                    _ => Vec::new(),
-                })
-                .collect(),
+                            MenuAction::DeleteCalendar(*id),
+                        ),
+                    ]
+                }
+                Some(Item::Group(Group::Local)) if !self.storage_read_only => {
+                    vec![menu::Item::Button(
+                        fl!("new-calendar"),
+                        None,
+                        MenuAction::NewCalendar,
+                    )]
+                }
+                _ => Vec::new(),
+            },
         )
     }
 

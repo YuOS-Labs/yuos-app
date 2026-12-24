@@ -72,10 +72,22 @@ required-features = ["mpris-server"]
 # [patch.'https://github.com/wash2/iced_video_player']
 # iced_video_player = { path = "../iced_video_player" }
 
-# [patch.'https://github.com/pop-os/libcosmic']
-# libcosmic = { path = "../libcosmic" }
-# cosmic-config = { path = "../libcosmic/cosmic-config" }
-# cosmic-theme = { path = "../libcosmic/cosmic-theme" }
-# libcosmic = { git = "https://github.com/pop-os/libcosmic//", branch = "iced-rebase" }
-# cosmic-config = { git = "https://github.com/pop-os/libcosmic//", branch = "iced-rebase" }
-# cosmic-theme = { git = "https://github.com/pop-os/libcosmic//", branch = "iced-rebase" }
+# Build against the vendored toolkit rather than upstream libcosmic.
+[patch.'https://github.com/pop-os/libcosmic']
+cosmic-config = { path = "../../../desktop/toolkit/cosmic-config" }
+cosmic-config-derive = { path = "../../../desktop/toolkit/cosmic-config-derive" }
+cosmic-theme = { path = "../../../desktop/toolkit/cosmic-theme" }
+iced = { path = "../../../desktop/toolkit/iced" }
+iced_accessibility = { path = "../../../desktop/toolkit/iced/accessibility" }
+iced_core = { path = "../../../desktop/toolkit/iced/core" }
+iced_debug = { path = "../../../desktop/toolkit/iced/debug" }
+iced_futures = { path = "../../../desktop/toolkit/iced/futures" }
+iced_graphics = { path = "../../../desktop/toolkit/iced/graphics" }
+iced_program = { path = "../../../desktop/toolkit/iced/program" }
+iced_renderer = { path = "../../../desktop/toolkit/iced/renderer" }
+iced_runtime = { path = "../../../desktop/toolkit/iced/runtime" }
+iced_tiny_skia = { path = "../../../desktop/toolkit/iced/tiny_skia" }
+iced_wgpu = { path = "../../../desktop/toolkit/iced/wgpu" }
+iced_widget = { path = "../../../desktop/toolkit/iced/widget" }
+iced_winit = { path = "../../../desktop/toolkit/iced/winit" }
+libcosmic = { path = "../../../desktop/toolkit" }

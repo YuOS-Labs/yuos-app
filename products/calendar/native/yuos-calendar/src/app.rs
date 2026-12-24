@@ -114,6 +114,8 @@ pub struct AppModel {
     window_width: f32,
     /// Contains items assigned to the nav bar panel.
     nav: nav_bar::Model,
+    /// The sidebar row the context menu was last opened on.
+    nav_context: nav_bar::Id,
     /// Contains items assigned to the tab bar.
     tabs: widget::segmented_button::Model<SingleSelect>,
     /// Key bindings for the application's menu bar.
@@ -156,8 +158,9 @@ pub struct AppModel {
 /// Messages emitted by the application and its widgets.
 #[derive(Debug, Clone)]
 pub enum Message {
-    MenuSurface(cosmic::surface::Action<Message>),
+    MenuSurface(cosmic::surface::Action),
     Shortcut(shortcuts::Action),
+    SidebarContext(nav_bar::Id),
     RefreshSidebarAccount(nav_bar::Id),
     Quit,
     ToggleContextPage(ContextPage),
@@ -237,6 +240,7 @@ impl cosmic::Application for AppModel {
             sidebar_before_agenda: None,
             window_width: 0.0,
             nav,
+            nav_context: nav_bar::Id::default(),
             tabs,
             key_binds: shortcuts::menu_bindings(),
             // Optional configuration file for an application.
@@ -544,7 +548,7 @@ impl cosmic::Application for AppModel {
             );
         let navigation = widget::flex_row(vec![days.into(), months.into(), years.into()])
             .width(Length::Fill)
-            .justify_content(widget::JustifyContent::CENTER)
+            .justify_content(widget::JustifyContent::Center)
             .justify_items(Alignment::Center)
             .spacing(spacing().space_xs);
 
@@ -574,12 +578,14 @@ impl cosmic::Application for AppModel {
     }
 
     fn nav_bar(&self) -> Option<Element<'_, cosmic::Action<Message>>> {
-        self.nav_model()?;
-        Some(self.sidebar_view())
+        self.core.nav_bar_active().then(|| self.sidebar_view())
     }
 
     /// Display a context drawer if the context page is requested.
     fn context_drawer<'a>(&'a self) -> Option<context_drawer::ContextDrawer<'a, Self::Message>> {
+        if !self.core.window.show_context {
+            return None;
+        }
         let mut drawer = match self.context_page {
             ContextPage::DayAgenda => {
                 let storage = self.storage.lock().unwrap();
@@ -825,7 +831,12 @@ impl cosmic::Application for AppModel {
                 return self.update_tasks(tasks::TaskMessage::Reload);
             }
             Message::Tasks(message) => return self.update_tasks(message),
-            Message::MenuSurface(action) => return cosmic::surface::surface_task(action),
+            Message::MenuSurface(action) => {
+                return cosmic::task::message(cosmic::Action::Cosmic(cosmic::app::Action::Surface(
+                    action,
+                )));
+            }
+            Message::SidebarContext(id) => self.nav_context = id,
             Message::ToggleContextPage(context_page) => {
                 if self.context_page == context_page && self.core.window.show_context {
                     if !self.close_day_agenda() {
@@ -1123,7 +1134,7 @@ impl AppModel {
         widget::container(content)
             .width(Length::Fixed(240.0))
             .padding(spacing().space_s)
-            .class(cosmic::theme::Container::Dialog(false))
+            .class(cosmic::theme::Container::Dialog)
             .into()
     }
 

@@ -358,8 +358,8 @@ App entrypoint or transaction identity. Native UI ref reads/data cleanup use
 OS policy and snapshots; fixed Store activation uses its existing proc.spawn
 grant. Interactive Flatpak/PackageKit backends and human policies are unchanged;
 their catalogs/data are not consolidated with MCP by this source relocation.
-Terminal retains
-its original upstream toolkit/file-chooser and renderer graph. Native MCP
+Terminal uses
+the shared toolkit with its original file-chooser and renderer graph. Native MCP
 embeds the canonical Terminal command library for bounded run/PATH lookup;
 native launch and UI snapshots go through controlled OS services, not Apps.
 Terminal PTYs and the `exec.*` MCP tools retain separate process flows under
@@ -374,8 +374,8 @@ for the Document Engine capability client; native builds embed the same source r
 than loading mutable App scripts. Summary memory belongs to `yuos-files`,
 metadata's tag sidecar needs an exact parent read, and reveal is the fixed OS
 Files target. Existing UI hot-path/cache/backend consolidation is separate.
-Editor retains its original
-locked upstream toolkit/file-chooser graph and immutable SDK/runtime. Its
+Editor uses the shared toolkit
+with its original locked file-chooser graph and immutable SDK/runtime. Its
 interactive unsaved-buffer AI actions share the MCP SDK helper rather than
 calling the Document App; both retain the Editor identity and untrusted-content
 origin. Neither AI path saves files or memory. Launcher additionally uses immutable

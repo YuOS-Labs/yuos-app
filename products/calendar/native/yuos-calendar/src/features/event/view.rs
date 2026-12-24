@@ -50,7 +50,7 @@ fn date_control(
     );
     widget::popover::popover(button)
         .position(widget::popover::Position::Bottom)
-        .popup(widget::container(picker).class(cosmic::theme::Container::Dialog(false)))
+        .popup(widget::container(picker).class(cosmic::theme::Container::Dialog))
         .on_close(Message::Event(EventMessage::CloseEventDatePicker))
         .into()
 }
@@ -89,8 +89,6 @@ fn schedule_row(state: &EventEditorState, is_start: bool) -> Element<'_, Message
         .font(cosmic::font::default())
         .size(14)
         .width(Length::Fill);
-        let mut menu_theme = cosmic::theme::active();
-        menu_theme.transparent = false;
         let measure = if value.chars().count() < 5 {
             "00:00".to_owned()
         } else {
@@ -105,13 +103,10 @@ fn schedule_row(state: &EventEditorState, is_start: bool) -> Element<'_, Message
         )
         .padding([spacing.space_xxs, spacing.space_xs]);
         controls.push(
-            cosmic::iced::widget::stack(vec![
-                measurement.into(),
-                cosmic::iced::widget::themer(Some(menu_theme), combo_box).into(),
-            ])
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into(),
+            cosmic::iced::widget::stack(vec![measurement.into(), combo_box.into()])
+                .width(Length::Shrink)
+                .height(Length::Shrink)
+                .into(),
         );
     }
     widget::settings::item(
@@ -411,12 +406,7 @@ pub fn view<'a>(
     .on_close(Message::Event(EventMessage::CloseEventLocationSuggestions))
     .menu_height(240)
     .width(Length::Fill);
-    let mut location_theme = cosmic::theme::active();
-    location_theme.transparent = false;
-    let mut details = widget::settings::section().add(cosmic::iced::widget::themer(
-        Some(location_theme),
-        location_field,
-    ));
+    let mut details = widget::settings::section().add(location_field);
     if locations
         .online
         .as_ref()
@@ -433,12 +423,14 @@ pub fn view<'a>(
         details = details.add(widget::text::caption(fl!("online-location-unavailable")));
     }
     let details = details.add(
-        widget::text_editor::text_editor(notes)
+        widget::text_editor(notes)
             .placeholder(fl!("event-notes"))
             .on_action(|value| Message::Event(EventMessage::EventEditorNotesChanged(value)))
             .height(88)
             .padding(spacing().space_xxs)
-            .style(text_input_editor_style),
+            .class(cosmic::theme::iced::TextEditor::Custom(Box::new(
+                text_input_editor_style,
+            ))),
     );
 
     let mut options = widget::settings::section().add(

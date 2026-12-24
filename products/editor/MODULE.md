@@ -52,9 +52,7 @@ completion. Non-UTF8 inverse writes, project watch and installed UI acceptance
 remain separate gates.
 
 Build inputs are materialized under `build/editor-native`; SDK bindings come
-from the checked-in `yuos-sdk/rust`. The upstream toolkit and rendering
-dependency graph in the checked-in native lock is preserved, not replaced by
-another product's toolkit patches.
+from the checked-in `yuos-sdk/rust` and the toolkit from `shared/rust/toolkit`.
 
 From the repository root on Linux/WSL:
 
@@ -67,7 +65,7 @@ python3 tools/native_build.py editor build
 Rust environment-mutating tests run serially. They do not replace interactive
 Wayland acceptance.
 
-The native editor keeps its window controls and menus on the pinned toolkit.
+The native editor keeps its window controls and menus on the shared toolkit.
 The Editor-owned chrome contains the project/open-files sidebar, tabs, find bar,
 document status and inspectors. At narrower widths the inspector uses the
 toolkit overlay; file dialogs and commands still use their existing routes.

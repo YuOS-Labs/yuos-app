@@ -690,12 +690,14 @@ impl AppModel {
                 ),
             )
             .add(
-                widget::text_editor::text_editor(&self.tasks.notes)
+                widget::text_editor(&self.tasks.notes)
                     .placeholder(fl!("add-notes"))
                     .on_action(|action| Message::Tasks(TaskMessage::Notes(action)))
                     .height(120)
                     .padding(space.space_xxs)
-                    .style(crate::features::event::view::text_input_editor_style),
+                    .class(theme::iced::TextEditor::Custom(Box::new(
+                        crate::features::event::view::text_input_editor_style,
+                    ))),
             );
 
         let id = form.id;

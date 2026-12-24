@@ -15,7 +15,8 @@
 | `package.json` | Descriptor and native build/payload inputs |
 
 The native binary remains a standalone workspace with its original
-`iced_video_player` / libcosmic renderer and optional feature graph.
+`iced_video_player` and optional feature graph, on the toolkit in
+`shared/rust/toolkit`.
 Video uses the original WGPU shader; Tiny Skia cannot paint that primitive.
 Release dependencies include the Vulkan loader and Mesa software implementation,
 so software rendering does not require a GPU-device grant.

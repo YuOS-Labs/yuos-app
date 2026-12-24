@@ -1372,16 +1372,18 @@ where
             }
             Event::Mouse(MouseEvent::WheelScrolled { delta }) => {
                 if let Some(_p) = cursor_position.position_in(layout.bounds()) {
-                    let (mut x, mut y) = match delta {
+                    let (x, y) = match delta {
                         ScrollDelta::Lines { x, y } => {
                             //TODO: this adjustment is just a guess!
                             let metrics = editor.with_buffer(|buffer| buffer.metrics());
-                            (-x * metrics.line_height, -y * metrics.line_height)
+                            (
+                                -x * metrics.line_height * 4.0,
+                                -y * metrics.line_height * 4.0,
+                            )
                         }
-                        ScrollDelta::Pixels { x, y } => (-x, -y),
+                        // The buffer is laid out in physical pixels
+                        ScrollDelta::Pixels { x, y } => (-x * scale_factor, -y * scale_factor),
                     };
-                    x *= 4.0;
-                    y *= 4.0;
                     editor.action(Action::Scroll { pixels: y });
                     editor.with_buffer_mut(|buffer| {
                         //TODO: store this in state?

@@ -1312,21 +1312,9 @@ impl Application for App {
                     let mut volume = video.volume();
                     match delta {
                         ScrollDelta::Pixels { x, y } => {
-                            if y < 0.0 {
-                                // scrolling down, lower volume
-                                volume -= 0.0125;
-                            } else if y > 0.0 {
-                                // scrolling up, increase volume
-                                volume += 0.0125;
-                            }
-
-                            if x > 0.0 {
-                                // scrolling left, lower volume
-                                volume -= 0.0125;
-                            } else if x < 0.0 {
-                                // scrolling right, increase volume
-                                volume += 0.0125;
-                            }
+                            // scrolling up or right increases volume
+                            let steps = f64::from((y - x) / ScrollDelta::PIXELS_PER_STEP);
+                            volume = (volume + steps * 0.0125).clamp(0.0, 1.0);
                         }
                         ScrollDelta::Lines { x, y } => {
                             if y < 0.0 {

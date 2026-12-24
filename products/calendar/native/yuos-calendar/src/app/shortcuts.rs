@@ -350,6 +350,11 @@ fn resolve(
     {
         return None;
     }
+    // On a non-Latin layout a shortcut is the key where the Latin letter would be.
+    let latin = physical
+        .and_then(|physical| key.to_latin(*physical))
+        .map(|latin| Key::Character(latin.to_string().into()));
+    let key = latin.as_ref().unwrap_or(key);
     BINDINGS.iter().find_map(|binding| {
         (binding.scope == scope
             && (!repeat
@@ -361,7 +366,7 @@ fn resolve(
                         | Action::Year(_)
                         | Action::StepEvent(_)
                 ))
-            && binding.key.matches(modifiers, key, physical))
+            && binding.key.matches(modifiers, key))
         .then_some(binding.action)
     })
 }

@@ -20,7 +20,7 @@ chrono-tz = "0.10"
 css-color = "0.2.8"
 directories = "5"
 iana-time-zone = "0.1"
-jiff = { version = "1", default-features = false }
+jiff = { version = "0.2", default-features = false }
 i18n-embed-fl = "0.9.2"
 icalendar = { version = "0.17.13", features = ["time", "parser"] }
 notify-rust = "4.18.0"
@@ -68,3 +68,23 @@ features = [
 ]
 
 [workspace]
+
+# Build against the vendored toolkit rather than upstream libcosmic.
+[patch.'https://github.com/pop-os/libcosmic']
+cosmic-config = { path = "../../../desktop/toolkit/cosmic-config" }
+cosmic-config-derive = { path = "../../../desktop/toolkit/cosmic-config-derive" }
+cosmic-theme = { path = "../../../desktop/toolkit/cosmic-theme" }
+iced = { path = "../../../desktop/toolkit/iced" }
+iced_accessibility = { path = "../../../desktop/toolkit/iced/accessibility" }
+iced_core = { path = "../../../desktop/toolkit/iced/core" }
+iced_debug = { path = "../../../desktop/toolkit/iced/debug" }
+iced_futures = { path = "../../../desktop/toolkit/iced/futures" }
+iced_graphics = { path = "../../../desktop/toolkit/iced/graphics" }
+iced_program = { path = "../../../desktop/toolkit/iced/program" }
+iced_renderer = { path = "../../../desktop/toolkit/iced/renderer" }
+iced_runtime = { path = "../../../desktop/toolkit/iced/runtime" }
+iced_tiny_skia = { path = "../../../desktop/toolkit/iced/tiny_skia" }
+iced_wgpu = { path = "../../../desktop/toolkit/iced/wgpu" }
+iced_widget = { path = "../../../desktop/toolkit/iced/widget" }
+iced_winit = { path = "../../../desktop/toolkit/iced/winit" }
+libcosmic = { path = "../../../desktop/toolkit" }

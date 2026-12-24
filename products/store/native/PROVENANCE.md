@@ -8,8 +8,9 @@ at `2c705e725e31`, with the original GPL-3.0 license and copyright notices.
 Translations, icons, screenshots, Debian/Nix/build inputs, hidden files and the
 `flathub-stats` nested workspace remain included.
 
-The original standalone Cargo.lock, upstream libcosmic graph and default
-Flatpak/PackageKit, logind, notification, Wayland and wgpu features are retained.
+The standalone Cargo.lock and default Flatpak/PackageKit, logind, notification,
+Wayland and wgpu features are retained. libcosmic is the fork in
+`shared/rust/toolkit`.
 SDK bindings come from the checked-in `yuos-sdk/rust`;
 no OS provider, authority implementation or installed state is copied here.
 The native catalog embeds existing product functions, not a mutable helper or
