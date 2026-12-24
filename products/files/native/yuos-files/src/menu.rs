@@ -23,7 +23,7 @@ use crate::trash::{Trash, TrashExt};
 static MENU_ID: LazyLock<cosmic::widget::Id> =
     LazyLock::new(|| cosmic::widget::Id::new("responsive-menu"));
 
-fn context_item<'a>(label: String, on_press: Option<tab::Message>) -> Element<'a, tab::Message> {
+pub fn context_item<'a, M: Clone + 'static>(label: String, on_press: Option<M>) -> Element<'a, M> {
     button::custom(
         widget::text(label)
             .size(13)
@@ -36,20 +36,29 @@ fn context_item<'a>(label: String, on_press: Option<tab::Message>) -> Element<'a
     .into()
 }
 
-fn context_divider<'a>() -> Element<'a, tab::Message> {
+pub fn context_divider<'a, M: 'a>() -> Element<'a, M> {
     container(rule::horizontal(1).class(crate::glass::divider_rule()))
         .padding([3, 6])
         .into()
 }
 
-fn context_panel<'a>(
-    children: impl IntoIterator<Item = Element<'a, tab::Message>>,
-) -> Element<'a, tab::Message> {
-    container(column::with_children(children))
-        .padding(5)
-        .style(crate::glass::menu)
-        .width(Length::Fixed(236.0))
-        .into()
+/// The one panel behind every Files context menu. Presses between items stay in the
+/// panel, as `ignore`, instead of reaching the files underneath.
+pub fn context_panel<'a, M: Clone + 'static>(
+    children: impl IntoIterator<Item = Element<'a, M>>,
+    ignore: M,
+) -> Element<'a, M> {
+    let on_right_press = ignore.clone();
+    crate::mouse_area::MouseArea::new(
+        container(column::with_children(children))
+            .padding(5)
+            .style(crate::glass::menu)
+            .width(Length::Fixed(236.0)),
+    )
+    .interaction(cosmic::iced::core::mouse::Interaction::Idle)
+    .on_press(move |_| ignore.clone())
+    .on_right_press(move |_| on_right_press.clone())
+    .into()
 }
 
 fn build_tags_menu_section<'a>(
@@ -316,8 +325,8 @@ pub fn context_menu<'a>(
                 "{} {}",
                 label,
                 match (sort_name == variant, sort_direction) {
-                    (true, true) => "\u{2B07}",
-                    (true, false) => "\u{2B06}",
+                    (true, true) => "\u{2191}",
+                    (true, false) => "\u{2193}",
                     _ => "",
                 }
             ),
@@ -675,7 +684,7 @@ pub fn context_menu<'a>(
         }
     }
 
-    context_panel(children)
+    context_panel(children, tab::Message::ContextHoverTag(None))
 }
 
 pub fn dialog_menu(
@@ -1041,7 +1050,7 @@ pub fn menu_bar<'a>(
 pub fn location_context_menu<'a>(ancestor_index: usize) -> Element<'a, tab::Message> {
     //TODO: only add some of these when in App mode
     let item = |label, action| context_item(label, Some(tab::Message::LocationMenuAction(action)));
-    context_panel([
+    let items = [
         item(
             fl!("open-in-new-tab"),
             LocationMenuAction::OpenInNewTab(ancestor_index),
@@ -1059,5 +1068,6 @@ pub fn location_context_menu<'a>(ancestor_index: usize) -> Element<'a, tab::Mess
             fl!("add-to-sidebar"),
             LocationMenuAction::AddToSidebar(ancestor_index),
         ),
-    ])
+    ];
+    context_panel(items, tab::Message::ContextHoverTag(None))
 }

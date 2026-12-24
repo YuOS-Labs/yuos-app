@@ -16,7 +16,7 @@ use cosmic::iced::{
 };
 use cosmic::widget::menu::action::MenuAction;
 use cosmic::widget::{self, DndDestination, DndSource, Id, RcElementWrapper, Widget, space};
-use cosmic::{Apply, Element, cosmic_theme, font, theme};
+use cosmic::{Element, cosmic_theme, font, theme};
 use i18n_embed::LanguageLoader;
 use icu::datetime::input::DateTime;
 use icu::datetime::options::TimePrecision;
@@ -251,7 +251,7 @@ fn list_row_appearance(
     let mut style = widget::button::Style::new();
     style.border_radius = 0.0.into();
     if selected {
-        style.background = Some(Color::from_rgb8(0x0a, 0x84, 0xff).into());
+        style.background = Some(Color::from(theme.cosmic().accent_color()).into());
         style.icon_color = Some(Color::WHITE);
         style.text_color = Some(if cut {
             Color::from_rgba(1.0, 1.0, 1.0, 0.75)
@@ -530,11 +530,23 @@ fn button_style(
     }
 }
 
-pub fn folder_icon(path: &PathBuf, icon_size: u16) -> widget::icon::Handle {
-    widget::icon::from_name(SPECIAL_DIRS.get(path).map_or("folder", |x| *x))
-        .prefer_svg(true)
-        .size(icon_size)
-        .handle()
+/// The blue Files folder, matching the sidebar and list, with a glyph for user directories.
+pub fn folder_icon(path: &PathBuf) -> widget::icon::Handle {
+    let glyph = match SPECIAL_DIRS.get(path).copied().unwrap_or_default() {
+        "folder-documents" => r#"<path d="M6 2.5h8.5L19 7v13a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5z"/><path d="M14 2.5V7.5h5"/>"#,
+        "folder-download" => r#"<path d="M12 3v12M7 10.5l5 5 5-5M4.5 20.5h15"/>"#,
+        "folder-music" => r#"<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>"#,
+        "folder-pictures" => r#"<rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="M21 15l-5-5L5 21"/>"#,
+        "folder-publicshare" => r#"<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>"#,
+        "folder-videos" => r#"<rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><path d="M10 8.5l6 3.5-6 3.5z"/>"#,
+        "user-desktop" => r#"<rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/>"#,
+        "user-home" => r#"<path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z"/><path d="M9 21.5V14h6v7.5"/>"#,
+        _ => "",
+    };
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><path d="M5 15.5A4.5 4.5 0 0 1 9.5 11h13.3a4.5 4.5 0 0 1 3.2 1.3l3.7 3.7H54.5a4.5 4.5 0 0 1 4.5 4.5V30H5z" fill="#1a6fe6"/><path d="M5 25a4 4 0 0 1 4-4h46a4 4 0 0 1 4 4v23.5a4.5 4.5 0 0 1-4.5 4.5h-45A4.5 4.5 0 0 1 5 48.5z" fill="#2b88ff"/><g transform="translate(22 27) scale(.84)" fill="none" stroke="#fff" stroke-opacity=".92" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">{glyph}</g></svg>"##
+    );
+    widget::icon::from_svg_bytes(svg.into_bytes())
 }
 
 pub fn folder_icon_symbolic(path: &PathBuf, icon_size: u16) -> widget::icon::Handle {
@@ -890,9 +902,9 @@ pub fn item_from_gvfs_info(path: PathBuf, file_info: gio::FileInfo, sizes: IconS
         (
             //TODO: make this a static
             "inode/directory".parse().unwrap(),
-            folder_icon(&path, sizes.grid()),
-            folder_icon(&path, sizes.list()),
-            folder_icon(&path, sizes.list_condensed()),
+            folder_icon(&path),
+            folder_icon(&path),
+            folder_icon(&path),
         )
     } else {
         // ALWAYS assume we're remote for mime guessing here, since gvfs reading can be expensive
@@ -1032,9 +1044,9 @@ pub fn item_from_entry(
             (
                 //TODO: make this a static
                 "inode/directory".parse().unwrap(),
-                folder_icon(&path, sizes.grid()),
-                folder_icon(&path, sizes.list()),
-                folder_icon(&path, sizes.list_condensed()),
+                folder_icon(&path),
+                folder_icon(&path),
+                folder_icon(&path),
             )
         } else {
             let mime = mime_for_path(&path, Some(&metadata), remote);
@@ -1120,9 +1132,9 @@ pub fn item_from_trash_entry(
         trash::TrashItemSize::Entries(_) => (
             //TODO: make this a static
             "inode/directory".parse().unwrap(),
-            folder_icon(&original_path, sizes.grid()),
-            folder_icon(&original_path, sizes.list()),
-            folder_icon(&original_path, sizes.list_condensed()),
+            folder_icon(&original_path),
+            folder_icon(&original_path),
+            folder_icon(&original_path),
         ),
         trash::TrashItemSize::Bytes(_) => {
             // This passes remote = true so it does not read from the original path
@@ -2586,6 +2598,7 @@ impl Item {
         widget::text::body(name)
             .size(12)
             .line_height(text::LineHeight::Absolute(16.0.into()))
+            .align_x(Alignment::Center)
             .wrapping(text::Wrapping::WordOrGlyph)
             .ellipsize(text::Ellipsize::Middle(text::EllipsizeHeightLimit::Lines(
                 2,
@@ -2609,15 +2622,14 @@ impl Item {
         name: impl Into<Cow<'a, str>> + 'a,
         selected: bool,
     ) -> widget::Text<'a, cosmic::Theme, cosmic::Renderer> {
-        let color = if selected {
-            Color::WHITE
-        } else {
-            Color::from_rgb8(0x1f, 0x29, 0x37)
-        };
         widget::text::text(name)
             .size(12.5)
             .font(if selected { font::semibold() } else { font::default() })
-            .class(theme::Text::Color(color))
+            .class(if selected {
+                theme::Text::Color(Color::WHITE)
+            } else {
+                crate::glass::text_primary()
+            })
             .wrapping(text::Wrapping::None)
             .ellipsize(text::Ellipsize::Middle(text::EllipsizeHeightLimit::Lines(
                 1,
@@ -2881,7 +2893,8 @@ impl Item {
             && self.selected
         {
             column = column.push(
-                widget::button::standard(fl!("open")).on_press(Message::Open(Some(path.clone()))),
+                crate::sheet::secondary_button(fl!("open"))
+                    .on_press(Message::Open(Some(path.clone()))),
             );
         }
 
@@ -2897,8 +2910,14 @@ impl Item {
     pub fn replace_view(&self, heading: String, military_time: bool) -> Element<'_, Message> {
         let cosmic_theme::Spacing { space_xxxs, .. } = theme::spacing();
 
-        let mut row = widget::row::with_capacity(2).spacing(space_xxxs);
-        row = row.push(self.preview());
+        let mut row = widget::row::with_capacity(2)
+            .spacing(12)
+            .align_y(Alignment::Center);
+        row = row.push(
+            widget::container(self.preview())
+                .center(Length::Fixed(72.0))
+                .clip(true),
+        );
 
         let mut column = widget::column::with_capacity(3).spacing(space_xxxs);
         column = column.push(widget::text::heading(heading));
@@ -5381,7 +5400,7 @@ impl Tab {
             row = row.push(widget::space::horizontal());
             row = row.push(
                 widget::button::icon(widget::icon::from_name("window-close-symbolic"))
-                    .class(theme::Button::Standard)
+                    .class(crate::glass::toolbar_icon_button(false))
                     .on_press(Message::Gallery(false)),
             );
             row = row.push(widget::space::horizontal().width(Length::Fixed(space_m.into())));
@@ -5397,7 +5416,7 @@ impl Tab {
             row = row.push(
                 widget::button::icon(widget::icon::from_name("go-previous-symbolic"))
                     .padding(space_xs)
-                    .class(theme::Button::Standard)
+                    .class(crate::glass::toolbar_icon_button(false))
                     .on_press(Message::GalleryPrevious),
             );
             row = row.push(widget::space::horizontal().width(Length::Fixed(space_xxs.into())));
@@ -5412,7 +5431,7 @@ impl Tab {
             row = row.push(
                 widget::button::icon(widget::icon::from_name("go-next-symbolic"))
                     .padding(space_xs)
-                    .class(theme::Button::Standard)
+                    .class(crate::glass::toolbar_icon_button(false))
                     .on_press(Message::GalleryNext),
             );
             row = row.push(widget::space::horizontal().width(Length::Fixed(space_m.into())));
@@ -5422,15 +5441,8 @@ impl Tab {
         widget::container(column)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(|theme| {
-                let cosmic = theme.cosmic();
-                let mut bg = cosmic.bg_color();
-                bg.alpha = 0.75;
-                widget::container::Style {
-                    background: Some(Color::from(bg).into()),
-                    ..Default::default()
-                }
-            })
+            .padding(cosmic::iced::Padding::ZERO.bottom(f32::from(space_m)))
+            .class(theme::Container::custom(crate::glass::gallery_backdrop))
             .into()
     }
 
@@ -5532,7 +5544,7 @@ impl Tab {
                 widget::text::text(name)
                     .size(11.5)
                     .font(font::semibold())
-                    .class(theme::Text::Color(Color::from_rgb8(0x54, 0x60, 0x72)))
+                    .class(crate::glass::text_secondary())
                     .wrapping(text::Wrapping::None),
             );
             row = row.push(widget::space::horizontal());
@@ -5542,9 +5554,7 @@ impl Tab {
                         widget::icon::from_name("pan-up-symbolic")
                             .size(12)
                             .icon()
-                            .class(theme::Svg::custom(|_| cosmic::iced::widget::svg::Style {
-                                color: Some(Color::from_rgb8(0x7c, 0x89, 0x9c)),
-                            })),
+                            .class(crate::glass::icon_tertiary()),
                     );
                 }
                 (true, false) => {
@@ -5552,9 +5562,7 @@ impl Tab {
                         widget::icon::from_name("pan-down-symbolic")
                             .size(12)
                             .icon()
-                            .class(theme::Svg::custom(|_| cosmic::iced::widget::svg::Style {
-                                color: Some(Color::from_rgb8(0x7c, 0x89, 0x9c)),
-                            })),
+                            .class(crate::glass::icon_tertiary()),
                     );
                 }
                 _ => {}
@@ -5609,7 +5617,7 @@ impl Tab {
                     widget::text::text(fl!("kind"))
                         .size(11.5)
                         .font(font::semibold())
-                        .class(theme::Text::Color(Color::from_rgb8(0x54, 0x60, 0x72)))
+                        .class(crate::glass::text_secondary())
                         .wrapping(text::Wrapping::None),
                 )
                 .padding(cosmic::iced::Padding { top: 0.0, bottom: 0.0, left: 6.0, right: 12.0 })
@@ -5712,8 +5720,8 @@ impl Tab {
                     );
                 }
                 row = row.push(popover);
-                let mut column = widget::column::with_capacity(4).padding([0, space_s]);
-                column = column.push(row);
+                let mut column = widget::column::with_capacity(4);
+                column = column.push(widget::container(row).padding([space_xxxs, space_s]));
                 column = column.push(accent_rule);
                 if self.config.view == View::List && !condensed {
                     column = column.push(heading_row);
@@ -5787,7 +5795,7 @@ impl Tab {
                     let mut mouse_area = crate::mouse_area::MouseArea::new(
                         widget::button::custom(row)
                             .padding(space_xxxs)
-                            .class(theme::Button::Link)
+                            .class(crate::glass::toolbar_icon_button(false))
                             .on_press(if ancestor == path {
                                 Message::EditLocation(Some(self.location.clone().into()))
                             } else {
@@ -5885,8 +5893,9 @@ impl Tab {
         }
 
         row = row.extend(children);
-        let mut column = widget::column::with_capacity(4).padding([0, space_s]);
-        column = column.push(row);
+        // The headings span the full width so that they line up with the rows below.
+        let mut column = widget::column::with_capacity(4);
+        column = column.push(widget::container(row).padding([space_xxxs, space_s]));
         column = column.push(accent_rule);
 
         if self.config.view == View::List && !condensed {
@@ -5904,27 +5913,30 @@ impl Tab {
         ) {
             popover = popover
                 .popup(menu::location_context_menu(index))
-                .position(widget::popover::Position::Point(point));
+                .position(widget::popover::Position::Point(point))
+                .on_close(Message::LocationContextMenuIndex(None, None));
         }
 
         popover.into()
     }
 
     pub fn empty_view(&self, has_hidden: bool) -> Element<'_, Message> {
-        let cosmic_theme::Spacing { space_xxs, .. } = theme::spacing();
-
         mouse_area::MouseArea::new(widget::column::with_children([widget::container(
             match self.mode {
                 Mode::App | Mode::Dialog(_) => widget::column::with_children([
-                    widget::icon::from_name(if self.scan_error_opt.is_some() {
-                        "dialog-warning-symbolic"
-                    } else {
-                        "folder-symbolic"
+                    widget::icon::from_name(match (&self.scan_error_opt, &self.location) {
+                        (Some(_), _) => "dialog-warning-symbolic",
+                        (None, Location::Trash) => "user-trash-symbolic",
+                        (None, Location::Search(..)) => "system-search-symbolic",
+                        (None, Location::Recents) => "document-open-recent-symbolic",
+                        (None, Location::Network(..)) => "network-workgroup-symbolic",
+                        (None, _) => "folder-symbolic",
                     })
-                    .size(64)
+                    .size(48)
                     .icon()
+                    .class(crate::glass::icon_tertiary())
                     .into(),
-                    widget::text::body(match self.scan_error_opt {
+                    widget::text::text(match self.scan_error_opt {
                         Some(io::ErrorKind::PermissionDenied) => fl!("folder-permission-denied"),
                         Some(io::ErrorKind::NotFound) => fl!("folder-not-found"),
                         Some(_) => fl!("folder-read-error"),
@@ -5932,15 +5944,24 @@ impl Tab {
                         None if matches!(self.location, Location::Search(..)) => {
                             fl!("no-results")
                         }
-                        None if matches!(self.location, Location::Tag(_)) => fl!("empty-tag"),
+                        None if matches!(self.location, Location::Trash) => fl!("empty-trash-view"),
+                        None if matches!(
+                            self.location,
+                            Location::Tag(_) | Location::Recents | Location::Network(..)
+                        ) =>
+                        {
+                            fl!("empty-tag")
+                        }
                         None => fl!("empty-folder"),
                     })
+                    .size(13.0)
+                    .class(crate::glass::text_secondary())
                     .into(),
                 ]),
                 Mode::Desktop => widget::column::with_capacity(0),
             }
             .align_x(Alignment::Center)
-            .spacing(space_xxs),
+            .spacing(10),
         )
         .center(Length::Fill)
         .into()]))
@@ -6553,7 +6574,8 @@ impl Tab {
         let condensed = size.width < 270.0;
         let is_search = matches!(self.location, Location::Search(..) | Location::Tag(..));
         let icon_size: u16 = 16;
-        let row_height: u16 = 28;
+        // Search results carry the path on a second line.
+        let row_height: u16 = if is_search && !condensed { 42 } else { 28 };
 
         let mut column = widget::column::with_capacity(3);
         let mut y: f32 = 0.0;
@@ -6660,17 +6682,17 @@ impl Tab {
                     let is_dir_item = item.metadata.is_dir();
                     let row_selected = item.selected;
 
-                    let meta_color = if row_selected {
-                        Color::from_rgba(1.0, 1.0, 1.0, 0.92)
+                    let meta_class = if row_selected {
+                        theme::Text::Color(Color::from_rgba(1.0, 1.0, 1.0, 0.92))
                     } else {
-                        Color::from_rgb8(0x5e, 0x6a, 0x7d)
+                        crate::glass::text_secondary()
                     };
 
                     let cell_text = move |s: String| {
                         widget::text::text(s)
                             .size(12.0)
                             .font(font::default())
-                            .class(theme::Text::Color(meta_color))
+                            .class(meta_class)
                             .wrapping(text::Wrapping::None)
                             .ellipsize(text::Ellipsize::End(text::EllipsizeHeightLimit::Lines(1)))
                     };
@@ -6999,7 +7021,6 @@ impl Tab {
         let cosmic_theme::Spacing {
             space_xxxs,
             space_xxs,
-            space_xs,
             ..
         } = theme::spacing();
 
@@ -7086,20 +7107,12 @@ impl Tab {
                 menu::context_menu(self, modifiers, clipboard_paste_available, context_actions);
             popover = popover
                 .popup(context_menu)
-                .position(widget::popover::Position::Point(point));
+                .position(widget::popover::Position::Point(point))
+                .on_close(Message::ContextMenu(None, self.window_id));
         }
 
         let mut tab_column = widget::column::with_capacity(3);
         if let Some(location_view) = location_view_opt {
-            let location_view: Element<'_, Message> = if matches!(self.mode, Mode::App) && self.edit_location.is_none() {
-                location_view
-            } else {
-                widget::container(location_view)
-                    .padding([space_xxxs, space_xs])
-                    .width(Length::Fill)
-                    .class(theme::Container::custom(crate::glass::path_bar))
-                    .into()
-            };
             tab_column = tab_column.push(location_view);
         }
         let file_content: Element<'_, Message> = if can_scroll {
@@ -7134,33 +7147,15 @@ impl Tab {
                 if let Some(items) = self.items_opt()
                     && !items.is_empty()
                 {
-                    tab_column = tab_column.push(
-                        widget::layer_container(widget::row::with_children([
-                            widget::space::horizontal().into(),
-                            widget::button::standard(fl!("empty-trash"))
-                                .on_press(Message::EmptyTrash)
-                                .into(),
-                        ]))
-                        .padding([space_xxs, space_xs])
-                        .layer(cosmic_theme::Layer::Primary)
-                        .apply(widget::container)
-                        .padding([0, 0, 7, 0]),
-                    );
+                    tab_column =
+                        tab_column.push(action_bar(fl!("empty-trash"), Message::EmptyTrash));
                 }
             }
             Location::Network(uri, _display_name, _path) if uri == "network:///" => {
-                tab_column = tab_column.push(
-                    widget::layer_container(widget::row::with_children([
-                        widget::space::horizontal().into(),
-                        widget::button::standard(fl!("add-network-drive"))
-                            .on_press(Message::AddNetworkDrive)
-                            .into(),
-                    ]))
-                    .padding([space_xxs, space_xs])
-                    .layer(cosmic_theme::Layer::Primary)
-                    .apply(widget::container)
-                    .padding([0, 0, 7, 0]),
-                );
+                tab_column = tab_column.push(action_bar(
+                    fl!("add-network-drive"),
+                    Message::AddNetworkDrive,
+                ));
             }
             _ => {}
         }
@@ -7652,72 +7647,7 @@ impl Tab {
                 {
                     selected_items.push(p)
                 }
-                for item in selected_items {
-                    // Item must have a path
-                    if let Some(path) = item.path_opt().cloned() {
-                        // Item must be calculating directory size
-                        if let DirSize::Calculating(controller) = &item.dir_size {
-                            struct Wrapper {
-                                path: PathBuf,
-                                controller: Controller,
-                            }
-                            impl Hash for Wrapper {
-                                fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-                                    self.path.hash(state);
-                                }
-                            }
-                            subscriptions.push(Subscription::run_with(
-                                Wrapper { path: path.clone(), controller: controller.clone() },
-                                |Wrapper { path, controller }| {
-                                    let path = path.clone();
-                                    let controller = controller.clone();
-                                    stream::channel(1, |mut output: futures::channel::mpsc::Sender<_>| async move {
-                                        let message = {
-                                            let start = Instant::now();
-                                            match calculate_dir_size(&path, controller).await {
-                                                Ok(size) => {
-                                                    log::debug!(
-                                                        "calculated directory size of {} in {:?}",
-                                                        path.display(),
-                                                        start.elapsed()
-                                                    );
-                                                    Message::DirectorySize(
-                                                        path.clone(),
-                                                        DirSize::Directory(size),
-                                                    )
-                                                }
-                                                Err(err) => {
-                                                    log::warn!(
-                                                        "failed to calculate directory size of {}: {}",
-                                                        path.display(),
-                                                        err
-                                                    );
-                                                    Message::DirectorySize(
-                                                        path.clone(),
-                                                        DirSize::Error(err.to_string()),
-                                                    )
-                                                }
-                                            }
-                                        };
-
-                                        match output.send(message).await {
-                                            Ok(()) => {}
-                                            Err(err) => {
-                                                log::warn!(
-                                                    "failed to send directory size for {}: {}",
-                                                    path.display(),
-                                                    err
-                                                );
-                                            }
-                                        }
-
-                                        std::future::pending().await
-                                    })
-                                }
-                            ));
-                        }
-                    }
-                }
+                subscriptions.extend(selected_items.into_iter().filter_map(dir_size_subscription));
             }
         }
 
@@ -7898,6 +7828,86 @@ impl Tab {
     const fn format_time(&self, time: SystemTime) -> FormatTime<'_> {
         format_time(time, &self.date_time_formatter, &self.time_formatter)
     }
+}
+
+/// Bar under the file list with the one action of a special location.
+fn action_bar<'a>(label: String, message: Message) -> Element<'a, Message> {
+    widget::column::with_children([
+        rule::horizontal(1).class(crate::glass::divider_rule()).into(),
+        widget::container(crate::sheet::secondary_button(label).on_press(message))
+            .width(Length::Fill)
+            .align_x(Alignment::End)
+            .padding([8, 12])
+            .class(theme::Container::custom(crate::glass::content))
+            .into(),
+    ])
+    .into()
+}
+
+/// Measures a folder whose size is still pending.
+pub fn dir_size_subscription(item: &Item) -> Option<Subscription<Message>> {
+    let path = item.path_opt()?.clone();
+    let DirSize::Calculating(controller) = &item.dir_size else {
+        return None;
+    };
+    struct Wrapper {
+        path: PathBuf,
+        controller: Controller,
+    }
+    impl Hash for Wrapper {
+        fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+            self.path.hash(state);
+        }
+    }
+    Some(Subscription::run_with(
+        Wrapper { path: path.clone(), controller: controller.clone() },
+        |Wrapper { path, controller }| {
+            let path = path.clone();
+            let controller = controller.clone();
+            stream::channel(1, |mut output: futures::channel::mpsc::Sender<_>| async move {
+                let message = {
+                    let start = Instant::now();
+                    match calculate_dir_size(&path, controller).await {
+                        Ok(size) => {
+                            log::debug!(
+                                "calculated directory size of {} in {:?}",
+                                path.display(),
+                                start.elapsed()
+                            );
+                            Message::DirectorySize(
+                                path.clone(),
+                                DirSize::Directory(size),
+                            )
+                        }
+                        Err(err) => {
+                            log::warn!(
+                                "failed to calculate directory size of {}: {}",
+                                path.display(),
+                                err
+                            );
+                            Message::DirectorySize(
+                                path.clone(),
+                                DirSize::Error(err.to_string()),
+                            )
+                        }
+                    }
+                };
+
+                match output.send(message).await {
+                    Ok(()) => {}
+                    Err(err) => {
+                        log::warn!(
+                            "failed to send directory size for {}: {}",
+                            path.display(),
+                            err
+                        );
+                    }
+                }
+
+                std::future::pending().await
+            })
+        }
+    ))
 }
 
 pub fn respond_to_scroll_direction(delta: ScrollDelta, modifiers: &Modifiers) -> Option<Message> {

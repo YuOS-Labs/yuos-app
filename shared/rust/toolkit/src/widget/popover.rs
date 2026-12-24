@@ -366,7 +366,12 @@ where
                 let size = node.size();
                 position.x = position.x.clamp(0.0, bounds.width - size.width);
                 if position.y + size.height > bounds.height {
-                    position.y = (position.y - size.height).clamp(0.0, bounds.height - size.height);
+                    // Open upwards if there is room, otherwise slide up just enough to fit.
+                    position.y = if position.y >= size.height {
+                        position.y - size.height
+                    } else {
+                        (bounds.height - size.height).max(0.0)
+                    };
                 }
             }
         }

@@ -37,7 +37,7 @@ use crate::config::{
 };
 use crate::key_bind::key_binds;
 use crate::localize::LANGUAGE_SORTER;
-use crate::mounter::{MOUNTERS, MounterItem, MounterItems, MounterKey, MounterMessage};
+use crate::mounter::{MOUNTERS, MounterItem, MounterItems, MounterKey};
 use crate::tab::{self, ItemMetadata, Location, SearchLocation, Tab};
 use crate::zoom::{zoom_in_view, zoom_out_view, zoom_to_default};
 use crate::{fl, home_dir, menu};
@@ -347,6 +347,14 @@ impl<M: Send + 'static> Dialog<M> {
             .map(move |message| cosmic::action::app(mapper(message)))
     }
 
+    /// Devices to offer in the sidebar. The host owns the mounter event queue, which has a
+    /// single reader, so it passes them on.
+    pub fn set_mounter_items(&mut self, key: MounterKey, items: MounterItems) -> Task<M> {
+        self.update(DialogMessage(cosmic::action::app(Message::MounterItems(
+            key, items,
+        ))))
+    }
+
     pub fn subscription(&self) -> Subscription<M> {
         self.cosmic
             .subscription()
@@ -578,8 +586,7 @@ impl App {
         let mut col = widget::column::with_capacity(2).spacing(space_xxs);
         if let DialogKind::SaveFile { filename } = &self.flags.kind {
             col = col.push(
-                widget::text_input("", filename)
-                    .style(crate::glass::sheet_input())
+                crate::sheet::input(String::new(), filename)
                     .id(self.filename_id.clone())
                     .double_click_select_delimiter('.')
                     .on_input(Message::Filename)
@@ -634,8 +641,7 @@ impl App {
         }
         row = row.push(widget::space::horizontal());
         row = row.push(
-            widget::button::standard(fl!("cancel"))
-                .class(crate::glass::sheet_secondary_button())
+            crate::sheet::secondary_button(fl!("cancel"))
                 .on_press(Message::Cancel),
         );
 
@@ -1140,9 +1146,10 @@ impl Application for App {
 
         let dialog = match dialog_page {
             DialogPage::NewFolder { parent, name } => {
-                let (note, valid) = crate::sheet::name_status(parent, name);
+                let (note, valid) = crate::sheet::name_status(parent, name, None);
                 return Some(crate::sheet::name_sheet(
                     fl!("create-new-folder"),
+                    fl!("create"),
                     name,
                     self.dialog_text_input.clone(),
                     note,
@@ -1156,19 +1163,16 @@ impl Application for App {
                     Message::DialogCancel,
                 ));
             }
-            DialogPage::Replace { filename } => crate::sheet::dialog()
-                .title(fl!("replace-title", filename = filename.as_str()))
-                .icon(widget::icon::from_name("dialog-question").size(64))
+            DialogPage::Replace { filename } => crate::sheet::dialog(fl!("replace-title", filename = filename.as_str()))
+                .icon("dialog-question")
                 .body(fl!("replace-warning"))
                 .primary_action(
-                    widget::button::suggested(fl!("replace"))
-                        .class(crate::glass::sheet_primary_button())
+                    crate::sheet::primary_button(fl!("replace"))
                         .on_press(Message::DialogComplete)
                         .id(REPLACE_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
                 ),
         };
@@ -1238,19 +1242,22 @@ impl Application for App {
 
         let nav_model = self.nav_model()?;
 
-        let mut nav = cosmic::widget::nav_bar(nav_model, |entity| {
-            cosmic::action::cosmic(cosmic::app::Action::NavBar(entity))
-        })
-        //TODO .on_close(|entity| cosmic::cosmic::action::app(Message::NavBarClose(entity)))
-        .close_icon(
-            widget::icon::from_name("media-eject-symbolic")
-                .size(16)
-                .icon(),
+        let nav = widget::segmented_button::vertical(nav_model)
+            .on_activate(|entity| cosmic::action::cosmic(cosmic::app::Action::NavBar(entity)))
+            .button_height(28)
+            .button_padding([10, 6, 10, 6])
+            .button_spacing(8)
+            .spacing(2)
+            .style(crate::glass::sidebar_nav());
+        let mut nav = widget::container(
+            widget::scrollable(widget::container(nav).padding(6))
+                .class(cosmic::style::iced::Scrollable::Minimal)
+                .height(Length::Fill),
         )
-        .into_container();
+        .class(theme::Container::custom(crate::glass::sidebar_card));
 
         if !self.core().is_condensed() {
-            nav = nav.max_width(280);
+            nav = nav.max_width(200);
         }
 
         Some(Element::from(
@@ -2013,7 +2020,8 @@ impl Application for App {
         struct WatcherSubscription;
         struct TimeSubscription;
         let mut subscriptions = vec![
-            event::listen_with(|event, status, window_id| match event {
+            event::listen_with(|event, status, window_id| {
+                let message = match event {
                 Event::Mouse(mouse::Event::ButtonPressed(button)) => match status {
                     event::Status::Ignored => Some(Message::Mouse(window_id, button)),
                     event::Status::Captured => None,
@@ -2037,7 +2045,12 @@ impl Application for App {
                     Some(Message::ModifiersChanged(modifiers))
                 }
                 _ => None,
-            }),
+                };
+                message.map(|message| (window_id, message))
+            })
+            // The host window's keys arrive here too.
+            .with(self.flags.window_id)
+            .filter_map(|(own, (window_id, message))| (window_id == own).then_some(message)),
             Config::subscription().map(|update| {
                 if !update.errors.is_empty() {
                     log::info!(
@@ -2155,20 +2168,6 @@ impl Application for App {
                     .map(|(scroll_speed, _)| Message::ScrollTab(scroll_speed)),
             );
         }
-
-        subscriptions.extend(MOUNTERS.iter().map(|(key, mounter)| {
-            mounter
-                .subscription()
-                .with(*key)
-                .map(|(key, mounter_message)| {
-                    if let MounterMessage::Items(items) = mounter_message {
-                        Message::MounterItems(key, items)
-                    } else {
-                        log::warn!("{mounter_message:?} not supported in dialog mode");
-                        Message::None
-                    }
-                })
-        }));
 
         Subscription::batch(subscriptions)
     }

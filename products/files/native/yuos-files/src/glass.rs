@@ -7,7 +7,6 @@ use cosmic::{Theme, theme};
 const CHROME_ALPHA: f32 = 0.62;
 const CONTENT_ALPHA: f32 = 0.92;
 const DASHBOARD_ALPHA: f32 = 0.72;
-const PATH_ALPHA: f32 = 0.58;
 
 fn material(color: impl Into<Color>, alpha: f32, frosted: bool) -> Color {
     let mut color = color.into();
@@ -47,12 +46,198 @@ fn depth_shadow(theme: &Theme, alpha: f32, y: f32, blur_radius: f32) -> Shadow {
     }
 }
 
+fn rgb(light: u32, dark: u32, is_dark: bool) -> Color {
+    let hex = if is_dark { dark } else { light };
+    Color::from_rgb8((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
+}
+
+fn primary(theme: &Theme) -> Color {
+    rgb(0x1f_29_37, 0xe6_ed_f7, theme.cosmic().is_dark)
+}
+
+fn secondary(theme: &Theme) -> Color {
+    rgb(0x5a_66_78, 0x9a_a5_b5, theme.cosmic().is_dark)
+}
+
+fn tertiary(theme: &Theme) -> Color {
+    rgb(0x7c_89_9c, 0x7f_8b_9d, theme.cosmic().is_dark)
+}
+
+/// Accent for glyphs and labels; the brand blue is too dark to read on the dark surfaces.
+fn accent_glyph(theme: &Theme) -> Color {
+    if theme.cosmic().is_dark {
+        Color::from_rgb8(0x6b, 0xa4, 0xff)
+    } else {
+        accent(theme, 1.0)
+    }
+}
+
+fn text(color: Color) -> cosmic::iced::widget::text::Style {
+    cosmic::iced::widget::text::Style { color: Some(color) }
+}
+
+/// Main label colour on any Files surface.
+pub fn text_primary() -> theme::Text {
+    theme::Text::Custom(|theme| text(primary(theme)))
+}
+
+/// Metadata and supporting text.
+pub fn text_secondary() -> theme::Text {
+    theme::Text::Custom(|theme| text(secondary(theme)))
+}
+
+/// Section headings and other quiet labels.
+pub fn text_tertiary() -> theme::Text {
+    theme::Text::Custom(|theme| text(tertiary(theme)))
+}
+
+/// Monochrome icon tint matching [`text_tertiary`].
+pub fn icon_tertiary() -> theme::Svg {
+    theme::Svg::custom(|theme| cosmic::iced::widget::svg::Style {
+        color: Some(tertiary(theme)),
+    })
+}
+
+/// Give the stock toolkit widgets (drawers, dropdowns, buttons, tooltips, lists) the
+/// same colours as the surfaces in this module instead of the grey system component colour.
+pub fn align_theme(theme: Theme) -> Theme {
+    use theme::CosmicColor;
+
+    if theme.cosmic().is_high_contrast {
+        return theme;
+    }
+
+    let mut t = theme.cosmic().clone();
+    let dark = t.is_dark;
+    let color = |light: u32, dark_hex: u32, alpha: f32| -> CosmicColor {
+        let c = rgb(light, dark_hex, dark);
+        CosmicColor::new(c.r, c.g, c.b, alpha)
+    };
+    let on = color(0x1b_22_30, 0xee_f2_f7, 1.0);
+    let on_disabled = color(0x1b_22_30, 0xee_f2_f7, 0.45);
+    let divider = color(0x84_92_a6, 0x84_92_a6, 0.32);
+    let white = CosmicColor::new(1.0, 1.0, 1.0, 1.0);
+
+    for (container, base, component) in [
+        (&mut t.background, color(0xf7_f9_fc, 0x1b_21_2b, 1.0), color(0xf7_f9_fc, 0x1b_21_2b, 1.0)),
+        (&mut t.primary, color(0xf6_f8_fc, 0x14_19_22, 1.0), color(0xff_ff_ff, 0x1c_22_2d, 1.0)),
+        (&mut t.secondary, color(0xed_f3_fa, 0x18_1d_26, 1.0), color(0xff_ff_ff, 0x1c_22_2d, 1.0)),
+    ] {
+        container.base = base;
+        container.on = on;
+        container.divider = color(0xe3_e8_f0, 0x28_30_3e, 1.0);
+        container.small_widget = color(0xff_ff_ff, 0x12_16_1f, 1.0);
+        let c = &mut container.component;
+        c.base = component;
+        c.hover = color(0xea_f1_fb, 0x28_32_44, 1.0);
+        c.selected = c.hover;
+        c.pressed = color(0xdd_e8_f8, 0x30_3b_4f, 1.0);
+        c.disabled = component;
+        c.on = on;
+        c.on_disabled = on_disabled;
+        c.divider = divider;
+        c.border = divider;
+        c.disabled_border = divider;
+    }
+
+    t.button.base = color(0x1b_22_30, 0xee_f2_f7, 0.06);
+    t.button.hover = color(0x1b_22_30, 0xee_f2_f7, 0.10);
+    t.button.pressed = color(0x1b_22_30, 0xee_f2_f7, 0.14);
+    t.button.on = on;
+    t.button.on_disabled = on_disabled;
+    t.accent.on = white;
+    t.accent_button.on = white;
+    t.corner_radii.radius_l = [10.0; 4];
+    t.corner_radii.radius_xl = [8.0; 4];
+
+    Theme::custom(std::sync::Arc::new(t))
+}
+
 pub fn toolbar(theme: &Theme) -> container::Style {
     top_toolbar_surface(theme)
 }
 
 pub fn tab_strip(theme: &Theme) -> container::Style {
     action_strip_surface(theme)
+}
+
+/// Sidebar of the file picker, a card inside the window.
+pub fn sidebar_card(theme: &Theme) -> container::Style {
+    let mut style = sidebar_surface(theme);
+    style.border = Border {
+        color: hairline(theme, 0.08),
+        width: 1.0,
+        radius: 8.0.into(),
+    };
+    style
+}
+
+/// Sidebar rows of the file picker, matching [`sidebar_item_button`].
+pub fn sidebar_nav() -> theme::SegmentedButton {
+    segmented(|theme| {
+        [
+            (Some(accent(theme, 1.0)), Color::TRANSPARENT, Color::WHITE),
+            (None, Color::TRANSPARENT, primary(theme)),
+            (Some(hairline(theme, 0.06)), Color::TRANSPARENT, primary(theme)),
+        ]
+    })
+}
+
+/// Finder-like tabs: quiet labels with the active tab as a raised pill.
+pub fn tab_bar() -> theme::SegmentedButton {
+    segmented(|theme| {
+        [
+            (
+                Some(rgb(0xff_ff_ff, 0x28_32_44, theme.cosmic().is_dark)),
+                hairline(theme, 0.10),
+                primary(theme),
+            ),
+            (None, Color::TRANSPARENT, secondary(theme)),
+            (Some(hairline(theme, 0.05)), Color::TRANSPARENT, primary(theme)),
+        ]
+    })
+}
+
+/// Rounded items given as (fill, border, text) when active, inactive and hovered.
+fn segmented(
+    items: fn(&Theme) -> [(Option<Color>, Color, Color); 3],
+) -> theme::SegmentedButton {
+    use cosmic::widget::segmented_button::{Appearance, ItemAppearance, ItemStatusAppearance};
+
+    theme::SegmentedButton::Custom(Box::new(move |theme| {
+        let [active, inactive, hover] = items(theme).map(|(fill, border, text_color)| {
+            let item = ItemAppearance {
+                border: Border {
+                    color: border,
+                    width: if border.a > 0.0 { 1.0 } else { 0.0 },
+                    radius: 6.0.into(),
+                },
+            };
+            ItemStatusAppearance {
+                background: fill.map(Background::Color),
+                first: item,
+                middle: item,
+                last: item,
+                text_color,
+            }
+        });
+        Appearance {
+            active,
+            inactive,
+            hover,
+            pressed: hover,
+            ..Default::default()
+        }
+    }))
+}
+
+/// Backdrop of the full-window image and text viewer.
+pub fn gallery_backdrop(theme: &Theme) -> container::Style {
+    let mut style = content(theme);
+    if let Some(Background::Color(color)) = &mut style.background {
+        color.a = 0.97;
+    }
+    style
 }
 
 pub fn content(theme: &Theme) -> container::Style {
@@ -332,6 +517,7 @@ fn view_switcher_btn_style(theme: &Theme, active: bool, hovered: bool) -> button
     let is_dark = theme.cosmic().is_dark;
     let mut style = button::Style::new();
     style.border_radius = 5.0.into();
+    style.icon_color = Some(secondary(theme));
     if active {
         style.background = Some(Background::Color(if is_dark {
             Color::from_rgb8(0x28, 0x32, 0x44)
@@ -344,8 +530,8 @@ fn view_switcher_btn_style(theme: &Theme, active: bool, hovered: bool) -> button
         } else {
             Color::from_rgba8(15, 26, 46, 0.08)
         };
-        style.icon_color = Some(Color::from_rgb8(0x00, 0x5c, 0xfe));
-        style.text_color = Some(Color::from_rgb8(0x00, 0x5c, 0xfe));
+        style.icon_color = Some(accent_glyph(theme));
+        style.text_color = Some(accent_glyph(theme));
     } else if hovered {
         style.background = Some(Background::Color(if is_dark {
             Color::from_rgba(1.0, 1.0, 1.0, 0.06)
@@ -370,6 +556,8 @@ pub fn search_box_surface(theme: &Theme) -> container::Style {
         )
     };
     container::Style {
+        icon_color: Some(tertiary(theme)),
+        text_color: Some(primary(theme)),
         background: Some(Background::Color(bg)),
         border: Border {
             color: border_col,
@@ -430,7 +618,7 @@ fn sidebar_item_style(theme: &Theme, active: bool, hovered: bool) -> button::Sty
     let mut style = button::Style::new();
     style.border_radius = 6.0.into();
     if active {
-        style.background = Some(Background::Color(Color::from_rgb8(0x00, 0x7a, 0xff)));
+        style.background = Some(Background::Color(accent(theme, 1.0)));
         style.text_color = Some(Color::WHITE);
         style.icon_color = Some(Color::WHITE);
     } else {
@@ -441,12 +629,8 @@ fn sidebar_item_style(theme: &Theme, active: bool, hovered: bool) -> button::Sty
                 Color::from_rgba8(25, 39, 64, 0.06)
             }));
         }
-        style.text_color = Some(if is_dark {
-            Color::from_rgb8(0xe6, 0xed, 0xf7)
-        } else {
-            Color::from_rgb8(0x25, 0x30, 0x41)
-        });
-        style.icon_color = None;
+        style.text_color = Some(primary(theme));
+        style.icon_color = Some(secondary(theme));
     }
     style
 }
@@ -502,8 +686,8 @@ fn toolbar_icon_style(theme: &Theme, active: bool, hovered: bool) -> button::Sty
         }));
         style.border_width = 1.0;
         style.border_color = Color::from_rgba8(0x00, 0x5c, 0xfe, 0.28);
-        style.icon_color = Some(Color::from_rgb8(0x00, 0x5c, 0xfe));
-        style.text_color = Some(Color::from_rgb8(0x00, 0x5c, 0xfe));
+        style.icon_color = Some(accent_glyph(theme));
+        style.text_color = Some(accent_glyph(theme));
     } else {
         if hovered {
             style.background = Some(Background::Color(if is_dark {
@@ -543,8 +727,8 @@ fn ai_chip_style(theme: &Theme, hovered: bool) -> button::Style {
         } else {
             Color::from_rgb8(0xea, 0xf2, 0xff)
         }));
-        style.border_color = Color::from_rgb8(0x00, 0x5c, 0xfe);
-        style.text_color = Some(Color::from_rgb8(0x00, 0x5c, 0xfe));
+        style.border_color = accent_glyph(theme);
+        style.text_color = Some(accent_glyph(theme));
     } else {
         style.background = Some(Background::Color(if is_dark {
             Color::from_rgb8(0x1e, 0x25, 0x32)
@@ -636,26 +820,6 @@ pub fn navigation(theme: &Theme) -> container::Style {
             radius: cosmic.radius_s().into(),
         },
         shadow: depth_shadow(theme, 0.12, 3.0, 18.0),
-        snap: true,
-    }
-}
-
-pub fn path_bar(theme: &Theme) -> container::Style {
-    let cosmic = theme.cosmic();
-    container::Style {
-        icon_color: Some(cosmic.on_bg_component_color().into()),
-        text_color: Some(cosmic.on_bg_component_color().into()),
-        background: Some(Background::Color(material(
-            cosmic.bg_component_color(),
-            PATH_ALPHA,
-            cosmic.is_frosted,
-        ))),
-        border: Border {
-            color: hairline(theme, 0.12),
-            width: 1.0,
-            radius: cosmic.radius_l().into(),
-        },
-        shadow: depth_shadow(theme, 0.10, 3.0, 14.0),
         snap: true,
     }
 }
@@ -910,7 +1074,7 @@ fn tag_swatch_style(
 }
 
 
-const SHEET_ACCENT: Color = Color::from_rgb(0.0, 0x5c as f32 / 255.0, 0xfe as f32 / 255.0);
+const SHEET_ACCENT: Color = Color::from_rgb8(0x00, 0x5c, 0xfe);
 
 /// Yu OS standard modal card (shared look with Mail and Activity Monitor).
 pub fn sheet_card(theme: &Theme) -> container::Style {

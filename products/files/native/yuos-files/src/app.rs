@@ -433,6 +433,7 @@ pub enum Message {
     Delete(Option<Entity>),
     DesktopDialogs(bool),
     DialogCancel,
+    DialogEscape,
     DialogComplete,
     Eject,
     FileDialogMessage(DialogMessage),
@@ -511,6 +512,7 @@ pub enum Message {
     PermanentlyDelete(Option<Entity>),
     AppUninstalled(String, Result<(), String>),
     Preview(Option<Entity>),
+    QuickLook,
     ReorderTab(ReorderEvent),
     RescanRecents,
     RescanTrash,
@@ -572,7 +574,7 @@ pub enum Message {
     DndDropNav(Entity, Option<ClipboardPaste>, DndAction),
     Recents,
     SidebarToggleTags,
-    SidebarTagMenu(String, Option<cosmic::iced::Point>),
+    SidebarMenu(Option<(SidebarMenu, cosmic::iced::Point)>),
     SidebarPromptNewTag,
     SidebarPromptRenameTag(String),
     SidebarSetTagColor(String, crate::yuos_glue::tags::TagColor),
@@ -645,6 +647,17 @@ impl Message {
                 )
         )
     }
+}
+
+/// What was right-clicked in the sidebar.
+#[derive(Clone, Debug)]
+pub enum SidebarMenu {
+    Location {
+        location: Location,
+        /// Set for entries under Recents: whether the entry is a folder.
+        recent_is_dir: Option<bool>,
+    },
+    Tag(String),
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -1086,7 +1099,7 @@ pub struct App {
     sidebar_expanded: FxHashSet<PathBuf>,
     sidebar_recents_expanded: bool,
     sidebar_tags_expanded: bool,
-    sidebar_tag_menu: Option<(String, cosmic::iced::Point)>,
+    sidebar_menu: Option<(SidebarMenu, cosmic::iced::Point)>,
     workspaces_cache: Vec<crate::yuos_glue::workspace::WorkspaceEntry>,
     #[cfg(feature = "notify")]
     notification_opt: Option<Arc<Mutex<notify_rust::NotificationHandle>>>,
@@ -1408,8 +1421,12 @@ impl App {
                     paths.iter().map(|x| x.as_ref().to_path_buf()).collect(),
                 ))),
             );
+            let mut tasks = vec![set_title_task, dialog_task];
+            for (key, items) in &self.mounter_items {
+                tasks.push(dialog.set_mounter_items(*key, items.clone()));
+            }
             self.file_dialog_opt = Some(dialog);
-            Task::batch([set_title_task, dialog_task])
+            Task::batch(tasks)
         } else {
             Task::none()
         }
@@ -2022,7 +2039,7 @@ impl App {
         }
     }
 
-    fn sidebar_tag_popover(&self, tag_name: &str) -> Element<'_, Message> {
+    fn sidebar_tag_menu(&self, tag_name: &str) -> Vec<Element<'_, Message>> {
         use crate::yuos_glue::tags::{self, TagColor};
 
         let current_color = tags::all_tags()
@@ -2059,56 +2076,29 @@ impl App {
         )
         .padding([6, 8, 4, 8]);
 
-        let divider = || -> Element<'_, Message> {
-            widget::container(
-                cosmic::iced::widget::rule::horizontal(1).class(crate::glass::divider_rule()),
-            )
-            .padding([3, 6])
-            .into()
-        };
-
-        let make_btn = |label: String, msg: Message| -> Element<'_, Message> {
-            widget::button::custom(
-                widget::text::text(label)
-                    .size(13)
-                    .line_height(cosmic::iced::widget::text::LineHeight::Absolute(18.0.into())),
-            )
-            .width(Length::Fill)
-            .padding([4, 8])
-            .class(crate::glass::menu_item_button())
-            .on_press(msg)
-            .into()
-        };
-
-        let panel = widget::container(widget::column::with_children([
+        let item = |label: String, message| crate::menu::context_item(label, Some(message));
+        let name = crate::yuos_glue::tags::display_name(tag_name);
+        vec![
             color_row.into(),
-            divider(),
-            make_btn(
-                fl!("tag-rename", name = crate::yuos_glue::tags::display_name(tag_name)),
+            crate::menu::context_divider(),
+            item(
+                fl!("tag-rename", name = name.clone()),
                 Message::SidebarPromptRenameTag(tag_name.to_string()),
             ),
-            make_btn(
-                fl!("tag-delete", name = crate::yuos_glue::tags::display_name(tag_name)),
+            item(
+                fl!("tag-delete", name = name),
                 Message::SidebarDeleteTag(tag_name.to_string()),
             ),
-            divider(),
-            make_btn(
+            crate::menu::context_divider(),
+            item(
                 fl!("open-in-new-tab"),
                 Message::FinderSidebarAction(FinderSidebarAction {
                     location: Location::Tag(tag_name.to_string()),
                     kind: FinderSidebarActionKind::OpenInNewTab,
                 }),
             ),
-            make_btn(fl!("new-tag-menu"), Message::SidebarPromptNewTag),
-        ]))
-        .padding(5)
-        .style(crate::glass::menu)
-        .width(Length::Fixed(228.0));
-
-        crate::mouse_area::MouseArea::new(panel)
-            .on_press(|_| Message::None)
-            .on_right_press(|_| Message::None)
-            .into()
+            item(fl!("new-tag-menu"), Message::SidebarPromptNewTag),
+        ]
     }
 
     fn refresh_home_dashboard(&self) -> Task<Message> {
@@ -2316,7 +2306,7 @@ impl App {
     }
 
     fn close_context_menus(&mut self) -> Task<Message> {
-        self.sidebar_tag_menu = None;
+        self.sidebar_menu = None;
         let active = self.tab_model.active();
         if let Some(tab) = self.tab_model.data_mut::<Tab>(active) {
             tab.location_context_menu_index = None;
@@ -2853,7 +2843,7 @@ impl App {
                 ))
                 .into(),
             settings::section()
-                .title(fl!("other"))
+                .title(fl!("settings-other"))
                 .add({
                     settings::item::builder(fl!("single-click")).toggler(
                         tab_config.single_click,
@@ -2959,8 +2949,9 @@ impl App {
     }
 
     fn yu_agent_icon(size: u16) -> widget::Icon {
-        const YU_AGENT_SVG: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11.5 3.8L3.2 19.8M15 9.6L9.5 19.8M18.8 13.5L15.4 19.8" stroke="#19202b" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.8" cy="19.1" r="2.5" fill="#005cfe"/></svg>"##;
-        icon::icon(icon::from_svg_bytes(YU_AGENT_SVG)).size(size)
+        const LIGHT: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11.5 3.8L3.2 19.8M15 9.6L9.5 19.8M18.8 13.5L15.4 19.8" stroke="#19202b" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.8" cy="19.1" r="2.5" fill="#005cfe"/></svg>"##;
+        const DARK: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M11.5 3.8L3.2 19.8M15 9.6L9.5 19.8M18.8 13.5L15.4 19.8" stroke="#e6edf7" stroke-width="2.2" stroke-linecap="round"/><circle cx="19.8" cy="19.1" r="2.5" fill="#005cfe"/></svg>"##;
+        icon::icon(icon::from_svg_bytes(if theme::is_dark() { DARK } else { LIGHT })).size(size)
     }
 
     fn toolbar_svg_icon(kind: &str, size: u16) -> widget::Icon {
@@ -2991,7 +2982,8 @@ impl App {
             "terminal" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#465264" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>"##,
             _ => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7" stroke="#465264" stroke-width="1.8"/></svg>"##,
         };
-        icon::icon(icon::from_svg_bytes(bytes)).size(size)
+        // Tinted by the surrounding button, so disabled and dark states show.
+        icon::icon(icon::from_svg_bytes(bytes).symbolic(true)).size(size)
     }
 
     fn sidebar_svg_icon(kind: &str, active: bool, size: u16) -> widget::Icon {
@@ -3032,40 +3024,30 @@ impl App {
                 _ => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#2b88ff"/></svg>"##,
             }
         };
-        icon::icon(icon::from_svg_bytes(bytes)).size(size)
+        let monochrome = !active && matches!(kind, "disk" | "phone" | "trash");
+        icon::icon(icon::from_svg_bytes(bytes).symbolic(monochrome)).size(size)
     }
 
     fn finder_sidebar_context_menu(
         &self,
         location: &Location,
-        recent_entry: Option<&DashboardRecent>,
-    ) -> Option<Vec<widget::menu::Tree<Message>>> {
+        recent_is_dir: Option<bool>,
+    ) -> Vec<Element<'_, Message>> {
         let make_item = |label: String, kind| {
-            let button = widget::button::text(label)
-                .font_size(13)
-                .line_height(18)
-                .height(Length::Shrink)
-                .padding([4, 8])
-                .width(Length::Fill)
-                .class(crate::glass::menu_item_button())
-                .on_press(Message::FinderSidebarAction(FinderSidebarAction {
+            crate::menu::context_item(
+                label,
+                Some(Message::FinderSidebarAction(FinderSidebarAction {
                     location: location.clone(),
                     kind,
-                }));
-            widget::menu::Tree::new(Element::from(button))
-        };
-        let divider = || {
-            let rule = widget::container(
-                cosmic::iced::widget::rule::horizontal(1).class(crate::glass::divider_rule()),
+                })),
             )
-            .padding([3, 6]);
-            widget::menu::Tree::new(Element::from(rule))
         };
+        let divider = crate::menu::context_divider;
         let mut items = Vec::with_capacity(8);
 
-        let is_file = recent_entry.map_or_else(
+        let is_file = recent_is_dir.map_or_else(
             || location.path_opt().is_some_and(|path| path.is_file()),
-            |recent| !recent.is_dir,
+            |is_dir| !is_dir,
         );
         if is_file {
             items.push(make_item(fl!("open"), FinderSidebarActionKind::Open));
@@ -3086,7 +3068,7 @@ impl App {
 
         if let Some(path) = location.path_opt() {
             let selected_dir =
-                usize::from(recent_entry.map_or_else(|| path.is_dir(), |recent| recent.is_dir));
+                usize::from(recent_is_dir.unwrap_or_else(|| path.is_dir()));
             let actions: Vec<_> = self
                 .config
                 .context_actions
@@ -3128,7 +3110,7 @@ impl App {
             ));
         }
 
-        if recent_entry.is_some() {
+        if recent_is_dir.is_some() {
             if !is_favorite {
                 items.push(divider());
             }
@@ -3152,7 +3134,7 @@ impl App {
             ));
         }
 
-        Some(items)
+        items
     }
 
     /// Visible subfolders of a sidebar tree node with whether each has subfolders itself.
@@ -3232,7 +3214,7 @@ impl App {
         let new_folder_btn = widget::button::custom(Self::toolbar_svg_icon("folder-new", 15))
             .padding([5, 6])
             .class(crate::glass::toolbar_icon_button(false))
-            .on_press(Message::NewItem(None, true));
+            .on_press_maybe(active_path.is_some().then_some(Message::NewItem(None, true)));
 
         let new_tab_btn = widget::button::custom(Self::toolbar_svg_icon("tab-new", 15))
             .padding([5, 6])
@@ -3258,7 +3240,7 @@ impl App {
 
         let mut list = widget::column::with_capacity(24)
             .spacing(2)
-            .padding([6, 6])
+            .padding([6, 12, 6, 6])
             .width(Length::Fill);
 
         list = list.push(
@@ -3266,7 +3248,7 @@ impl App {
                 widget::text::text(fl!("favourites"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
-                    .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94))),
+                    .class(crate::glass::text_tertiary()),
             )
             .padding([4, 6, 3, 6]),
         );
@@ -3286,11 +3268,6 @@ impl App {
                 row = row.push(widget::space::horizontal().width(Length::Fixed(f32::from(indent))));
             }
             row = row.push(icon);
-            let label_fg = if active {
-                cosmic::iced::Color::WHITE
-            } else {
-                cosmic::iced::Color::from_rgb8(0x25, 0x30, 0x41)
-            };
             row = row.push(
                 widget::text::text(label)
                     .size(12.5)
@@ -3300,7 +3277,6 @@ impl App {
                     } else {
                         cosmic::font::default()
                     })
-                    .class(theme::Text::Color(label_fg))
                     .wrapping(cosmic::iced::core::text::Wrapping::None)
                     .ellipsize(cosmic::iced::core::text::Ellipsize::End(
                         cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
@@ -3308,19 +3284,9 @@ impl App {
                     .width(Length::Fill),
             );
             if let Some((accessory_icon, message)) = accessory {
-                let chev_fg = if active {
-                    cosmic::iced::Color::WHITE
-                } else {
-                    cosmic::iced::Color::from_rgb8(0x7c, 0x89, 0x9c)
-                };
                 row = row.push(
                     widget::button::custom(
-                        widget::icon::from_name(accessory_icon)
-                            .size(12)
-                            .icon()
-                            .class(theme::Svg::custom(move |_| cosmic::iced::widget::svg::Style {
-                                color: Some(chev_fg),
-                            })),
+                        widget::icon::from_name(accessory_icon).size(12).icon(),
                     )
                     .padding([0, 2])
                     .class(crate::glass::sidebar_chevron_button(active))
@@ -3339,10 +3305,17 @@ impl App {
         };
         let open_location =
             |target: &Location| Message::TabMessage(None, tab::Message::Location(target.clone()));
-        let main_win = self.core.main_window_id();
+        let with_menu = |row, menu: SidebarMenu| -> Element<'_, Message> {
+            crate::mouse_area::MouseArea::new(row)
+                .on_right_press_window_position()
+                .on_right_press(move |point| {
+                    Message::SidebarMenu(point.map(|point| (menu.clone(), point)))
+                })
+                .into()
+        };
         let nav_row =
             |indent, chev, icon_kind, label, target: Location, active| -> Element<'_, Message> {
-                let mut cm = cosmic::widget::context_menu::context_menu(
+                with_menu(
                     sidebar_row(
                         indent,
                         chev,
@@ -3351,13 +3324,11 @@ impl App {
                         open_location(&target),
                         active,
                     ),
-                    self.finder_sidebar_context_menu(&target, None),
-                );
-                if let Some(win_id) = main_win {
-                    cm.window_id = win_id;
-                    cm = cm.on_surface_action(Message::Surface);
-                }
-                cm.into()
+                    SidebarMenu::Location {
+                        location: target,
+                        recent_is_dir: None,
+                    },
+                )
             };
 
         if let Some(applications_dir) = &self.applications_dir {
@@ -3393,7 +3364,7 @@ impl App {
             for recent in &data.recents {
                 let active = active_path.as_ref() == Some(&recent.path);
                 let target = Location::Path(recent.path.clone());
-                list = list.push(cosmic::widget::context_menu::context_menu(
+                list = list.push(with_menu(
                     sidebar_row(
                         10,
                         None,
@@ -3402,7 +3373,10 @@ impl App {
                         open_location(&target),
                         active,
                     ),
-                    self.finder_sidebar_context_menu(&target, Some(recent)),
+                    SidebarMenu::Location {
+                        location: target,
+                        recent_is_dir: Some(recent.is_dir),
+                    },
                 ));
             }
         }
@@ -3477,7 +3451,7 @@ impl App {
                 widget::text::text(fl!("locations"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
-                    .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94))),
+                    .class(crate::glass::text_tertiary()),
             )
             .padding([10, 6, 3, 6]),
         );
@@ -3612,20 +3586,19 @@ impl App {
         ));
 
         // macOS Finder-style Tags section
-        let tags_chev_fg = cosmic::iced::Color::from_rgb8(0x73, 0x80, 0x94);
         let tags_header = widget::container(
             widget::row::with_children([
                 widget::text::text(fl!("tags"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
-                    .class(theme::Text::Color(tags_chev_fg))
+                    .class(crate::glass::text_tertiary())
                     .width(Length::Fill)
                     .into(),
                 widget::button::custom(
                     widget::text::text("+")
                         .size(13.5)
                         .font(cosmic::font::semibold())
-                        .class(theme::Text::Color(tags_chev_fg)),
+                        .class(crate::glass::text_tertiary()),
                 )
                 .padding([0, 4])
                 .class(crate::glass::sidebar_chevron_button(false))
@@ -3639,9 +3612,7 @@ impl App {
                     })
                     .size(12)
                     .icon()
-                    .class(theme::Svg::custom(move |_| cosmic::iced::widget::svg::Style {
-                        color: Some(tags_chev_fg),
-                    })),
+                    .class(crate::glass::icon_tertiary()),
                 )
                 .padding([0, 2])
                 .class(crate::glass::sidebar_chevron_button(false))
@@ -3667,16 +3638,6 @@ impl App {
                         tag_def.color.rgb(),
                         5.0,
                     )));
-                let label_fg = if tag_active {
-                    cosmic::iced::Color::WHITE
-                } else {
-                    cosmic::iced::Color::from_rgb8(0x25, 0x30, 0x41)
-                };
-                let edit_fg = if tag_active {
-                    cosmic::iced::Color::from_rgba(1.0, 1.0, 1.0, 0.85)
-                } else {
-                    cosmic::iced::Color::from_rgb8(0x88, 0x95, 0xa8)
-                };
                 let edit_target = tag_def.name.clone();
                 let tag_row_inner = widget::row::with_children([
                     widget::container(dot)
@@ -3692,7 +3653,6 @@ impl App {
                         } else {
                             cosmic::font::default()
                         })
-                        .class(theme::Text::Color(label_fg))
                         .wrapping(cosmic::iced::core::text::Wrapping::None)
                         .ellipsize(cosmic::iced::core::text::Ellipsize::End(
                             cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
@@ -3701,8 +3661,7 @@ impl App {
                         .into(),
                     widget::button::custom(
                         widget::text::text("✎")
-                            .size(11.5)
-                            .class(theme::Text::Color(edit_fg)),
+                            .size(11.5),
                     )
                     .padding([0, 3])
                     .class(crate::glass::sidebar_chevron_button(tag_active))
@@ -3714,23 +3673,14 @@ impl App {
                 .align_y(Alignment::Center)
                 .spacing(6);
 
-                let click_msg = if tag_active {
-                    Message::SidebarPromptRenameTag(tag_def.name.clone())
-                } else {
-                    open_location(&Location::Tag(tag_def.name.clone()))
-                };
                 let tag_btn = widget::button::custom(tag_row_inner)
                     .width(Length::Fill)
                     .height(Length::Fixed(26.0))
                     .padding([0, 6])
                     .class(crate::glass::sidebar_item_button(tag_active))
-                    .on_press(click_msg);
+                    .on_press(open_location(&Location::Tag(tag_def.name.clone())));
 
-                let right_name = tag_def.name.clone();
-                let wrapped_tag = crate::mouse_area::MouseArea::new(tag_btn)
-                    .on_right_press_window_position()
-                    .on_right_press(move |pt| Message::SidebarTagMenu(right_name.clone(), pt));
-                list = list.push(wrapped_tag);
+                list = list.push(with_menu(tag_btn, SidebarMenu::Tag(tag_def.name.clone())));
             }
         }
 
@@ -3775,16 +3725,32 @@ impl App {
         .interaction(cosmic::iced::core::mouse::Interaction::ResizingHorizontally)
         .on_press(|_| Message::SplitterStart(SplitterKind::Sidebar));
 
-        widget::row::with_children([sidebar_box.into(), sb_splitter.into()])
-            .height(Length::Fill)
-            .into()
+        let sidebar = widget::row::with_children([sidebar_box.into(), sb_splitter.into()])
+            .height(Length::Fill);
+        // Anchored to an empty element so that any press outside the menu closes it. A
+        // fixed zero width would make the column drop the element.
+        let mut anchor = widget::popover(widget::space::horizontal().width(Length::Shrink));
+        if let Some((menu, point)) = &self.sidebar_menu {
+            let items = match menu {
+                SidebarMenu::Location {
+                    location,
+                    recent_is_dir,
+                } => self.finder_sidebar_context_menu(location, *recent_is_dir),
+                SidebarMenu::Tag(name) => self.sidebar_tag_menu(name),
+            };
+            anchor = anchor
+                .popup(crate::menu::context_panel(items, Message::None))
+                .position(widget::popover::Position::Point(*point))
+                .on_close(Message::SidebarMenu(None));
+        }
+        widget::column::with_children([anchor.into(), sidebar.into()]).into()
     }
 
     fn finder_toolbar(&self) -> Element<'_, Message> {
         let toolbar = crate::mouse_area::MouseArea::new(
             widget::container(widget::responsive(move |size| {
                 // Below this width the full toolbar would push the window controls out of view.
-                self.finder_toolbar_row(size.width < 600.0)
+                self.finder_toolbar_row(size.width < 600.0, size.width < 340.0)
             }))
             .height(Length::Fixed(44.0))
             .padding([0, 10])
@@ -3799,7 +3765,9 @@ impl App {
             .into()
     }
 
-    fn finder_toolbar_row(&self, compact: bool) -> Element<'_, Message> {
+    /// `compact` drops what the action strip also offers; `minimal` keeps only navigation and
+    /// the window controls, for when the details pane squeezes a narrow window.
+    fn finder_toolbar_row(&self, compact: bool, minimal: bool) -> Element<'_, Message> {
         let tab_opt = self.tab_model.active_data::<Tab>();
         let view = tab_opt.map(|t| t.config.view).unwrap_or(tab::View::List);
         let (can_back, can_forward, can_up, folder_title) = match tab_opt {
@@ -3865,9 +3833,7 @@ impl App {
                 .ellipsize(cosmic::iced::core::text::Ellipsize::End(
                     cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
                 ))
-                .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(
-                    0x1b, 0x24, 0x32,
-                )))
+                .class(crate::glass::text_primary())
         };
         let address_content: Element<'_, Message> = match tab_opt.filter(|_| editing) {
             Some(tab) => {
@@ -3947,7 +3913,11 @@ impl App {
         let new_folder = widget::button::custom(Self::toolbar_svg_icon("folder-new", 16))
             .padding([5, 6])
             .class(crate::glass::toolbar_icon_button(false))
-            .on_press(Message::NewItem(None, true));
+            .on_press_maybe(
+                tab_opt
+                    .is_some_and(|tab| tab.location.path_opt().is_some())
+                    .then_some(Message::NewItem(None, true)),
+            );
 
         let is_list = matches!(view, tab::View::List);
         let is_grid = matches!(view, tab::View::Grid);
@@ -4061,23 +4031,26 @@ impl App {
             .icon_size(16)
             .on_press(Message::WindowClose);
 
-        row = row
-            .push(back)
-            .push(forward)
-            .push(up_btn)
-            .push(title_drag);
+        row = row.push(back).push(forward);
+        row = if minimal {
+            row.push(widget::space::horizontal().width(Length::Fill))
+        } else {
+            row.push(up_btn).push(title_drag)
+        };
         // New folder and sort remain in the action strip, context menu and shortcuts.
         if !compact {
             row = row.push(new_folder);
         }
-        row = row.push(view_group);
+        if !minimal {
+            row = row.push(view_group);
+        }
         if !compact {
             row = row.push(sort_btn);
         }
+        if !minimal {
+            row = row.push(search_input).push(sep).push(min_btn);
+        }
         row = row
-            .push(search_input)
-            .push(sep)
-            .push(min_btn)
             .push(max_btn)
             .push(close_btn);
 
@@ -4136,7 +4109,7 @@ impl App {
             act_btn("trash", can_delete, Message::Delete(None)),
             act_btn("rename", has_selection, Message::Rename(None)),
             act_btn("compress", has_selection, Message::Compress(None)),
-            act_btn("preview", has_selection, Message::Preview(None)),
+            act_btn("preview", has_selection, Message::QuickLook),
             sep(),
             act_btn("cut", has_selection, Message::Cut(None)),
             act_btn("copy", has_selection, Message::Copy(None)),
@@ -4210,7 +4183,7 @@ impl App {
                 widget::text::text("Yu Agent")
                     .size(12.5)
                     .font(cosmic::font::semibold())
-                    .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x18, 0x22, 0x32)))
+                    .class(crate::glass::text_primary())
                     .width(Length::Fill)
                     .into(),
                 widget::button::custom(Self::toolbar_svg_icon("win-close", 12))
@@ -4255,7 +4228,7 @@ impl App {
                 .size(12.0)
                 .line_height(iced::widget::text::LineHeight::Absolute(18.0.into()))
                 .font(cosmic::font::default())
-                .class(theme::Text::Color(iced::Color::from_rgb8(0x25, 0x30, 0x41)))
+                .class(crate::glass::text_primary())
                 .into()
         };
         let palette = if theme::is_dark() {
@@ -4267,11 +4240,11 @@ impl App {
             font: cosmic::font::default(),
             ..markdown::Style::from_palette(palette)
         };
-        let step_text = |text: String, color: iced::Color| -> Element<'_, Message> {
+        let step_text = |text: String, class: theme::Text| -> Element<'_, Message> {
             widget::text::text(text)
                 .size(11.0)
                 .font(cosmic::font::default())
-                .class(theme::Text::Color(color))
+                .class(class)
                 .into()
         };
 
@@ -4294,9 +4267,7 @@ impl App {
                         widget::text::text(text.as_str())
                             .size(12.0)
                             .font(cosmic::font::default())
-                            .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(
-                                0x17, 0x25, 0x3b,
-                            ))),
+                            .class(crate::glass::text_primary()),
                     )
                     .padding([7, 12])
                     .width(Length::Shrink)
@@ -4313,14 +4284,14 @@ impl App {
                 AgentEntry::Step(label, ok) => step_text(
                     format!("{} {label}", if *ok { "✓" } else { "✕" }),
                     if *ok {
-                        iced::Color::from_rgb8(0x64, 0x74, 0x8b)
+                        crate::glass::text_secondary()
                     } else {
-                        iced::Color::from_rgb8(0xc2, 0x41, 0x3b)
+                        crate::glass::sheet_note(true)
                     },
                 ),
                 AgentEntry::Note(text) => step_text(
                     text.clone(),
-                    iced::Color::from_rgb8(0x94, 0x3a, 0x2f),
+                    crate::glass::sheet_note(true),
                 ),
             };
             thread_items.push(item);
@@ -4329,7 +4300,7 @@ impl App {
         if self.agent.busy {
             thread_items.push(step_text(
                 fl!("agent-thinking"),
-                iced::Color::from_rgb8(0x64, 0x74, 0x8b),
+                crate::glass::text_secondary(),
             ));
         }
 
@@ -4338,8 +4309,7 @@ impl App {
             widget::button::custom(
                 widget::text::text(label)
                     .size(11.0)
-                    .font(cosmic::font::default())
-                    .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x33, 0x41, 0x55))),
+                    .font(cosmic::font::default()),
             )
             .padding([5, 11])
             .class(crate::glass::ai_chip_button())
@@ -4413,7 +4383,7 @@ impl App {
                 widget::text::text(folder_name.clone())
                     .size(11.0)
                     .font(cosmic::font::default())
-                    .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x47, 0x55, 0x69)))
+                    .class(crate::glass::text_secondary())
                     .wrapping(cosmic::iced::core::text::Wrapping::None)
                     .ellipsize(cosmic::iced::core::text::Ellipsize::End(
                         cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
@@ -4428,23 +4398,17 @@ impl App {
         .into();
 
         let pills: Element<'_, Message> = if let Some(ref sel) = selected_file {
-            let folder_px = (folder_name.chars().count() as f32 * 6.5) + 34.0;
-            let avail_px = (drawer_w - 56.0 - folder_px).max(40.0);
-            let max_chars = ((avail_px / 6.3).floor() as usize).max(7);
-            let short_sel = if sel.chars().count() > max_chars {
-                let prefix: String = sel.chars().take(max_chars.saturating_sub(1)).collect();
-                format!("{prefix}…")
-            } else {
-                sel.clone()
-            };
             let sel_pill: Element<'_, Message> = widget::container(
                 widget::row::with_children([
                     Self::sidebar_svg_icon("accounting", false, 11).into(),
-                    widget::text::text(short_sel)
+                    widget::text::text(sel.clone())
                         .size(11.0)
                         .font(cosmic::font::default())
-                        .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x47, 0x55, 0x69)))
+                        .class(crate::glass::text_secondary())
                         .wrapping(cosmic::iced::core::text::Wrapping::None)
+                        .ellipsize(cosmic::iced::core::text::Ellipsize::Middle(
+                            cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
+                        ))
                         .into(),
                 ])
                 .spacing(4)
@@ -4576,7 +4540,11 @@ impl App {
             widget::text::text(label)
                 .size(11.5)
                 .font(cosmic::font::default())
-                .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x55, 0x62, 0x75)))
+                .class(crate::glass::text_secondary())
+                .wrapping(cosmic::iced::core::text::Wrapping::None)
+                .ellipsize(cosmic::iced::core::text::Ellipsize::End(
+                    cosmic::iced::core::text::EllipsizeHeightLimit::Lines(1),
+                ))
                 .into()
         } else {
             widget::space::horizontal().into()
@@ -4653,7 +4621,7 @@ impl App {
                     widget::text::text(label)
                         .size(11.5)
                         .font(cosmic::font::default())
-                        .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x55, 0x62, 0x75)))
+                        .class(crate::glass::text_secondary())
                         .into(),
                 );
             } else {
@@ -4663,7 +4631,7 @@ impl App {
                         widget::text::text(label)
                             .size(11.5)
                             .font(cosmic::font::default())
-                            .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x55, 0x62, 0x75))),
+                            .class(crate::glass::text_secondary()),
                     )
                     .on_press(Message::TabMessage(None, tab::Message::Location(target)))
                     .padding([1, 3])
@@ -4674,7 +4642,7 @@ impl App {
                     widget::text::text("›")
                         .size(11.5)
                         .font(cosmic::font::default())
-                        .class(theme::Text::Color(cosmic::iced::Color::from_rgb8(0x98, 0xa3, 0xb4)))
+                        .class(crate::glass::text_tertiary())
                         .into(),
                 );
             }
@@ -4860,7 +4828,7 @@ impl App {
         } = theme::spacing();
         widget::button::custom(
             widget::column::with_children(vec![
-                widget::icon::icon(tab::folder_icon(&path, 42))
+                widget::icon::icon(tab::folder_icon(&path))
                     .size(42)
                     .into(),
                 widget::text::heading(label).into(),
@@ -5213,7 +5181,7 @@ impl Application for App {
             },
             sidebar_recents_expanded: false,
             sidebar_tags_expanded: true,
-            sidebar_tag_menu: None,
+            sidebar_menu: None,
             workspaces_cache: Vec::new(),
             #[cfg(feature = "notify")]
             notification_opt: None,
@@ -5572,6 +5540,10 @@ impl Application for App {
             return Task::none();
         }
 
+        if self.sidebar_menu.take().is_some() {
+            return Task::none();
+        }
+
         // Close menus and context panes in order per message
         // Why: It'd be weird to close everything all at once
         // Usually, the Escape key (for example) closes menus and panes one by one instead
@@ -5618,35 +5590,22 @@ impl Application for App {
 
     /// Handle application events here.
     fn update(&mut self, message: Self::Message) -> Task<Self::Message> {
-        if self.sidebar_tag_menu.is_some()
-            && !matches!(
-                message,
-                Message::None
-                    | Message::SidebarTagMenu(..)
-                    | Message::SidebarSetTagColor(..)
-                    | Message::SidebarPromptRenameTag(..)
-                    | Message::SidebarDeleteTag(..)
-                    | Message::SidebarPromptNewTag
-                    | Message::FinderSidebarAction(..)
-                    | Message::ModifiersChanged(..)
-                    | Message::WorkspacesRefresh
-                    | Message::WorkspacesLoaded(..)
-                    | Message::HomeDashboardRefresh
-                    | Message::HomeDashboardLoaded(..)
-                    | Message::CheckClipboard
-                    | Message::TabRescan(..)
-                    | Message::TabMessage(
-                        _,
-                        tab::Message::Scroll(..)
-                            | tab::Message::Thumbnail(..)
-                            | tab::Message::DirectorySize(..)
-                            | tab::Message::ImageDecoded(..)
-                            | tab::Message::HighlightActivate(..)
-                            | tab::Message::HighlightDeactivate(..)
-                    )
+        if matches!(
+            message,
+            Message::FinderSidebarAction(_) | Message::SidebarDeleteTag(_)
+        ) {
+            self.sidebar_menu = None;
+        }
+        // In a condensed window the sidebar covers the tab or details it just opened.
+        if let Message::FinderSidebarAction(action) = &message
+            && matches!(
+                action.kind,
+                FinderSidebarActionKind::OpenInNewTab | FinderSidebarActionKind::Preview
             )
+            && self.core.is_condensed()
+            && self.core.nav_bar_active()
         {
-            self.sidebar_tag_menu = None;
+            self.core.nav_bar_toggle_condensed();
         }
         // Helper for updating config values efficiently
         macro_rules! config_set {
@@ -5866,20 +5825,8 @@ impl Application for App {
             Message::SidebarToggleTags => {
                 self.sidebar_tags_expanded = !self.sidebar_tags_expanded;
             }
-            Message::SidebarTagMenu(tag_name, point_opt) => {
-                if let Some(pt) = point_opt {
-                    let toggle_off = self
-                        .sidebar_tag_menu
-                        .as_ref()
-                        .is_some_and(|(cur, _)| cur == &tag_name);
-                    self.sidebar_tag_menu = if toggle_off {
-                        None
-                    } else {
-                        Some((tag_name, pt))
-                    };
-                } else {
-                    self.sidebar_tag_menu = None;
-                }
+            Message::SidebarMenu(menu) => {
+                self.sidebar_menu = menu;
             }
             Message::SidebarPromptNewTag => {
                 return Task::batch([
@@ -6441,6 +6388,11 @@ impl Application for App {
                     return Task::batch(tasks);
                 }
             }
+            Message::DialogEscape => {
+                if self.dialog_pages.front().is_some() {
+                    return self.on_escape();
+                }
+            }
             Message::DialogCancel => {
                 if let Some((_page, task)) = self.dialog_pages.pop_front() {
                     return task;
@@ -6750,14 +6702,9 @@ impl Application for App {
                 }
             }
             Message::Key(window_id, modifiers, key, text) => {
-                if self.sidebar_tag_menu.is_some()
-                    && matches!(
-                        key,
-                        Key::Named(cosmic::iced::keyboard::key::Named::Escape)
-                    )
-                {
-                    self.sidebar_tag_menu = None;
-                    return Task::none();
+                // Escape is handled by `on_escape`.
+                if key != Key::Named(cosmic::iced::keyboard::key::Named::Escape) {
+                    self.sidebar_menu = None;
                 }
                 #[cfg(all(feature = "wayland", feature = "desktop-applet"))]
                 let in_surface_ids = self.surface_ids.values().any(|id| *id == window_id);
@@ -6919,6 +6866,9 @@ impl Application for App {
 
                 // Go back to home in any tabs that were unmounted
                 let mut commands = Vec::new();
+                if let Some(dialog) = &mut self.file_dialog_opt {
+                    commands.push(dialog.set_mounter_items(mounter_key, mounter_items.clone()));
+                }
                 {
                     let home_location = Location::Path(home_dir());
                     let entities: Box<[_]> = self.tab_model.iter().collect();
@@ -7638,13 +7588,24 @@ impl Application for App {
                     );
                 }
             }
+            Message::QuickLook => {
+                let can_gallery = self
+                    .tab_model
+                    .active_data::<Tab>()
+                    .and_then(Tab::items_opt)
+                    .is_some_and(|items| items.iter().any(|i| i.selected && i.can_gallery()));
+                return self.update(if can_gallery {
+                    Message::TabMessage(None, tab::Message::GalleryToggle)
+                } else {
+                    Message::Preview(None)
+                });
+            }
             Message::Preview(entity_opt) => {
                 match self.mode {
                     Mode::App => {
-                        return self.update(Message::TabMessage(
-                            entity_opt,
-                            tab::Message::GalleryToggle,
-                        ));
+                        self.context_page =
+                            ContextPage::Preview(entity_opt, PreviewKind::Selected);
+                        self.set_show_context(true);
                     }
                     Mode::Desktop => {
                         let preview_kind = {
@@ -7950,17 +7911,6 @@ impl Application for App {
                 return self.update_config();
             }
             Message::TabMessage(entity_opt, tab_message) => {
-                if matches!(
-                    tab_message,
-                    tab::Message::Click(_)
-                        | tab::Message::DoubleClick(_)
-                        | tab::Message::RightClick(..)
-                        | tab::Message::ContextMenu(..)
-                        | tab::Message::Location(_)
-                        | tab::Message::LocationContextMenuPoint(_)
-                ) {
-                    self.sidebar_tag_menu = None;
-                }
                 let entity = entity_opt.unwrap_or_else(|| self.tab_model.active());
 
                 // A condensed sidebar covers the content, so reveal the chosen location.
@@ -7969,6 +7919,14 @@ impl Application for App {
                     && self.core.nav_bar_active()
                 {
                     self.core.nav_bar_toggle_condensed();
+                }
+
+                if let tab::Message::DirectorySize(path, size) = &tab_message
+                    && let ContextPage::Preview(_, PreviewKind::Custom(PreviewItem(item))) =
+                        &mut self.context_page
+                    && item.path_opt() == Some(path)
+                {
+                    item.dir_size.clone_from(size);
                 }
 
                 let tab_commands = match self.tab_model.data_mut::<Tab>(entity) {
@@ -9223,9 +9181,10 @@ impl Application for App {
             }
             ContextPage::Preview(entity_opt, kind) => {
                 let entity = entity_opt.unwrap_or_else(|| self.tab_model.active());
-                let actions = self
-                    .tab_model
-                    .data::<Tab>(entity)
+                // The arrows step through the selection.
+                let actions = matches!(kind, PreviewKind::Selected)
+                    .then(|| self.tab_model.data::<Tab>(entity))
+                    .flatten()
                     .and_then(|tab| {
                         let mut selected = tab.items_opt()?.iter().filter(|item| item.selected);
 
@@ -9280,18 +9239,18 @@ impl Application for App {
                 archive_type,
                 password,
             } => {
-                let mut dialog = crate::sheet::dialog().title(fl!("create-archive"));
+                let mut dialog = crate::sheet::dialog(fl!("create-archive"));
 
                 let complete_maybe = if name.is_empty() {
                     None
                 } else if name == "." || name == ".." {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!(
+                    dialog = dialog.note(fl!(
                         "name-invalid",
                         filename = name.as_str()
-                    )));
+                    ), true);
                     None
                 } else if name.contains('/') {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!("name-no-slashes")));
+                    dialog = dialog.note(fl!("name-no-slashes"), true);
                     None
                 } else {
                     let extension = archive_type.extension();
@@ -9299,11 +9258,11 @@ impl Application for App {
                     let path = to.join(&name);
                     if path.exists() {
                         dialog =
-                            dialog.tertiary_action(widget::text::body(fl!("file-already-exists")));
+                            dialog.note(fl!("file-already-exists"), true);
                         None
                     } else {
                         if name.starts_with('.') {
-                            dialog = dialog.tertiary_action(widget::text::body(fl!("name-hidden")));
+                            dialog = dialog.note(fl!("name-hidden"), false);
                         }
                         Some(Message::DialogComplete)
                     }
@@ -9313,21 +9272,18 @@ impl Application for App {
                 let selected = archive_types.iter().position(|&x| x == *archive_type);
                 dialog = dialog
                     .primary_action(
-                        widget::button::suggested(fl!("create"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("create"))
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(
-                        widget::column::with_children([
-                            widget::text::body(fl!("file-name")).into(),
+                        crate::sheet::field(
+                            fl!("file-name"),
                             widget::row::with_children([
-                                widget::text_input("", name.as_str())
-                                    .style(crate::glass::sheet_input())
+                                crate::sheet::input(String::new(), name.as_str())
                                     .id(self.dialog_text_input.clone())
                                     .on_input(move |name| {
                                         Message::DialogUpdate(DialogPage::Compress {
@@ -9358,18 +9314,14 @@ impl Application for App {
                                 }),
                             ])
                             .align_y(Alignment::Center)
-                            .spacing(space_xxs)
-                            .into(),
-                        ])
-                        .spacing(space_xxs),
+                            .spacing(space_xxs),
+                        ),
                     );
 
                 if *archive_type == ArchiveType::Zip {
-                    let password_unwrapped = password.clone().unwrap_or_default();
-                    dialog = dialog.control(widget::column::with_children([
-                        widget::text::body(fl!("password")).into(),
-                        widget::text_input("", password_unwrapped)
-                            .style(crate::glass::sheet_input())
+                    dialog = dialog.control(crate::sheet::field(
+                        fl!("password"),
+                        crate::sheet::input(String::new(), password.as_deref().unwrap_or_default())
                             .password()
                             .on_input(move |password_unwrapped| {
                                 Message::DialogUpdate(DialogPage::Compress {
@@ -9380,25 +9332,21 @@ impl Application for App {
                                     password: Some(password_unwrapped),
                                 })
                             })
-                            .on_submit_maybe(complete_maybe.map(|maybe| move |_| maybe.clone()))
-                            .into(),
-                    ]));
+                            .on_submit_maybe(complete_maybe.map(|maybe| move |_| maybe.clone())),
+                    ));
                 }
 
                 dialog
             }
-            DialogPage::EmptyTrash => crate::sheet::dialog()
-                .title(fl!("empty-trash-title"))
+            DialogPage::EmptyTrash => crate::sheet::dialog(fl!("empty-trash-title"))
                 .body(fl!("empty-trash-warning"))
                 .primary_action(
-                    widget::button::destructive(fl!("empty-trash"))
-                        .class(crate::glass::sheet_destructive_button())
+                    crate::sheet::destructive_button(fl!("empty-trash"))
                         .on_press(Message::DialogComplete)
                         .id(EMPTY_TRASH_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
                 ),
             DialogPage::FailedOperation(id) => {
@@ -9406,14 +9354,12 @@ impl Application for App {
                 let (operation, controller, err) = self.failed_operations.get(id)?;
 
                 //TODO: nice description of error
-                crate::sheet::dialog()
-                    .title(fl!("failed-operation"))
+                crate::sheet::dialog(fl!("failed-operation"))
                     .body(failure_text(operation, controller, err))
-                    .icon(icon::from_name("dialog-error").size(64))
+                    .icon("dialog-error")
                     //TODO: retry action
                     .primary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("close"))
                             .on_press(Message::DialogCancel),
                     )
             }
@@ -9429,23 +9375,19 @@ impl Application for App {
                     .collect();
 
                 //TODO: nice description of error
-                crate::sheet::dialog()
-                    .title(fl!("failed-operations"))
+                crate::sheet::dialog(fl!("failed-operations"))
                     .body(errors.join("\n\n"))
-                    .icon(icon::from_name("dialog-error").size(64))
+                    .icon("dialog-error")
                     //TODO: retry action
                     .primary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("close"))
                             .on_press(Message::DialogCancel),
                     )
             }
-            DialogPage::ExtractPassword { id, password } => crate::sheet::dialog()
-                .title(fl!("extract-password-required"))
-                .icon(icon::from_name("dialog-error").size(64))
+            DialogPage::ExtractPassword { id, password } => {
+                crate::sheet::dialog(fl!("extract-password-required"))
                 .control(
-                    widget::text_input("", password)
-                        .style(crate::glass::sheet_input())
+                    crate::sheet::input(String::new(), password)
                         .password()
                         .on_input(move |password| {
                             Message::DialogUpdate(DialogPage::ExtractPassword { id: *id, password })
@@ -9454,32 +9396,28 @@ impl Application for App {
                         .id(self.dialog_text_input.clone()),
                 )
                 .primary_action(
-                    widget::button::suggested(fl!("extract-here"))
-                        .class(crate::glass::sheet_primary_button())
+                    crate::sheet::primary_button(fl!("extract-here"))
                         .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
-                ),
+                )
+            }
             DialogPage::MountError {
                 mounter_key: _,
                 item: _,
                 error,
-            } => crate::sheet::dialog()
-                .title(fl!("mount-error"))
+            } => crate::sheet::dialog(fl!("mount-error"))
                 .body(error)
-                .icon(icon::from_name("dialog-error").size(64))
+                .icon("dialog-error")
                 .primary_action(
-                    widget::button::standard(fl!("try-again"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::primary_button(fl!("try-again"))
                         .on_press(Message::DialogComplete)
                         .id(MOUNT_ERROR_TRY_AGAIN_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
                 ),
             DialogPage::NetworkAuth {
@@ -9494,8 +9432,7 @@ impl Application for App {
 
                 if let Some(username) = &auth.username_opt {
                     //TODO: what should submit do?
-                    let mut input = widget::text_input(fl!("username"), username)
-                        .style(crate::glass::sheet_input())
+                    let mut input = crate::sheet::input(fl!("username"), username)
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9517,8 +9454,7 @@ impl Application for App {
 
                 if let Some(domain) = &auth.domain_opt {
                     //TODO: what should submit do?
-                    let mut input = widget::text_input(fl!("domain"), domain)
-                        .style(crate::glass::sheet_input())
+                    let mut input = crate::sheet::input(fl!("domain"), domain)
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9541,8 +9477,8 @@ impl Application for App {
                 if let Some(password) = &auth.password_opt {
                     //TODO: what should submit do?
                     //TODO: button for showing password
-                    let mut input = widget::secure_input(fl!("password"), password, None, true)
-                        .style(crate::glass::sheet_input())
+                    let mut input = crate::sheet::input(fl!("password"), password)
+                        .password()
                         .on_input(move |value| {
                             Message::DialogUpdate(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
@@ -9585,25 +9521,21 @@ impl Application for App {
                 let title = parts.next().unwrap_or_default();
                 let body = parts.next().unwrap_or_default();
 
-                let mut widget = crate::sheet::dialog()
-                    .title(title)
+                let mut widget = crate::sheet::dialog(title.to_string())
                     .body(body)
                     .control(controls.spacing(space_s))
                     .primary_action(
-                        widget::button::suggested(fl!("connect"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("connect"))
                             .on_press(Message::DialogComplete),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     );
 
                 if let Some(_anonymous) = &auth.anonymous_opt {
                     widget = widget.tertiary_action(
-                        widget::button::text(fl!("connect-anonymously"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("connect-anonymously"))
                             .on_press(Message::DialogUpdateComplete(DialogPage::NetworkAuth {
                                 mounter_key: *mounter_key,
                                 uri: uri.clone(),
@@ -9622,28 +9554,26 @@ impl Application for App {
                 mounter_key: _,
                 uri: _,
                 error,
-            } => crate::sheet::dialog()
-                .title(fl!("network-drive-error"))
+            } => crate::sheet::dialog(fl!("network-drive-error"))
                 .body(error)
-                .icon(icon::from_name("dialog-error").size(64))
+                .icon("dialog-error")
                 .primary_action(
-                    widget::button::standard(fl!("try-again"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::primary_button(fl!("try-again"))
                         .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
                 ),
             DialogPage::NewItem { parent, name, dir } => {
-                let (note, valid) = crate::sheet::name_status(parent, name);
+                let (note, valid) = crate::sheet::name_status(parent, name, None);
                 return Some(crate::sheet::name_sheet(
                     if *dir {
                         fl!("create-new-folder")
                     } else {
                         fl!("create-new-file")
                     },
+                    fl!("create"),
                     name,
                     self.dialog_text_input.clone(),
                     note,
@@ -9700,28 +9630,25 @@ impl Application for App {
                     );
                 }
 
-                let mut dialog = crate::sheet::dialog().title(fl!("new-tag"));
+                let mut dialog = crate::sheet::dialog(fl!("new-tag"));
                 if duplicate {
                     dialog =
-                        dialog.tertiary_action(widget::text::body(fl!("tag-updates-existing")));
+                        dialog.note(fl!("tag-updates-existing"), false);
                 }
                 let cur_color = *color;
                 let cur_paths = apply_to.clone();
                 dialog
                     .primary_action(
-                        widget::button::suggested(fl!("save"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("save"))
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
-                            widget::text_input(fl!("tag-name"), name.as_str())
-                                .style(crate::glass::sheet_input())
+                            crate::sheet::input(fl!("tag-name"), name.as_str())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
                                     Message::DialogUpdate(DialogPage::NewTag {
@@ -9751,13 +9678,12 @@ impl Application for App {
                 let conflict = !trimmed.is_empty()
                     && trimmed != old_name
                     && tags::all_tags().iter().any(|t| t.name == trimmed);
-                let mut dialog = crate::sheet::dialog().title(fl!("tag-edit-title", name = crate::yuos_glue::tags::display_name(old_name)));
+                let mut dialog = crate::sheet::dialog(fl!("tag-edit-title", name = crate::yuos_glue::tags::display_name(old_name)));
                 if conflict {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!("tag-exists")));
+                    dialog = dialog.note(fl!("tag-exists"), true);
                 } else {
                     dialog = dialog.tertiary_action(
-                        widget::button::destructive(fl!("delete"))
-                            .class(crate::glass::sheet_destructive_button())
+                        crate::sheet::destructive_button(fl!("delete"))
                             .on_press(Message::DialogDeleteTag(old_name.clone())),
                     );
                 }
@@ -9796,19 +9722,16 @@ impl Application for App {
                 let cur_color = *color;
                 dialog
                     .primary_action(
-                        widget::button::suggested(fl!("save"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("save"))
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(
                         widget::column::with_children([
-                            widget::text_input(fl!("tag-name"), name.as_str())
-                                .style(crate::glass::sheet_input())
+                            crate::sheet::input(fl!("tag-name"), name.as_str())
                                 .id(self.dialog_text_input.clone())
                                 .on_input(move |next_name| {
                                     Message::DialogUpdate(DialogPage::RenameTag {
@@ -9831,16 +9754,13 @@ impl Application for App {
                 let trimmed = name.trim();
                 let complete_maybe = (!trimmed.is_empty()).then_some(Message::DialogComplete);
                 let cur_paths = paths.clone();
-                crate::sheet::dialog()
-                    .title(fl!("new-workspace"))
+                crate::sheet::dialog(fl!("new-workspace"))
                     .primary_action(
-                        widget::button::suggested(fl!("create"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("create"))
                             .on_press_maybe(complete_maybe.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(
@@ -9868,19 +9788,16 @@ impl Application for App {
                     .get(*action)
                     .map_or_else(|| fl!("context-action"), |preset| preset.name.clone());
 
-                crate::sheet::dialog()
-                    .title(fl!("context-action-confirm-title", name = name))
+                crate::sheet::dialog(fl!("context-action-confirm-title", name = name))
                     .body(fl!("context-action-confirm-warning", items = paths.len()))
-                    .icon(icon::from_name("dialog-error").size(64))
+                    .icon("dialog-error")
                     .primary_action(
-                        widget::button::suggested(fl!("run"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("run"))
                             .on_press(Message::DialogComplete)
                             .id(CONFIRM_CONTEXT_ACTION_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
             }
@@ -9951,17 +9868,15 @@ impl Application for App {
                     );
                 }
 
-                let mut dialog = crate::sheet::dialog()
-                    .title(fl!("open-with-title", name = name))
+                let mut dialog = crate::sheet::dialog(fl!("open-with-title", name = name))
+                    .width(400.0)
                     .primary_action(
-                        widget::button::suggested(fl!("open"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("open"))
                             .on_press(Message::DialogComplete)
                             .id(CONFIRM_OPEN_WITH_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(widget::scrollable(column).height({
@@ -9981,8 +9896,7 @@ impl Application for App {
 
                 if let Some(app) = store_opt {
                     dialog = dialog.tertiary_action(
-                        widget::button::text(fl!("browse-store", store = app.name.as_str()))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("browse-store", store = app.name.as_str()))
                             .on_press(Message::OpenWithBrowse),
                     );
                 }
@@ -10002,54 +9916,46 @@ impl Application for App {
                     fl!("selected-items", items = paths.len())
                 };
 
-                crate::sheet::dialog()
-                    .title(fl!("permanently-delete-question"))
+                crate::sheet::dialog(fl!("permanently-delete-question"))
                     .primary_action(
-                        widget::button::destructive(fl!("delete"))
-                            .class(crate::glass::sheet_destructive_button())
+                        crate::sheet::destructive_button(fl!("delete"))
                             .on_press(Message::DialogComplete)
                             .id(PERMANENT_DELETE_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
-                    .control(widget::text(fl!(
+                    .body(fl!(
                         "permanently-delete-warning",
                         target = target
-                    )))
+                    ))
             }
             DialogPage::UninstallApp {
                 name, error: None, ..
-            } => crate::sheet::dialog()
-                .title(fl!("uninstall-app-question", name = name.as_str()))
+            } => crate::sheet::dialog(fl!("uninstall-app-question", name = name.as_str()))
                 .primary_action(
-                    widget::button::destructive(fl!("uninstall-app"))
-                        .class(crate::glass::sheet_destructive_button())
+                    crate::sheet::destructive_button(fl!("uninstall-app"))
                         .on_press(Message::DialogComplete),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("cancel"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("cancel"))
                         .on_press(Message::DialogCancel),
                 )
-                .control(widget::text(fl!(
+                .body(fl!(
                     "uninstall-app-warning",
                     name = name.as_str()
-                ))),
+                )),
             DialogPage::UninstallApp {
                 name,
                 error: Some(error),
                 ..
-            } => crate::sheet::dialog()
-                .title(fl!("uninstall-app-failed", name = name.as_str()))
+            } => crate::sheet::dialog(fl!("uninstall-app-failed", name = name.as_str()))
                 .primary_action(
-                    widget::button::standard(fl!("close"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("close"))
                         .on_press(Message::DialogCancel),
                 )
-                .control(widget::text(error.as_str())),
+                .body(error.as_str()),
             DialogPage::DeleteTrash { items } => {
                 let target = if items.len() == 1 {
                     fl!("selected-item", name = items[0].name.to_string_lossy())
@@ -10057,23 +9963,20 @@ impl Application for App {
                     fl!("selected-items", items = items.len())
                 };
 
-                crate::sheet::dialog()
-                    .title(fl!("permanently-delete-question"))
+                crate::sheet::dialog(fl!("permanently-delete-question"))
                     .primary_action(
-                        widget::button::destructive(fl!("delete"))
-                            .class(crate::glass::sheet_destructive_button())
+                        crate::sheet::destructive_button(fl!("delete"))
                             .on_press(Message::DialogComplete)
                             .id(DELETE_TRASH_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
-                    .control(widget::text(fl!(
+                    .body(fl!(
                         "permanently-delete-warning",
                         target = target
-                    )))
+                    ))
             }
             DialogPage::RenameItem {
                 from,
@@ -10081,79 +9984,28 @@ impl Application for App {
                 name,
                 dir,
             } => {
-                //TODO: combine logic with NewItem
-                let mut dialog = crate::sheet::dialog().title(if *dir {
-                    fl!("rename-folder")
-                } else {
-                    fl!("rename-file")
-                });
-
-                let complete_maybe = if name.is_empty() {
-                    None
-                } else if name == "." || name == ".." {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!(
-                        "name-invalid",
-                        filename = name.as_str()
-                    )));
-                    None
-                } else if name.contains('/') {
-                    dialog = dialog.tertiary_action(widget::text::body(fl!("name-no-slashes")));
-                    None
-                } else {
-                    let path = parent.join(name);
-                    if *from != path && path.exists() {
-                        if path.is_dir() {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("folder-already-exists")));
-                        } else {
-                            dialog = dialog
-                                .tertiary_action(widget::text::body(fl!("file-already-exists")));
-                        }
-                        None
+                let (note, valid) = crate::sheet::name_status(parent, name, Some(from));
+                return Some(crate::sheet::name_sheet(
+                    if *dir {
+                        fl!("rename-folder")
                     } else {
-                        if name.starts_with('.') {
-                            dialog = dialog.tertiary_action(widget::text::body(fl!("name-hidden")));
-                        }
-                        Some(Message::DialogComplete)
-                    }
-                };
-
-                dialog
-                    .primary_action(
-                        widget::button::suggested(fl!("rename-confirm"))
-                            .class(crate::glass::sheet_primary_button())
-                            .on_press_maybe(complete_maybe.clone()),
-                    )
-                    .secondary_action(
-                        widget::button::standard(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
-                            .on_press(Message::DialogCancel),
-                    )
-                    .control(
-                        widget::column::with_children([
-                            widget::text::body(if *dir {
-                                fl!("folder-name")
-                            } else {
-                                fl!("file-name")
-                            })
-                            .into(),
-                            widget::text_input("", name.as_str())
-                                .style(crate::glass::sheet_input())
-                                .id(self.dialog_text_input.clone())
-                                .double_click_select_delimiter('.')
-                                .on_input(move |name| {
-                                    Message::DialogUpdate(DialogPage::RenameItem {
-                                        from: from.clone(),
-                                        parent: parent.clone(),
-                                        name,
-                                        dir: *dir,
-                                    })
-                                })
-                                .on_submit_maybe(complete_maybe.map(|maybe| move |_| maybe.clone()))
-                                .into(),
-                        ])
-                        .spacing(space_xxs),
-                    )
+                        fl!("rename-file")
+                    },
+                    fl!("rename-confirm"),
+                    name,
+                    self.dialog_text_input.clone(),
+                    note,
+                    move |name| {
+                        Message::DialogUpdate(DialogPage::RenameItem {
+                            from: from.clone(),
+                            parent: parent.clone(),
+                            name,
+                            dir: *dir,
+                        })
+                    },
+                    valid.then_some(Message::DialogComplete),
+                    Message::DialogCancel,
+                ));
             }
             DialogPage::Replace {
                 from,
@@ -10164,8 +10016,8 @@ impl Application for App {
                 tx,
             } => {
                 let military_time = self.config.tab.military_time;
-                let dialog = crate::sheet::dialog()
-                    .title(fl!("replace-title", filename = to.name.as_str()))
+                let dialog = crate::sheet::dialog(fl!("replace-title", filename = to.name.as_str()))
+                    .width(420.0)
                     .body(fl!("replace-warning-operation"))
                     .control(
                         to.replace_view(fl!("original-file"), military_time)
@@ -10176,8 +10028,7 @@ impl Application for App {
                             .map(|x| Message::TabMessage(None, x)),
                     )
                     .primary_action(
-                        widget::button::suggested(fl!("replace"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("replace"))
                             .on_press(Message::ReplaceResult(ReplaceResult::Replace(
                                 *apply_to_all,
                             )))
@@ -10200,27 +10051,23 @@ impl Application for App {
                                 }),
                         )
                         .secondary_action(
-                            widget::button::standard(fl!("skip"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("skip"))
                                 .on_press(Message::ReplaceResult(ReplaceResult::Skip(
                                     *apply_to_all,
                                 ))),
                         )
                         .tertiary_action(
-                            widget::button::text(fl!("cancel"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("cancel"))
                                 .on_press(Message::ReplaceResult(ReplaceResult::Cancel)),
                         )
                 } else {
                     dialog
                         .secondary_action(
-                            widget::button::standard(fl!("cancel"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("cancel"))
                                 .on_press(Message::ReplaceResult(ReplaceResult::Cancel)),
                         )
                         .tertiary_action(
-                            widget::button::text(fl!("keep-both"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("keep-both"))
                                 .on_press(Message::ReplaceResult(ReplaceResult::KeepBoth)),
                         )
                 }
@@ -10230,42 +10077,34 @@ impl Application for App {
                     Some(file_name) => file_name.to_str(),
                     None => path.as_os_str().to_str(),
                 };
-                crate::sheet::dialog()
-                    .title(fl!("set-executable-and-launch"))
+                crate::sheet::dialog(fl!("set-executable-and-launch"))
                     .primary_action(
-                        widget::button::text(fl!("set-and-launch"))
-                            .class(crate::glass::sheet_secondary_button())
-                            .class(theme::Button::Suggested)
+                        crate::sheet::primary_button(fl!("set-and-launch"))
                             .on_press(Message::DialogComplete)
                             .id(SET_EXECUTABLE_AND_LAUNCH_CONFIRM_BUTTON_ID.clone()),
                     )
                     .secondary_action(
-                        widget::button::text(fl!("cancel"))
-                            .class(crate::glass::sheet_secondary_button())
-                            .class(theme::Button::Standard)
+                        crate::sheet::secondary_button(fl!("cancel"))
                             .on_press(Message::DialogCancel),
                     )
-                    .control(widget::text::text(fl!(
+                    .body(fl!(
                         "set-executable-and-launch-description",
                         name = name
-                    )))
+                    ))
             }
-            DialogPage::FavoritePathError { path, .. } => crate::sheet::dialog()
-                .title(fl!("favorite-path-error"))
+            DialogPage::FavoritePathError { path, .. } => crate::sheet::dialog(fl!("favorite-path-error"))
                 .body(fl!(
                     "favorite-path-error-description",
                     path = path.as_os_str().to_str()
                 ))
-                .icon(icon::from_name("dialog-error").size(64))
+                .icon("dialog-error")
                 .primary_action(
-                    widget::button::destructive(fl!("remove"))
-                        .class(crate::glass::sheet_destructive_button())
+                    crate::sheet::destructive_button(fl!("remove"))
                         .on_press(Message::DialogComplete)
                         .id(FAVORITE_PATH_ERROR_REMOVE_BUTTON_ID.clone()),
                 )
                 .secondary_action(
-                    widget::button::standard(fl!("keep"))
-                        .class(crate::glass::sheet_secondary_button())
+                    crate::sheet::secondary_button(fl!("keep"))
                         .on_press(Message::DialogCancel),
                 ),
             DialogPage::AiSummary { path, status } => {
@@ -10292,12 +10131,10 @@ impl Application for App {
                     .spacing(space_xxs)
                     .into(),
                 };
-                crate::sheet::dialog()
-                    .title(fl!("ai-summary-title", name = name))
-                    .icon(icon::from_name("dialog-information").size(48))
+                crate::sheet::dialog(fl!("ai-summary-title", name = name))
+                    .width(480.0)
                     .primary_action(
-                        widget::button::suggested(fl!("close"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("close"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(body)
@@ -10326,12 +10163,10 @@ impl Application for App {
                     .spacing(space_xxs)
                     .into(),
                 };
-                crate::sheet::dialog()
-                    .title(fl!("ai-explain-title", name = name))
-                    .icon(icon::from_name("dialog-information").size(48))
+                crate::sheet::dialog(fl!("ai-explain-title", name = name))
+                    .width(480.0)
                     .primary_action(
-                        widget::button::suggested(fl!("close"))
-                            .class(crate::glass::sheet_primary_button())
+                        crate::sheet::primary_button(fl!("close"))
                             .on_press(Message::DialogCancel),
                     )
                     .control(body)
@@ -10353,49 +10188,40 @@ impl Application for App {
                         } else {
                             Some(Message::AiRewriteSubmit)
                         };
-                        crate::sheet::dialog()
-                            .title(fl!("ai-rewrite-title", name = name))
-                            .icon(icon::from_name("dialog-information").size(48))
+                        crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
+                            .width(480.0)
                             .control(
-                                widget::column::with_children([
-                                    widget::text::body(fl!("ai-rewrite-instruction")).into(),
-                                    widget::text_input(
+                                crate::sheet::field(
+                                    fl!("ai-rewrite-instruction"),
+                                    crate::sheet::input(
                                         fl!("ai-rewrite-placeholder"),
                                         instruction.as_str(),
                                     )
-                                    .style(crate::glass::sheet_input())
                                     .id(self.dialog_text_input.clone())
                                     .on_input(Message::AiRewriteInput)
                                     .on_submit_maybe(
                                         complete_maybe.clone().map(|m| move |_| m.clone()),
-                                    )
-                                    .into(),
-                                ])
-                                .spacing(space_xxs),
+                                    ),
+                                ),
                             )
                             .primary_action(
-                                widget::button::suggested(fl!("ai-rewrite-submit"))
-                                    .class(crate::glass::sheet_primary_button())
+                                crate::sheet::primary_button(fl!("ai-rewrite-submit"))
                                     .on_press_maybe(complete_maybe),
                             )
                             .secondary_action(
-                                widget::button::standard(fl!("cancel"))
-                                    .class(crate::glass::sheet_secondary_button())
+                                crate::sheet::secondary_button(fl!("cancel"))
                                     .on_press(Message::DialogCancel),
                             )
                     }
-                    AiRewriteStage::Loading => crate::sheet::dialog()
-                        .title(fl!("ai-rewrite-title", name = name))
-                        .icon(icon::from_name("dialog-information").size(48))
+                    AiRewriteStage::Loading => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
+                        .width(480.0)
                         .control(widget::text::body(fl!("ai-rewriting")))
                         .primary_action(
-                            widget::button::standard(fl!("cancel"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("cancel"))
                                 .on_press(Message::DialogCancel),
                         ),
-                    AiRewriteStage::Ready(text) => crate::sheet::dialog()
-                        .title(fl!("ai-rewrite-title", name = name))
-                        .icon(icon::from_name("dialog-information").size(48))
+                    AiRewriteStage::Ready(text) => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
+                        .width(480.0)
                         .control(
                             widget::scrollable(
                                 widget::text::body(text.clone()).width(Length::Fill),
@@ -10403,18 +10229,15 @@ impl Application for App {
                             .height(Length::Fixed(320.0)),
                         )
                         .primary_action(
-                            widget::button::suggested(fl!("ai-rewrite-copy"))
-                                .class(crate::glass::sheet_primary_button())
+                            crate::sheet::primary_button(fl!("ai-rewrite-copy"))
                                 .on_press(Message::AiRewriteCopy),
                         )
                         .secondary_action(
-                            widget::button::standard(fl!("close"))
-                                .class(crate::glass::sheet_secondary_button())
+                            crate::sheet::secondary_button(fl!("close"))
                                 .on_press(Message::DialogCancel),
                         ),
-                    AiRewriteStage::Error(err) => crate::sheet::dialog()
-                        .title(fl!("ai-rewrite-title", name = name))
-                        .icon(icon::from_name("dialog-error").size(48))
+                    AiRewriteStage::Error(err) => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
+                        .icon("dialog-error")
                         .control(
                             widget::column::with_children(vec![
                                 widget::text::body(fl!("ai-rewrite-error")).into(),
@@ -10423,8 +10246,7 @@ impl Application for App {
                             .spacing(space_xxs),
                         )
                         .primary_action(
-                            widget::button::suggested(fl!("close"))
-                                .class(crate::glass::sheet_primary_button())
+                            crate::sheet::primary_button(fl!("close"))
                                 .on_press(Message::DialogCancel),
                         ),
                 }
@@ -10594,10 +10416,6 @@ impl Application for App {
 
     /// Creates a view after each update.
     fn view(&self) -> Element<'_, Self::Message> {
-        let cosmic_theme::Spacing {
-            space_xxs, space_s, ..
-        } = theme::spacing();
-
         let mut main_pane = widget::column::with_capacity(6)
             .width(Length::Fill)
             .height(Length::Fill);
@@ -10609,8 +10427,10 @@ impl Application for App {
             main_pane = main_pane.push(
                 widget::container(
                     widget::tab_bar::horizontal(&self.tab_model)
-                        .button_height(28)
-                        .button_spacing(space_xxs)
+                        .style(crate::glass::tab_bar())
+                        .button_height(26)
+                        .button_padding([12, 8, 8, 8])
+                        .button_spacing(4)
                         .enable_tab_drag(String::from("x-yuos-files/tab-dnd"))
                         .on_reorder(Message::ReorderTab)
                         .tab_drag_threshold(25.)
@@ -10625,7 +10445,7 @@ impl Application for App {
                 )
                 .class(theme::Container::custom(crate::glass::tab_strip))
                 .width(Length::Fill)
-                .padding([0, space_s]),
+                .padding([5, 10]),
             );
         }
 
@@ -10659,23 +10479,14 @@ impl Application for App {
         // The toaster is added on top of an empty element to ensure that it does not override context menus
         main_pane = main_pane.push(widget::toaster(&self.toasts, widget::space::horizontal()));
 
-        let root: Element<'_, Self::Message> =
-            if matches!(self.mode, Mode::App) && self.core.nav_bar_active() {
-                widget::row::with_children([self.finder_sidebar(), main_pane.into()])
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .into()
-            } else {
-                main_pane.into()
-            };
-
-        let mut pop = widget::popover(root);
-        if let Some((ref tag_name, point)) = self.sidebar_tag_menu {
-            pop = pop
-                .popup(self.sidebar_tag_popover(tag_name))
-                .position(widget::popover::Position::Point(point));
+        if matches!(self.mode, Mode::App) && self.core.nav_bar_active() {
+            widget::row::with_children([self.finder_sidebar(), main_pane.into()])
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        } else {
+            main_pane.into()
         }
-        pop.into()
     }
 
     fn view_window(&self, id: WindowId) -> Element<'_, Self::Message> {
@@ -10802,7 +10613,9 @@ impl Application for App {
                     ..
                 }) => match status {
                     event::Status::Ignored => Some(Message::Key(window_id, modifiers, key, text)),
-                    event::Status::Captured => None,
+                    event::Status::Captured => (key
+                        == Key::Named(cosmic::iced::keyboard::key::Named::Escape))
+                    .then_some(Message::DialogEscape),
                 },
                 Event::Keyboard(KeyEvent::ModifiersChanged(modifiers)) => {
                     Some(Message::ModifiersChanged(window_id, modifiers))
@@ -11116,6 +10929,10 @@ impl Application for App {
                 })
         }));
 
+        if let Some(dialog) = &self.file_dialog_opt {
+            subscriptions.push(dialog.subscription());
+        }
+
         if !self.pending_operations.is_empty() {
             //TODO: inhibit suspend/shutdown?
 
@@ -11178,6 +10995,14 @@ impl Application for App {
         let mut selected_previews = Vec::new();
         match self.mode {
             Mode::App => {
+                if self.core.window.show_context
+                    && let ContextPage::Preview(_, PreviewKind::Custom(PreviewItem(item))) =
+                        &self.context_page
+                    && let Some(subscription) = tab::dir_size_subscription(item)
+                {
+                    subscriptions
+                        .push(subscription.map(|message| Message::TabMessage(None, message)));
+                }
                 if self.core.window.show_context
                     && let ContextPage::Preview(entity_opt, PreviewKind::Selected) =
                         self.context_page

@@ -4,6 +4,7 @@ keywords = Folder;Manager;
 empty-folder = Empty folder
 empty-folder-hidden = Empty folder (has hidden items)
 empty-tag = No items
+empty-trash-view = Trash is empty
 no-results = No results found
 folder-permission-denied = You don't have permission to view this folder
 folder-not-found = This folder doesn't exist or is unavailable
@@ -372,6 +373,7 @@ finder-toolbar-search = Search
 
 ## Settings
 settings = Settings
+settings-other = Other
 single-click = Single click to open
 show-recents = Recents folder in the sidebar
 

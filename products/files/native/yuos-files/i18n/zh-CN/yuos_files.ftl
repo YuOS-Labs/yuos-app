@@ -4,6 +4,7 @@ keywords = 文件;文件夹;目录;管理器;
 empty-folder = 空文件夹
 empty-folder-hidden = 空文件夹（包含隐藏项目）
 empty-tag = 没有项目
+empty-trash-view = 废纸篓是空的
 no-results = 未找到结果
 folder-permission-denied = 你没有查看此文件夹的权限
 folder-not-found = 此文件夹不存在或不可用
@@ -309,6 +310,7 @@ finder-toolbar-search = 搜索
 
 ## Settings
 settings = 设置
+settings-other = 其他
 single-click = 点按一次即可打开
 show-recents = 在侧边栏中显示“最近使用”文件夹
 
