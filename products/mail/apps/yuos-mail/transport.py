@@ -103,7 +103,7 @@ def _mail_server(host: str):
     except imaplib.IMAP4.error as error:
         raise MailServerError(localized("{host} refused the request: {error}", host=host, error=_reason(error))) from error
     except OSError as error:
-        raise MailServerError(localized("could not connect to {host}: {error}", host=host, error=error)) from error
+        raise MailServerError(localized("could not connect to {host}: {error}", host=host, error=error.strerror or error)) from error
 
 
 def _reason(error: Exception) -> str:

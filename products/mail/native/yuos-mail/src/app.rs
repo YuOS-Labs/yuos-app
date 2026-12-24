@@ -321,6 +321,14 @@ fn load_system_accounts() -> Task<Message> {
     })
 }
 
+fn scroll_to_top(id: cosmic::widget::Id) -> Task<Message> {
+    let top = scrollable::AbsoluteOffset {
+        x: None,
+        y: Some(0.0),
+    };
+    scrollable::scroll_to(id, top)
+}
+
 impl MailApp {
     fn signs_in(&self, provider: Provider) -> bool {
         let status = match provider {
@@ -350,7 +358,11 @@ impl MailApp {
 
     /// Show a short notice in place of an earlier one.
     fn tell(&mut self, notice: String) {
-        self.notice = Some(notice);
+        // The engine writes its errors for a log line.
+        let mut letters = notice.chars();
+        self.notice = letters
+            .next()
+            .map(|first| first.to_uppercase().chain(letters).collect());
         self.notice_age = 0;
         self.undo = None;
     }
@@ -360,11 +372,12 @@ impl MailApp {
     }
 
     fn open_message(&mut self, message: FullMessage) -> Task<Message> {
-        self.page =
-            (!message.html.trim().is_empty()).then(|| Page::new(&message.html, Images::default()));
+        let has_page = !message.html.trim().is_empty();
+        self.page = has_page.then(|| Page::new(&message.html, Images::default()));
         self.images_shown = message.images_allowed;
-        let images = if message.attachments.iter().any(|file| file.inline)
-            || (message.images_allowed && message.remote_images > 0)
+        let images = if has_page
+            && (message.attachments.iter().any(|file| file.inline)
+                || (message.images_allowed && message.remote_images > 0))
         {
             load_images(&message, message.images_allowed)
         } else {
@@ -377,11 +390,7 @@ impl MailApp {
         };
         self.selected_id = Some(message.summary.id.clone());
         self.selected = Some(message);
-        let top = scrollable::AbsoluteOffset {
-            x: None,
-            y: Some(0.0),
-        };
-        Task::batch([images, read, scrollable::scroll_to(view::reader_id(), top)])
+        Task::batch([images, read, scroll_to_top(view::reader_id())])
     }
 
     /// Change a flag here at once and store it.
@@ -491,7 +500,7 @@ impl MailApp {
         self.loading_older = false;
         self.searched_everywhere = false;
         self.question = None;
-        self.reload_messages()
+        Task::batch([scroll_to_top(view::list_id()), self.reload_messages()])
     }
 
     fn open_link(&mut self, link: &str) -> Task<Message> {

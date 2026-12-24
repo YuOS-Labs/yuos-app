@@ -387,7 +387,7 @@ YuOsApp.ready.then((app) => {
     $("invitation").hidden = !event;
     if (!event) return;
     const [start, end] = [new Date(event.start), new Date(event.end)];
-    let when = event.all_day ? event.start : `${shortDate(start)} ${clock(start)} – ${start.toDateString() === end.toDateString() ? "" : `${shortDate(end)} `}${clock(end)}`;
+    let when = event.all_day ? shortDate(new Date(`${event.start}T00:00`)) : `${shortDate(start)} ${clock(start)} – ${start.toDateString() === end.toDateString() ? "" : `${shortDate(end)} `}${clock(end)}`;
     if (event.repeats) when += ` · ${localized("Repeats")}`;
     const what = node("div");
     what.append(node("strong", event.title || localized("(No subject)")), node("span", when, { class: "muted" }));

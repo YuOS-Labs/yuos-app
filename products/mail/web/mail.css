@@ -261,6 +261,7 @@ dialog { padding: 24px; border: 1px solid var(--line); border-radius: 16px; back
 body:has(#welcome:not([hidden])) { background: var(--ground); }
 
 .toast:not([hidden]) { display: flex; align-items: center; gap: 14px; }
+.toast span::first-letter { text-transform: uppercase; }
 .toast button { padding: 0; font-weight: 600; }
 .toast { position: fixed; z-index: 9; bottom: 76px; left: 50%; max-width: min(520px, calc(100% - 32px)); translate: -50%; padding: 10px 18px; border-radius: 12px; background: #27272a; color: #fff; font-size: 13px; box-shadow: var(--shadow); overflow-wrap: anywhere; }
 

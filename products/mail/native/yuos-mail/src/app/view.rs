@@ -53,6 +53,10 @@ pub fn search_id() -> Id {
     Id::new("search")
 }
 
+pub fn list_id() -> Id {
+    Id::new("messages")
+}
+
 pub fn reader_id() -> Id {
     Id::new("reader")
 }
@@ -290,30 +294,30 @@ fn list_date(iso: &str, today: i64) -> String {
     }
 }
 
+fn day(at: &time::Local) -> String {
+    if (time::today() - at.day_number).abs() < 300 {
+        fl!("short-date", month = at.month, day = at.day)
+    } else {
+        format!("{}/{}/{}", at.year, at.month, at.day)
+    }
+}
+
 fn full_date(iso: &str) -> String {
     let Some(at) = time::local(iso) else {
         return iso.chars().take(16).collect();
     };
-    let date = if time::today() - at.day_number < 300 {
-        fl!("short-date", month = at.month, day = at.day)
-    } else {
-        format!("{}/{}/{}", at.year, at.month, at.day)
-    };
-    format!("{date} {}", clock(&at))
+    format!("{} {}", day(&at), clock(&at))
 }
 
 /// When an event takes place, without repeating the date for its end.
 fn event_time(start: &str, end: &str, all_day: bool) -> String {
-    if all_day {
-        return start.to_string();
-    }
     match (time::local(start), time::local(end)) {
+        (Some(from), _) if all_day => day(&from),
         (Some(from), Some(to)) if from.day_number == to.day_number => {
             format!("{} – {}", full_date(start), clock(&to))
         }
-        (Some(_), Some(_)) => format!("{} – {}", full_date(start), full_date(end)),
-        // Yu AI names local times without a zone.
-        _ => start.get(..16).unwrap_or(start).replace('T', " "),
+        (_, Some(_)) => format!("{} – {}", full_date(start), full_date(end)),
+        _ => full_date(start),
     }
 }
 
@@ -544,7 +548,12 @@ impl MailApp {
                 .class(theme::Container::custom(glass::all_accounts))
                 .into()
         } else {
-            avatar(&account_title(account), &account.email, size)
+            let name = if account.name.is_empty() {
+                &account.email
+            } else {
+                &account.name
+            };
+            avatar(name, &account.email, size)
         }
     }
 
@@ -843,7 +852,7 @@ impl MailApp {
                         .padding([14, 0]),
                 );
             }
-            scroller(Id::new("messages"), rows)
+            scroller(list_id(), rows)
                 .on_scroll(|view| {
                     let left = view.content_bounds().height
                         - view.bounds().height

@@ -279,8 +279,15 @@ def _rewrite_markup_bodies(conn: sqlite3.Connection) -> None:
             )
 
 
+# Where a reply stops and its signature or the message it answers begins.
+_QUOTED = re.compile(
+    r"^(?:>|-- ?$|\s*-{4,}[^-\n]+-{4,}\s*$|On [^\n]{8,200}(?:\n[^\n]{1,100})? wrote:\s*$|[^\n]{4,200}写道[:\uff1a]\s*$)", re.MULTILINE
+)
+
+
 def _snippet(body: str) -> str:
-    return " ".join((body or "").split())[:200]
+    body = body or ""
+    return " ".join((_QUOTED.split(body, maxsplit=1)[0].strip() or body).split())[:200]
 
 
 def _seed_standard_folders(conn: sqlite3.Connection, account_id: str) -> None:

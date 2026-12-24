@@ -13,7 +13,21 @@ pub struct Local {
 }
 
 pub fn local(iso: &str) -> Option<Local> {
-    from_timestamp(parse_rfc3339_timestamp(iso)?)
+    parse_rfc3339_timestamp(iso).map_or_else(|| wall_clock(iso), from_timestamp)
+}
+
+/// A date, or a time without a zone, already names the owner's own time.
+fn wall_clock(iso: &str) -> Option<Local> {
+    let full = format!("{iso}{}Z", "0000-01-01T00:00:00".get(iso.len()..)?);
+    let number = |range| full.get::<std::ops::Range<usize>>(range)?.parse().ok();
+    Some(Local {
+        day_number: parse_rfc3339_timestamp(&full)?.div_euclid(86400),
+        year: number(0..4)?,
+        month: number(5..7)?,
+        day: number(8..10)?,
+        hour: number(11..13)?,
+        minute: number(14..16)?,
+    })
 }
 
 /// Today's date for a model that has to understand "next Monday".
@@ -161,7 +175,7 @@ unsafe extern "C" {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_rfc3339_timestamp;
+    use super::{local, parse_rfc3339_timestamp};
 
     #[test]
     fn parses_equivalent_rfc3339_offsets() {
@@ -170,6 +184,14 @@ mod tests {
             parse_rfc3339_timestamp("1970-01-01T00:00:00Z")
         );
         assert_eq!(parse_rfc3339_timestamp("1970-01-01T00:00:00.25Z"), Some(0));
+    }
+
+    #[test]
+    fn keeps_times_without_a_zone() {
+        let shown = |iso| local(iso).map(|at| (at.month, at.day, at.hour, at.minute));
+        assert_eq!(shown("2026-12-31T14:05"), Some((12, 31, 14, 5)));
+        assert_eq!(shown("2026-12-31"), Some((12, 31, 0, 0)));
+        assert_eq!(shown("next week"), None);
     }
 
     #[test]
