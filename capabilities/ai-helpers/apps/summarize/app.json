@@ -14,12 +14,6 @@
   "permissions": [
     "ai"
   ],
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "schema_version": 2,
   "mcp": {
     "entry": "server.py",

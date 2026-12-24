@@ -69,13 +69,6 @@
       }
     }
   },
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "trusted",
-      "external-content"
-    ]
-  },
   "widgets": {
     "unread": {
       "label": {

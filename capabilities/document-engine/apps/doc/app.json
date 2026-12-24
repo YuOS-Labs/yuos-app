@@ -15,12 +15,6 @@
     "ai",
     "files"
   ],
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "operations": {
     "read": {
       "label": {

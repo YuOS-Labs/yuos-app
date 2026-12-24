@@ -16,7 +16,6 @@
     "apps",
     "network"
   ],
-  "ai": {},
   "desktop": {
     "exec": "--gui",
     "optional_needs": [

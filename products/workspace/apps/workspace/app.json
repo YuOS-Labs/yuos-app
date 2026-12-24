@@ -23,12 +23,6 @@
     ],
     "single_instance": true
   },
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "app_calls": [
     "yuos-mail/email.accounts",
     "yuos-mail/email.list",

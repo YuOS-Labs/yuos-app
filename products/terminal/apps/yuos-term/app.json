@@ -19,12 +19,6 @@
   "desktop": {
     "exec": "--gui"
   },
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "mcp": {
     "entry": "bin/yuos-term",
     "transport": "stdio",

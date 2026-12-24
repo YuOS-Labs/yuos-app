@@ -22,12 +22,6 @@
     "exec": "--gui",
     "entry": "launch.py"
   },
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "mcp": {
     "entry": "server.py",
     "transport": "stdio",

@@ -31,12 +31,6 @@
       }
     }
   },
-  "ai": {
-    "safety": "strict",
-    "origins": [
-      "external-content"
-    ]
-  },
   "mcp": {
     "entry": "bin/yuos-files",
     "transport": "stdio",
