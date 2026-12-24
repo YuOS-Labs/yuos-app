@@ -26,7 +26,8 @@ struct Ring {
     at: Timestamp,
     title: String,
     body: String,
-    snooze: bool,
+    /// None for the timer.
+    alarm: Option<u64>,
 }
 
 #[zbus::proxy(
@@ -86,7 +87,13 @@ async fn watch() {
     let mut rings: Vec<Ring> = Vec::new();
     loop {
         let now = Zoned::now();
-        rings.extend(due(&state::load().unwrap_or_default(), &last, &now));
+        let state = state::load().unwrap_or_default();
+        rings.extend(due(&state, &last, &now));
+        // One that was turned off or deleted after a snooze must not ring again.
+        rings.retain(|ring| {
+            ring.alarm
+                .is_none_or(|id| state.alarms.iter().any(|alarm| alarm.id == id && alarm.enabled))
+        });
         last = now;
         if let Some(index) = rings.iter().position(|ring| ring.at <= last.timestamp()) {
             let again = ring(&rings[index]).await;
@@ -119,7 +126,7 @@ fn due(state: &State, last: &Zoned, now: &Zoned) -> Vec<Ring> {
                 at: at.timestamp(),
                 title: alarm.name(),
                 body: alarm.time(),
-                snooze: true,
+                alarm: Some(alarm.id),
             })
         })
         .collect();
@@ -131,7 +138,7 @@ fn due(state: &State, last: &Zoned, now: &Zoned) -> Vec<Ring> {
             at,
             title: fl!("timer-finished"),
             body: format_ms_clock(state.timer_total_ms, false),
-            snooze: false,
+            alarm: None,
         });
     }
     rings.sort_by_key(|ring| ring.at);
@@ -156,12 +163,14 @@ async fn ring(ring: &Ring) -> zbus::Result<bool> {
                 "com.yuos.Clock",
                 &ring.title,
                 &ring.body,
-                &buttons[..if ring.snooze { 4 } else { 2 }],
+                &buttons[..if ring.alarm.is_some() { 4 } else { 2 }],
                 HashMap::from([
                     ("desktop-entry", Value::from("com.yuos.Clock")),
                     // Critical: it shows during Do Not Disturb and stays until it is answered.
                     ("urgency", Value::from(2u8)),
                     ("suppress-sound", Value::from(true)),
+                    // The lock screen offers the buttons of an alarm.
+                    ("category", Value::from("x-yuos.alarm")),
                 ]),
                 0,
             )
