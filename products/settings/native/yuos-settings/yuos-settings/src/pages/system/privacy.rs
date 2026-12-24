@@ -86,7 +86,9 @@ impl Category {
 
     fn from_yuos_permission(permission_id: &str, target: &str) -> Option<Self> {
         let key = format!("{permission_id} {target}").to_ascii_lowercase();
-        if key.contains("location") {
+        if permission_id == "background" {
+            Some(Self::Background)
+        } else if key.contains("location") {
             Some(Self::Location)
         } else if key.contains("camera") {
             Some(Self::Camera)
@@ -227,7 +229,7 @@ async fn load_yuos_entries() -> Result<Vec<Entry>, String> {
             };
             let enabled = perm["enabled"].as_bool().unwrap_or(false);
             let label = perm["label"].as_str().unwrap_or(permission_id);
-            let detail = if target.is_empty() {
+            let detail = if target.is_empty() || target == label {
                 label.to_owned()
             } else {
                 format!("{label} · {target}")
