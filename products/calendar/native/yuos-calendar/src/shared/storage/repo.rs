@@ -17,6 +17,7 @@ use crate::Result;
 
 /// The local, file-backed store for calendars and events created in this
 /// app.
+#[derive(Default)]
 pub struct LocalStorage {
     root: PathBuf,
     load_error: Option<String>,
@@ -57,19 +58,12 @@ impl LocalStorage {
 
     /// Re-reads local files written by CLI/MCP, keeping synced remote calendars.
     pub fn reload(&mut self) -> Result<()> {
-        let remote_calendars = std::mem::take(&mut self.remote_calendars);
-        let reloaded = Self::load();
-        match reloaded {
-            Ok(mut storage) => {
-                storage.remote_calendars = remote_calendars;
-                *self = storage;
-                Ok(())
-            }
-            Err(err) => {
-                self.remote_calendars = remote_calendars;
-                Err(err)
-            }
+        let mut storage = Self::load()?;
+        for &account_id in self.remote_calendars.keys() {
+            storage.replace_remote_snapshot(account_id, self.remote_snapshot(account_id));
         }
+        *self = storage;
+        Ok(())
     }
 
     fn load_from(root: PathBuf) -> Result<Self> {
@@ -242,6 +236,18 @@ impl LocalStorage {
             .get(&account_id)
             .map(Vec::as_slice)
             .unwrap_or_default()
+    }
+
+    pub fn remote_snapshot(&self, account_id: Uuid) -> Snapshot {
+        let events = self
+            .index
+            .all_records()
+            .filter(|event| {
+                matches!(event.calendar, CalendarKey::Remote { account_id: id, .. } if id == account_id)
+            })
+            .cloned()
+            .collect();
+        Snapshot { calendars: self.remote_calendars(account_id).to_vec(), events }
     }
 
     pub fn remote_sync_seed(&self, account_id: Uuid) -> Snapshot {

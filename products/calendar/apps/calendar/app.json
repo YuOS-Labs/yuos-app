@@ -14,6 +14,7 @@
   "runtime": "binary",
   "entry": "bin/yuos-calendar",
   "permissions": [
+    "background",
     "calendar",
     "network"
   ],
@@ -1016,7 +1017,7 @@
   "mcp": {
     "entry": "bin/yuos-calendar",
     "transport": "stdio",
-    "lifecycle": "lazy",
+    "lifecycle": "always-on",
     "tools": [
       {
         "name": "calendar.widget_tasks",

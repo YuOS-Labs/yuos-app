@@ -9,6 +9,8 @@ use cosmic::theme;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::app::AppModel;
+
 pub const YUOS_THEME_MODE_ID: &str = "com.yuos.Theme.Mode";
 
 #[derive(Debug, Default, Clone, Copy, Deserialize, Serialize, Eq, PartialEq)]
@@ -50,6 +52,12 @@ pub struct Config {
 }
 
 impl Config {
+    pub fn load() -> Self {
+        cosmic_config::Config::new(<AppModel as cosmic::Application>::APP_ID, Self::VERSION)
+            .map(|context| Self::get_entry(&context).unwrap_or_else(|(_, config)| config))
+            .unwrap_or_default()
+    }
+
     pub(crate) fn remote_calendar_hidden(&self, account_id: Uuid, calendar_id: &str) -> bool {
         self.hidden_remote_calendars
             .get(&account_id)

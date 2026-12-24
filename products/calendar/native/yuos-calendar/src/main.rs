@@ -21,14 +21,6 @@ fn main() {
         return;
     }
     let first = std::env::args().nth(1);
-    if first.as_deref() == Some("--notification-worker") {
-        app::init_runtime();
-        if let Err(err) = features::event::notifications::run_worker() {
-            tracing::error!("could not start event alert worker: {err}");
-            std::process::exit(1);
-        }
-        return;
-    }
     let command = std::env::var("YUOS_COMMAND").unwrap_or_default();
     if yuos_sdk::gui::is_gui_launch() || (command.is_empty() && first.is_none_or(|arg| arg == "--gui")) {
         if let Err(error) = run_desktop() {

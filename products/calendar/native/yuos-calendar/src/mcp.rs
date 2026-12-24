@@ -248,6 +248,7 @@ pub fn run() -> Result<(), String> {
     runtime
         .block_on(async {
             let mut app = App::from_environment()?;
+            tokio::spawn(crate::features::event::notifications::watch());
             for operation in service::OPERATIONS {
                 app.bind(Arc::new(Operation {
                     name: format!("calendar.{operation}"),

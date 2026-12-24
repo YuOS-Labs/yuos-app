@@ -41,9 +41,9 @@ after today.
 
 Sign-in fails entirely if secure storage is unavailable or locked; credentials are
 never stored in plaintext or kept only in memory. Online calendars are read-only.
-Calendar keeps the current sync results in memory. The separate notification worker
-delivers alerts for local calendars, and the running Calendar app also checks alerts
-for synced events.
+Calendar keeps the current sync results in memory. The always-on App service syncs
+online calendars every five minutes and delivers alerts for all calendars while the
+window is closed. Turning off background activity for Calendar in Settings stops it.
 
 The Flatpak uses the Secret portal for encrypted, app-private credential storage.
 

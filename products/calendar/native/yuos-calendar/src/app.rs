@@ -240,18 +240,7 @@ impl cosmic::Application for AppModel {
             tabs,
             key_binds: shortcuts::menu_bindings(),
             // Optional configuration file for an application.
-            config: cosmic_config::Config::new(Self::APP_ID, Config::VERSION)
-                .map(|context| match Config::get_entry(&context) {
-                    Ok(config) => config,
-                    Err((_errors, config)) => {
-                        // for why in errors {
-                        //     tracing::error!(%why, "error loading app config");
-                        // }
-
-                        config
-                    }
-                })
-                .unwrap_or_default(),
+            config: Config::load(),
             display_timezone_options,
             ics_import: IcsImportState::default(),
             calendar: LocalCalendar::default(),

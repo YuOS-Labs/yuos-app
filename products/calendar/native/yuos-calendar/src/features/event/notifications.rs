@@ -1,4 +1,4 @@
-//! Desktop alert delivery shared by the Calendar window and the session worker.
+//! Desktop alert delivery shared by the Calendar window and the App service.
 
 use std::collections::HashSet;
 use std::fs::{self, File, TryLockError};
@@ -9,6 +9,8 @@ use chrono::TimeZone;
 use serde::{Deserialize, Serialize};
 use time::{Duration, OffsetDateTime, UtcOffset};
 
+use crate::config::Config;
+use crate::features::accounts;
 use crate::features::calendar::display_time;
 use crate::features::calendar_management::model::CalendarKey;
 use crate::features::event::model::{Event, EventTime};
@@ -23,6 +25,7 @@ pub enum NotificationMessage {
 }
 
 pub const CHECK_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
+const SYNC_INTERVAL: Duration = Duration::minutes(5);
 const GRACE: Duration = Duration::minutes(5);
 const MAX_CATCH_UP: Duration = Duration::DAY;
 
@@ -121,25 +124,43 @@ pub fn check_alerts(remote_events: &[Event]) -> crate::Result<()> {
     write_json_atomic(&path, &history)
 }
 
-pub fn run_worker() -> crate::Result<()> {
-    let root = data_dir()?;
-    fs::create_dir_all(&root)?;
-    let lock = File::options()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(root.join("notification-worker.lock"))?;
-    match lock.try_lock() {
-        Ok(()) => {}
-        Err(TryLockError::WouldBlock) => return Ok(()),
-        Err(TryLockError::Error(err)) => return Err(err.into()),
-    }
+/// Runs in the always-on App service, so alerts arrive while the window is closed.
+/// Online events exist only in memory, so it syncs a copy of its own.
+pub async fn watch() {
+    let mut online = LocalStorage::default();
+    let mut next_sync = OffsetDateTime::UNIX_EPOCH;
     loop {
-        if let Err(err) = check_alerts(&[]) {
-            tracing::warn!("could not check event alerts: {err}");
+        let now = OffsetDateTime::now_utc();
+        if now >= next_sync && sync_accounts(&mut online).await {
+            next_sync = now + SYNC_INTERVAL;
         }
-        std::thread::sleep(CHECK_INTERVAL);
+        let events: Vec<_> = online.all_events().into_iter().cloned().collect();
+        let _ = tokio::task::spawn_blocking(move || check_alerts(&events)).await;
+        tokio::time::sleep(CHECK_INTERVAL).await;
     }
+}
+
+/// Returns whether every account answered; one that did not keeps its last events.
+async fn sync_accounts(online: &mut LocalStorage) -> bool {
+    let Ok(discovery) = accounts::discover().await else {
+        return false;
+    };
+    let disabled = Config::load().disabled_accounts;
+    let mut synced = LocalStorage::default();
+    let mut answered = true;
+    for account in discovery.accounts.iter().filter(|account| !disabled.contains(&account.id)) {
+        let snapshot = match accounts::sync(account, online.remote_sync_seed(account.id)).await {
+            Ok(snapshot) => snapshot,
+            Err(accounts::Error::Failed | accounts::Error::StorageUnavailable) => {
+                answered = false;
+                online.remote_snapshot(account.id)
+            }
+            Err(_) => continue,
+        };
+        synced.replace_remote_snapshot(account.id, snapshot);
+    }
+    *online = synced;
+    answered
 }
 
 fn due_alerts<'a>(
