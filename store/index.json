@@ -2862,30 +2862,10 @@
       "release_version": "0.1.0.dev2026122304"
     }
   ],
-  "expires_at": "2027-01-06T10:30:50Z",
-  "generation": "1798021850",
-  "issued_at": "2026-12-23T10:30:50Z",
+  "expires_at": "2027-01-07T14:02:26Z",
+  "generation": "1798120946",
+  "issued_at": "2026-12-24T14:02:26Z",
   "packages": [
-    {
-      "apps": [
-        "yuos-monitor"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-activity-monitor",
-      "sha256": "802b652fffa8afae0adf465f21d583edb96394590b7bc538ac14d301834064c4",
-      "size": 7445352,
-      "version": "0.1.0.dev2026122302"
-    },
-    {
-      "apps": [
-        "yuos-monitor"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-activity-monitor",
-      "sha256": "04c27800c738c1f18df4cfe60ae3fe9e7c011be17cc3fa12f8fea9a72402912f",
-      "size": 6704180,
-      "version": "0.1.0.dev2026122302"
-    },
     {
       "apps": [
         "yuos-monitor"
@@ -2913,30 +2893,9 @@
       ],
       "architecture": "all",
       "package": "yuos-app-backup-recovery",
-      "sha256": "2a4120973c5b45ed0251b1011ec86be3abe0baf54f1e3780a2ab7ad83c0ec291",
-      "size": 18820,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "backup-center",
-        "system-snapshot"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-backup-recovery",
       "sha256": "e25863a18ba12e78a22ae8c6cb59fa7ad499d3403378e70ecff5a6440ba378aa",
       "size": 22768,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-browser"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-browser",
-      "sha256": "d6d641e94d3b89cccb063c3e5dcdf8a25f7f52892f41208d196468c8b162ceb8",
-      "size": 72356,
-      "version": "0.1.0.dev2026122302"
     },
     {
       "apps": [
@@ -2964,26 +2923,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-calendar",
-      "sha256": "6418811b217749302ce4cb3f91a558ba05275c019383d579cdc8cfeb941ad0db",
-      "size": 11661024,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "calendar"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-calendar",
-      "sha256": "348ee18ff4444a88d08d750dab07d21f84dfa16307043b6d52418c38944c4bff",
-      "size": 10379460,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "calendar"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-calendar",
       "sha256": "29080241b5797747e72ebf6e5f0b25acd3399aa4b00f1509dadf99e59537b2cd",
       "size": 11659492,
       "version": "0.1.0.dev2026122304"
@@ -2997,26 +2936,6 @@
       "sha256": "4f9b2a8aa604af5dd25f5a44d0460482afb3e2192bc1aef3c7d4aa347d7211ed",
       "size": 10374792,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-screenshot"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-capture",
-      "sha256": "b3a319538cf1d72db559d0e759bb2e0eb0faddd12bf6b29b316bf1b1168a8e24",
-      "size": 1502156,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "yuos-screenshot"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-capture",
-      "sha256": "9b7383e06bfe22afdf8fd05d1f4867e53bbe22e76c8e143cc76682ca819c6e18",
-      "size": 1311100,
-      "version": "0.1.0.dev2026121503"
     },
     {
       "apps": [
@@ -3044,39 +2963,9 @@
       ],
       "architecture": "all",
       "package": "yuos-app-clipboard",
-      "sha256": "8bff58830531b87b0370c716102c98395ec7849ff010880f21eb212b1269b7d3",
-      "size": 22180,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "clipboard-manager"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-clipboard",
       "sha256": "e11bd5e4da4dc030abaddd8c11d44d5adafdb95230c5c74135d6ac56095462c8",
       "size": 23488,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-clock"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-clock",
-      "sha256": "bcee2fd8c330741693565b39e4f5bbd61a7b7f25ac2fca238660ac306f35ee2a",
-      "size": 7349412,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-clock"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-clock",
-      "sha256": "34bb4af63df1d097795fe6a2063c23f961f54e74e0e19973091a37155e003c75",
-      "size": 6619940,
-      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -3097,16 +2986,6 @@
       "sha256": "82e37492d153b2bd7f16860fadef0f1ac4c7c1e4a1a6a5c3330ebd2aa9a4fcb7",
       "size": 6696560,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "container-manager"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-containers",
-      "sha256": "28cf00dd91bfe0c814f5f387fcd6adab81f37b6106f8c444954a0f1f72d1e04c",
-      "size": 16692,
-      "version": "0.1.0.dev2026121104"
     },
     {
       "apps": [
@@ -3146,41 +3025,9 @@
       ],
       "architecture": "all",
       "package": "yuos-app-diagnostics",
-      "sha256": "156ae06bf78d8c942a8180f48e09c165079791afbb5269800a02d00e155df4b6",
-      "size": 20068,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "crash-doctor",
-        "hardware-center",
-        "netdiag"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-diagnostics",
       "sha256": "e6cc2b112e6821118f5a146e180e1895257fb1b5aac1b7a59ff96f4aa1bb78a9",
       "size": 23936,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-edit"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-editor",
-      "sha256": "4d55b911d59d490da5b27f01128b88a54635b8c6046eb1216ade91c2164abbbb",
-      "size": 11820144,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "yuos-edit"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-editor",
-      "sha256": "851f0db9cce29e5dbff92374d0c79308afc5fc343c659a6c0551ec8ce4f89446",
-      "size": 10581092,
-      "version": "0.1.0.dev2026121503"
     },
     {
       "apps": [
@@ -3201,17 +3048,6 @@
       "sha256": "52bf201506659e7cb142339ea4e7ee9c6eda2ea3b9e92d000dbc2b6510f4e3ed",
       "size": 10559672,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "event-center",
-        "log"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-events-audit",
-      "sha256": "7256f32a9702e8c10742bf097df9468aada24e9ba3c251a5b42db2ddbed612cd",
-      "size": 18796,
-      "version": "0.1.0.dev2026121104"
     },
     {
       "apps": [
@@ -3241,26 +3077,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-files",
-      "sha256": "d3cebb112c18dac730997aefee844c4d244f78f0ed4a4d0c628928522f6fa5bd",
-      "size": 15697024,
-      "version": "0.1.0.dev2026121902"
-    },
-    {
-      "apps": [
-        "yuos-files"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-files",
-      "sha256": "4137d135e2a8f4eb41ab995d50442b9c8ec3d0bbb66399dba599c2017cf4666c",
-      "size": 14109056,
-      "version": "0.1.0.dev2026121902"
-    },
-    {
-      "apps": [
-        "yuos-files"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-files",
       "sha256": "37a08db7bdc414218db8eb2e81792756884bcf8c8412c3f22c943479cf108d58",
       "size": 15702992,
       "version": "0.1.0.dev2026122304"
@@ -3274,26 +3090,6 @@
       "sha256": "db5dac75a7dd16ccf4b3a0102a176fb5ed291967bafe9eaeba10923c25c444f3",
       "size": 13988984,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "gridcraft"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-gridcraft",
-      "sha256": "4b3e849c16bdb78e0bb1ca1632312824062fdd99a77c26363fce729daaf5ca41",
-      "size": 18247992,
-      "version": "0.1.0.dev2026121701"
-    },
-    {
-      "apps": [
-        "gridcraft"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-gridcraft",
-      "sha256": "6233a27c3d55ed25785018aea286026a5bdd62dbc3cb69914be413a22c7d57af",
-      "size": 16164136,
-      "version": "0.1.0.dev2026121701"
     },
     {
       "apps": [
@@ -3321,16 +3117,6 @@
       ],
       "architecture": "all",
       "package": "yuos-app-home-integration",
-      "sha256": "f77181afa867a2e171e316440caf27b14a3bd1f08aa4de8c00992b0a92865d56",
-      "size": 17612,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "gateway-homeassistant"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-home-integration",
       "sha256": "cbb1070ca8bf23c1558aa676f6899480c501ab4bb865224256f7fa49266ae40a",
       "size": 20168,
       "version": "0.1.0.dev2026122304"
@@ -3344,26 +3130,6 @@
       "sha256": "b03168d1a2d3390b4624fea9f583947fef2a540a91b54fc5792d4457d6d27b20",
       "size": 21056,
       "version": "0.1.0.dev2026112902"
-    },
-    {
-      "apps": [
-        "yuos-launcher"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-launcher",
-      "sha256": "caca2ad0be4cc40a86717ce8aa5b88d362d12685f60e28e5ff1c7a1f4df90528",
-      "size": 6771800,
-      "version": "0.1.0.dev2026121803"
-    },
-    {
-      "apps": [
-        "yuos-launcher"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-launcher",
-      "sha256": "aacdddd8484de8787a2e18e99886e7003424d404d5218a55186ea12f8abe56f3",
-      "size": 5976944,
-      "version": "0.1.0.dev2026121803"
     },
     {
       "apps": [
@@ -3421,26 +3187,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-mail",
-      "sha256": "4e0fbd1aac2790bcadf9d637c5e0cb75baa3c4c8ed17fe30d8bd318cea6b06bb",
-      "size": 6987700,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-mail",
-      "sha256": "40a905da1fe58d35cec194954d23df7040846ab1c0728f47d2d9b1b9752c920f",
-      "size": 6203580,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-mail",
       "sha256": "adf799291c32a823498e5aa475793a11a87d14d8dd6e5e5050922583808c8298",
       "size": 7701208,
       "version": "0.1.0.dev2026122304"
@@ -3462,40 +3208,9 @@
       ],
       "architecture": "all",
       "package": "yuos-app-maintenance",
-      "sha256": "2ad5f6568df87a3b587a633c529edcf084b90fedf4b4fe6d210d08031421b5f8",
-      "size": 17972,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "config-editor",
-        "systemd"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-maintenance",
       "sha256": "ffdf8b3c9070647ac7f42eee68dce5dc3c0c08873c6dbfd33599e23c36670ca1",
       "size": 21344,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-player"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-media-player",
-      "sha256": "fde0d7238e3324e2032d5081442eb1eb3f6eda4830dd8544392b58f4f72fceb4",
-      "size": 9533092,
-      "version": "0.1.0.dev2026121503"
-    },
-    {
-      "apps": [
-        "yuos-player"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-media-player",
-      "sha256": "58d646ead70b6a2192e0e392ee235082b69a3d7aab700e750ce8a21203d905c3",
-      "size": 8501252,
-      "version": "0.1.0.dev2026121503"
     },
     {
       "apps": [
@@ -3526,42 +3241,9 @@
       ],
       "architecture": "all",
       "package": "yuos-app-messaging-channels",
-      "sha256": "903f4a9b4e1153caa0677f54fa5c1e05ac160cd6cbde4cf9fff2b7459892de46",
-      "size": 24448,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "gateway-discord",
-        "gateway-slack",
-        "gateway-telegram",
-        "gateway-whatsapp"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-messaging-channels",
       "sha256": "056418ecc73f121e1e6c30589e5e946263ed7a8f33cefd998b090fc64834e19d",
       "size": 28608,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-notes"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-notes",
-      "sha256": "a4607585e5175608ff9ced03969e7dbc0a7ad5473e07d4f2716f7f1c92d40d3e",
-      "size": 168988,
-      "version": "0.1.0.dev2026122301"
-    },
-    {
-      "apps": [
-        "yuos-notes"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-notes",
-      "sha256": "7f742c7c4e632fbdb970298489076a0a7cd42b289f4b83c4139aa086fe601374",
-      "size": 168604,
-      "version": "0.1.0.dev2026122301"
     },
     {
       "apps": [
@@ -3591,18 +3273,6 @@
       ],
       "architecture": "all",
       "package": "yuos-app-notification-delivery",
-      "sha256": "65e2726750593dd058f2ea5a189b72eba05a589d5a28b5143cd5f27330adbf71",
-      "size": 24412,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "gateway-ntfy",
-        "gateway-pushover",
-        "gateway-webhook"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-notification-delivery",
       "sha256": "39e521590726d75e85dc178027cb3740b640e9eff352649bf9645bb23b6a25bc",
       "size": 28244,
       "version": "0.1.0.dev2026122304"
@@ -3616,26 +3286,6 @@
       "sha256": "2503c48086abcc14ccdcea08e287cc31544cd6ada88758eceb85a589429c1775",
       "size": 17620,
       "version": "0.1.0.dev2026112902"
-    },
-    {
-      "apps": [
-        "yuos-notifications"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-notifications",
-      "sha256": "4d81fa6368cd47a11f1217d19613374fa778bf9215ca33e8f71ba1f98603b007",
-      "size": 5773564,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-notifications"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-notifications",
-      "sha256": "240507c6b3b905d39efec63d2564468430fad455a2dabc29bd0192444bc0b08e",
-      "size": 5109488,
-      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -3685,18 +3335,6 @@
       ],
       "architecture": "all",
       "package": "yuos-app-security",
-      "sha256": "a7a34547de7be3131cd281ea27cba0e09e5d883799876ccb52a641cf0d6c2114",
-      "size": 21636,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "firewall-manager",
-        "security-center",
-        "usb-guard"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-security",
       "sha256": "6fc9d7ac74e6dfc62fa0f88e1146336322982833bcc4f80293c73c8f569e765f",
       "size": 25876,
       "version": "0.1.0.dev2026122304"
@@ -3727,26 +3365,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-settings",
-      "sha256": "4ab0c391ac76946f342daf01b0a35b02d8248b3dd8eae46ba961284c73d88728",
-      "size": 13958320,
-      "version": "0.1.0.dev2026122302"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "a823d7ed6d22cb241f40c4fdf30eea2b4f6ff47938b5d73125891c9ebf729faf",
-      "size": 12500788,
-      "version": "0.1.0.dev2026122302"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
       "sha256": "79e22b06cb502935268a527f88ca507d151ddd4a91a20f787f1931500f1af3a6",
       "size": 13565608,
       "version": "0.1.0.dev2026122304"
@@ -3767,16 +3385,6 @@
       ],
       "architecture": "all",
       "package": "yuos-app-storage",
-      "sha256": "28a3489cc982438e267366987356ebdaff0f3a82141705b9dd13e17a5d0b407e",
-      "size": 16008,
-      "version": "0.1.0.dev2026121104"
-    },
-    {
-      "apps": [
-        "storage-manager"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-storage",
       "sha256": "f621de5e0c5fb43fb0c19a8b03f6281c31614c8cfce870ce89351b8461d06c0b",
       "size": 18832,
       "version": "0.1.0.dev2026122304"
@@ -3790,26 +3398,6 @@
       "sha256": "1f7b658a2ddbdbaf10beaa4e18fd68d5a8295096c0e87d2c6814e44b738714a3",
       "size": 20472,
       "version": "0.1.0.dev2026112902"
-    },
-    {
-      "apps": [
-        "yuos-store"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-store",
-      "sha256": "d7b04740d8d02491c7170cdffe2bb5cf30a2f53bac1b78f831e2fd2ffcdeeda1",
-      "size": 11669488,
-      "version": "0.1.0.dev2026121807"
-    },
-    {
-      "apps": [
-        "yuos-store"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-store",
-      "sha256": "222949258c723bd3083ad2ba82c809dfdc55ed049410a77d1ee39c18fd805106",
-      "size": 10447076,
-      "version": "0.1.0.dev2026121807"
     },
     {
       "apps": [
@@ -3847,26 +3435,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-terminal",
-      "sha256": "352bf163613f4e0907a52589d69517f1dcd052b99c5cc8a85a3e129cc1c56905",
-      "size": 11440856,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-term"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-terminal",
-      "sha256": "205f630f1a46bfafe4aff1edd39e469c8bc475b1c92e4f3a97f299955163902f",
-      "size": 10189588,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-term"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-terminal",
       "sha256": "8bc07c2e855b23e135c1dae74af172d7b08a018b5fca2bcf91b7d74fb91dff8d",
       "size": 11405772,
       "version": "0.1.0.dev2026122304"
@@ -3880,26 +3448,6 @@
       "sha256": "e2f454246d991dd103deac508e5812fa535003d1c2cae7fc391379176c08baed",
       "size": 10153648,
       "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-voice-memos"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-voice-memos",
-      "sha256": "e946252ee40372369339cd786ba9c603e836582e1766a17f4a24fd75e63e6df3",
-      "size": 7309728,
-      "version": "0.1.0.dev2026121502"
-    },
-    {
-      "apps": [
-        "yuos-voice-memos"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-voice-memos",
-      "sha256": "66d46bde7fd55adc09347aec846323b77889ae7a00db5822bf4f28bd19eeb258",
-      "size": 6600636,
-      "version": "0.1.0.dev2026121502"
     },
     {
       "apps": [
@@ -3950,26 +3498,6 @@
       "sha256": "ae2d083f2834f11555932628c0a14e2463fd1ff07ec3b20114dd24670aa3cc94",
       "size": 30968,
       "version": "0.1.0.dev2026120901"
-    },
-    {
-      "apps": [
-        "workspace"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-workspace",
-      "sha256": "c800dd12390598a2285579a74f81a9d928db9dc43b4a70ac8ddc0666380d9bea",
-      "size": 86244,
-      "version": "0.1.0.dev2026122301"
-    },
-    {
-      "apps": [
-        "workspace"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-workspace",
-      "sha256": "3bba6637f66843458aec473f98b3dd43359fa6486cb93c44e1c8b50abb9497fa",
-      "size": 84028,
-      "version": "0.1.0.dev2026122301"
     },
     {
       "apps": [
