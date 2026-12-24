@@ -5921,7 +5921,7 @@ impl Tab {
     }
 
     pub fn empty_view(&self, has_hidden: bool) -> Element<'_, Message> {
-        mouse_area::MouseArea::new(widget::column::with_children([widget::container(
+        let mut mouse_area = mouse_area::MouseArea::new(widget::column::with_children([widget::container(
             match self.mode {
                 Mode::App | Mode::Dialog(_) => widget::column::with_children([
                     widget::icon::from_name(match (&self.scan_error_opt, &self.location) {
@@ -5966,7 +5966,12 @@ impl Tab {
         .center(Length::Fill)
         .into()]))
         .on_press(|_| Message::Click(None))
-        .into()
+        .on_drag_end(|_| Message::DragEnd)
+        .show_drag_rect(self.mode.multiple());
+        if self.watch_drag {
+            mouse_area = mouse_area.on_drag(Message::Drag);
+        }
+        mouse_area.into()
     }
 
     /// Keep pinned desktop icon positions attached to items renamed or moved away.
