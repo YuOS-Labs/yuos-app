@@ -147,7 +147,7 @@ impl page::Page<crate::pages::Message> for Page {
                                 DeviceState::Unknown => fl!("network-device-state", "unknown"),
                                 DeviceState::Unmanaged => fl!("network-device-state", "unmanaged"),
                             },
-                            "preferences-wireless-symbolic",
+                            cosmic::widget::icon::from_name("preferences-wireless-symbolic").symbolic(true).handle(),
                             Message::OpenPage {
                                 page: page.wifi,
                                 device: Some(DeviceVariant::WiFi(device.clone())),
@@ -194,7 +194,7 @@ impl page::Page<crate::pages::Message> for Page {
                                 DeviceState::Unknown => fl!("network-device-state", "unknown"),
                                 DeviceState::Unmanaged => fl!("network-device-state", "unmanaged"),
                             },
-                            "preferences-wired-symbolic",
+                            cosmic::widget::icon::from_name("preferences-wired-symbolic").symbolic(true).handle(),
                             Message::OpenPage {
                                 page: page.wired,
                                 device: Some(DeviceVariant::Wired(device.clone())),
@@ -221,7 +221,7 @@ impl page::Page<crate::pages::Message> for Page {
                         fl!("vpn"),
                         &descs[vpn_desc],
                         "",
-                        "preferences-vpn-symbolic",
+                        cosmic::widget::icon::from_name("preferences-vpn-symbolic").symbolic(true).handle(),
                         Message::OpenPage {
                             page: page.vpn,
                             device: None,

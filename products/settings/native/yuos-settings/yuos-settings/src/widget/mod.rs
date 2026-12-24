@@ -286,18 +286,12 @@ pub fn page_list_item<'a, Message: 'static + Clone>(
     title: impl Into<Cow<'a, str>> + 'a,
     _description: impl Into<Cow<'a, str>> + 'a,
     info: impl Into<Cow<'a, str>> + 'a,
-    icon_name: &'a str,
+    icon: icon::Handle,
     message: Message,
 ) -> list::list_column::ListButton<'a, Message> {
     let info = info.into();
 
-    let glyph = container(
-        icon::from_name(icon_name)
-            .size(17)
-            .symbolic(true)
-            .icon()
-            .class(crate::theme::row_icon()),
-    )
+    let glyph = container(icon.icon().size(17).class(crate::theme::row_icon()))
     .width(Length::Fixed(20.0))
     .align_x(Alignment::Center);
 

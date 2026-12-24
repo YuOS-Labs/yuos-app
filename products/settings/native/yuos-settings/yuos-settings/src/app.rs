@@ -260,7 +260,7 @@ impl SettingsApp {
         let glyph: Element<'_, Message> = if info.id.as_ref() == "agent" {
             yuos_symbol(15.0)
         } else {
-            match sidebar_icon_svg(info.id.as_ref()) {
+            match page_icon_svg(info.id.as_ref()) {
                 Some(svg) => icon::from_svg_bytes(svg)
                     .symbolic(true)
                     .icon()
@@ -1975,11 +1975,15 @@ impl SettingsApp {
                     "system-updates" => Cow::Borrowed(self.os_version.as_str()),
                     _ => Cow::Borrowed(""),
                 };
+                let glyph = match page_icon_svg(sub_page.id.as_ref()) {
+                    Some(svg) => icon::from_svg_bytes(svg).symbolic(true),
+                    None => icon::from_name(sub_page.icon_name.as_ref()).symbolic(true).handle(),
+                };
                 list.add(crate::widget::page_list_item(
                     sub_page.title.as_str(),
                     sub_page.description.as_str(),
                     trailing,
-                    &sub_page.icon_name,
+                    glyph,
                     Message::Page(entity),
                 ))
             })
@@ -2152,7 +2156,7 @@ fn yuos_symbol<'a>(size: f32) -> Element<'a, Message> {
     crate::widget::yuos_mark(size)
 }
 
-fn sidebar_icon_svg(id: &str) -> Option<&'static [u8]> {
+fn page_icon_svg(id: &str) -> Option<&'static [u8]> {
     Some(match id {
         "wifi" => include_bytes!("../res/sidebar-icons/wifi.svg").as_slice(),
         "bluetooth" => include_bytes!("../res/sidebar-icons/bluetooth.svg").as_slice(),
@@ -2177,6 +2181,14 @@ fn sidebar_icon_svg(id: &str) -> Option<&'static [u8]> {
         "mouse" => include_bytes!("../res/sidebar-icons/mouse.svg").as_slice(),
         "touchpad" => include_bytes!("../res/sidebar-icons/touchpad.svg").as_slice(),
         "printers" => include_bytes!("../res/sidebar-icons/printer.svg").as_slice(),
+        "agent-model-types" => include_bytes!("../res/sidebar-icons/brain-circuit.svg").as_slice(),
+        "ai-budget" => include_bytes!("../res/sidebar-icons/gauge.svg").as_slice(),
+        "agent-llm" => include_bytes!("../res/sidebar-icons/message-square-text.svg").as_slice(),
+        "agent-decision" => include_bytes!("../res/sidebar-icons/split.svg").as_slice(),
+        "agent-tts" => include_bytes!("../res/sidebar-icons/speech.svg").as_slice(),
+        "agent-stt" => include_bytes!("../res/sidebar-icons/mic.svg").as_slice(),
+        "agent-imagegen" => include_bytes!("../res/sidebar-icons/image-plus.svg").as_slice(),
+        "agent-embed" => include_bytes!("../res/sidebar-icons/axis-3d.svg").as_slice(),
         _ => return None,
     })
 }
