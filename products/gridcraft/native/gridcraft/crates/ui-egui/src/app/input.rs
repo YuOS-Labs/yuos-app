@@ -24,10 +24,26 @@ impl SheetApp {
             self.synthetic_pending = true;
             self.synthetic_injected_at_pass = Some(ctx.cumulative_pass_nr());
         }
+        keep_first_scroll(&mut raw.events);
         // Wayland never ends a wheel touch, so egui would keep an earlier Ctrl+wheel's Ctrl (#2213).
         // After the synthetic batch is added, so agent-sent wheel events are tracked too.
         if cfg!(all(unix, not(target_vendor = "apple"))) {
             crate::grid::end_stuck_ctrl_wheel(&mut raw.events, &mut self.ctrl_wheel);
         }
     }
+}
+
+/// egui ignores the distance of the event that starts a touchpad swipe, so the start is passed on
+/// without it and the distance follows as a move.
+fn keep_first_scroll(events: &mut Vec<egui::Event>) {
+    *events = std::mem::take(events)
+        .into_iter()
+        .flat_map(|event| match event {
+            egui::Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Start, source, modifiers } => {
+                let wheel = |delta, phase| egui::Event::MouseWheel { unit, delta, phase, source, modifiers };
+                vec![wheel(egui::Vec2::ZERO, egui::TouchPhase::Start), wheel(delta, egui::TouchPhase::Move)]
+            }
+            event => vec![event],
+        })
+        .collect();
 }

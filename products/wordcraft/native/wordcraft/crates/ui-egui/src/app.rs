@@ -204,10 +204,8 @@ impl WordApp {
         #[cfg(not(windows))]
         let (ansi, oem) = (1252, wordcraft_engine::cmd::text::oem_code_page(locale.as_deref()));
         let line = self.ui.scroll_speed.wheel_factor();
-        #[cfg(not(target_arch = "wasm32"))]
-        let point = self.ui.touchpad_scroll_speed.touchpad_factor();
-        #[cfg(target_arch = "wasm32")]
-        let point = self.ui.scroll_speed.wheel_factor();
+        // Browsers report the mouse wheel in points too.
+        let point = if cfg!(target_arch = "wasm32") { line } else { 1.0 };
         let mut env = RootEnv::new()
             .scale(self.ui.interface_size.scale(self.native_scale, self.auto_scale_limit))
             .mode(self.ui.theme.mode())

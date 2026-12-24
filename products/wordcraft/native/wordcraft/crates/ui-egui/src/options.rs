@@ -284,7 +284,6 @@ impl<'a> OptionsModel<'a> {
                 ("advanced.displayServer", Choice(ui.display_server.code().to_string())),
                 ("advanced.templatesFolder", Text(String::new())),
                 ("advanced.scrollSpeed", Choice(ui.scroll_speed.code().to_string())),
-                ("advanced.touchpadScrollSpeed", Choice(ui.touchpad_scroll_speed.code().to_string())),
             ],
             _ => Vec::new(),
         }
@@ -577,24 +576,14 @@ impl PreferencesModel for OptionsModel<'_> {
             ));
         }
 
-        let mut scrolling = vec![RowSpec::new(
-            "advanced.scrollSpeed",
-            tl!("Mouse wheel scroll speed:"),
-            RowKind::choice(app.ui.scroll_speed.code(), entries(ScrollSpeed::ALL.iter().map(|s| (s.code(), tl!(s.label()))))),
-        )];
-        // Windows and browsers do not report touchpads in points.
-        if !cfg!(any(target_os = "windows", target_arch = "wasm32")) {
-            let mut row = RowSpec::new(
-                "advanced.touchpadScrollSpeed",
-                tl!("Touchpad scroll speed:"),
-                RowKind::choice(app.ui.touchpad_scroll_speed.code(), entries(ScrollSpeed::ALL.iter().map(|s| (s.code(), tl!(s.label()))))),
-            );
-            if !cfg!(target_os = "macos") {
-                row = row.help(tl!("On X11, the touchpad follows the mouse wheel speed."));
-            }
-            scrolling.push(row);
-        }
-        groups.push(GroupSpec::new(Some(tl!("Scrolling")), scrolling));
+        groups.push(GroupSpec::new(
+            Some(tl!("Scrolling")),
+            vec![RowSpec::new(
+                "advanced.scrollSpeed",
+                tl!("Mouse wheel scroll speed:"),
+                RowKind::choice(app.ui.scroll_speed.code(), entries(ScrollSpeed::ALL.iter().map(|s| (s.code(), tl!(s.label()))))),
+            )],
+        ));
         groups.push(GroupSpec::new(
             Some(tl!("Customize")),
             vec![
@@ -680,7 +669,6 @@ impl PreferencesModel for OptionsModel<'_> {
                 self.options(json!({"userTemplatesFolder": if t.is_empty() { "auto" } else { t }}));
             }
             ("advanced.scrollSpeed", Choice(c)) => self.run("ui.scrollSpeed", json!({"value": c})),
-            ("advanced.touchpadScrollSpeed", Choice(c)) => self.run("ui.touchpadScrollSpeed", json!({"value": c})),
             _ => {}
         }
     }

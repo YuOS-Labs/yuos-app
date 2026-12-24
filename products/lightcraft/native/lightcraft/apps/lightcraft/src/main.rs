@@ -679,18 +679,12 @@ fn main() -> eframe::Result {
     let notice_shown_in_callback = notice_shown.clone();
     // how the window was when the app was last used (checked: the settings file is a file)
     let opens_as = prefs.as_ref().and_then(|ui| ui.window).and_then(lightcraft_ui_egui::window_place::WindowPlace::checked);
-    // winit has no file drag-and-drop on Wayland (only on X11), so dropping files from the file
-    // manager showed a "no" cursor. Run through XWayland when it's there; LIGHTCRAFT_WAYLAND=1
-    // keeps the native Wayland backend.
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let x11 = std::env::var_os("DISPLAY").is_some() && std::env::var_os("LIGHTCRAFT_WAYLAND").is_none();
     // Where the desktop draws no title bar (`LIGHTCRAFT_TITLEBAR` / `CRAFT_TITLEBAR=app`), the top bar draws the
     // window's buttons.
     #[cfg(all(unix, not(target_os = "macos")))]
     let window_captions = {
-        use craft::window::policy::{Frame, TitleBarPref, decide_for};
-        let backend = if x11 { craft::window::policy::Backend::X11 } else { craft::window::policy::Backend::from_env() };
-        match decide_for(craft::window::Prefix::new("LIGHTCRAFT"), backend, TitleBarPref::System).frame {
+        use craft::window::policy::{Backend, Frame, TitleBarPref, decide_for};
+        match decide_for(craft::window::Prefix::new("LIGHTCRAFT"), Backend::from_env(), TitleBarPref::System).frame {
             Frame::Integrated(captions) => Some(captions),
             _ => None,
         }
@@ -715,15 +709,6 @@ fn main() -> eframe::Result {
     };
     // the app's copy: `log_file` is still named in the message of a start that fails
     let app_log_file = log_file.clone();
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let mut options = options;
-    #[cfg(all(unix, not(target_os = "macos")))]
-    if x11 {
-        options.event_loop_builder = Some(Box::new(|b| {
-            use winit::platform::x11::EventLoopBuilderExtX11;
-            b.with_x11();
-        }));
-    }
     let started = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eframe::run_native(
             lightcraft_ui_egui::channel::name(),

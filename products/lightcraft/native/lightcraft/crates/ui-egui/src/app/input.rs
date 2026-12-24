@@ -127,6 +127,7 @@ impl LightcraftApp {
     /// the fonts are not installed (the pass would draw nothing and the events would be lost).
     pub fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         self.prepare_raw_input(ctx, raw);
+        keep_first_scroll(&mut raw.events);
         // The framework routes Escape to its captured press or focused control and removes it
         // from egui input. The app's drop targets must see that cancellation too, before a
         // primary release in the same pass can commit a drop. Keep the key for the framework.
@@ -281,6 +282,21 @@ impl LightcraftApp {
         self.synthetic_in_flight = true;
         crate::panels::edit::prepare_keys(self, ctx, raw);
     }
+}
+
+/// egui ignores the distance of the event that starts a touchpad swipe, so the start is passed on
+/// without it and the distance follows as a move.
+fn keep_first_scroll(events: &mut Vec<egui::Event>) {
+    *events = std::mem::take(events)
+        .into_iter()
+        .flat_map(|event| match event {
+            egui::Event::MouseWheel { unit, delta, phase: egui::TouchPhase::Start, source, modifiers } => {
+                let wheel = |delta, phase| egui::Event::MouseWheel { unit, delta, phase, source, modifiers };
+                vec![wheel(egui::Vec2::ZERO, egui::TouchPhase::Start), wheel(delta, egui::TouchPhase::Move)]
+            }
+            event => vec![event],
+        })
+        .collect();
 }
 
 #[cfg(test)]

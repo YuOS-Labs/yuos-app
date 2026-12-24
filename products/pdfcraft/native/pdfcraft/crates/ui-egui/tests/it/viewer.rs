@@ -2423,7 +2423,7 @@ fn a_page_change_while_thumbnails_are_dragged_does_not_scroll_the_pages_panel() 
 }
 
 /// #444, #186: a mouse-wheel notch scrolls as far as the scroll speed preference says;
-/// trackpad (point) scrolling keeps its own speed. The choice is saved.
+/// trackpad (point) scrolling moves the distance the system sends. The choice is saved.
 #[test]
 fn the_scroll_speed_preference_scales_mouse_wheel_notches() {
     use pdfcraft_ui_egui::scroll_speed::ScrollSpeed;
@@ -2452,13 +2452,9 @@ fn the_scroll_speed_preference_scales_mouse_wheel_notches() {
     let (slow, fast) = (scrolled(ScrollSpeed::Slow, line, 1.0), scrolled(ScrollSpeed::Fast, line, 1.0));
     assert!((slow * 2.0 - normal).abs() < 1.0 && (fast - normal * 2.0).abs() < 1.0, "slow {slow}, normal {normal}, fast {fast}");
     let point = egui::MouseWheelUnit::Point;
-    let (slow_points, fast_points) = (scrolled(ScrollSpeed::Slow, point, 30.0), scrolled(ScrollSpeed::Fast, point, 30.0));
-    assert!(slow_points > 0.0, "trackpad: {slow_points}");
-    // Linux touchpads (Wayland's raw finger distance) follow the choice (#1904); elsewhere the system's deltas stand.
-    if cfg!(target_os = "linux") {
-        assert!(fast_points > slow_points * 2.0, "trackpad: slow {slow_points}, fast {fast_points}");
-    } else {
-        assert!((slow_points - fast_points).abs() < 1.0, "trackpad: slow {slow_points}, fast {fast_points}");
+    for speed in ScrollSpeed::ALL {
+        let points = scrolled(speed, point, 30.0);
+        assert!((points - 30.0).abs() < 1.0, "trackpad at {speed:?}: {points}");
     }
     let mut app = crate::control::new_app();
     app.set_option(&egui::Context::default(), "scroll_speed", "fast").unwrap();
@@ -2847,9 +2843,7 @@ fn selection_point_scroll_is_not_applied_twice() {
         let held = selection_wheel_delta(egui::MouseWheelUnit::Point, 30.0, true, animated);
         eprintln!("Point animated={animated}: released={normal}, held={held}");
         assert!(normal > 1.0, "point wheel must scroll: {normal}");
-        // The touchpad gain (Linux, #1904) scales the delta once, in the runtime; the held drag must not scale it again.
-        let expected = 30.0 * pdfcraft_ui_egui::scroll_speed::ScrollSpeed::default().touchpad_gain();
-        assert!((held - expected).abs() < 1.0, "animated={animated}: held precision motion={held}, expected={expected}, normal={normal}");
+        assert!((held - 30.0).abs() < 1.0, "animated={animated}: held precision motion={held}, normal={normal}");
     }
 }
 

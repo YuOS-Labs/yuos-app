@@ -21,8 +21,6 @@ mod audio;
 #[cfg(test)]
 mod build_channel;
 mod build_flavor;
-#[cfg(all(unix, not(target_os = "macos")))]
-mod display;
 mod launch_profile;
 mod nightly_session;
 mod process_identity;
@@ -339,17 +337,11 @@ fn main() -> eframe::Result {
     }
     logs::crash::install("DeckCraft", env!("CARGO_PKG_VERSION"), log_dir);
     #[cfg(all(unix, not(target_os = "macos")))]
-    let backend = match display::choose_from_env() {
-        display::Choice::X11 => Backend::X11,
-        display::Choice::Default => Backend::from_env(),
-        display::Choice::None => {
-            // winit's own error says little to someone who started DeckCraft from a console.
-            log::error!("no display: DISPLAY and WAYLAND_DISPLAY are not set");
-            eprintln!("DeckCraft needs a graphical session: neither DISPLAY nor WAYLAND_DISPLAY is set.");
-            Backend::from_env()
-        }
-    };
-    #[cfg(not(all(unix, not(target_os = "macos"))))]
+    if ["DISPLAY", "WAYLAND_DISPLAY"].into_iter().all(|key| std::env::var_os(key).is_none_or(|v| v.is_empty())) {
+        // winit's own error says little to someone who started DeckCraft from a console.
+        log::error!("no display: DISPLAY and WAYLAND_DISPLAY are not set");
+        eprintln!("DeckCraft needs a graphical session: neither DISPLAY nor WAYLAND_DISPLAY is set.");
+    }
     let backend = Backend::from_env();
     let decision = decide_for(PREFIX, backend, if cfg!(target_os = "macos") { TitleBarPref::Integrated } else { TitleBarPref::System });
     let spec = AppSpec::new(
@@ -363,13 +355,6 @@ fn main() -> eframe::Result {
     options.viewport = options.viewport.with_drag_and_drop(true);
     if let Some(icon) = app_icon() {
         options.viewport = options.viewport.with_icon(icon);
-    }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    if backend == Backend::X11 {
-        options.event_loop_builder = Some(Box::new(|b| {
-            use winit::platform::x11::EventLoopBuilderExtX11;
-            b.with_x11();
-        }));
     }
     // eframe supplies the display handle when the event loop exists.
     let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();

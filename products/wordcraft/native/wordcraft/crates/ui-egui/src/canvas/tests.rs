@@ -2534,7 +2534,6 @@ fn hostile_scroll_and_zoom_logic_is_ignored() {
     }
     for speed in ScrollSpeed::ALL {
         assert!(speed.wheel_factor().is_finite() && speed.wheel_factor() > 0.0);
-        assert!(speed.touchpad_factor().is_finite() && speed.touchpad_factor() > 0.0);
     }
 
     let mut nav_wheel = WheelNavigation::default();

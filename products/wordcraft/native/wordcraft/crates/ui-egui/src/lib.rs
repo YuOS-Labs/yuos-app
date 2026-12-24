@@ -147,7 +147,7 @@ struct SaveInFlight {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "String", into = "String")]
 pub enum DisplayServer {
-    /// The app's own choice: XWayland whenever there's an X server, for file drag-and-drop.
+    /// The app's own choice: Wayland when it's there, else X11.
     #[default]
     Auto,
     Wayland,

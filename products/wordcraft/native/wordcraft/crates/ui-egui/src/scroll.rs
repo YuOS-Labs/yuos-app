@@ -1,5 +1,6 @@
-//! The user's scrolling-speed choice (issue #6146). The wheel and touchpad themselves are scrolled by the
-//! framework's canvas navigation; this module keeps the setting and its multipliers.
+//! The user's mouse-wheel speed choice (issue #6146). The wheel itself is scrolled by the framework's canvas
+//! navigation; this module keeps the setting and its multiplier. A touchpad has no speed of its own here: the
+//! document moves exactly the distance the system sends.
 
 /// The user's choice for scrolling speed, relative to the platform's normal speed (#6146).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -53,18 +54,6 @@ impl ScrollSpeed {
             Self::Normal => 1.0,
             Self::Fast => 2.0,
         }
-    }
-
-    /// Points the view moves per point of touchpad travel.
-    ///
-    /// On Wayland (Linux/BSD), touchpads emit point deltas without compositor-side kinetic
-    /// scaling or multiplier, which feels 4× slower than under XWayland / X11 (where winit emits
-    /// fractional lines, ~1 line per 10 points, multiplied by line speed).
-    /// On macOS and web browsers, the host platform already accelerates trackpad deltas and handles
-    /// inertia, so Normal speed is 1.0.
-    pub fn touchpad_factor(self) -> f32 {
-        const NORMAL_TOUCHPAD_FACTOR: f32 = if cfg!(any(target_os = "macos", target_arch = "wasm32")) { 1.0 } else { 4.0 };
-        NORMAL_TOUCHPAD_FACTOR * self.factor()
     }
 
     /// Multiplier for mouse-wheel notch distance.

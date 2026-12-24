@@ -223,6 +223,12 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                     } else {
                         0.0
                     };
+                    // A touchpad swipe in either direction moves the tabs as far as the fingers.
+                    let touchpad =
+                        ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, .. })));
+                    if touchpad {
+                        ui.style_mut().always_scroll_the_only_direction = true;
+                    }
 
                     egui::ScrollArea::horizontal()
                         .id_salt("worksheet_tabs_horizontal")
@@ -230,7 +236,7 @@ pub fn sheet_tabs(app: &mut SheetApp, ui: &mut Ui) {
                         .min_scrolled_width(0.0)
                         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
                         .show(ui, |ui| {
-                            if wheel_scroll.abs() > 0.0 {
+                            if wheel_scroll.abs() > 0.0 && !touchpad {
                                 ui.scroll_with_delta(vec2(wheel_scroll, 0.0));
                             }
                             ui.horizontal(|ui| {

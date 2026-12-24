@@ -331,16 +331,14 @@ AppImage or the tarball, install one yourself if neither is there (`sudo apt ins
 `sudo dnf install espeak-ng`, `sudo pacman -S espeak-ng`). The Flatpak doesn't speak yet: it has
 no audio access and doesn't include `espeak-ng`, `espeak` or Speech Dispatcher.
 
-**Wayland:** on a Wayland desktop the app runs through XWayland when it is available, because
-winit (the windowing library) supports dragging files into the window only on X11. To use the
-native Wayland backend instead (for example for sharper text with fractional scaling, at the cost
-of file drag-and-drop), choose **File › Options › Advanced › Linux display server › Wayland**; it
-applies the next time WordCraft starts, and **X11 (XWayland)** or **Automatic** switches back. The
+**Wayland:** on a Wayland desktop the app uses the native Wayland backend. To run it through
+XWayland instead, choose **File › Options › Advanced › Linux display server › X11 (XWayland)**; it
+applies the next time WordCraft starts, and **Wayland** or **Automatic** switches back. The
 `WORDCRAFT_WAYLAND` environment variable overrides the setting: `1` for native Wayland, `0` for
 XWayland:
 
 ```sh
-WORDCRAFT_WAYLAND=1 wordcraft
+WORDCRAFT_WAYLAND=0 wordcraft
 ```
 
 XWayland needs the X11 libraries, which the packages only recommend and the tarball doesn't

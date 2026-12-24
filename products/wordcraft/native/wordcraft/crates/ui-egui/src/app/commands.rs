@@ -799,17 +799,6 @@ impl WordApp {
                 }
                 json!({"scrollSpeed": self.ui.scroll_speed.code(), "factor": self.ui.scroll_speed.wheel_factor()})
             }
-            "ui.touchpadScrollSpeed" => {
-                // `slow`, `normal` (the default) or `fast`: touchpad scroll speed on Wayland (#6146);
-                // no value reads it.
-                if let Some(v) = s("value") {
-                    match crate::scroll::ScrollSpeed::from_code(v) {
-                        Some(s) => self.ui.touchpad_scroll_speed = s,
-                        None => return Some(Err(format!("unknown touchpad scroll speed {v:?}; use slow, normal or fast"))),
-                    }
-                }
-                json!({"touchpadScrollSpeed": self.ui.touchpad_scroll_speed.code(), "factor": self.ui.touchpad_scroll_speed.touchpad_factor()})
-            }
             "ui.recoveryDiscard" => {
                 if let Some(answer) = s("answer") {
                     let Some(id) = dialogs::prompts::pending_discard_recovery(self) else {
@@ -1314,7 +1303,6 @@ pub(crate) fn works_without_document(id: &str) -> bool {
             | "ui.displayServer"
             | "ui.statusCount"
             | "ui.scrollSpeed"
-            | "ui.touchpadScrollSpeed"
             | "ui.checkForUpdates"
     ) || id.starts_with("help.")
 }

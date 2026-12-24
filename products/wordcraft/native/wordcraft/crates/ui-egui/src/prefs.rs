@@ -162,9 +162,6 @@ pub struct Prefs {
     /// How far a mouse-wheel notch scrolls (#6146).
     #[serde(default, alias = "scrollSpeed")]
     pub scroll_speed: ScrollSpeed,
-    /// How far a touchpad swipe the system reports in points (Wayland, macOS) scrolls (#6146).
-    #[serde(default, alias = "touchpadScrollSpeed")]
-    pub touchpad_scroll_speed: ScrollSpeed,
 }
 
 impl Default for Prefs {
@@ -224,7 +221,6 @@ impl Default for Prefs {
             status_count: StatusCount::default(),
             font_download_notice: true,
             scroll_speed: ScrollSpeed::default(),
-            touchpad_scroll_speed: ScrollSpeed::default(),
         }
     }
 }

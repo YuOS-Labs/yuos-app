@@ -171,9 +171,9 @@ fn dropped_files(raw: &egui::RawInput) -> Vec<DroppedFile> {
 
 /// Whether the window runs through XWayland (X11) rather than native Wayland, and the log line
 /// saying why. `WORDCRAFT_WAYLAND` wins (`0`, `false`, `no` or `off` asks for X11, any other value
-/// for Wayland), then File › Options › Advanced › Linux display server (#2184). Automatic is X11
-/// whenever there's an X server: winit has no file drag-and-drop on Wayland, so dropping files from
-/// the file manager showed a "no" cursor. X11 is only forced with an X server (`DISPLAY`), and
+/// for Wayland), then File › Options › Advanced › Linux display server (#2184). Automatic is Wayland
+/// when it's there: XWayland turns a touchpad's distance into wheel notches, so the document would
+/// scroll by another distance than other windows. X11 is only forced with an X server (`DISPLAY`), and
 /// unforced winit picks Wayland when it's there and X11 otherwise, so a choice that isn't
 /// available falls back to the other instead of failing to start. The X11 libraries are only
 /// recommended by the packages, so when `x11_libraries` reports some missing (it's asked only when
@@ -194,8 +194,8 @@ fn uses_x11(
         Some(_) => (DisplayServer::Wayland, "WORDCRAFT_WAYLAND"),
         None => (setting, "the setting"),
     };
-    let missing = if wanted != DisplayServer::Wayland && set("DISPLAY") { x11_libraries().err() } else { None };
-    let x11 = wanted != DisplayServer::Wayland && set("DISPLAY") && missing.is_none();
+    let missing = if wanted == DisplayServer::X11 && set("DISPLAY") { x11_libraries().err() } else { None };
+    let x11 = wanted == DisplayServer::X11 && set("DISPLAY") && missing.is_none();
     let wayland = set("WAYLAND_DISPLAY") || set("WAYLAND_SOCKET");
     let runs = if x11 {
         "X11"
@@ -906,8 +906,8 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// #2184: `WORDCRAFT_WAYLAND` beats the setting, Automatic keeps XWayland where there's an X
-    /// server, and a choice that isn't available falls back to the other.
+    /// #2184: `WORDCRAFT_WAYLAND` beats the setting, Automatic is Wayland where there is one, and a
+    /// choice that isn't available falls back to the other.
     #[test]
     fn the_display_server_follows_the_variable_then_the_setting() {
         use wordcraft_ui_egui::DisplayServer::{Auto, Wayland, X11};
@@ -915,7 +915,7 @@ mod tests {
             uses_x11(setting, |name| vars.iter().find(|(k, _)| *k == name).map(|(_, v)| std::ffi::OsString::from(v)), || Ok(())).0
         };
         let both = [("DISPLAY", ":0"), ("WAYLAND_DISPLAY", "wayland-0")];
-        assert!(x11(Auto, &both), "Automatic keeps XWayland, for file drag-and-drop");
+        assert!(!x11(Auto, &both), "Automatic is Wayland, where a touchpad scrolls by the exact distance");
         assert!(x11(X11, &both));
         assert!(!x11(Wayland, &both));
         for (value, wants_x11) in [("1", false), ("", false), ("yes", false), ("0", true), (" Off ", true), ("FALSE", true), ("no", true)] {
@@ -937,9 +937,9 @@ mod tests {
     /// runs only when X11 would be forced.
     #[test]
     fn missing_x11_libraries_leave_the_app_on_wayland() {
-        use wordcraft_ui_egui::DisplayServer::{Auto, Wayland, X11};
+        use wordcraft_ui_egui::DisplayServer::{Wayland, X11};
         let both = [("DISPLAY", ":0"), ("WAYLAND_DISPLAY", "wayland-0")];
-        for (setting, variable) in [(Auto, None), (X11, None), (Wayland, Some("0"))] {
+        for (setting, variable) in [(X11, None), (Wayland, Some("0"))] {
             let env = |name: &str| {
                 both.iter()
                     .find(|(k, _)| *k == name)

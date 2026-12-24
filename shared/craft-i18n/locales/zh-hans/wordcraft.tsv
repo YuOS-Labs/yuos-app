@@ -1976,7 +1976,6 @@ template	Letter	信函
 	Old menu keys	旧版菜单键
 	Old menu keys: Alt, {keys}. Keep typing, or press Esc to cancel.	旧菜单键：Alt, {keys}。继续输入，或按 Esc 取消。
 	older recovery generations could not be pruned; keeping the last valid copy	无法清理较早的恢复副本；已保留最近一个有效副本
-	On X11, the touchpad follows the mouse wheel speed.	在 X11 上，触控板使用鼠标滚轮的速度。
 	On: the caret glides to its new place when you type or use the arrow keys, and its blink fades. Off: it jumps and blinks on and off.	开启：输入或使用方向键时，光标平滑移动到新位置，闪烁时淡入淡出。关闭：光标直接跳转，闪烁时直接显示和隐藏。
 	On: WordCraft opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document.	开：WordCraft 打开时显示“文件 › 开始”，其中有空白文档、模板和最近使用的文档。关：直接打开空白文档。
 	One	一栏
@@ -3146,7 +3145,6 @@ preview	Title	标题
 	Top of the Document	文档顶部
 	Top Right Cell	右上单元格
 	Total Row	汇总行
-	Touchpad scroll speed:	触控板滚动速度：
 	Track\nChanges	修订
 	Track Changes	修订
 	Track Changes Options	修订选项

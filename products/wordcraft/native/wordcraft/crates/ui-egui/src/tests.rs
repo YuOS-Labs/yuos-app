@@ -4467,40 +4467,27 @@ fn format_painter_double_click_drag_and_copy_paste_preserve_target_scope() {
     }
 }
 
-/// Issue #6146: touchpad scrolling on Linux/Wayland is scaled by `touchpad_factor` in
-/// `raw_input_hook` so swiping matches the desktop's speed instead of crawling 1:1.
-/// Wheel notches scale with `ui.scrollSpeed`. Both settings persist in `ui.json` and are set on
-/// `ui.touchpadScrollSpeed` and `ui.scrollSpeed`.
+/// Issue #6146: wheel notches scale with `ui.scrollSpeed`, which persists in `ui.json`; a touchpad moves
+/// the document exactly the distance the system sends.
 #[test]
-fn touchpad_and_mouse_scroll_speed_scaling_and_preferences() {
+fn mouse_scroll_speed_scales_notches_and_not_the_touchpad() {
     use crate::scroll::ScrollSpeed;
     let mut a = app();
     // The factors reach the frame through `root_env().wheel` (sh.A1); the runtime scales the input.
     let point = |a: &WordApp| a.root_env().wheel.point;
     let line = |a: &WordApp| a.root_env().wheel.line;
-    let touchpad = |speed: ScrollSpeed| if cfg!(target_arch = "wasm32") { speed.wheel_factor() } else { speed.touchpad_factor() };
-    assert_eq!(point(&a), touchpad(ScrollSpeed::Normal), "point deltas are scaled by the touchpad factor");
-    assert_eq!(line(&a), ScrollSpeed::Normal.wheel_factor());
+    assert_eq!((point(&a), line(&a)), (1.0, ScrollSpeed::Normal.wheel_factor()));
 
-    a.ui.touchpad_scroll_speed = ScrollSpeed::Fast;
-    assert_eq!(point(&a), touchpad(ScrollSpeed::Fast), "the Fast touchpad factor reaches the frame");
-    assert_eq!(line(&a), ScrollSpeed::Normal.wheel_factor(), "notches keep their own setting");
-
-    // 2. Commands ui.touchpadScrollSpeed and ui.scrollSpeed set the preferences.
-    let r = a.run("ui.touchpadScrollSpeed", json!({"value": "fast"})).unwrap();
-    assert_eq!(r["touchpadScrollSpeed"], "fast");
-    assert_eq!(a.ui.touchpad_scroll_speed, crate::scroll::ScrollSpeed::Fast);
-
+    // 2. The command ui.scrollSpeed sets the preference.
     let r = a.run("ui.scrollSpeed", json!({"value": "fast"})).unwrap();
     assert_eq!(r["scrollSpeed"], "fast");
     assert_eq!(a.ui.scroll_speed, crate::scroll::ScrollSpeed::Fast);
+    assert_eq!((point(&a), line(&a)), (1.0, ScrollSpeed::Fast.wheel_factor()));
 
-    assert!(a.run("ui.touchpadScrollSpeed", json!({"value": "warp"})).is_err());
     assert!(a.run("ui.scrollSpeed", json!({"value": "warp"})).is_err());
 
     // 3. Persistence between runs, through `Prefs` (sh.A13).
     let mut restored = app();
     restored.apply_prefs(a.prefs());
-    assert_eq!(restored.ui.touchpad_scroll_speed, ScrollSpeed::Fast);
     assert_eq!(restored.ui.scroll_speed, ScrollSpeed::Fast);
 }
