@@ -5003,6 +5003,28 @@ fn finder_free_space(path: &std::path::Path) -> Option<u64> {
     finder_storage_usage(path).map(|storage| storage.available)
 }
 
+fn file_label(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+fn ai_result_sheet<'a>(
+    title: String,
+    status: &AiSummaryStatus,
+    loading: String,
+    failed: String,
+) -> crate::sheet::Sheet<'a, Message> {
+    let sheet = crate::sheet::dialog(title).width(480.0).primary_action(
+        crate::sheet::primary_button(fl!("close")).on_press(Message::DialogCancel),
+    );
+    match status {
+        AiSummaryStatus::Loading => sheet.body(loading),
+        AiSummaryStatus::Ready(text) => sheet.control(crate::sheet::reading(text.clone())),
+        AiSummaryStatus::Error(err) => sheet.body(format!("{failed}\n{err}")),
+    }
+}
+
 fn failure_text(operation: &Operation, controller: &Controller, err: &str) -> String {
     let progress = controller.progress();
     format!("{}\n{err}", operation.pending_text(progress, controller.state()))
@@ -9522,6 +9544,7 @@ impl Application for App {
                 let body = parts.next().unwrap_or_default();
 
                 let mut widget = crate::sheet::dialog(title.to_string())
+                    .width(400.0)
                     .body(body)
                     .control(controls.spacing(space_s))
                     .primary_action(
@@ -9790,7 +9813,7 @@ impl Application for App {
 
                 crate::sheet::dialog(fl!("context-action-confirm-title", name = name))
                     .body(fl!("context-action-confirm-warning", items = paths.len()))
-                    .icon("dialog-error")
+                    .icon("dialog-question")
                     .primary_action(
                         crate::sheet::primary_button(fl!("run"))
                             .on_press(Message::DialogComplete)
@@ -10107,80 +10130,24 @@ impl Application for App {
                     crate::sheet::secondary_button(fl!("keep"))
                         .on_press(Message::DialogCancel),
                 ),
-            DialogPage::AiSummary { path, status } => {
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("")
-                    .to_string();
-                let body: Element<Message> = match status {
-                    AiSummaryStatus::Loading => widget::column::with_children(vec![
-                        widget::text::body(fl!("ai-summarizing")).into(),
-                    ])
-                    .spacing(space_xxs)
-                    .into(),
-                    AiSummaryStatus::Ready(text) => {
-                        widget::scrollable(widget::text::body(text.clone()).width(Length::Fill))
-                            .height(Length::Fixed(320.0))
-                            .into()
-                    }
-                    AiSummaryStatus::Error(err) => widget::column::with_children(vec![
-                        widget::text::body(fl!("ai-summary-error")).into(),
-                        widget::text::body(err.clone()).into(),
-                    ])
-                    .spacing(space_xxs)
-                    .into(),
-                };
-                crate::sheet::dialog(fl!("ai-summary-title", name = name))
-                    .width(480.0)
-                    .primary_action(
-                        crate::sheet::primary_button(fl!("close"))
-                            .on_press(Message::DialogCancel),
-                    )
-                    .control(body)
-            }
-            DialogPage::AiExplain { path, status } => {
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("")
-                    .to_string();
-                let body: Element<Message> = match status {
-                    AiSummaryStatus::Loading => widget::column::with_children(vec![
-                        widget::text::body(fl!("ai-explaining")).into(),
-                    ])
-                    .spacing(space_xxs)
-                    .into(),
-                    AiSummaryStatus::Ready(text) => {
-                        widget::scrollable(widget::text::body(text.clone()).width(Length::Fill))
-                            .height(Length::Fixed(320.0))
-                            .into()
-                    }
-                    AiSummaryStatus::Error(err) => widget::column::with_children(vec![
-                        widget::text::body(fl!("ai-explain-error")).into(),
-                        widget::text::body(err.clone()).into(),
-                    ])
-                    .spacing(space_xxs)
-                    .into(),
-                };
-                crate::sheet::dialog(fl!("ai-explain-title", name = name))
-                    .width(480.0)
-                    .primary_action(
-                        crate::sheet::primary_button(fl!("close"))
-                            .on_press(Message::DialogCancel),
-                    )
-                    .control(body)
-            }
+            DialogPage::AiSummary { path, status } => ai_result_sheet(
+                fl!("ai-summary-title", name = file_label(path)),
+                status,
+                fl!("ai-summarizing"),
+                fl!("ai-summary-error"),
+            ),
+            DialogPage::AiExplain { path, status } => ai_result_sheet(
+                fl!("ai-explain-title", name = file_label(path)),
+                status,
+                fl!("ai-explaining"),
+                fl!("ai-explain-error"),
+            ),
             DialogPage::AiRewrite {
                 path,
                 instruction,
                 stage,
             } => {
-                let name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("")
-                    .to_string();
+                let name = file_label(path);
                 match stage {
                     AiRewriteStage::Editing => {
                         let complete_maybe = if instruction.trim().is_empty() {
@@ -10215,19 +10182,14 @@ impl Application for App {
                     }
                     AiRewriteStage::Loading => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
                         .width(480.0)
-                        .control(widget::text::body(fl!("ai-rewriting")))
+                        .body(fl!("ai-rewriting"))
                         .primary_action(
                             crate::sheet::secondary_button(fl!("cancel"))
                                 .on_press(Message::DialogCancel),
                         ),
                     AiRewriteStage::Ready(text) => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
                         .width(480.0)
-                        .control(
-                            widget::scrollable(
-                                widget::text::body(text.clone()).width(Length::Fill),
-                            )
-                            .height(Length::Fixed(320.0)),
-                        )
+                        .control(crate::sheet::reading(text.clone()))
                         .primary_action(
                             crate::sheet::primary_button(fl!("ai-rewrite-copy"))
                                 .on_press(Message::AiRewriteCopy),
@@ -10237,14 +10199,8 @@ impl Application for App {
                                 .on_press(Message::DialogCancel),
                         ),
                     AiRewriteStage::Error(err) => crate::sheet::dialog(fl!("ai-rewrite-title", name = name))
-                        .icon("dialog-error")
-                        .control(
-                            widget::column::with_children(vec![
-                                widget::text::body(fl!("ai-rewrite-error")).into(),
-                                widget::text::body(err.clone()).into(),
-                            ])
-                            .spacing(space_xxs),
-                        )
+                        .width(480.0)
+                        .body(format!("{}\n{err}", fl!("ai-rewrite-error")))
                         .primary_action(
                             crate::sheet::primary_button(fl!("close"))
                                 .on_press(Message::DialogCancel),
@@ -10358,13 +10314,11 @@ impl Application for App {
             rows.push(widget::space::vertical().height(space_s).into());
             rows.push(
                 widget::row::with_children([
-                    widget::button::link(fl!("details"))
+                    crate::sheet::secondary_button(fl!("details"))
                         .on_press(Message::ToggleContextPage(ContextPage::EditHistory))
-                        .padding(0)
-                        .trailing_icon(true)
                         .into(),
                     widget::space::horizontal().into(),
-                    widget::button::standard(fl!("dismiss"))
+                    crate::sheet::secondary_button(fl!("dismiss"))
                         .on_press(Message::PendingDismiss)
                         .into(),
                 ])
@@ -10584,6 +10538,16 @@ impl Application for App {
         &mut self,
         _keys: &[&'static str],
         _new_theme: &cosmic::cosmic_theme::Theme,
+    ) -> Task<Self::Message> {
+        self.update(Message::SystemThemeModeChange)
+    }
+
+    /// The portal can announce the new mode first, in which case the toolkit sees nothing left
+    /// to change and skips `system_theme_update`.
+    fn system_theme_mode_update(
+        &mut self,
+        _keys: &[&'static str],
+        _new_mode: &cosmic::cosmic_theme::ThemeMode,
     ) -> Task<Self::Message> {
         self.update(Message::SystemThemeModeChange)
     }

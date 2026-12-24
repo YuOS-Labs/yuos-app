@@ -45,7 +45,8 @@ impl<'a, Message> Sheet<'a, Message> {
     }
 
     pub fn body(mut self, body: impl Into<String>) -> Self {
-        self.body = Some(body.into());
+        let body: String = body.into();
+        self.body = (!body.is_empty()).then_some(body);
         self
     }
 
@@ -86,6 +87,7 @@ impl<'a, Message: Clone + 'static> From<Sheet<'a, Message>> for Element<'a, Mess
         let mut heading = widget::column::with_capacity(2).spacing(6).push(
             widget::text::text(sheet.title)
                 .size(14.0)
+                .wrapping(cosmic::iced::widget::text::Wrapping::WordOrGlyph)
                 .font(cosmic::font::semibold()),
         );
         if let Some(body) = sheet.body {
@@ -93,6 +95,7 @@ impl<'a, Message: Clone + 'static> From<Sheet<'a, Message>> for Element<'a, Mess
                 widget::container(widget::scrollable(
                     widget::text::text(body)
                         .size(13.0)
+                        .wrapping(cosmic::iced::widget::text::Wrapping::WordOrGlyph)
                         .class(crate::glass::text_secondary())
                         .width(Length::Fill),
                 ))
@@ -174,6 +177,17 @@ pub fn input<'a, Message: Clone + 'static>(
         .size(13.0)
         .padding([6, 9])
         .style(crate::glass::sheet_input())
+}
+
+/// Longer text to read, which scrolls once it outgrows the sheet.
+pub fn reading<'a, Message: Clone + 'static>(text: String) -> Element<'a, Message> {
+    widget::container(widget::scrollable(
+        widget::container(widget::text::text(text).size(13.0).width(Length::Fill))
+            .width(Length::Fill)
+            .padding([0, 12, 0, 0]),
+    ))
+    .max_height(320.0)
+    .into()
 }
 
 /// A control with its caption above it.
