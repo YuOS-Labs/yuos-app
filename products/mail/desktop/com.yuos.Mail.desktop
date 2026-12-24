@@ -11,6 +11,6 @@ Exec=/usr/bin/yuos-mail %u
 Icon=com.yuos.Mail
 Terminal=false
 Categories=YuOS;Network;Email;Office;
-MimeType=x-scheme-handler/mailto;message/rfc822;
+MimeType=x-scheme-handler/mailto;
 StartupWMClass=com.yuos.Mail
 StartupNotify=true

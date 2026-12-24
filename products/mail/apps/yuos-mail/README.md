@@ -5,9 +5,11 @@ commands, `email.*` MCP tools, and the three-pane Web UI (`../../web/`).
 
 ## Operations and MCP tools
 
-- **Mailbox**: `accounts`, `folders`, `list`, `search`, `read`,
-  `native_message`, `native_draft`, `send`, `draft_save`, `draft_send`, `move`,
+- **Accounts**: `accounts`, `account_update`, `account_remove`
+- **Mailbox**: `folders`, `list`, `search`, `read`, `native_message`,
+  `native_draft`, `send`, `draft_save`, `draft_send`, `move`, `mark`, `delete`,
   `attachment_download`, `message_images`, `attachment_file`, `sync`
+- **Invitations**: `invite_respond` (Calendar), `invite_reply` (the organizer)
 - **AI assistance**: `draft`, `summarize`, `smart_reply`, `smart_compose`,
   `translate`, `triage`, `chat`
 

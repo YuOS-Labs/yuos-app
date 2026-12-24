@@ -9,6 +9,7 @@ use cosmic::{Element, Theme, theme};
 
 pub const ACCENT: Color = Color::from_rgb8(0x0a, 0x84, 0xff);
 const ACCENT_HOVER: Color = Color::from_rgb8(0x00, 0x73, 0xe6);
+const STAR: Color = Color::from_rgb8(0xf5, 0xa5, 0x24);
 const DANGER: Color = Color::from_rgb8(0xe5, 0x48, 0x4d);
 
 fn dark(theme: &Theme) -> bool {
@@ -129,6 +130,13 @@ pub fn tag(theme: &Theme) -> container::Style {
     surface(wash(theme, 0.07), ink(theme), 6.0)
 }
 
+pub fn quote_bar(theme: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(secondary(theme).scale_alpha(0.35))),
+        ..container::Style::default()
+    }
+}
+
 pub fn unread_dot(_theme: &Theme) -> container::Style {
     surface(ACCENT, ACCENT, 999.0)
 }
@@ -229,6 +237,10 @@ pub fn faint_icon() -> theme::Svg {
 
 pub fn accent_icon() -> theme::Svg {
     tint(|_| ACCENT)
+}
+
+pub fn star_icon() -> theme::Svg {
+    tint(|_| STAR)
 }
 
 fn button_class(style: impl Fn(&Theme, bool) -> button::Style + Clone + 'static) -> theme::Button {

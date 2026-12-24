@@ -16,11 +16,22 @@ pub fn local(iso: &str) -> Option<Local> {
     from_timestamp(parse_rfc3339_timestamp(iso)?)
 }
 
-pub fn today() -> i64 {
-    let now = std::time::SystemTime::now()
+/// Today's date for a model that has to understand "next Monday".
+pub fn today_iso() -> String {
+    now().map_or_else(String::new, |at| {
+        format!("{}-{:02}-{:02}", at.year, at.month, at.day)
+    })
+}
+
+fn now() -> Option<Local> {
+    let elapsed = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_secs() as i64);
-    from_timestamp(now).map_or(now / 86400, |time| time.day_number)
+        .ok()?;
+    from_timestamp(elapsed.as_secs() as i64)
+}
+
+pub fn today() -> i64 {
+    now().map_or(0, |at| at.day_number)
 }
 
 fn from_timestamp(timestamp: i64) -> Option<Local> {

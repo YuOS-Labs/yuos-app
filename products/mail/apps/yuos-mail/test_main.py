@@ -95,80 +95,34 @@ def test_reply_message_preserves_rfc822_thread_headers():
     assert parsed["references"] == "<root@example.com> <original@example.com>"
 
 
-def test_gmail_read_state_updates_unread_label_for_matching_message():
-    with patch.object(
-        email.transport,
-        "_oauth_json",
-        side_effect=[
-            {"messages": [{"id": "gmail-message-id"}]},
-            {},
-        ],
-    ) as request:
-        email.transport.set_remote_read(
-            {"backend": "gmail"},
-            folder="INBOX",
-            rfc_message_id="<message@example.com>",
-            unread=False,
-        )
+def test_gmail_flags_and_moves_change_only_labels():
+    with patch.object(email.transport, "_oauth_json", return_value={}) as request:
+        gmail = email.transport._Gmail()
+        gmail.mark("INBOX", "gmail-message-id", unread=False)
+        gmail.move("INBOX", "gmail-message-id", "TRASH")
 
-    request.assert_any_call(
-        "gmail",
-        "POST",
-        f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify",
-        {"addLabelIds": [], "removeLabelIds": ["UNREAD"]},
-    )
+    url = f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify"
+    assert [call.args for call in request.call_args_list] == [
+        ("gmail", "POST", url, {"addLabelIds": [], "removeLabelIds": ["UNREAD"]}),
+        ("gmail", "POST", url, {"addLabelIds": ["TRASH"], "removeLabelIds": ["INBOX"]}),
+    ]
 
 
-def test_gmail_move_updates_labels_without_losing_message():
-    with patch.object(
-        email.transport,
-        "_oauth_json",
-        side_effect=[
-            {
-                "labels": [
-                    {"id": "INBOX", "name": "INBOX"},
-                    {"id": "TRASH", "name": "TRASH"},
-                ]
-            },
-            {"messages": [{"id": "gmail-message-id"}]},
-            {},
-        ],
-    ) as request:
-        email.transport.move_remote_message(
-            {"backend": "gmail"},
-            source_folder="INBOX",
-            target_folder="Trash",
-            rfc_message_id="<message@example.com>",
-        )
-
-    request.assert_any_call(
-        "gmail",
-        "POST",
-        f"{email.transport._GMAIL_API}/messages/gmail-message-id/modify",
-        {"addLabelIds": ["TRASH"], "removeLabelIds": ["INBOX"]},
-    )
-
-
-def test_offline_folder_refresh_keeps_local_folders_available():
+def test_failed_sync_keeps_local_mail_and_is_remembered():
     with tempfile.TemporaryDirectory() as data_dir:
         with patch.dict(os.environ, {"YUOS_DATA_DIR": data_dir}):
             with email._mailbox_rw() as conn:
-                conn.execute(
-                    "UPDATE accounts SET backend = 'gmail' WHERE id = ?",
-                    (DEFAULT_ACCOUNT,),
-                )
-            with patch.object(
-                email.transport,
-                "fetch_remote_folders",
-                side_effect=RuntimeError("offline"),
-            ):
-                result = email.cmd_folders([f"--account={DEFAULT_ACCOUNT}"])
+                conn.execute("UPDATE accounts SET backend = 'gmail' WHERE id = ?", (DEFAULT_ACCOUNT,))
+            with patch.object(email.transport._Gmail, "folders", side_effect=RuntimeError("offline")):
+                failed = email.run("sync", [f"--account={DEFAULT_ACCOUNT}"])
+            result = email.cmd_folders([f"--account={DEFAULT_ACCOUNT}"])
 
+    assert failed["error"] == "offline"
     assert any(folder["id"] == "INBOX" for folder in result["folders"])
     assert result["sync_error"] == "offline"
 
 
-def test_fts_replacement_removes_old_terms_and_indexes_new_content():
+def test_search_follows_a_replaced_message():
     with tempfile.TemporaryDirectory() as data_dir:
         with patch.dict(os.environ, {"YUOS_DATA_DIR": data_dir}):
             email.store_incoming_message(

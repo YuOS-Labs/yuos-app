@@ -1,134 +1,142 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+//! The mail engine: a Python program installed next to this one.
+
 use serde_json::{Value, json};
 use std::io::Write;
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-const BRIDGE: &str = r#"
-import json, os, sys
-app_dir, engine_dir, tool_name = sys.argv[1:4]
-for path in ("/usr/lib/yuos/python", engine_dir, app_dir):
-    if path and path not in sys.path:
-        sys.path.insert(0, path)
-payload = json.load(sys.stdin)["input"]
-if tool_name == "email.widget_unread":
-    from main import widget_unread
-    result = widget_unread()
-elif tool_name.startswith("email.") and tool_name.partition(".")[2] in {
-    "summarize", "smart_reply", "smart_compose", "translate", "triage", "chat"
-}:
-    import ai_helpers
-    result = getattr(ai_helpers, tool_name.partition(".")[2])(**payload)
-else:
-    import main
-    operation = tool_name.partition(".")[2]
-    args = []
-    for key, value in payload.items():
-        flag = "--" + key.replace("_", "-")
-        if value is None or value is False:
-            continue
-        if value is True:
-            args.append(flag)
-        elif isinstance(value, list):
-            args.extend((flag, ",".join(str(item) for item in value)))
-        else:
-            text = str(value)
-            if text.startswith("--"):
-                args.append(flag + "=" + text)
-            else:
-                args.extend((flag, text))
-    result = main.run(operation, args)
-print(json.dumps(result, ensure_ascii=False))
-"#;
+pub const APP_ID: &str = "yuos-mail";
 
+/// The installed App: this program is its `bin/yuos-mail`.
 pub fn app_dir() -> PathBuf {
-    std::env::var_os("YUOS_APP_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            std::env::current_exe()
-                .ok()
-                .and_then(|exe| exe.parent().and_then(|path| path.parent()).map(PathBuf::from))
-                .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/yuos-mail"))
-        })
+    if let Some(path) = std::env::var_os("YUOS_APP_DIR") {
+        return path.into();
+    }
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.ancestors().nth(2).map(PathBuf::from))
+        .filter(|path| path.join("app.json").is_file())
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../apps/yuos-mail"))
+}
+
+/// The App's own data folder, the same for the window, the Agent, and the command line.
+pub fn data_dir() -> PathBuf {
+    if let Some(path) = std::env::var_os("YUOS_DATA_DIR") {
+        return path.into();
+    }
+    let home = std::env::var_os("YUOS_OWNER_HOME")
+        .or_else(|| std::env::var_os("HOME"))
+        .unwrap_or_default();
+    PathBuf::from(home)
+        .join(".local/share/yuos/apps")
+        .join(APP_ID)
 }
 
 pub fn manifest_path() -> PathBuf {
-    std::env::var_os("YUOS_APP_MANIFEST")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| app_dir().join("app.json"))
+    std::env::var_os("YUOS_APP_MANIFEST").map_or_else(|| app_dir().join("app.json"), PathBuf::from)
 }
 
-pub fn run(tool_name: &str, input: Value) -> Result<Value, String> {
-    let app_dir = app_dir();
-    let engine_dir = std::env::var_os("YUOS_MAIL_ENGINE_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/usr/lib/yuos/apps/email"));
-    let data_dir = std::env::var_os("YUOS_OWNER_HOME")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/tmp"))
-        .join(".local/share/yuos/apps/email");
+fn manifest() -> Result<Value, String> {
+    let content = std::fs::read(manifest_path()).map_err(|error| error.to_string())?;
+    serde_json::from_slice(&content).map_err(|error| format!("Invalid Yu Mail manifest: {error}"))
+}
 
-    let owner_home = std::env::var_os("YUOS_OWNER_HOME")
-        .or_else(|| std::env::var_os("HOME"))
-        .unwrap_or_default();
-    let mut child = Command::new("/usr/bin/python3")
-        .args(["-I", "-B", "-c", BRIDGE])
-        .arg(&app_dir)
-        .arg(&engine_dir)
-        .arg(tool_name)
-        .env("YUOS_APP_ID", "yuos-mail")
-        .env("YUOS_APP_DIR", &app_dir)
-        .env("YUOS_DATA_DIR", data_dir)
-        .env("YUOS_OWNER_HOME", owner_home)
-        .env("YUOS_MAIL_ENGINE_DIR", &engine_dir)
+fn engine() -> Command {
+    let mut command = Command::new("/usr/bin/python3");
+    command
+        .args(["-I", "-B"])
+        .arg(app_dir().join("bridge.py"))
+        .env("YUOS_APP_ID", APP_ID)
+        .env("YUOS_DATA_DIR", data_dir());
+    command
+}
+
+fn ask(request: &Value) -> Result<Value, String> {
+    let mut child = engine()
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|error| format!("Failed to start Yu Mail service: {error}"))?;
-
+        .map_err(|error| format!("The mail engine did not start: {error}"))?;
     if let Some(mut stdin) = child.stdin.take() {
         stdin
-            .write_all(&json!({"input": input}).to_string().into_bytes())
-            .map_err(|error| format!("Failed to send Yu Mail request: {error}"))?;
+            .write_all(request.to_string().as_bytes())
+            .map_err(|error| format!("The mail engine took no request: {error}"))?;
     }
     let output = child
         .wait_with_output()
-        .map_err(|error| format!("Yu Mail service failed: {error}"))?;
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let value: Value = serde_json::from_str(stdout.trim()).map_err(|_| {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        stderr
+        .map_err(|error| format!("The mail engine failed: {error}"))?;
+    serde_json::from_slice(&output.stdout).map_err(|_| {
+        String::from_utf8_lossy(&output.stderr)
             .lines()
             .last()
-            .unwrap_or("Yu Mail service returned invalid JSON")
+            .unwrap_or("The mail engine gave no answer")
             .to_string()
-    })?;
-    if value.get("error").is_some() {
-        return Err(value["error"]
-            .as_str()
-            .unwrap_or("Yu Mail operation failed")
-            .to_string());
+    })
+}
+
+/// Ask the engine and turn its `error` into this call's.
+pub fn call(request: &Value) -> Result<Value, String> {
+    let answer = ask(request)?;
+    match answer.get("error").and_then(Value::as_str) {
+        Some(error) => Err(error.to_string()),
+        None => Ok(answer),
     }
-    Ok(value)
+}
+
+/// Run one of the App's tools with its named arguments.
+pub fn tool(name: &str, input: Value) -> Result<Value, String> {
+    call(&json!({ "action": "tool", "name": name, "input": input }))
+}
+
+/// Run `yu app yuos-mail <name>` with its command line.
+pub fn operation(name: &str, arguments: &[String]) -> Value {
+    ask(&json!({ "action": "operation", "name": name, "arguments": arguments }))
+        .unwrap_or_else(|error| json!({ "error": error }))
+}
+
+/// Become the background program that keeps every account in sync.
+pub fn run_worker() -> std::io::Error {
+    engine().arg("worker").exec()
+}
+
+/// Start the background program unless it already runs.
+pub fn start_worker() {
+    let Ok(program) = std::env::current_exe() else {
+        return;
+    };
+    let started = Command::new(program)
+        .arg("--background")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .process_group(0)
+        .spawn();
+    if let Ok(mut child) = started {
+        std::thread::spawn(move || child.wait());
+    }
+}
+
+pub fn operation_names() -> Result<Vec<String>, String> {
+    Ok(manifest()?["operations"]
+        .as_object()
+        .ok_or("Yu Mail manifest is missing operations")?
+        .keys()
+        .cloned()
+        .collect())
 }
 
 pub fn tool_names() -> Result<Vec<String>, String> {
-    let manifest: Value = serde_json::from_slice(
-        &std::fs::read(manifest_path()).map_err(|error| error.to_string())?,
-    )
-    .map_err(|error| format!("Invalid Yu Mail manifest: {error}"))?;
-    manifest
-        .get("mcp")
-        .and_then(|mcp| mcp.get("tools"))
-        .and_then(Value::as_array)
-        .ok_or_else(|| "Yu Mail manifest is missing mcp.tools".to_string())?
+    manifest()?["mcp"]["tools"]
+        .as_array()
+        .ok_or("Yu Mail manifest is missing mcp.tools")?
         .iter()
         .map(|tool| {
-            tool.get("name")
-                .and_then(Value::as_str)
+            tool["name"]
+                .as_str()
                 .map(str::to_string)
                 .ok_or_else(|| "Yu Mail manifest contains a tool without a name".to_string())
         })

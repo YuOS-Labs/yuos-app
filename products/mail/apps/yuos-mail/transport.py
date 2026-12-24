@@ -1,35 +1,39 @@
-"""Brokered-first IMAP, SMTP and Himalaya mail transport for Yu Mail."""
+"""IMAP, SMTP, Gmail, Outlook and Himalaya transport for Yu Mail.
+
+``connect(account)`` opens one mailbox behind the same small interface for
+every service: folders, ids, messages, flags, moves, drafts and search.
+"""
 
 from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
+from datetime import datetime, timezone
 import email
-import email.policy
 from email.message import EmailMessage
-from email.utils import formatdate, make_msgid, parsedate_to_datetime
+import email.policy
+from email.utils import formataddr, formatdate, getaddresses, make_msgid, parsedate_to_datetime
 import hashlib
 import imaplib
 import json
 import os
 import re
 import shutil
+import smtplib
 import ssl
-from datetime import datetime, timezone
-from typing import Any
+import subprocess
+import time
+from typing import Any, Iterator, NamedTuple
 import urllib.error
 import urllib.parse
 import urllib.request
-
-import smtplib
-import subprocess
 
 import html_mail
 from yuos_sdk.credentials import load_credential
 from yuos_sdk.env_scrub import scrub_env
 from yuos_sdk.i18n import localized
 
-_DEFAULT_TIMEOUT_S = 30.0
+_TIMEOUT_S = 30.0
 _GMAIL_API = "https://gmail.googleapis.com/gmail/v1/users/me"
 _GRAPH_API = "https://graph.microsoft.com/v1.0/me"
 
@@ -39,7 +43,17 @@ _OAUTH_PROVIDER_MAP = {
     "outlook": ("microsoft", "MICROSOFT_ACCESS_TOKEN"),
     "microsoft": ("microsoft", "MICROSOFT_ACCESS_TOKEN"),
 }
-_SPECIAL_USE_FLAGS = {
+
+# Mail gives every service's special folders the same ids.
+SPECIAL_FOLDERS = {
+    "inbox": ("INBOX", "Inbox"),
+    "drafts": ("Drafts", "Drafts"),
+    "sent": ("Sent", "Sent"),
+    "archives": ("Archive", "Archive"),
+    "junk": ("Junk", "Junk"),
+    "trash": ("Trash", "Trash"),
+}
+_FOLDER_FLAGS = {
     r"\inbox": "inbox",
     r"\drafts": "drafts",
     r"\sent": "sent",
@@ -49,6 +63,30 @@ _SPECIAL_USE_FLAGS = {
     r"\junk": "junk",
     r"\spam": "junk",
 }
+_FOLDER_NAMES = {
+    "drafts": ("drafts", "draft", "草稿", "草稿箱"),
+    "sent": ("sent", "sent messages", "sent items", "sent mail", "已发送", "已发送邮件", "寄件備份"),
+    "archives": ("archive", "archives", "存档", "归档"),
+    "junk": ("junk", "junk e-mail", "junk email", "spam", "bulk mail", "垃圾邮件", "垃圾箱"),
+    "trash": ("trash", "deleted messages", "deleted items", "bin", "已删除", "已删除邮件"),
+}
+
+# The default line limit is too short for the id list of a large mailbox.
+imaplib._MAXLINE = max(imaplib._MAXLINE, 50_000_000)
+
+
+class MailServerError(OSError):
+    """A failure at the mail server, already in the user's language."""
+
+
+class Listing(NamedTuple):
+    """The message ids of one folder, newest first."""
+
+    ids: list[str]
+    unread: set[str]
+    starred: set[str]
+    complete: bool = True
+    validity: str = "-"
 
 
 @contextmanager
@@ -56,12 +94,21 @@ def _mail_server(host: str):
     """Turn IMAP and SMTP library errors into a message in the user's language."""
     try:
         yield
-    except (imaplib.IMAP4.error, smtplib.SMTPAuthenticationError) as error:
-        raise OSError(localized("could not sign in to {host}: {error}", host=host, error=error)) from error
+    except MailServerError:
+        raise
+    except smtplib.SMTPAuthenticationError as error:
+        raise MailServerError(localized("could not sign in to {host}: {error}", host=host, error=_reason(error))) from error
     except smtplib.SMTPException as error:
-        raise OSError(localized("could not send through {host}: {error}", host=host, error=error)) from error
+        raise MailServerError(localized("could not send through {host}: {error}", host=host, error=_reason(error))) from error
+    except imaplib.IMAP4.error as error:
+        raise MailServerError(localized("{host} refused the request: {error}", host=host, error=_reason(error))) from error
     except OSError as error:
-        raise OSError(localized("could not connect to {host}: {error}", host=host, error=error)) from error
+        raise MailServerError(localized("could not connect to {host}: {error}", host=host, error=error)) from error
+
+
+def _reason(error: Exception) -> str:
+    detail = getattr(error, "smtp_error", None) or (error.args[0] if error.args else error)
+    return detail.decode("utf-8", "replace") if isinstance(detail, bytes) else str(detail)
 
 
 def parse_endpoint(endpoint: str, default_port: int) -> tuple[str, int]:
@@ -82,75 +129,69 @@ def parse_endpoint(endpoint: str, default_port: int) -> tuple[str, int]:
     return host, port
 
 
-def parse_mime_bytes(raw_bytes: bytes, fallback_id: str | None = None) -> dict[str, Any]:
+# ---------------------------------------------------------------------------
+# Messages
+# ---------------------------------------------------------------------------
+
+
+def _text_content(part) -> str:
+    try:
+        return part.get_content()
+    except (LookupError, UnicodeError):
+        # The sender named a character set that does not exist.
+        return (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
+
+
+def parse_mime_bytes(raw_bytes: bytes) -> dict[str, Any]:
     msg = email.message_from_bytes(raw_bytes, policy=email.policy.default)
-    rfc_id = str(msg.get("Message-ID") or "").strip() or fallback_id or make_msgid(domain="yuos.local")
-    sender = str(msg.get("From") or "").strip()
-    to_header = str(msg.get("To") or "").strip()
-    cc_header = str(msg.get("Cc") or "").strip()
-    subject = str(msg.get("Subject") or "").strip()
-    raw_date = str(msg.get("Date") or "").strip()
+    # A message without an id gets one from its content, equal in every folder.
+    rfc_id = str(msg.get("Message-ID") or "").strip() or (
+        f"<{hashlib.sha256(raw_bytes).hexdigest()[:40]}@yuos.local>"
+    )
     dt = datetime.now(timezone.utc)
-    if raw_date:
-        try:
-            parsed_dt = parsedate_to_datetime(raw_date)
-            if parsed_dt.tzinfo is None:
-                parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
-            dt = parsed_dt.astimezone(timezone.utc)
-        except Exception:
-            pass
+    try:
+        parsed_dt = parsedate_to_datetime(str(msg.get("Date") or "").strip())
+        dt = parsed_dt.replace(tzinfo=parsed_dt.tzinfo or timezone.utc).astimezone(timezone.utc)
+    except (ValueError, TypeError, OverflowError):
+        pass
 
     plain_parts: list[str] = []
     html_parts: list[str] = []
     attachments: list[dict[str, Any]] = []
-    part_index = 0
-
-    if msg.is_multipart():
-        for part in msg.walk():
-            if part.is_multipart():
-                continue
-            part_index += 1
-            disposition = (part.get_content_disposition() or "").lower()
-            ctype = (part.get_content_type() or "application/octet-stream").lower()
-            filename = part.get_filename()
-            if disposition == "attachment" or filename or ctype not in ("text/plain", "text/html"):
-                payload = part.get_payload(decode=True) or b""
-                attachments.append({
-                    "part_id": f"1.{part_index}",
-                    "name": filename or f"attachment-{part_index}.bin",
-                    "content_type": ctype,
-                    "size": len(payload),
-                    "sha256": hashlib.sha256(payload).hexdigest(),
-                    "content": payload,
-                    "content_id": str(part.get("Content-ID") or "").strip().strip("<>"),
-                })
-            elif ctype == "text/plain":
-                plain_parts.append(part.get_content())
-            elif ctype == "text/html":
-                html_parts.append(part.get_content())
-    else:
-        ctype = (msg.get_content_type() or "text/plain").lower()
-        if ctype == "text/html":
-            html_parts.append(msg.get_content())
-        else:
-            plain_parts.append(msg.get_content())
+    leaves = [part for part in msg.walk() if not part.is_multipart()]
+    for part_index, part in enumerate(leaves, start=1):
+        ctype = (part.get_content_type() or "application/octet-stream").lower()
+        filename = part.get_filename()
+        is_file = part.get_content_disposition() == "attachment" or filename
+        if ctype in ("text/plain", "text/html") and not is_file:
+            (html_parts if ctype == "text/html" else plain_parts).append(_text_content(part))
+            continue
+        payload = part.get_payload(decode=True) or b""
+        attachments.append({
+            "part_id": f"1.{part_index}",
+            "name": filename or ("invite.ics" if ctype == "text/calendar" else f"attachment-{part_index}.bin"),
+            "content_type": ctype,
+            "size": len(payload),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+            "content": payload,
+            "content_id": str(part.get("Content-ID") or "").strip().strip("<>"),
+        })
 
     body = "\n".join(part.strip("\r") for part in plain_parts).strip()
     html = "\n".join(html_parts).strip()
     if not body and html:
         body = html_mail.to_text(html)
-    snippet = " ".join(body.split())[:200]
     return {
         "rfc_message_id": rfc_id,
         "in_reply_to": str(msg.get("In-Reply-To") or "").strip(),
-        "references": str(msg.get("References") or "").strip(),
-        "sender": sender,
-        "recipients": to_header,
-        "cc": cc_header,
-        "subject": subject,
+        "references": " ".join(str(msg.get("References") or "").split()),
+        "sender": str(msg.get("From") or "").strip(),
+        "recipients": str(msg.get("To") or "").strip(),
+        "cc": str(msg.get("Cc") or "").strip(),
+        "bcc": str(msg.get("Bcc") or "").strip(),
+        "subject": " ".join(str(msg.get("Subject") or "").split()),
         "body": body,
         "html": html,
-        "snippet": snippet,
         "date_iso": dt.isoformat().replace("+00:00", "Z"),
         "date_ms": int(dt.timestamp() * 1000),
         "attachments": attachments,
@@ -164,503 +205,644 @@ def build_rfc822_message(
     subject: str,
     body: str,
     cc: str | None = None,
+    bcc: str | None = None,
+    html: str = "",
+    attachments: list[dict[str, Any]] | None = None,
+    calendar_reply: str = "",
     rfc_message_id: str | None = None,
     in_reply_to: str | None = None,
     references: str | None = None,
 ) -> tuple[str, EmailMessage]:
     msg = EmailMessage()
-    msg_id = rfc_message_id or make_msgid(domain="yuos.local")
+    domain = getaddresses([sender])[0][1].rpartition("@")[2] or "yuos.local"
+    msg_id = rfc_message_id or make_msgid(domain=domain)
     msg["From"] = sender
-    msg["To"] = to
-    if cc and cc.strip():
-        msg["Cc"] = cc.strip()
+    if to.strip():
+        msg["To"] = to
+    for name, value in (("Cc", cc), ("Bcc", bcc)):
+        if value and value.strip():
+            msg[name] = value.strip()
     msg["Subject"] = subject
-    msg["Date"] = formatdate(localtime=False)
+    msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = msg_id
-    if in_reply_to and in_reply_to.strip():
-        msg["In-Reply-To"] = in_reply_to.strip()
-    if references and references.strip():
-        msg["References"] = references.strip()
+    for name, value in (("In-Reply-To", in_reply_to), ("References", references)):
+        if value and value.strip():
+            msg[name] = value.strip()
     msg.set_content(body)
+    if html:
+        msg.add_alternative(html, subtype="html")
+    if calendar_reply:
+        msg.add_alternative(calendar_reply, subtype="calendar", params={"method": "REPLY"})
+    shown = {html_mail.content_id(url) for url in html_mail.image_urls(html)} if html else set()
+    for item in attachments or []:
+        maintype, _, subtype = item["content_type"].partition("/")
+        if maintype in ("message", "multipart") or not subtype:
+            maintype, subtype = "application", "octet-stream"
+        if item.get("content_id") and item["content_id"] in shown:
+            msg.get_body(("html",)).add_related(
+                item["content"], maintype, subtype, cid=f"<{item['content_id']}>", filename=item["name"],
+            )
+        else:
+            msg.add_attachment(item["content"], maintype, subtype, filename=item["name"])
     return msg_id, msg
 
 
-def send_remote(
-    account: dict[str, Any],
-    *,
-    to: str,
-    subject: str,
-    body: str,
-    cc: str | None = None,
-    rfc_message_id: str | None = None,
-    in_reply_to: str | None = None,
-    references: str | None = None,
-) -> str:
+def sender_header(account: dict[str, Any]) -> str:
+    address = account.get("email") or account["id"]
+    name = account.get("name") or ""
+    return formataddr((name, address)) if name and name != address else address
+
+
+def send_remote(account: dict[str, Any], message: EmailMessage) -> None:
+    """Hand a finished message to the account's service."""
     backend = account.get("backend") or "local"
-    sender = account.get("email") or account["id"]
-    msg_id, msg = build_rfc822_message(
-        sender=sender, to=to, subject=subject, body=body, cc=cc,
-        rfc_message_id=rfc_message_id, in_reply_to=in_reply_to, references=references,
-    )
-    if backend == "himalaya":
-        binary = shutil.which("himalaya")
-        if not binary:
-            raise ValueError(localized("himalaya CLI is not installed on PATH"))
-        acct_name = account.get("username") or account.get("name") or "default"
-        proc = subprocess.run(
-            [binary, "template", "send", "--account", acct_name],
-            input=msg.as_bytes(),
-            capture_output=True,
-            timeout=_DEFAULT_TIMEOUT_S,
-            env=scrub_env(),
-        )
-        if proc.returncode != 0:
-            detail = proc.stderr.decode("utf-8", errors="replace").strip() or localized(
-                "exit {code}", code=proc.returncode,
-            )
-            raise RuntimeError(localized("himalaya send failed: {error}", error=detail))
-        return msg_id
-
+    raw = message.as_bytes(policy=email.policy.SMTP)
     if backend == "gmail":
-        raw_b64 = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
-        _oauth_json("gmail", "POST", f"{_GMAIL_API}/messages/send", {"raw": raw_b64})
-        return msg_id
-
-    if backend == "outlook":
-        to_list = [{"emailAddress": {"address": addr.strip()}} for addr in to.split(",") if addr.strip()]
-        cc_list = [
-            {"emailAddress": {"address": addr.strip()}}
-            for addr in (cc or "").split(",")
-            if addr.strip()
-        ]
-        payload: dict[str, Any] = {
-            "message": {
-                "subject": subject,
-                "body": {"contentType": "Text", "content": body},
-                "toRecipients": to_list,
-            },
-            "saveToSentItems": True,
-        }
-        if cc_list:
-            payload["message"]["ccRecipients"] = cc_list
-        _oauth_json("outlook", "POST", f"{_GRAPH_API}/sendMail", payload)
-        return msg_id
-
-    if backend == "imap":
-        endpoint = account.get("smtp_endpoint")
-        if not endpoint:
+        _oauth_json("gmail", "POST", f"{_GMAIL_API}/messages/send", {"raw": _urlsafe(raw)})
+    elif backend == "outlook":
+        _oauth_bytes("outlook", "POST", f"{_GRAPH_API}/sendMail", base64.b64encode(raw))
+    elif backend == "himalaya":
+        _himalaya("send", account, "message", "send", stdin=raw)
+    elif backend == "imap":
+        if not account.get("smtp_endpoint"):
             raise ValueError(localized("SMTP endpoint is required for remote IMAP/SMTP sending"))
-        host, port = parse_endpoint(endpoint, 587)
-        implicit_tls = port == 465
-        ctx = ssl.create_default_context()
-        with _mail_server(host), (
-            smtplib.SMTP_SSL(host, port, timeout=_DEFAULT_TIMEOUT_S, context=ctx)
-            if implicit_tls
-            else smtplib.SMTP(host, port, timeout=_DEFAULT_TIMEOUT_S)
-        ) as client:
-            if not implicit_tls:
-                client.ehlo()
-                client.starttls(context=ctx)
-                client.ehlo()
-            username = account.get("username") or account.get("email")
-            password = account.get("password") or ""
-            if username and password:
-                client.login(username, password)
-            client.send_message(msg)
-        return msg_id
-
-    return msg_id
+        host, port = parse_endpoint(account["smtp_endpoint"], 587)
+        with _smtp(account, host, port) as client, _mail_server(host):
+            client.send_message(message)
 
 
-def set_remote_read(
-    account: dict[str, Any],
-    *,
-    folder: str,
-    rfc_message_id: str,
-    unread: bool,
-) -> None:
-    if any(char in rfc_message_id for char in "\r\n"):
-        raise ValueError("invalid RFC message id")
-    backend = account.get("backend") or "local"
-    if backend == "local":
-        return
-    if backend == "imap":
-        endpoint = account.get("imap_endpoint")
-        if not endpoint:
-            raise ValueError(localized("IMAP endpoint is required to update message flags"))
-        host, port = parse_endpoint(endpoint, 993)
-        context = ssl.create_default_context()
-        client = (
-            imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-            if port == 143
-            else imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
-        )
-        try:
-            if port == 143:
-                client.starttls(ssl_context=context)
-            username = account.get("username") or account.get("email") or ""
-            if username:
-                client.login(username, account.get("password") or "")
-            status, _ = client.select(folder)
-            if status != "OK":
-                raise RuntimeError(localized("IMAP folder could not be selected: {folder}", folder=folder))
-            status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
-            if status != "OK" or not data or not data[0]:
-                raise RuntimeError(localized("message was not found on the IMAP server"))
-            flag = r"(\Seen)"
-            operation = "+FLAGS.SILENT" if not unread else "-FLAGS.SILENT"
-            for uid in data[0].split():
-                status, _ = client.uid("store", uid, operation, flag)
-                if status != "OK":
-                    raise RuntimeError(localized("IMAP server rejected the read-state update"))
-        finally:
-            try:
-                client.logout()
-            except Exception:
-                pass
-        return
-    if backend == "gmail":
-        query = urllib.parse.urlencode(
-            {"q": f"rfc822msgid:{rfc_message_id.strip('<>')}", "maxResults": "10"}
-        )
-        listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
-        messages = listing.get("messages") or []
-        if not messages:
-            raise RuntimeError(localized("message was not found in Gmail"))
-        for item in messages:
-            message_id = item.get("id")
-            if not isinstance(message_id, str) or not message_id:
-                continue
-            _oauth_json(
-                "gmail",
-                "POST",
-                f"{_GMAIL_API}/messages/{urllib.parse.quote(message_id)}/modify",
-                {
-                    "addLabelIds": ["UNREAD"] if unread else [],
-                    "removeLabelIds": [] if unread else ["UNREAD"],
-                },
-            )
-        return
-    if backend == "outlook":
-        escaped_id = rfc_message_id.replace("'", "''")
-        filter_value = f"internetMessageId eq '{escaped_id}'"
-        query = urllib.parse.urlencode({"$filter": filter_value, "$select": "id"})
-        listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
-        messages = listing.get("value") or []
-        if not messages:
-            raise RuntimeError(localized("message was not found in Outlook"))
-        for item in messages:
-            message_id = item.get("id")
-            if isinstance(message_id, str) and message_id:
-                _oauth_json(
-                    "outlook",
-                    "PATCH",
-                    f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}",
-                    {"isRead": not unread},
-                )
-        return
-    raise ValueError(localized("remote read-state updates are not supported for {backend}", backend=backend))
-
-
-def move_remote_message(
-    account: dict[str, Any],
-    *,
-    source_folder: str,
-    target_folder: str,
-    rfc_message_id: str,
-) -> None:
-    if source_folder == target_folder:
-        return
-    if any(char in rfc_message_id for char in "\r\n"):
-        raise ValueError("invalid RFC message id")
-    backend = account.get("backend") or "local"
-    if backend == "local":
-        return
-    if backend == "imap":
-        endpoint = account.get("imap_endpoint")
-        if not endpoint:
-            raise ValueError(localized("IMAP endpoint is required to move messages"))
-        host, port = parse_endpoint(endpoint, 993)
-        context = ssl.create_default_context()
-        client = (
-            imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-            if port == 143
-            else imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
-        )
-        try:
-            if port == 143:
-                client.starttls(ssl_context=context)
-            username = account.get("username") or account.get("email") or ""
-            if username:
-                client.login(username, account.get("password") or "")
-            status, _ = client.select(source_folder)
-            if status != "OK":
-                raise RuntimeError(localized("IMAP folder could not be selected: {folder}", folder=source_folder))
-            status, data = client.uid("search", None, "HEADER", "Message-ID", rfc_message_id)
-            if status != "OK" or not data or not data[0]:
-                raise RuntimeError(localized("message was not found on the IMAP server"))
-            if b"UIDPLUS" not in client.capabilities:
-                raise RuntimeError(localized("IMAP server lacks UIDPLUS; safe message move is unavailable"))
-            mailbox = client._quote(target_folder)
-            for uid in data[0].split():
-                status, _ = client.uid("copy", uid, mailbox)
-                if status != "OK":
-                    raise RuntimeError(localized("IMAP server rejected the message copy"))
-                status, _ = client.uid("store", uid, "+FLAGS.SILENT", r"(\Deleted)")
-                if status != "OK":
-                    raise RuntimeError(localized("IMAP server rejected the source deletion"))
-                status, _ = client.uid("expunge", uid)
-                if status != "OK":
-                    raise RuntimeError(localized("IMAP server rejected the source expunge"))
-        finally:
-            try:
-                client.logout()
-            except Exception:
-                pass
-        return
-    if backend == "gmail":
-        labels = _oauth_json("gmail", "GET", f"{_GMAIL_API}/labels").get("labels") or []
-        aliases = {"INBOX": "INBOX", "Drafts": "DRAFT", "Sent": "SENT", "Trash": "TRASH"}
-
-        def find_label(folder: str) -> str | None:
-            if folder == "Archive":
-                return None
-            alias = aliases.get(folder)
-            for label in labels:
-                label_id = str(label.get("id") or "")
-                label_name = str(label.get("name") or "")
-                if label_id == alias or label_name == folder:
-                    return label_id
-            raise ValueError(localized("Gmail folder is unavailable: {folder}", folder=folder))
-
-        source_label = find_label(source_folder)
-        target_label = find_label(target_folder)
-        query = urllib.parse.urlencode(
-            {"q": f"rfc822msgid:{rfc_message_id.strip('<>')}", "maxResults": "10"}
-        )
-        listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{query}")
-        messages = listing.get("messages") or []
-        if not messages:
-            raise RuntimeError(localized("message was not found in Gmail"))
-        add_labels = [target_label] if target_label else []
-        remove_labels = [source_label] if source_label else []
-        for item in messages:
-            message_id = item.get("id")
-            if isinstance(message_id, str) and message_id:
-                _oauth_json(
-                    "gmail",
-                    "POST",
-                    f"{_GMAIL_API}/messages/{urllib.parse.quote(message_id)}/modify",
-                    {"addLabelIds": add_labels, "removeLabelIds": remove_labels},
-                )
-        return
-    if backend == "outlook":
-        escaped_id = rfc_message_id.replace("'", "''")
-        query = urllib.parse.urlencode(
-            {"$filter": f"internetMessageId eq '{escaped_id}'", "$select": "id"}
-        )
-        listing = _oauth_json("outlook", "GET", f"{_GRAPH_API}/messages?{query}")
-        messages = listing.get("value") or []
-        if not messages:
-            raise RuntimeError(localized("message was not found in Outlook"))
-        destination_map = {
-            "INBOX": "inbox",
-            "Drafts": "drafts",
-            "Sent": "sentitems",
-            "Archive": "archive",
-            "Trash": "deleteditems",
-        }
-        destination = destination_map.get(target_folder)
-        if not destination:
-            folders = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders?$top=50")
-            destination = next(
-                (
-                    str(item.get("id"))
-                    for item in folders.get("value") or []
-                    if str(item.get("displayName") or "").casefold()
-                    == target_folder.casefold()
-                ),
-                None,
-            )
-        if not destination:
-            raise ValueError(localized("Outlook folder is unavailable: {folder}", folder=target_folder))
-        for item in messages:
-            message_id = item.get("id")
-            if isinstance(message_id, str) and message_id:
-                _oauth_json(
-                    "outlook",
-                    "POST",
-                    f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}/move",
-                    {"destinationId": destination},
-                )
-        return
-    raise ValueError(localized("remote message moves are not supported for {backend}", backend=backend))
-
-
-def fetch_remote_messages(
-    account: dict[str, Any],
-    folder: str = "INBOX",
-    max_results: int = 25,
-) -> list[dict[str, Any]]:
-    backend = account.get("backend") or "local"
-    if backend == "himalaya":
-        binary = shutil.which("himalaya")
-        if not binary:
-            raise ValueError(localized("himalaya CLI is not installed on PATH"))
-        acct_name = account.get("username") or account.get("name") or "default"
-        proc = subprocess.run(
-            [
-                binary, "envelope", "list",
-                "--output", "json",
-                "--account", acct_name,
-                "--folder", folder,
-                "--page-size", str(max_results),
-            ], input=None, capture_output=True, timeout=_DEFAULT_TIMEOUT_S, env=scrub_env())
-        if proc.returncode != 0:
-            detail = proc.stderr.decode("utf-8", errors="replace").strip() or localized(
-                "exit {code}", code=proc.returncode,
-            )
-            raise RuntimeError(localized("himalaya list failed: {error}", error=detail))
-        envelopes = json.loads(proc.stdout.decode("utf-8") or "[]")
-        fetched: list[dict[str, Any]] = []
-        for item in envelopes[:max_results]:
-            env_id = str(item.get("id") or "").strip()
-            if not env_id:
-                continue
-            read_proc = subprocess.run([
-                    binary, "message", "read",
-                    "--preview",
-                    "--account", acct_name,
-                    "--folder", folder,
-                    env_id,
-                ], input=None, capture_output=True, timeout=_DEFAULT_TIMEOUT_S, env=scrub_env())
-            body_text = read_proc.stdout.decode("utf-8", errors="replace").strip() if read_proc.returncode == 0 else ""
-            sender_obj = item.get("from") or {}
-            sender_str = sender_obj.get("addr", "") if isinstance(sender_obj, dict) else str(sender_obj)
-            to_obj = item.get("to") or {}
-            to_str = to_obj.get("addr", "") if isinstance(to_obj, dict) else str(to_obj)
-            flags = item.get("flags") or []
-            date_str = str(item.get("date") or datetime.now(timezone.utc).isoformat())
-            fetched.append({
-                "rfc_message_id": f"<himalaya-{acct_name}-{folder}-{env_id}@yuos.local>",
-                "sender": sender_str,
-                "recipients": to_str,
-                "cc": "",
-                "subject": str(item.get("subject") or ""),
-                "body": body_text,
-                "html": "",
-                "snippet": " ".join(body_text.split())[:200],
-                "date_iso": date_str,
-                "date_ms": int(datetime.now(timezone.utc).timestamp() * 1000),
-                "unread": "Seen" not in flags,
-                "attachments": [],
-            })
-        return fetched
-
-    if backend == "gmail":
-        return _gmail_fetch_messages(folder=folder, max_results=max_results)
-
-    if backend == "outlook":
-        return _outlook_fetch_messages(folder=folder, max_results=max_results)
-
-    if backend != "imap" or not account.get("imap_endpoint"):
-        return []
-
-    host, port = parse_endpoint(account["imap_endpoint"], 993)
+@contextmanager
+def _smtp(account: dict[str, Any], host: str, port: int):
     context = ssl.create_default_context()
     with _mail_server(host):
-        if port == 143:
-            client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-            client.starttls(ssl_context=context)
+        if port == 465:
+            client: smtplib.SMTP = smtplib.SMTP_SSL(host, port, timeout=_TIMEOUT_S, context=context)
         else:
-            client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
-    try:
-        username = account.get("username") or account.get("email") or ""
-        password = account.get("password") or ""
-        if username:
-            with _mail_server(host):
-                client.login(username, password)
-        status, _ = client.select(folder, readonly=True)
-        if status != "OK":
-            return []
-        status, data = client.uid("search", None, "ALL")
-        if status != "OK" or not data or not data[0]:
-            return []
-        uids = data[0].split()[-max_results:]
-        messages: list[dict[str, Any]] = []
-        for uid in reversed(uids):
-            f_status, msg_data = client.uid("fetch", uid, "(FLAGS BODY.PEEK[])")
-            if f_status != "OK" or not msg_data:
-                continue
-            raw_bytes = b""
-            flags_bytes = b""
-            for part in msg_data:
-                if isinstance(part, tuple) and len(part) >= 2:
-                    flags_bytes += part[0] or b""
-                    raw_bytes = part[1] or b""
-                    break
-            if not raw_bytes:
-                continue
-            parsed = parse_mime_bytes(raw_bytes, fallback_id=f"<imap-{uid.decode('ascii', 'ignore')}@{host}>")
-            parsed["unread"] = br"\Seen" not in flags_bytes
-            messages.append(parsed)
-        return messages
-    finally:
-        try:
-            client.logout()
-        except Exception:
+            client = smtplib.SMTP(host, port, timeout=_TIMEOUT_S)
+    with client:
+        with _mail_server(host):
+            if port != 465:
+                client.starttls(context=context)
+            if account.get("password"):
+                client.login(account.get("username") or account["email"], account["password"])
+        yield client
+
+
+def verify_sign_in(account: dict[str, Any]) -> None:
+    """Fail before an account with a wrong password or server is saved."""
+    if account.get("imap_endpoint"):
+        with connect(account):
+            pass
+    if account.get("smtp_endpoint"):
+        with _smtp(account, *parse_endpoint(account["smtp_endpoint"], 587)):
             pass
 
 
-def fetch_remote_folders(account: dict[str, Any]) -> list[dict[str, Any]]:
+# ---------------------------------------------------------------------------
+# Mailboxes
+# ---------------------------------------------------------------------------
+
+
+def has_remote(account: dict[str, Any]) -> bool:
     backend = account.get("backend") or "local"
+    return backend in ("gmail", "outlook", "himalaya") or (
+        backend == "imap" and bool(account.get("imap_endpoint"))
+    )
+
+
+def saves_sent_mail(account: dict[str, Any]) -> bool:
+    """Whether the service files sent messages by itself."""
+    return account.get("backend") != "imap"
+
+
+@contextmanager
+def connect(account: dict[str, Any]):
+    """Open the account's mailbox."""
+    backend = account["backend"]
     if backend == "gmail":
-        return _gmail_fetch_folders()
-    if backend == "outlook":
-        return _outlook_fetch_folders()
-    if backend != "imap" or not account.get("imap_endpoint"):
-        return []
-    host, port = parse_endpoint(account["imap_endpoint"], 993)
-    context = ssl.create_default_context()
-    with _mail_server(host):
-        if port == 143:
-            client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_DEFAULT_TIMEOUT_S)
-            client.starttls(ssl_context=context)
-        else:
-            client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_DEFAULT_TIMEOUT_S)
-    try:
-        username = account.get("username") or account.get("email") or ""
-        password = account.get("password") or ""
-        if username:
+        yield _Gmail()
+    elif backend == "outlook":
+        yield _Outlook()
+    elif backend == "himalaya":
+        yield _Himalaya(account)
+    else:
+        host, port = parse_endpoint(account["imap_endpoint"], 993)
+        with _mail_server(host):
+            mailbox = _Imap(account, host, port)
+        try:
             with _mail_server(host):
-                client.login(username, password)
-        status, lines = client.list()
-        if status != "OK" or not lines:
-            return []
-        discovered: list[dict[str, Any]] = []
-        for raw in lines:
-            if not isinstance(raw, bytes):
-                continue
-            decoded = raw.decode("utf-8", errors="replace")
-            match = re.match(r'^\((?P<flags>[^)]*)\)\s+"[^"]*"\s+"?(?P<name>[^"]+)"?$', decoded)
+                yield mailbox
+        finally:
+            mailbox.close()
+
+
+def _special_use(name: str) -> str | None:
+    short = re.split(r"[/.]", name)[-1].strip().casefold()
+    if name.upper() == "INBOX":
+        return "inbox"
+    return next((use for use, names in _FOLDER_NAMES.items() if short in names), None)
+
+
+def _folders(found: list[tuple[str, str, str | None]]) -> list[dict[str, Any]]:
+    """Folder records from ``(remote, name, special use)``, each special use once."""
+    records, taken = [], set()
+    for remote, name, use in sorted(found, key=lambda item: item[2] is None):
+        use = use or _special_use(name)
+        if use and use not in taken:
+            taken.add(use)
+            folder_id, title = SPECIAL_FOLDERS[use]
+            records.append({"id": folder_id, "name": title, "special_use": [use], "remote": remote})
+        else:
+            records.append({"id": name, "name": name, "special_use": [], "remote": remote})
+    return records
+
+
+def _decode_folder(name: str) -> str:
+    """Folder names use IMAP's own UTF-7."""
+    def decode(match: re.Match) -> str:
+        coded = match[1].replace(",", "/")
+        return base64.b64decode(coded + "=" * (-len(coded) % 4)).decode("utf-16-be", "replace") if coded else "&"
+    return re.sub(r"&([A-Za-z0-9+,]*)-", decode, name)
+
+
+def _quoted(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+class _Imap:
+    def __init__(self, account: dict[str, Any], host: str, port: int) -> None:
+        context = ssl.create_default_context()
+        if port == 143:
+            self.client: imaplib.IMAP4 = imaplib.IMAP4(host, port, timeout=_TIMEOUT_S)
+            self.client.starttls(ssl_context=context)
+        else:
+            self.client = imaplib.IMAP4_SSL(host, port, ssl_context=context, timeout=_TIMEOUT_S)
+        username = account.get("username") or account.get("email") or ""
+        try:
+            self.client.login(username, account.get("password") or "")
+        except imaplib.IMAP4.error as error:
+            self.close()
+            raise MailServerError(
+                localized("could not sign in to {host}: {error}", host=host, error=_reason(error))
+            ) from error
+        status, data = self.client.capability()
+        self.capabilities = set(data[0].decode("ascii", "replace").upper().split()) if status == "OK" else set()
+        if "ID" in self.capabilities:
+            # NetEase opens no folder for a client that does not say who it is.
+            self.client.xatom("ID", '("name" "Yu Mail" "version" "1" "vendor" "Yu OS")')
+
+    def close(self) -> None:
+        try:
+            self.client.logout()
+        except (imaplib.IMAP4.error, OSError):
+            pass
+
+    def _uid(self, *command: str) -> list:
+        status, data = self.client.uid(*command)
+        if status != "OK":
+            raise self.client.error(str(data[0], "utf-8", "replace") if data and data[0] else command[0])
+        return data
+
+    def _select(self, folder: str, readonly: bool = False) -> None:
+        status, _ = self.client.select(_quoted(folder), readonly)
+        if status != "OK":
+            raise ValueError(
+                localized("IMAP folder could not be selected: {folder}", folder=_decode_folder(folder))
+            )
+
+    def _search(self, *criteria: str) -> list[str]:
+        data = self._uid("SEARCH", *criteria)
+        return data[0].decode("ascii").split() if data and data[0] else []
+
+    def folders(self) -> list[dict[str, Any]]:
+        status, lines = self.client.list()
+        found = []
+        for line in lines if status == "OK" else []:
+            if isinstance(line, tuple):
+                line = re.sub(rb"\{\d+\}$", b"", line[0]) + _quoted(line[1].decode("utf-8", "replace")).encode()
+            match = re.match(
+                r'\((?P<flags>[^)]*)\) (?:"(?:\\.|[^"\\])*"|NIL) (?P<name>.+)$',
+                (line or b"").decode("utf-8", "replace"),
+            )
             if not match:
                 continue
-            folder_name = match.group("name").strip()
-            raw_flags = match.group("flags").lower().split()
-            uses = [_SPECIAL_USE_FLAGS[f] for f in raw_flags if f in _SPECIAL_USE_FLAGS]
-            if not uses and folder_name.upper() == "INBOX":
-                uses = ["inbox"]
-            discovered.append({
-                "id": folder_name,
-                "name": folder_name,
-                "special_use": uses,
-            })
-        return discovered
-    finally:
+            flags = match["flags"].lower().split()
+            # Starred and important mail is also in the folders it came from.
+            if {r"\noselect", r"\nonexistent", r"\flagged", r"\important"} & set(flags):
+                continue
+            remote = match["name"].strip()
+            if remote.startswith('"'):
+                remote = re.sub(r"\\(.)", r"\1", remote[1:-1])
+            use = next((_FOLDER_FLAGS[flag] for flag in flags if flag in _FOLDER_FLAGS), None)
+            found.append((remote, _decode_folder(remote), use))
+        return _folders(found)
+
+    def create(self, name: str) -> str:
+        status, data = self.client.create(_quoted(name))
+        if status != "OK":
+            raise ValueError(localized("could not create the folder {folder}", folder=name))
+        self.client.subscribe(_quoted(name))
+        return name
+
+    def listing(self, folder: str) -> Listing:
+        self._select(folder, readonly=True)
+        validity = self.client.response("UIDVALIDITY")[1]
+        return Listing(
+            sorted(self._search("UNDELETED"), key=int, reverse=True),
+            set(self._search("UNSEEN")),
+            set(self._search("FLAGGED")),
+            validity=validity[0].decode("ascii") if validity and validity[0] else "-",
+        )
+
+    def fetch(self, folder: str, ids: list[str]) -> Iterator[dict[str, Any]]:
+        self._select(folder, readonly=True)
+        for start in range(0, len(ids), 10):
+            data = self._uid("FETCH", ",".join(ids[start:start + 10]), "(UID BODY.PEEK[])")
+            for index, part in enumerate(data):
+                if not isinstance(part, tuple):
+                    continue
+                after = data[index + 1] if index + 1 < len(data) and isinstance(data[index + 1], bytes) else b""
+                uid = re.search(rb"UID (\d+)", part[0] + b" " + after)
+                if uid and part[1]:
+                    yield {**parse_mime_bytes(part[1]), "remote_id": uid[1].decode("ascii")}
+
+    def find(self, folder: str, rfc_message_id: str) -> str:
+        self._select(folder, readonly=True)
+        found = self._search("HEADER", "Message-ID", _quoted(rfc_message_id))
+        return found[-1] if found else ""
+
+    def search(self, folder: str, terms: list[str]) -> list[str]:
+        self._select(folder, readonly=True)
+        found: set[str] | None = None
+        for term in terms:
+            self.client.literal = term.encode("utf-8")
+            matches = set(self._search("CHARSET", "UTF-8", "UNDELETED", "TEXT"))
+            found = matches if found is None else found & matches
+        return sorted(found or (), key=int, reverse=True)
+
+    def mark(self, folder: str, remote_id: str, *, unread: bool | None = None, starred: bool | None = None) -> None:
+        self._select(folder)
+        for flag, wanted in ((r"(\Seen)", None if unread is None else not unread), (r"(\Flagged)", starred)):
+            if wanted is not None:
+                self._uid("STORE", remote_id, ("+" if wanted else "-") + "FLAGS.SILENT", flag)
+
+    def move(self, folder: str, remote_id: str, target: str) -> None:
+        self._select(folder)
+        if "MOVE" in self.capabilities:
+            self._uid("MOVE", remote_id, _quoted(target))
+        else:
+            self._uid("COPY", remote_id, _quoted(target))
+            self._remove(remote_id)
+
+    def delete(self, folder: str, remote_id: str) -> None:
+        self._select(folder)
+        self._remove(remote_id)
+
+    def _remove(self, remote_id: str) -> None:
+        self._uid("STORE", remote_id, "+FLAGS.SILENT", r"(\Deleted)")
+        # Without UIDPLUS an expunge would also remove what other clients marked.
+        if "UIDPLUS" in self.capabilities:
+            self._uid("EXPUNGE", remote_id)
+
+    def add(self, folder: str, message: EmailMessage, *, draft: bool = False) -> str:
+        status, data = self.client.append(
+            _quoted(folder),
+            r"(\Draft \Seen)" if draft else r"(\Seen)",
+            None,
+            message.as_bytes(policy=email.policy.SMTP),
+        )
+        if status != "OK":
+            raise self.client.error(_reason(ValueError(data[0] if data else "APPEND")))
+        placed = re.search(rb"APPENDUID \d+ (\d+)", data[0] or b"")
+        return placed[1].decode("ascii") if placed else self.find(folder, message["Message-ID"])
+
+    def listen(self, folder: str) -> None:
+        """Ask the server to report changes of a folder from now on."""
+        self._select(folder, readonly=True)
+        if "IDLE" in self.capabilities:
+            self.client.send(self.client._new_tag() + b" IDLE\r\n")
+
+    def wait(self, seconds: float) -> None:
+        """Return when the folder changed after ``listen``, or after ``seconds``."""
+        if "IDLE" not in self.capabilities:
+            time.sleep(min(seconds, 120))
+            return
+        until = time.monotonic() + seconds
         try:
-            client.logout()
-        except Exception:
-            pass
+            while (left := until - time.monotonic()) > 0:
+                self.client.sock.settimeout(left)
+                line = self.client.readline()
+                if not line or re.match(rb"\* \d+ (EXISTS|EXPUNGE|FETCH)", line):
+                    break
+            self.client.send(b"DONE\r\n")
+        except TimeoutError:
+            return
+        finally:
+            self.client.sock.settimeout(10)
+
+
+class _Gmail:
+    _LABELS = {"INBOX": "inbox", "DRAFT": "drafts", "SENT": "sent", "SPAM": "junk", "TRASH": "trash"}
+    # Gmail has no archive: archived mail only lacks the inbox label.
+    _ARCHIVE = "archive"
+    _ARCHIVED = "-in:inbox -in:sent -in:drafts -in:spam -in:trash"
+
+    def folders(self) -> list[dict[str, Any]]:
+        labels = _oauth_json("gmail", "GET", f"{_GMAIL_API}/labels").get("labels") or []
+        found = [(self._ARCHIVE, "Archive", "archives")]
+        for label in labels:
+            label_id, name = str(label.get("id") or ""), str(label.get("name") or "")
+            if label_id in self._LABELS:
+                found.append((label_id, name, self._LABELS[label_id]))
+            elif label.get("type") == "user" and name:
+                found.append((label_id, name, None))
+        return _folders(found)
+
+    def create(self, name: str) -> str:
+        return str(_oauth_json("gmail", "POST", f"{_GMAIL_API}/labels", {"name": name})["id"])
+
+    def _ids(self, folder: str, *labels: str, q: str = "", limit: int = 500) -> tuple[list[str], bool]:
+        query = [("maxResults", str(limit))] + [("labelIds", label) for label in labels]
+        if folder == self._ARCHIVE:
+            q = f"{self._ARCHIVED} {q}".strip()
+        else:
+            query.append(("labelIds", folder))
+        if folder in ("SPAM", "TRASH"):
+            query.append(("includeSpamTrash", "true"))
+        if q:
+            query.append(("q", q))
+        found = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{urllib.parse.urlencode(query)}")
+        return [str(item["id"]) for item in found.get("messages") or []], not found.get("nextPageToken")
+
+    def listing(self, folder: str) -> Listing:
+        ids, complete = self._ids(folder)
+        return Listing(ids, set(self._ids(folder, "UNREAD")[0]), set(self._ids(folder, "STARRED")[0]), complete)
+
+    def fetch(self, folder: str, ids: list[str]) -> Iterator[dict[str, Any]]:
+        for message_id in ids:
+            detail = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages/{message_id}?format=raw")
+            raw = str(detail.get("raw") or "")
+            yield {
+                **parse_mime_bytes(base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4))),
+                "remote_id": message_id,
+            }
+
+    def has(self, folder: str, message_id: str) -> bool:
+        try:
+            detail = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages/{message_id}?format=minimal")
+        except FileNotFoundError:
+            return False
+        labels = set(detail.get("labelIds") or [])
+        return not labels & set(self._LABELS) if folder == self._ARCHIVE else folder in labels
+
+    def find(self, folder: str, rfc_message_id: str) -> str:
+        found, _ = self._ids(folder, q=f"rfc822msgid:{rfc_message_id.strip('<>')}", limit=1)
+        return found[0] if found else ""
+
+    def search(self, folder: str, terms: list[str]) -> list[str]:
+        return self._ids(folder, q=" ".join(terms), limit=50)[0]
+
+    def _modify(self, message_id: str, add: list[str], remove: list[str]) -> None:
+        _oauth_json(
+            "gmail", "POST", f"{_GMAIL_API}/messages/{urllib.parse.quote(message_id)}/modify",
+            {"addLabelIds": add, "removeLabelIds": remove},
+        )
+
+    def mark(self, folder: str, remote_id: str, *, unread: bool | None = None, starred: bool | None = None) -> None:
+        changes = [("UNREAD", unread), ("STARRED", starred)]
+        self._modify(
+            remote_id,
+            [label for label, wanted in changes if wanted is True],
+            [label for label, wanted in changes if wanted is False],
+        )
+
+    def move(self, folder: str, remote_id: str, target: str) -> None:
+        self._modify(
+            remote_id,
+            [target] if target != self._ARCHIVE else [],
+            [folder] if folder != self._ARCHIVE else [],
+        )
+
+    def delete(self, folder: str, remote_id: str) -> None:
+        if folder == "DRAFT":
+            drafts = _oauth_json("gmail", "GET", f"{_GMAIL_API}/drafts?maxResults=500").get("drafts") or []
+            for item in drafts:
+                if item["message"]["id"] == remote_id:
+                    _oauth_json("gmail", "DELETE", f"{_GMAIL_API}/drafts/{item['id']}")
+            return
+        raise ValueError(localized("Gmail deletes messages in Trash by itself after 30 days"))
+
+    def add(self, folder: str, message: EmailMessage, *, draft: bool = False) -> str:
+        raw = {"raw": _urlsafe(message.as_bytes(policy=email.policy.SMTP))}
+        return str(_oauth_json("gmail", "POST", f"{_GMAIL_API}/drafts", {"message": raw})["message"]["id"])
+
+    def listen(self, folder: str) -> None:
+        pass
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(min(seconds, 120))
+
+
+class _Outlook:
+    _WELL_KNOWN = {
+        "inbox": "inbox",
+        "drafts": "drafts",
+        "sentitems": "sent",
+        "archive": "archives",
+        "junkemail": "junk",
+        "deleteditems": "trash",
+    }
+
+    def folders(self) -> list[dict[str, Any]]:
+        special = {}
+        for name, use in self._WELL_KNOWN.items():
+            try:
+                special[_oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders/{name}?$select=id")["id"]] = use
+            except FileNotFoundError:
+                continue
+        entries = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders?$top=100").get("value") or []
+        return _folders([
+            (entry["id"], str(entry.get("displayName") or ""), special.get(entry["id"]))
+            for entry in entries if entry.get("displayName")
+        ])
+
+    def create(self, name: str) -> str:
+        return str(_oauth_json("outlook", "POST", f"{_GRAPH_API}/mailFolders", {"displayName": name})["id"])
+
+    def _messages(self, folder: str, **query: str) -> dict[str, Any]:
+        options = urllib.parse.urlencode({f"${key}": value for key, value in query.items()})
+        return _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders/{urllib.parse.quote(folder)}/messages?{options}")
+
+    def listing(self, folder: str) -> Listing:
+        found = self._messages(folder, select="id,isRead,flag", orderby="receivedDateTime desc", top="500")
+        items = found.get("value") or []
+        return Listing(
+            [item["id"] for item in items],
+            {item["id"] for item in items if not item.get("isRead", True)},
+            {item["id"] for item in items if (item.get("flag") or {}).get("flagStatus") == "flagged"},
+            "@odata.nextLink" not in found,
+        )
+
+    def fetch(self, folder: str, ids: list[str]) -> Iterator[dict[str, Any]]:
+        for message_id in ids:
+            raw = _oauth_bytes("outlook", "GET", f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}/$value")
+            yield {**parse_mime_bytes(raw), "remote_id": message_id}
+
+    def has(self, folder: str, message_id: str) -> bool:
+        url = f"{_GRAPH_API}/messages/{urllib.parse.quote(message_id)}?$select=parentFolderId"
+        try:
+            return _oauth_json("outlook", "GET", url).get("parentFolderId") == folder
+        except FileNotFoundError:
+            return False
+
+    def find(self, folder: str, rfc_message_id: str) -> str:
+        escaped = rfc_message_id.replace("'", "''")
+        found = self._messages(folder, filter=f"internetMessageId eq '{escaped}'", select="id").get("value")
+        return found[0]["id"] if found else ""
+
+    def search(self, folder: str, terms: list[str]) -> list[str]:
+        phrase = " ".join(terms).replace('"', " ")
+        found = self._messages(folder, search=f'"{phrase}"', select="id", top="50")
+        return [item["id"] for item in found.get("value") or []]
+
+    def mark(self, folder: str, remote_id: str, *, unread: bool | None = None, starred: bool | None = None) -> None:
+        change: dict[str, Any] = {}
+        if unread is not None:
+            change["isRead"] = not unread
+        if starred is not None:
+            change["flag"] = {"flagStatus": "flagged" if starred else "notFlagged"}
+        _oauth_json("outlook", "PATCH", f"{_GRAPH_API}/messages/{urllib.parse.quote(remote_id)}", change)
+
+    def move(self, folder: str, remote_id: str, target: str) -> None:
+        _oauth_json(
+            "outlook", "POST", f"{_GRAPH_API}/messages/{urllib.parse.quote(remote_id)}/move",
+            {"destinationId": target},
+        )
+
+    def delete(self, folder: str, remote_id: str) -> None:
+        _oauth_bytes("outlook", "DELETE", f"{_GRAPH_API}/messages/{urllib.parse.quote(remote_id)}")
+
+    def add(self, folder: str, message: EmailMessage, *, draft: bool = False) -> str:
+        raw = base64.b64encode(message.as_bytes(policy=email.policy.SMTP))
+        return str(json.loads(_oauth_bytes("outlook", "POST", f"{_GRAPH_API}/messages", raw))["id"])
+
+    def listen(self, folder: str) -> None:
+        pass
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(min(seconds, 120))
+
+
+def _himalaya(action: str, account: dict[str, Any], *command: str, stdin: bytes | None = None) -> bytes:
+    binary = shutil.which("himalaya")
+    if not binary:
+        raise ValueError(localized("himalaya CLI is not installed on PATH"))
+    name = account.get("username") or account.get("name") or "default"
+    result = subprocess.run(
+        [binary, *command, "--account", name],
+        input=stdin, capture_output=True, timeout=_TIMEOUT_S, env=scrub_env(),
+    )
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", "replace").strip() or localized("exit {code}", code=result.returncode)
+        raise RuntimeError(localized("himalaya {action} failed: {error}", action=action, error=detail))
+    return result.stdout
+
+
+class _Himalaya:
+    """Accounts that the owner configured in the ``himalaya`` command-line client."""
+
+    _PAGE = 100
+
+    def __init__(self, account: dict[str, Any]) -> None:
+        self.account = account
+        self.envelopes: dict[str, dict[str, Any]] = {}
+
+    def _json(self, action: str, *command: str) -> list[dict[str, Any]]:
+        return json.loads(_himalaya(action, self.account, *command, "--output", "json") or b"[]")
+
+    def folders(self) -> list[dict[str, Any]]:
+        names = [str(item.get("name") or "") for item in self._json("folder list", "folder", "list")]
+        return _folders([(name, name, None) for name in names if name])
+
+    def create(self, name: str) -> str:
+        _himalaya("folder add", self.account, "folder", "add", name)
+        return name
+
+    def listing(self, folder: str) -> Listing:
+        found = self._json("list", "envelope", "list", "--folder", folder, "--page-size", str(self._PAGE))
+        self.envelopes = {str(item["id"]): item for item in found if item.get("id")}
+        flags = {key: {str(flag).lower() for flag in item.get("flags") or []} for key, item in self.envelopes.items()}
+        return Listing(
+            list(self.envelopes),
+            {key for key, value in flags.items() if "seen" not in value},
+            {key for key, value in flags.items() if "flagged" in value},
+            len(found) < self._PAGE,
+        )
+
+    def fetch(self, folder: str, ids: list[str]) -> Iterator[dict[str, Any]]:
+        def person(value) -> str:
+            if not isinstance(value, dict):
+                return str(value or "")
+            return formataddr((value.get("name") or "", value.get("addr") or ""))
+
+        for message_id in ids:
+            item = self.envelopes[message_id]
+            text = _himalaya(
+                "read", self.account, "message", "read", "--preview", "--folder", folder, message_id,
+            ).decode("utf-8", "replace").strip()
+            try:
+                date = datetime.fromisoformat(str(item.get("date"))).astimezone(timezone.utc)
+            except ValueError:
+                date = datetime.now(timezone.utc)
+            name = self.account.get("username") or self.account.get("name") or "default"
+            yield {
+                "remote_id": message_id,
+                "rfc_message_id": f"<himalaya-{name}-{folder}-{message_id}@yuos.local>",
+                "in_reply_to": "", "references": "",
+                "sender": person(item.get("from")), "recipients": person(item.get("to")), "cc": "", "bcc": "",
+                "subject": str(item.get("subject") or ""), "body": text, "html": "",
+                "date_iso": date.isoformat().replace("+00:00", "Z"), "date_ms": int(date.timestamp() * 1000),
+                "attachments": [],
+            }
+
+    def has(self, folder: str, message_id: str) -> bool:
+        return True
+
+    def find(self, folder: str, rfc_message_id: str) -> str:
+        return ""
+
+    def search(self, folder: str, terms: list[str]) -> list[str]:
+        return []
+
+    def mark(self, folder: str, remote_id: str, *, unread: bool | None = None, starred: bool | None = None) -> None:
+        for flag, wanted in (("seen", None if unread is None else not unread), ("flagged", starred)):
+            if wanted is not None:
+                _himalaya("flag", self.account, "flag", "add" if wanted else "remove", "--folder", folder, remote_id, flag)
+
+    def move(self, folder: str, remote_id: str, target: str) -> None:
+        _himalaya("move", self.account, "message", "move", "--folder", folder, target, remote_id)
+
+    def delete(self, folder: str, remote_id: str) -> None:
+        _himalaya("delete", self.account, "message", "delete", "--folder", folder, remote_id)
+
+    def add(self, folder: str, message: EmailMessage, *, draft: bool = False) -> str:
+        _himalaya("save", self.account, "message", "save", "--folder", folder, stdin=message.as_bytes())
+        return ""
+
+    def listen(self, folder: str) -> None:
+        pass
+
+    def wait(self, seconds: float) -> None:
+        time.sleep(min(seconds, 120))
+
+
+# ---------------------------------------------------------------------------
+# System accounts (Google and Microsoft)
+# ---------------------------------------------------------------------------
+
+
+def _urlsafe(raw: bytes) -> str:
+    return base64.urlsafe_b64encode(raw).decode("ascii")
 
 
 def _yu_bin() -> str:
@@ -812,10 +994,11 @@ def _oauth_bytes(
     backend: str,
     method: str,
     url: str,
-    body: dict[str, Any] | None = None,
+    body: dict[str, Any] | bytes | None = None,
 ) -> bytes:
+    """Call the service. ``bytes`` are a base64 message in the form Microsoft Graph takes."""
     provider, _ = _OAUTH_PROVIDER_MAP[backend]
-    raw_body = json.dumps(body).encode("utf-8") if body is not None else None
+    raw_body = json.dumps(body).encode("utf-8") if isinstance(body, dict) else body
     last_error: Exception | None = None
 
     for attempt in range(2):
@@ -825,15 +1008,21 @@ def _oauth_bytes(
             "Accept": "application/json",
         }
         if raw_body is not None:
-            headers["Content-Type"] = "application/json"
+            headers["Content-Type"] = "application/json" if isinstance(body, dict) else "text/plain"
         req = urllib.request.Request(url, data=raw_body, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(req, timeout=_DEFAULT_TIMEOUT_S) as resp:
+            with urllib.request.urlopen(req, timeout=_TIMEOUT_S) as resp:
                 return resp.read()
         except urllib.error.HTTPError as err:
             if err.code == 401 and attempt == 0 and _refresh_oauth_token(provider):
                 continue
             detail = err.read().decode("utf-8", errors="replace").strip()[:300]
+            if err.code == 404:
+                raise FileNotFoundError(localized("the message or folder no longer exists on the server")) from err
+            if err.code == 403 and "insufficient" in detail.lower():
+                raise PermissionError(localized(
+                    "This sign-in can only read and send. Add the account with an app password to organize its mail."
+                )) from err
             last_error = RuntimeError(f"{backend} API HTTP {err.code}: {detail}")
             break
         except Exception as err:
@@ -858,135 +1047,3 @@ def fetch_oauth_profile(backend: str) -> tuple[str, str]:
     if not addr:
         raise RuntimeError(localized("Could not read email address from Microsoft profile"))
     return addr, name
-
-
-def _gmail_fetch_folders() -> list[dict[str, Any]]:
-    data = _oauth_json("gmail", "GET", f"{_GMAIL_API}/labels")
-    mapping = {
-        "INBOX": ("INBOX", "Inbox", ["inbox"]),
-        "DRAFT": ("Drafts", "Drafts", ["drafts"]),
-        "SENT": ("Sent", "Sent", ["sent"]),
-        "TRASH": ("Trash", "Trash", ["trash"]),
-    }
-    folders: list[dict[str, Any]] = []
-    for label in data.get("labels") or []:
-        lid = str(label.get("id") or "")
-        if lid in mapping:
-            fid, name, uses = mapping[lid]
-            folders.append({"id": fid, "name": name, "special_use": uses})
-        elif label.get("type") == "user" and label.get("name"):
-            folders.append({"id": str(label["name"]), "name": str(label["name"]), "special_use": []})
-    return folders
-
-
-def _gmail_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> list[dict[str, Any]]:
-    label_map = {"INBOX": "INBOX", "Drafts": "DRAFT", "Sent": "SENT", "Trash": "TRASH"}
-    label_id = label_map.get(folder, folder)
-    qs = urllib.parse.urlencode({"labelIds": label_id, "maxResults": str(min(max_results, 25))})
-    listing = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages?{qs}")
-    messages: list[dict[str, Any]] = []
-    for stub in (listing.get("messages") or [])[:max_results]:
-        mid = str(stub.get("id") or "").strip()
-        if not mid:
-            continue
-        detail = _oauth_json("gmail", "GET", f"{_GMAIL_API}/messages/{urllib.parse.quote(mid)}?format=raw")
-        raw_b64 = str(detail.get("raw") or "")
-        if not raw_b64:
-            continue
-        padded = raw_b64 + "=" * (-len(raw_b64) % 4)
-        parsed = parse_mime_bytes(base64.urlsafe_b64decode(padded), fallback_id=f"<gmail-{mid}@gmail.com>")
-        labels = detail.get("labelIds") or []
-        parsed["unread"] = "UNREAD" in labels
-        messages.append(parsed)
-    return messages
-
-
-def _outlook_fetch_folders() -> list[dict[str, Any]]:
-    data = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders?$top=50")
-    folders: list[dict[str, Any]] = []
-    special_map = {
-        "inbox": ("INBOX", ["inbox"]),
-        "drafts": ("Drafts", ["drafts"]),
-        "sent items": ("Sent", ["sent"]),
-        "archive": ("Archive", ["archives"]),
-        "deleted items": ("Trash", ["trash"]),
-    }
-    for entry in data.get("value") or []:
-        name = str(entry.get("displayName") or "").strip()
-        if not name:
-            continue
-        fid, uses = special_map.get(name.lower(), (name, []))
-        folders.append({"id": fid, "name": name, "special_use": uses})
-    return folders
-
-
-def _outlook_fetch_messages(folder: str = "INBOX", max_results: int = 25) -> list[dict[str, Any]]:
-    folder_map = {
-        "INBOX": "inbox",
-        "Drafts": "drafts",
-        "Sent": "sentitems",
-        "Archive": "archive",
-        "Trash": "deleteditems",
-    }
-    well_known = folder_map.get(folder, folder)
-    qs = urllib.parse.urlencode({
-        "$top": str(min(max_results, 25)),
-        "$orderby": "receivedDateTime desc",
-        "$select": "id,internetMessageId,subject,from,toRecipients,ccRecipients,receivedDateTime,isRead,bodyPreview,body,hasAttachments",
-    })
-    data = _oauth_json("outlook", "GET", f"{_GRAPH_API}/mailFolders/{urllib.parse.quote(well_known)}/messages?{qs}")
-    messages: list[dict[str, Any]] = []
-    for item in (data.get("value") or [])[:max_results]:
-        def _fmt_addr(entry: Any) -> str:
-            if not isinstance(entry, dict):
-                return ""
-            ea = entry.get("emailAddress") or {}
-            name = str(ea.get("name") or "").strip()
-            addr = str(ea.get("address") or "").strip()
-            return f"{name} <{addr}>" if name and addr else addr
-
-        body_obj = item.get("body") or {}
-        content_type = str(body_obj.get("contentType") or "text").lower()
-        raw_content = str(body_obj.get("content") or "")
-        if content_type == "html":
-            plain = html_mail.to_text(raw_content)
-            html = raw_content
-        else:
-            plain = raw_content.strip()
-            html = ""
-
-        received = str(item.get("receivedDateTime") or datetime.now(timezone.utc).isoformat())
-        try:
-            dt = datetime.fromisoformat(received.replace("Z", "+00:00")).astimezone(timezone.utc)
-            date_iso = dt.isoformat().replace("+00:00", "Z")
-            date_ms = int(dt.timestamp() * 1000)
-        except ValueError:
-            now = datetime.now(timezone.utc)
-            date_iso = now.isoformat().replace("+00:00", "Z")
-            date_ms = int(now.timestamp() * 1000)
-
-        # Graph reports hasAttachments only for files, not for images placed in the text.
-        attachments = []
-        if item.get("hasAttachments") or "cid:" in html.lower():
-            mime = _oauth_bytes(
-                "outlook", "GET", f"{_GRAPH_API}/messages/{urllib.parse.quote(str(item['id']))}/$value"
-            )
-            attachments = parse_mime_bytes(mime)["attachments"]
-
-        rfc_id = str(item.get("internetMessageId") or "").strip() or f"<outlook-{item.get('id', '')}@outlook.com>"
-        messages.append({
-            "rfc_message_id": rfc_id,
-            "sender": _fmt_addr(item.get("from")),
-            "recipients": ", ".join(filter(None, (_fmt_addr(r) for r in (item.get("toRecipients") or [])))),
-            "cc": ", ".join(filter(None, (_fmt_addr(r) for r in (item.get("ccRecipients") or [])))),
-            "subject": str(item.get("subject") or ""),
-            "body": plain or str(item.get("bodyPreview") or ""),
-            "html": html,
-            "snippet": str(item.get("bodyPreview") or " ".join(plain.split()))[:200],
-            "date_iso": date_iso,
-            "date_ms": date_ms,
-            "unread": not bool(item.get("isRead", False)),
-            "attachments": attachments,
-        })
-    return messages
-

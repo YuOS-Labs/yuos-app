@@ -1,6 +1,6 @@
 {
   "id": "yuos-mail",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "schema_version": 2,
   "name": {
     "en": "Email",
@@ -17,7 +17,10 @@
     "ai",
     "files",
     "network",
-    "calendar-invitations"
+    "notifications",
+    "background",
+    "calendar-invitations",
+    "calendar-write"
   ],
   "desktop": {
     "exec": "--gui"
@@ -174,6 +177,82 @@
         }
       ]
     },
+    "account_update": {
+      "label": {
+        "en": "Change an account's display name or signature, or make it the default sender",
+        "zh-CN": "更改账户的显示名称或签名，或将其设为默认发件账户"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "name",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "signature",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "default",
+          "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Save the account's settings.",
+            "zh-CN": "保存账户设置。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "account_remove": {
+      "label": {
+        "en": "Remove an account and its mail from this computer; mail on the service stays",
+        "zh-CN": "从本机移除账户及其邮件；邮件服务上的邮件不受影响"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete the account's downloaded mail, drafts, settings and saved password.",
+            "zh-CN": "删除该账户已下载的邮件、草稿、设置和已保存的密码。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
     "folders": {
       "label": {
         "en": "List folders in an explicitly selected Yu Mail account",
@@ -224,8 +303,30 @@
           "binding": "flag"
         },
         {
+          "name": "offset",
+          "kind": "integer",
+          "label": {
+            "en": "Newest messages to skip",
+            "zh-CN": "跳过最新的若干封"
+          },
+          "required": false,
+          "default": 0,
+          "binding": "flag"
+        },
+        {
           "name": "unread",
           "kind": "bool",
+          "required": false,
+          "default": false,
+          "binding": "flag"
+        },
+        {
+          "name": "starred",
+          "kind": "bool",
+          "label": {
+            "en": "Only starred messages, from every folder unless one is named",
+            "zh-CN": "只列出加星标的邮件；未指定文件夹时包含所有文件夹"
+          },
           "required": false,
           "default": false,
           "binding": "flag"
@@ -272,6 +373,17 @@
           "required": false,
           "default": 10,
           "binding": "flag"
+        },
+        {
+          "name": "remote",
+          "kind": "bool",
+          "label": {
+            "en": "Also search the mail service for messages that are not on this computer yet",
+            "zh-CN": "同时在邮件服务上搜索尚未下载到本机的邮件"
+          },
+          "required": false,
+          "default": false,
+          "binding": "flag"
         }
       ],
       "effects": [
@@ -280,6 +392,14 @@
           "label": {
             "en": "Search message contents in the selected mailbox.",
             "zh-CN": "搜索所选邮箱中的邮件内容。"
+          },
+          "recovery": "unknown"
+        },
+        {
+          "kind": "external",
+          "label": {
+            "en": "With remote, search the account's mail service and download matches.",
+            "zh-CN": "使用 remote 时，在该账户的邮件服务上搜索并下载匹配的邮件。"
           },
           "recovery": "unknown"
         }
@@ -384,7 +504,7 @@
         {
           "name": "to",
           "kind": "text",
-          "required": true,
+          "required": false,
           "binding": "flag"
         },
         {
@@ -402,6 +522,52 @@
         {
           "name": "cc",
           "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "bcc",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "label": {
+            "en": "The same message as HTML, when it needs formatting",
+            "zh-CN": "需要格式时，同一内容的 HTML 版本"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "label": {
+            "en": "Files to attach: a JSON array of absolute paths, at most 25 MB together",
+            "zh-CN": "要附加的文件：由绝对路径组成的 JSON 数组，合计不超过 25 MB"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "reply-to",
+          "kind": "text",
+          "label": {
+            "en": "Message to answer: sets the conversation and quotes it",
+            "zh-CN": "要回复的邮件：会归入同一会话并引用原文"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "forward",
+          "kind": "text",
+          "label": {
+            "en": "Message to forward together with its attachments",
+            "zh-CN": "要转发的邮件，会带上它的附件"
+          },
           "required": false,
           "binding": "flag"
         },
@@ -474,7 +640,7 @@
         {
           "name": "to",
           "kind": "text",
-          "required": true,
+          "required": false,
           "binding": "flag"
         },
         {
@@ -496,6 +662,52 @@
           "binding": "flag"
         },
         {
+          "name": "bcc",
+          "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "html",
+          "kind": "text",
+          "label": {
+            "en": "The same message as HTML, when it needs formatting",
+            "zh-CN": "需要格式时，同一内容的 HTML 版本"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "attachments",
+          "kind": "json",
+          "label": {
+            "en": "Files to attach: a JSON array of absolute paths, at most 25 MB together",
+            "zh-CN": "要附加的文件：由绝对路径组成的 JSON 数组，合计不超过 25 MB"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "reply-to",
+          "kind": "text",
+          "label": {
+            "en": "Message to answer: sets the conversation and quotes it",
+            "zh-CN": "要回复的邮件：会归入同一会话并引用原文"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "forward",
+          "kind": "text",
+          "label": {
+            "en": "Message to forward together with its attachments",
+            "zh-CN": "要转发的邮件，会带上它的附件"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
           "name": "in-reply-to",
           "kind": "text",
           "required": false,
@@ -504,6 +716,16 @@
         {
           "name": "references",
           "kind": "text",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "remove-attachments",
+          "kind": "json",
+          "label": {
+            "en": "When replacing: a JSON array of attachment ids to leave out",
+            "zh-CN": "替换草稿时：要去掉的附件 ID，JSON 数组"
+          },
           "required": false,
           "binding": "flag"
         }
@@ -635,6 +857,87 @@
         }
       ]
     },
+    "mark": {
+      "label": {
+        "en": "Mark a message read, unread, starred or unstarred",
+        "zh-CN": "将邮件标记为已读、未读、加星标或取消星标"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "state",
+          "kind": "name",
+          "required": true,
+          "choices": [
+            "read",
+            "unread",
+            "starred",
+            "unstarred"
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "update",
+          "label": {
+            "en": "Change the flag here and on the account's mail service.",
+            "zh-CN": "在本机和该账户的邮件服务上更改标记。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "delete": {
+      "label": {
+        "en": "Permanently delete a message that is in Trash, Junk or Drafts",
+        "zh-CN": "永久删除“废纸篓”“垃圾邮件”或“草稿”中的邮件"
+      },
+      "args": [
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "confirm",
+          "kind": "bool",
+          "required": true,
+          "choices": [
+            true
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "delete",
+          "label": {
+            "en": "Delete the message here and on the account's mail service. It cannot be restored.",
+            "zh-CN": "在本机和该账户的邮件服务上删除邮件，无法恢复。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
     "invite_respond": {
       "label": {
         "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
@@ -677,6 +980,53 @@
           "label": {
             "en": "Create, update, or remove the matching local Calendar event.",
             "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+          },
+          "recovery": "unknown"
+        }
+      ]
+    },
+    "invite_reply": {
+      "label": {
+        "en": "Send the organizer an answer to a calendar invitation; the local Calendar is not changed",
+        "zh-CN": "向组织者回复日历邀请；不会更改本地日历"
+      },
+      "args": [
+        {
+          "name": "request-id",
+          "kind": "name",
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "account",
+          "kind": "name",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "id",
+          "kind": "text",
+          "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "response",
+          "kind": "name",
+          "required": true,
+          "choices": [
+            "accept",
+            "tentative",
+            "decline"
+          ],
+          "binding": "flag"
+        }
+      ],
+      "effects": [
+        {
+          "kind": "external",
+          "label": {
+            "en": "Send an answer from this account to the invitation's organizer.",
+            "zh-CN": "以此账户向邀请的组织者发送答复。"
           },
           "recovery": "unknown"
         }
@@ -818,14 +1168,35 @@
     },
     "sync": {
       "label": {
-        "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model",
-        "zh-CN": "同步收件箱新到的邮件并发布新邮件的引用，不调用模型"
+        "en": "Synchronize an account with its mail service and report new messages, without calling a model",
+        "zh-CN": "将账户与其邮件服务同步并报告新邮件，不调用模型"
       },
       "args": [
         {
           "name": "account",
           "kind": "name",
           "required": true,
+          "binding": "flag"
+        },
+        {
+          "name": "folder",
+          "kind": "text",
+          "label": {
+            "en": "Only this folder",
+            "zh-CN": "只同步此文件夹"
+          },
+          "required": false,
+          "binding": "flag"
+        },
+        {
+          "name": "older",
+          "kind": "bool",
+          "label": {
+            "en": "Also download the folder's next 50 older messages",
+            "zh-CN": "同时下载该文件夹中更早的 50 封邮件"
+          },
+          "required": false,
+          "default": false,
           "binding": "flag"
         },
         {
@@ -838,34 +1209,26 @@
       ],
       "effects": [
         {
-          "kind": "read",
+          "kind": "external",
           "label": {
-            "en": "Read the selected mailbox's bounded arrival journal.",
-            "zh-CN": "读取所选邮箱有上限的来信日志。"
+            "en": "Exchange messages, flags, folders and drafts with the account's mail service.",
+            "zh-CN": "与该账户的邮件服务同步邮件、标记、文件夹和草稿。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "update",
           "label": {
-            "en": "Advance the private mailbox continuation after publication.",
-            "zh-CN": "发布后，推进私有的邮箱续读位置。"
+            "en": "Update the mailbox on this computer, including removals made elsewhere.",
+            "zh-CN": "更新本机上的邮箱，包括在其他设备上所做的删除。"
           },
           "recovery": "unknown"
         },
         {
           "kind": "create",
           "label": {
-            "en": "Publish reported new-message references; first sync establishes a non-replaying baseline.",
-            "zh-CN": "发布所报告的新邮件引用；首次同步建立基线，不重放已有邮件。"
-          },
-          "recovery": "unknown"
-        },
-        {
-          "kind": "external",
-          "label": {
-            "en": "May synchronize new inbox messages from the account's configured mail server.",
-            "zh-CN": "可能会从该账户所配置的邮件服务器同步收件箱中的新邮件。"
+            "en": "Publish references to new inbox messages and notify the owner; the first sync does neither.",
+            "zh-CN": "发布收件箱新邮件的引用并通知所有者；首次同步不发布也不通知。"
           },
           "recovery": "unknown"
         }
@@ -1006,6 +1369,78 @@
         }
       },
       {
+        "name": "email.account_update",
+        "summary": {
+          "en": "Change an account's display name or signature, or make it the default sender",
+          "zh-CN": "更改账户的显示名称或签名，或将其设为默认发件账户"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "name",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "signature",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "default",
+            "kind": "bool",
+            "required": false,
+            "default": false
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Save the account's settings.",
+              "zh-CN": "保存账户设置。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.account_remove",
+        "summary": {
+          "en": "Remove an account and its mail from this computer; mail on the service stays",
+          "zh-CN": "从本机移除账户及其邮件；邮件服务上的邮件不受影响"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete the account's downloaded mail, drafts, settings and saved password.",
+              "zh-CN": "删除该账户已下载的邮件、草稿、设置和已保存的密码。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "email.folders",
         "summary": {
           "en": "List folders in an explicitly selected Yu Mail account",
@@ -1053,8 +1488,28 @@
             "default": 10
           },
           {
+            "name": "offset",
+            "kind": "integer",
+            "label": {
+              "en": "Newest messages to skip",
+              "zh-CN": "跳过最新的若干封"
+            },
+            "required": false,
+            "default": 0
+          },
+          {
             "name": "unread",
             "kind": "bool",
+            "required": false,
+            "default": false
+          },
+          {
+            "name": "starred",
+            "kind": "bool",
+            "label": {
+              "en": "Only starred messages, from every folder unless one is named",
+              "zh-CN": "只列出加星标的邮件；未指定文件夹时包含所有文件夹"
+            },
             "required": false,
             "default": false
           }
@@ -1102,6 +1557,16 @@
             "kind": "integer",
             "required": false,
             "default": 10
+          },
+          {
+            "name": "remote",
+            "kind": "bool",
+            "label": {
+              "en": "Also search the mail service for messages that are not on this computer yet",
+              "zh-CN": "同时在邮件服务上搜索尚未下载到本机的邮件"
+            },
+            "required": false,
+            "default": false
           }
         ],
         "effects": [
@@ -1110,6 +1575,14 @@
             "label": {
               "en": "Search message contents in the selected mailbox.",
               "zh-CN": "搜索所选邮箱中的邮件内容。"
+            },
+            "recovery": "unknown"
+          },
+          {
+            "kind": "external",
+            "label": {
+              "en": "With remote, search the account's mail service and download matches.",
+              "zh-CN": "使用 remote 时，在该账户的邮件服务上搜索并下载匹配的邮件。"
             },
             "recovery": "unknown"
           }
@@ -1222,7 +1695,7 @@
           {
             "name": "to",
             "kind": "text",
-            "required": true
+            "required": false
           },
           {
             "name": "subject",
@@ -1237,6 +1710,47 @@
           {
             "name": "cc",
             "kind": "text",
+            "required": false
+          },
+          {
+            "name": "bcc",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "html",
+            "kind": "text",
+            "label": {
+              "en": "The same message as HTML, when it needs formatting",
+              "zh-CN": "需要格式时，同一内容的 HTML 版本"
+            },
+            "required": false
+          },
+          {
+            "name": "attachments",
+            "kind": "json",
+            "label": {
+              "en": "Files to attach: a JSON array of absolute paths, at most 25 MB together",
+              "zh-CN": "要附加的文件：由绝对路径组成的 JSON 数组，合计不超过 25 MB"
+            },
+            "required": false
+          },
+          {
+            "name": "reply-to",
+            "kind": "text",
+            "label": {
+              "en": "Message to answer: sets the conversation and quotes it",
+              "zh-CN": "要回复的邮件：会归入同一会话并引用原文"
+            },
+            "required": false
+          },
+          {
+            "name": "forward",
+            "kind": "text",
+            "label": {
+              "en": "Message to forward together with its attachments",
+              "zh-CN": "要转发的邮件，会带上它的附件"
+            },
             "required": false
           },
           {
@@ -1303,7 +1817,7 @@
           {
             "name": "to",
             "kind": "text",
-            "required": true
+            "required": false
           },
           {
             "name": "subject",
@@ -1321,6 +1835,47 @@
             "required": false
           },
           {
+            "name": "bcc",
+            "kind": "text",
+            "required": false
+          },
+          {
+            "name": "html",
+            "kind": "text",
+            "label": {
+              "en": "The same message as HTML, when it needs formatting",
+              "zh-CN": "需要格式时，同一内容的 HTML 版本"
+            },
+            "required": false
+          },
+          {
+            "name": "attachments",
+            "kind": "json",
+            "label": {
+              "en": "Files to attach: a JSON array of absolute paths, at most 25 MB together",
+              "zh-CN": "要附加的文件：由绝对路径组成的 JSON 数组，合计不超过 25 MB"
+            },
+            "required": false
+          },
+          {
+            "name": "reply-to",
+            "kind": "text",
+            "label": {
+              "en": "Message to answer: sets the conversation and quotes it",
+              "zh-CN": "要回复的邮件：会归入同一会话并引用原文"
+            },
+            "required": false
+          },
+          {
+            "name": "forward",
+            "kind": "text",
+            "label": {
+              "en": "Message to forward together with its attachments",
+              "zh-CN": "要转发的邮件，会带上它的附件"
+            },
+            "required": false
+          },
+          {
             "name": "in-reply-to",
             "kind": "text",
             "required": false
@@ -1328,6 +1883,15 @@
           {
             "name": "references",
             "kind": "text",
+            "required": false
+          },
+          {
+            "name": "remove-attachments",
+            "kind": "json",
+            "label": {
+              "en": "When replacing: a JSON array of attachment ids to leave out",
+              "zh-CN": "替换草稿时：要去掉的附件 ID，JSON 数组"
+            },
             "required": false
           }
         ],
@@ -1456,6 +2020,83 @@
         ]
       },
       {
+        "name": "email.mark",
+        "summary": {
+          "en": "Mark a message read, unread, starred or unstarred",
+          "zh-CN": "将邮件标记为已读、未读、加星标或取消星标"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "state",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "read",
+              "unread",
+              "starred",
+              "unstarred"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "update",
+            "label": {
+              "en": "Change the flag here and on the account's mail service.",
+              "zh-CN": "在本机和该账户的邮件服务上更改标记。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.delete",
+        "summary": {
+          "en": "Permanently delete a message that is in Trash, Junk or Drafts",
+          "zh-CN": "永久删除“废纸篓”“垃圾邮件”或“草稿”中的邮件"
+        },
+        "args": [
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "confirm",
+            "kind": "bool",
+            "required": true,
+            "choices": [
+              true
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "delete",
+            "label": {
+              "en": "Delete the message here and on the account's mail service. It cannot be restored.",
+              "zh-CN": "在本机和该账户的邮件服务上删除邮件，无法恢复。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
         "name": "email.invite_respond",
         "summary": {
           "en": "Apply a calendar invitation in a message to the local Calendar without sending RSVP",
@@ -1494,6 +2135,50 @@
             "label": {
               "en": "Create, update, or remove the matching local Calendar event.",
               "zh-CN": "创建、更新或移除匹配的本地日历日程。"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "email.invite_reply",
+        "summary": {
+          "en": "Send the organizer an answer to a calendar invitation; the local Calendar is not changed",
+          "zh-CN": "向组织者回复日历邀请；不会更改本地日历"
+        },
+        "args": [
+          {
+            "name": "request-id",
+            "kind": "name",
+            "required": false
+          },
+          {
+            "name": "account",
+            "kind": "name",
+            "required": true
+          },
+          {
+            "name": "id",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "response",
+            "kind": "name",
+            "required": true,
+            "choices": [
+              "accept",
+              "tentative",
+              "decline"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Send an answer from this account to the invitation's organizer.",
+              "zh-CN": "以此账户向邀请的组织者发送答复。"
             },
             "recovery": "unknown"
           }
@@ -1630,14 +2315,33 @@
       {
         "name": "email.sync",
         "summary": {
-          "en": "Synchronize inbox arrivals and publish new Yu Mail message references without calling a model",
-          "zh-CN": "同步收件箱新到的邮件并发布新邮件的引用，不调用模型"
+          "en": "Synchronize an account with its mail service and report new messages, without calling a model",
+          "zh-CN": "将账户与其邮件服务同步并报告新邮件，不调用模型"
         },
         "args": [
           {
             "name": "account",
             "kind": "name",
             "required": true
+          },
+          {
+            "name": "folder",
+            "kind": "text",
+            "label": {
+              "en": "Only this folder",
+              "zh-CN": "只同步此文件夹"
+            },
+            "required": false
+          },
+          {
+            "name": "older",
+            "kind": "bool",
+            "label": {
+              "en": "Also download the folder's next 50 older messages",
+              "zh-CN": "同时下载该文件夹中更早的 50 封邮件"
+            },
+            "required": false,
+            "default": false
           },
           {
             "name": "reset",
@@ -1648,34 +2352,26 @@
         ],
         "effects": [
           {
-            "kind": "read",
+            "kind": "external",
             "label": {
-              "en": "Read the selected mailbox's bounded arrival journal.",
-              "zh-CN": "读取所选邮箱有上限的来信日志。"
+              "en": "Exchange messages, flags, folders and drafts with the account's mail service.",
+              "zh-CN": "与该账户的邮件服务同步邮件、标记、文件夹和草稿。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "update",
             "label": {
-              "en": "Advance the private mailbox continuation after publication.",
-              "zh-CN": "发布后，推进私有的邮箱续读位置。"
+              "en": "Update the mailbox on this computer, including removals made elsewhere.",
+              "zh-CN": "更新本机上的邮箱，包括在其他设备上所做的删除。"
             },
             "recovery": "unknown"
           },
           {
             "kind": "create",
             "label": {
-              "en": "Publish reported new-message references; first sync establishes a non-replaying baseline.",
-              "zh-CN": "发布所报告的新邮件引用；首次同步建立基线，不重放已有邮件。"
-            },
-            "recovery": "unknown"
-          },
-          {
-            "kind": "external",
-            "label": {
-              "en": "May synchronize new inbox messages from the account's configured mail server.",
-              "zh-CN": "可能会从该账户所配置的邮件服务器同步收件箱中的新邮件。"
+              "en": "Publish references to new inbox messages and notify the owner; the first sync does neither.",
+              "zh-CN": "发布收件箱新邮件的引用并通知所有者；首次同步不发布也不通知。"
             },
             "recovery": "unknown"
           }

@@ -84,6 +84,42 @@ pub const DOWNLOAD: &[u8] = line_icon!(
     r#"<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>"#
 );
 
+pub const STAR: &[u8] = line_icon!(
+    r#"<path d="M11.5 2.8a.55.55 0 0 1 1 0l2.6 5.3a.6.6 0 0 0 .5.36l5.8.85a.55.55 0 0 1 .3.94l-4.2 4.1a.6.6 0 0 0-.17.5l1 5.8a.55.55 0 0 1-.8.58l-5.2-2.73a.6.6 0 0 0-.55 0L6.6 21.2a.55.55 0 0 1-.8-.58l1-5.8a.6.6 0 0 0-.17-.5l-4.2-4.1a.55.55 0 0 1 .3-.94l5.8-.85a.6.6 0 0 0 .43-.32z"/>"#
+);
+pub const STAR_FULL: &[u8] = concat!(
+    r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M11.5 2.8a.55.55 0 0 1 1 0l2.6 5.3a.6.6 0 0 0 .5.36l5.8.85a.55.55 0 0 1 .3.94l-4.2 4.1a.6.6 0 0 0-.17.5l1 5.8a.55.55 0 0 1-.8.58l-5.2-2.73a.6.6 0 0 0-.55 0L6.6 21.2a.55.55 0 0 1-.8-.58l1-5.8a.6.6 0 0 0-.17-.5l-4.2-4.1a.55.55 0 0 1 .3-.94l5.8-.85a.6.6 0 0 0 .43-.32z"/></svg>"#
+)
+.as_bytes();
+pub const MORE: &[u8] = line_icon!(
+    r#"<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>"#
+);
+pub const UNREAD: &[u8] = line_icon!(
+    r#"<path d="M22 10.5V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6c0-1.1.9-2 2-2h9.5"/><path d="m22 10.5-8.97 5.2a1.94 1.94 0 0 1-2.06 0L2 7"/><circle cx="19" cy="5" r="2.6"/>"#
+);
+pub const WORKSPACE: &[u8] = line_icon!(
+    r#"<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>"#
+);
+pub const TASK: &[u8] =
+    line_icon!(r#"<circle cx="12" cy="12" r="9.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/>"#);
+pub const CALENDAR: &[u8] = line_icon!(
+    r#"<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>"#
+);
+pub const SETTINGS: &[u8] = line_icon!(
+    r#"<path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>"#
+);
+pub const BOLD: &[u8] = line_icon!(
+    r#"<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/>"#
+);
+pub const ITALIC: &[u8] =
+    line_icon!(r#"<path d="M19 4h-9"/><path d="M14 20H5"/><path d="M15 4 9 20"/>"#);
+pub const LIST: &[u8] = line_icon!(
+    r#"<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>"#
+);
+pub const LINK: &[u8] = line_icon!(
+    r#"<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>"#
+);
+
 pub fn line(bytes: &'static [u8], size: u16) -> icon::Icon {
     icon::icon(icon::from_svg_bytes(bytes).symbolic(true)).size(size)
 }

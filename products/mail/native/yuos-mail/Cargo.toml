@@ -1,6 +1,6 @@
 [package]
 name = "yuos-mail"
-version = "0.1.0"
+version = "0.4.0"
 edition = "2024"
 license = "GPL-3.0-only"
 rust-version = "1.96"
@@ -22,6 +22,8 @@ i18n-embed-fl = "0.10"
 # Decoders for the images Blitz shows in messages.
 image = { version = "0.25", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 open = "5"
+percent-encoding = "2"
+pulldown-cmark = { version = "0.12", default-features = false, features = ["html"] }
 parley = { version = "0.14", default-features = false }
 rust-embed = "8"
 yuos-sdk = { path = "../../../yuos-sdk/rust" }
@@ -29,13 +31,14 @@ libcosmic = { git = "https://github.com/pop-os/libcosmic/", default-features = f
     "dbus-config",
     "winit",
     "multi-window",
+    "single-instance",
     "wayland",
     "tokio",
     "wgpu",
 ] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-tokio = { version = "1", features = ["process", "rt", "sync", "macros", "time", "io-util"] }
+tokio = { version = "1", features = ["rt", "macros", "time"] }
 
 [profile.release-with-debug]
 inherits = "release"

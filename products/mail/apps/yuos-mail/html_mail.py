@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
+from html import escape
 from html.parser import HTMLParser
 import ipaddress
 import re
@@ -61,6 +62,18 @@ def to_text(html: str) -> str:
     text = re.sub("[\u00ad\u034f\u200b-\u200f\u2060\ufeff]", "", "".join(parser.parts))
     lines = (re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.split("\n"))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def from_text(text: str) -> str:
+    """Plain text as HTML with its line breaks."""
+    return "<div>" + "<br>".join(escape(line) for line in text.splitlines()) + "</div>"
+
+
+def fragment(html: str) -> str:
+    """A document's styles and body, to place inside another document."""
+    styles = "".join(re.findall(r"<style\b.*?</style>", html, flags=re.IGNORECASE | re.DOTALL))
+    body = re.search(r"<body\b[^>]*>(.*?)(?:</body>|\Z)", html, flags=re.IGNORECASE | re.DOTALL)
+    return styles + body[1] if body else html
 
 
 class _Images(HTMLParser):
