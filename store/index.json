@@ -2214,19 +2214,19 @@
       "app_version": "0.2.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-03880fb4ca0bc23afed33cc6ff42dc56b44862067e89fe54041f9d3a5ba5986c.tar.gz",
+        "file": "yuos-app-snapshot-9e7b86a2a35c797ef40898bcf2063af1ca5f082c0f5856998da447d5c2120457.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "03880fb4ca0bc23afed33cc6ff42dc56b44862067e89fe54041f9d3a5ba5986c",
-        "size": 204539
+        "sha256": "9e7b86a2a35c797ef40898bcf2063af1ca5f082c0f5856998da447d5c2120457",
+        "size": 204486
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "a367f8e1537cd1e788b3a73d9ffed5863e488aedf9d9bfdb99e2e4f3fd7c1a74"
+        "package_sha256": "5ad12a129f14a1deaed8ab78f72c6a12c53e3d0906d6c1b60e5f46bb8e20f573"
       },
       "display": {
         "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTI4IiB5MT0iOTAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y2RjNFQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFuZCIgeDE9IjEyOCIgeTE9IjI0IiB4Mj0iMTI4IiB5Mj0iOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZEODRBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0YzQjIwMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjIwOCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIGZpbGw9InVybCgjcGFwZXIpIi8+CiAgICA8cmVjdCB4PSIyNCIgeT0iOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iNyIgZmlsbD0iIzdBNTYwMCIgb3BhY2l0eT0iLjEiLz4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSI2OCIgZmlsbD0idXJsKCNiYW5kKSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjEzNCIgcj0iMTUiIGZpbGw9IiNGM0IyMDAiLz4KICA8cGF0aCBkPSJtNjUgMTM0LjUwMCA1IDUgOS0xMC41MDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0LjUwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iNzIiIGN5PSIxODMiIHI9IjEzIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iNC41MDAiLz4KICA8cGF0aCBkPSJNMTA2IDEzNGg3OE0xMDYgMTgzaDUyIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjI1IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjIwNiIgcng9IjUxIiBzdHJva2U9IiM1QzQzMDAiIHN0cm9rZS1vcGFjaXR5PSIuMSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im5vdGUiIHgxPSIxMjgiIHkxPSIyNCIgeDI9IjEyOCIgeTI9IjIzMiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkQ4NEQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZCMzAwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjb3JuZXIiIHgxPSIxNjAiIHkxPSIxNjAiIHgyPSIxOTYiIHkyPSIxOTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGMEI4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGRDM1QyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTc2IDI0SDE4MEMyMDguNzAwIDI0IDIzMiA0Ny4zMDAgMjMyIDc2VjE0NkwxNDYgMjMySDc2QzQ3LjMwMCAyMzIgMjQgMjA4LjcwMCAyNCAxODBWNzZDMjQgNDcuMzAwIDQ3LjMwMCAyNCA3NiAyNFoiIGZpbGw9InVybCgjbm90ZSkiLz4KICA8cGF0aCBkPSJNMjMyIDEzOEgxNzZDMTU1IDEzOCAxMzggMTU1IDEzOCAxNzZWMjMySDE0NkwyMzIgMTQ2WiIgZmlsbD0iIzhBNTIwMCIgZmlsbC1vcGFjaXR5PSIuMjIiLz4KICA8cGF0aCBkPSJNMjMyIDE0NkwxNDYgMjMyVjE4NEMxNDYgMTYzIDE2MyAxNDYgMTg0IDE0NloiIGZpbGw9InVybCgjY29ybmVyKSIvPgogIDxwYXRoIGQ9Ik03MCA4NEgxNzZNNzAgMTI0SDEyNiIgc3Ryb2tlPSIjNUIzQTAwIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
         "name": "Notes",
         "source_kind": "product",
         "source_name": "notes"
@@ -2237,13 +2237,13 @@
         "size": 12773
       },
       "provenance": {
-        "content_digest": "sha256:ec393744682468727a952819c3212ac816dafbe2c8f317fbdd9145b8fee94294",
+        "content_digest": "sha256:625a7d0318b4b24dba9b862b8fe0c6dac9693d1bcf50e407265139a6a6827714",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "5532979650c457b129ca3e30e9d34d13aecfc84cf125cfc120f801b05fa85ac9"
+        "sha256": "bb0afcd679d18040af2daa260634c37f72f8eab081770f53071d86d932286cf7"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026122401",
-      "release_version": "0.1.0.dev2026122401",
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122403",
+      "release_version": "0.1.0.dev2026122403",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2255,19 +2255,19 @@
       "app_version": "0.2.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-1d3aaf42fe3f4746ba33beb39a030af41c8581e866684d56aad7719c99f14518.tar.gz",
+        "file": "yuos-app-snapshot-b2005418f935606f25b9750f33cb227cd2108d8fda0f5a119cce513e797845fc.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "1d3aaf42fe3f4746ba33beb39a030af41c8581e866684d56aad7719c99f14518",
-        "size": 205818
+        "sha256": "b2005418f935606f25b9750f33cb227cd2108d8fda0f5a119cce513e797845fc",
+        "size": 205697
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "f10096ee9e30448317f0d30a743ccde55f051af365f6977b50beff321f2df59f"
+        "package_sha256": "5f8187ec302a817d529a8285336c65350a7ead4c0961641d6c185af256cca9ba"
       },
       "display": {
         "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InBhcGVyIiB4MT0iMTI4IiB5MT0iOTAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y2RjNFQSIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iYmFuZCIgeDE9IjEyOCIgeTE9IjI0IiB4Mj0iMTI4IiB5Mj0iOTIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZEODRBIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0YzQjIwMCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0idGlsZSI+PHJlY3QgeD0iMjQiIHk9IjI0IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjIwOCIgcng9IjUyIi8+PC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgY2xpcC1wYXRoPSJ1cmwoI3RpbGUpIj4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIGZpbGw9InVybCgjcGFwZXIpIi8+CiAgICA8cmVjdCB4PSIyNCIgeT0iOTIiIHdpZHRoPSIyMDgiIGhlaWdodD0iNyIgZmlsbD0iIzdBNTYwMCIgb3BhY2l0eT0iLjEiLz4KICAgIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSI2OCIgZmlsbD0idXJsKCNiYW5kKSIvPgogIDwvZz4KICA8Y2lyY2xlIGN4PSI3MiIgY3k9IjEzNCIgcj0iMTUiIGZpbGw9IiNGM0IyMDAiLz4KICA8cGF0aCBkPSJtNjUgMTM0LjUwMCA1IDUgOS0xMC41MDAiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0LjUwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+CiAgPGNpcmNsZSBjeD0iNzIiIGN5PSIxODMiIHI9IjEzIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iNC41MDAiLz4KICA8cGF0aCBkPSJNMTA2IDEzNGg3OE0xMDYgMTgzaDUyIiBzdHJva2U9IiNDRkM5QkEiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHJlY3QgeD0iMjUiIHk9IjI1IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjIwNiIgcng9IjUxIiBzdHJva2U9IiM1QzQzMDAiIHN0cm9rZS1vcGFjaXR5PSIuMSIgc3Ryb2tlLXdpZHRoPSIyIi8+Cjwvc3ZnPgo=",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9Im5vdGUiIHgxPSIxMjgiIHkxPSIyNCIgeDI9IjEyOCIgeTI9IjIzMiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkQ4NEQiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRkZCMzAwIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjb3JuZXIiIHgxPSIxNjAiIHkxPSIxNjAiIHgyPSIxOTYiIHkyPSIxOTYiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGMEI4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0ZGRDM1QyIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTc2IDI0SDE4MEMyMDguNzAwIDI0IDIzMiA0Ny4zMDAgMjMyIDc2VjE0NkwxNDYgMjMySDc2QzQ3LjMwMCAyMzIgMjQgMjA4LjcwMCAyNCAxODBWNzZDMjQgNDcuMzAwIDQ3LjMwMCAyNCA3NiAyNFoiIGZpbGw9InVybCgjbm90ZSkiLz4KICA8cGF0aCBkPSJNMjMyIDEzOEgxNzZDMTU1IDEzOCAxMzggMTU1IDEzOCAxNzZWMjMySDE0NkwyMzIgMTQ2WiIgZmlsbD0iIzhBNTIwMCIgZmlsbC1vcGFjaXR5PSIuMjIiLz4KICA8cGF0aCBkPSJNMjMyIDE0NkwxNDYgMjMyVjE4NEMxNDYgMTYzIDE2MyAxNDYgMTg0IDE0NloiIGZpbGw9InVybCgjY29ybmVyKSIvPgogIDxwYXRoIGQ9Ik03MCA4NEgxNzZNNzAgMTI0SDEyNiIgc3Ryb2tlPSIjNUIzQTAwIiBzdHJva2Utd2lkdGg9IjE1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==",
         "name": "Notes",
         "source_kind": "product",
         "source_name": "notes"
@@ -2278,13 +2278,13 @@
         "size": 12773
       },
       "provenance": {
-        "content_digest": "sha256:133378a115a7c01e4072858219cccb1119a898e34b0738f9c397927060c575b6",
+        "content_digest": "sha256:c9a9b2e2e51fbee1c3e774d9590e9fea0b35b776a847350182f25a078ecff583",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "eef5a891965fcc6c9f78e404359b2ab2296956a214397aacf5d0e8bbbb11c5c9"
+        "sha256": "765c0cc4f645a2936426747962a458d982f61f64cd1f4bde181acb2d9c79d0d0"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026122401",
-      "release_version": "0.1.0.dev2026122401",
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122403",
+      "release_version": "0.1.0.dev2026122403",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2862,9 +2862,9 @@
       "release_version": "0.1.0.dev2026122304"
     }
   ],
-  "expires_at": "2027-01-07T22:36:42Z",
-  "generation": "1798151802",
-  "issued_at": "2026-12-24T22:36:42Z",
+  "expires_at": "2027-01-07T22:55:32Z",
+  "generation": "1798152932",
+  "issued_at": "2026-12-24T22:55:32Z",
   "packages": [
     {
       "apps": [
@@ -3251,26 +3251,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-notes",
-      "sha256": "e60ac1bac9d80ae6340d2c2da5ae56fa86c9bc7dbf235e636ec0953e8d9b7fda",
-      "size": 172124,
-      "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-notes"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-notes",
-      "sha256": "e3d027d7c532de5e40729ca1e575c45067066ac9de047893ed1c2224a25f885b",
-      "size": 171416,
-      "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-notes"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-notes",
       "sha256": "a367f8e1537cd1e788b3a73d9ffed5863e488aedf9d9bfdb99e2e4f3fd7c1a74",
       "size": 173812,
       "version": "0.1.0.dev2026122401"
@@ -3284,6 +3264,26 @@
       "sha256": "f10096ee9e30448317f0d30a743ccde55f051af365f6977b50beff321f2df59f",
       "size": 173012,
       "version": "0.1.0.dev2026122401"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-notes",
+      "sha256": "5ad12a129f14a1deaed8ab78f72c6a12c53e3d0906d6c1b60e5f46bb8e20f573",
+      "size": 173684,
+      "version": "0.1.0.dev2026122403"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-notes",
+      "sha256": "5f8187ec302a817d529a8285336c65350a7ead4c0961641d6c185af256cca9ba",
+      "size": 172952,
+      "version": "0.1.0.dev2026122403"
     },
     {
       "apps": [

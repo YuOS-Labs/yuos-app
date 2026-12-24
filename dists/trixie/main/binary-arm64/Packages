@@ -549,28 +549,6 @@ SHA256: 056418ecc73f121e1e6c30589e5e946263ed7a8f33cefd998b090fc64834e19d
 SHA512: 5878f459e7440916ab822793d2e3560f1000121dfb4999439881ad50409414261e74c6ebeb90898b3c5a9c48b553081185b13adcb857deb57a4ab6851dee80a7
 
 Package: yuos-app-notes
-Version: 0.1.0.dev2026122304
-Architecture: arm64
-Depends: libc6 (>= 2.34), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.1.2), libqt6webchannel6, libqt6webchannel6 (>= 6.6.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), python3 (>= 3.11), qt6-wayland, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - notes (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-notes
-X-YuOS-Product: notes
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 8c65428b055d1cbe19ea37781aaa5d48db6a7953
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-notes/yuos-app-notes_0.1.0.dev2026122304_arm64.deb
-Size: 171416
-SHA256: e3d027d7c532de5e40729ca1e575c45067066ac9de047893ed1c2224a25f885b
-SHA512: dfc8ab4216860a21910be59ca961989e0786a0230c9076c7042b3f7d4f1b3b5a556c3ee47d4ecd96bca4cc659f832107f9030462a361ecd623fed0a94cf97cb1
-
-Package: yuos-app-notes
 Version: 0.1.0.dev2026122401
 Architecture: arm64
 Depends: libc6 (>= 2.34), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.1.2), libqt6webchannel6, libqt6webchannel6 (>= 6.6.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), python3 (>= 3.11), qt6-wayland, yuos-core (>= 1:0.1.0+r20261223.05)
@@ -591,6 +569,28 @@ Filename: pool/main/yuos-app-notes/yuos-app-notes_0.1.0.dev2026122401_arm64.deb
 Size: 173012
 SHA256: f10096ee9e30448317f0d30a743ccde55f051af365f6977b50beff321f2df59f
 SHA512: 9aba699ae744b54ae6913083a8ce6118224f5e9abe78fb11a57313f4a2d5149b2b791b99e139558b16aa14ea6d7400b0fdcef2e1407371d32c1f7d64e5e29c0b
+
+Package: yuos-app-notes
+Version: 0.1.0.dev2026122403
+Architecture: arm64
+Depends: libc6 (>= 2.34), libgcc-s1 (>= 3.0), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.1.2), libqt6webchannel6, libqt6webchannel6 (>= 6.6.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), python3 (>= 3.11), qt6-wayland, yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - notes (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-notes
+X-YuOS-Product: notes
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 389eb7fe172e30ad807ba721a48ff74cd965d9b7
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-notes/yuos-app-notes_0.1.0.dev2026122403_arm64.deb
+Size: 172952
+SHA256: 5f8187ec302a817d529a8285336c65350a7ead4c0961641d6c185af256cca9ba
+SHA512: c4f002e892ebcd80af8ce926f16fe284d59367e445ccb77cf080648d252ec1237dc23e160a241f236af52fc05b3a1ac1287d93df7cedec9c3cb4eb3277c198d5
 
 Package: yuos-app-notification-delivery
 Version: 0.1.0.dev2026122304
