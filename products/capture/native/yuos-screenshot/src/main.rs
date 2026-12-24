@@ -23,7 +23,7 @@ struct Args {
         require_equals(true),
         action = ArgAction::Set)]
     interactive: bool,
-    /// Enable modal mode in the portal, if performing an interactive screenshot
+    /// Enable modal mode in the portal
     #[clap(long,
         default_missing_value("true"),
         default_value("true"),
@@ -175,56 +175,33 @@ pub(crate) async fn capture(opts: CaptureOptions) -> Result<CaptureOutcome, Capt
         .save_dir
         .or_else(default_screenshots_dir)
         .ok_or_else(|| CaptureError::Io("failed to locate picture directory".into()))?;
-    if opts.interactive {
-        interactive(&dir, opts.modal).await
-    } else {
-        noninteractive(&dir).await
-    }
+    capture_to_dir(dir, opts.interactive, opts.modal).await
 }
 
-fn new_screenshot_path(dir: &Path) -> Result<PathBuf, CaptureError> {
-    fs::create_dir_all(dir)
+/// Take a portal screenshot and move it into `dir`, as upstream does for
+/// non-interactive captures.
+pub(crate) async fn noninteractive(
+    dir: PathBuf,
+    modal: bool,
+) -> Result<CaptureOutcome, CaptureError> {
+    capture_to_dir(dir, false, modal).await
+}
+
+async fn capture_to_dir(
+    dir: PathBuf,
+    interactive: bool,
+    modal: bool,
+) -> Result<CaptureOutcome, CaptureError> {
+    let outcome = portal(interactive, modal).await?;
+    if outcome.cancelled {
+        return Ok(outcome);
+    }
+    fs::create_dir_all(&dir)
         .map_err(|e| CaptureError::Io(format!("failed to create {}: {e}", dir.display())))?;
     let name = jiff::Zoned::now()
         .strftime("Screenshot_%Y-%m-%d_%H-%M-%S.png")
         .to_string();
-    Ok(dir.join(name))
-}
-
-/// Capture the whole screen with grim, as Hyprland's portal backend does.
-/// Asking the portal instead would prompt the owner for a screen permission
-/// that Yu OS has already decided.
-pub(crate) async fn noninteractive(dir: &Path) -> Result<CaptureOutcome, CaptureError> {
-    let path = new_screenshot_path(dir)?;
-    let mut cmd = Command::new("/usr/bin/grim");
-    cmd.arg(&path).stdin(Stdio::null());
-    ensure_wayland_env(&mut cmd);
-    let output = tokio::process::Command::from(cmd)
-        .kill_on_drop(true)
-        .output()
-        .await
-        .map_err(|e| CaptureError::Other(format!("failed to run grim: {e}")))?;
-    if !output.status.success() {
-        return Err(CaptureError::Other(format!(
-            "grim failed ({}): {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        )));
-    }
-    copy_png_to_clipboard(&path);
-    Ok(CaptureOutcome {
-        path: path.to_string_lossy().into_owned(),
-        cancelled: false,
-    })
-}
-
-/// Let the owner choose in the portal and move a saved file into `dir`.
-async fn interactive(dir: &Path, modal: bool) -> Result<CaptureOutcome, CaptureError> {
-    let outcome = portal(modal).await?;
-    if outcome.cancelled {
-        return Ok(outcome);
-    }
-    let path = new_screenshot_path(dir)?;
+    let path = dir.join(name);
     if outcome.path.is_empty() {
         save_clipboard_png_to_file(&path);
         if path.is_file() {
@@ -250,9 +227,9 @@ async fn interactive(dir: &Path, modal: bool) -> Result<CaptureOutcome, CaptureE
     })
 }
 
-async fn portal(modal: bool) -> Result<CaptureOutcome, CaptureError> {
+async fn portal(interactive: bool, modal: bool) -> Result<CaptureOutcome, CaptureError> {
     let response = Screenshot::request()
-        .interactive(true)
+        .interactive(interactive)
         .modal(modal)
         .send()
         .await

@@ -10,6 +10,7 @@
   --tint: rgb(10 132 255 / .075);
   --hover: #0000000b;
   --stripe: #f6f7f9;
+  --switch-off: #9299a3;
   --warning: #985400;
   --success: #177346;
   --error: #a3272d;
@@ -30,6 +31,7 @@
   --tint: rgb(131 188 255 / .12);
   --hover: #ffffff12;
   --stripe: #202328;
+  --switch-off: #5f6773;
   --warning: #ffc472;
   --success: #8adbb5;
   --error: #ff9b9e;
@@ -74,6 +76,11 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; }
 .content { flex: 1; padding: 22px 28px 18px; }
 .notice { margin: 0 0 14px; color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
 .notice:empty { margin: 0; }
+footer {
+  display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 4px 14px;
+  border-top: 1px solid var(--line); font-size: 12px; color: var(--muted);
+}
+footer svg { color: var(--accent); width: 14px; height: 14px; }
 
 .modes {
   display: grid; grid-template-columns: repeat(4, minmax(0, 150px)); gap: 10px;
@@ -115,7 +122,18 @@ h1 { margin: 0; font-size: 15px; font-weight: 600; }
 .directory-field input:focus-visible { outline: none; }
 .directory-field:has(input[aria-invalid="true"]) { border-color: var(--error); }
 .directory-field input::placeholder { color: var(--muted); }
-.primary:disabled { opacity: .55; }
+.switch {
+  appearance: none; width: 32px; height: 19px; margin: 0; flex: none;
+  background: var(--switch-off); border: 1px solid transparent; border-radius: 12px; cursor: pointer;
+}
+.switch::after { content: ""; display: block; width: 13px; height: 13px; margin: 2px; border-radius: 50%; background: #fff; }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(13px); background: var(--on-accent); }
+.switch:disabled, .primary:disabled { opacity: .55; }
+@media (forced-colors: active) {
+  .switch { appearance: auto; width: auto; height: auto; }
+  .switch::after { display: none; }
+}
 
 .note { margin: 8px 0 0; }
 .actions, .progress { display: flex; align-items: center; gap: 10px; }

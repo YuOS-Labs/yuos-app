@@ -2,9 +2,9 @@
 //!
 //! When spawned with `YUOS_MCP_SERVER=1`, `yuos-screenshot` flips
 //! into a tiny MCP stdio server that exposes one tool —
-//! `screenshot.capture` — backed by the same non-interactive grim
-//! capture as the CLI. Interactive destination/clipboard selection
-//! remains a human portal action.
+//! `screenshot.capture` — backed by the same non-interactive
+//! xdg-desktop-portal Screenshot request as the CLI. Interactive
+//! destination/clipboard selection remains a human portal action.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -15,23 +15,25 @@ use serde_json::{Value, json};
 
 use crate::noninteractive;
 
-fn options(input: Value) -> Result<PathBuf, String> {
+fn options(input: Value) -> Result<(PathBuf, bool), String> {
     let input = input
         .as_object()
         .ok_or("capture arguments must be an object")?;
     if input
         .keys()
-        .any(|key| !matches!(key.as_str(), "interactive" | "save_dir"))
+        .any(|key| !matches!(key.as_str(), "interactive" | "modal" | "save_dir"))
     {
         return Err("unknown capture argument".into());
     }
-    match input.get("interactive") {
-        None | Some(Value::Bool(false)) => {}
-        Some(Value::Bool(true)) => {
-            return Err("interactive capture is human-only; use the native portal UI".into());
-        }
-        _ => return Err("interactive must be a boolean".into()),
+    let boolean = |name: &str, default: bool| match input.get(name) {
+        None => Ok(default),
+        Some(Value::Bool(value)) => Ok(*value),
+        _ => Err(format!("{name} must be a boolean")),
+    };
+    if boolean("interactive", false)? {
+        return Err("interactive capture is human-only; use the native portal UI".into());
     }
+    let modal = boolean("modal", true)?;
     let path = input
         .get("save_dir")
         .and_then(Value::as_str)
@@ -43,7 +45,7 @@ fn options(input: Value) -> Result<PathBuf, String> {
     {
         return Err("save_dir must be an owner-resolved absolute path without NUL".into());
     }
-    Ok(PathBuf::from(path))
+    Ok((PathBuf::from(path), modal))
 }
 
 pub(crate) struct CaptureTool;
@@ -58,13 +60,23 @@ impl Tool for CaptureTool {
         if let Err(error) = context.check_cancelled() {
             return ToolResult::error(error.to_string());
         }
-        let directory = match options(input) {
-            Ok(directory) => directory,
+        let (directory, modal) = match options(input) {
+            Ok(options) => options,
             Err(error) => return ToolResult::error(error),
         };
 
-        match noninteractive(&directory).await {
-            Ok(outcome) => ToolResult::text(json!({"path": outcome.path}).to_string()),
+        let result = noninteractive(directory, modal).await;
+        match result {
+            Ok(outcome) if outcome.cancelled => ToolResult::text(
+                json!({"cancelled": true, "path": null}).to_string(),
+            ),
+            Ok(outcome) => ToolResult::text(
+                json!({
+                    "cancelled": false,
+                    "path": if outcome.path.is_empty() { Value::Null } else { Value::String(outcome.path) }
+                })
+                .to_string(),
+            ),
             Err(err) => ToolResult::error(format!("screenshot capture failed: {err}")),
         }
     }
