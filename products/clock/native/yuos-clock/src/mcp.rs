@@ -1,91 +1,32 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use std::fs;
-use std::path::PathBuf;
 use std::process::Command;
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yuos_sdk::mcp::{App, CallContext, Tool, ToolResult};
 
 use crate::fl;
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct City {
-    label: String,
-    tz: String,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct Alarm {
-    id: u64,
-    hour: u8,
-    minute: u8,
-    label: String,
-    enabled: bool,
-}
-
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-struct Persisted {
-    cities: Vec<City>,
-    alarms: Vec<Alarm>,
-}
-
-fn state_path() -> PathBuf {
-    let base = std::env::var_os("XDG_DATA_HOME")
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share")
-        });
-    base.join("yuos").join("clock").join("state.json")
-}
-
-fn load_state() -> Persisted {
-    let path = state_path();
-    fs::read_to_string(path)
-        .ok()
-        .and_then(|raw| serde_json::from_str(&raw).ok())
-        .unwrap_or_default()
-}
-
-fn save_state(state: &Persisted) -> Result<(), String> {
-    let path = state_path();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("create clock dir: {e}"))?;
-    }
-    let raw = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
-    fs::write(&path, raw).map_err(|e| format!("write clock state: {e}"))
-}
+use crate::state::{self, Alarm};
 
 fn widget_alarms() -> Result<Value, String> {
-    let state = load_state();
+    let state = state::load().unwrap_or_default();
     let now = Command::new("/usr/bin/date")
         .arg("+%H:%M")
         .output()
         .map_err(|e| format!("date failed: {e}"))?;
     let now = String::from_utf8_lossy(&now.stdout).trim().to_string();
-    let time = |alarm: &Alarm| format!("{:02}:{:02}", alarm.hour, alarm.minute);
-    // An alarm added over MCP without a label is stored as "Alarm".
-    let label = |alarm: &Alarm| {
-        if alarm.label.is_empty() || alarm.label == "Alarm" {
-            fl!("alarm")
-        } else {
-            alarm.label.clone()
-        }
-    };
     let on = || state.alarms.iter().filter(|alarm| alarm.enabled);
-    let next = on().find(|alarm| time(alarm) > now).or_else(|| on().next());
+    let next = on().find(|alarm| alarm.time() > now).or_else(|| on().next());
     Ok(json!({
-        "title": next.map_or_else(|| fl!("alarms"), time),
-        "detail": next.map_or_else(|| fl!("widget-no-alarms"), label),
+        "title": next.map_or_else(|| fl!("alarms"), Alarm::time),
+        "detail": next.map_or_else(|| fl!("widget-no-alarms"), Alarm::name),
         "symbol": "alarm",
         "tint": "#ff9f0a",
         "items": state.alarms.iter().take(12).map(|alarm| json!({
-            "title": time(alarm),
-            "detail": label(alarm),
+            "title": alarm.time(),
+            "detail": alarm.name(),
             "toggle": {
                 "id": "toggle",
                 "arguments": {"id": alarm.id, "enabled": !alarm.enabled},
@@ -100,7 +41,7 @@ fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
     match name {
         "clock.widget_alarms" => widget_alarms(),
         "clock.alarms_list" => {
-            let state = load_state();
+            let state = state::load().unwrap_or_default();
             Ok(json!({"alarms": state.alarms, "cities": state.cities}))
         }
         "clock.alarm_add" => {
@@ -111,7 +52,7 @@ fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
             }
             let label = input.get("label").and_then(Value::as_str).unwrap_or("Alarm").trim();
             let enabled = input.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-            let mut state = load_state();
+            let mut state = state::load().unwrap_or_default();
             let id = state.alarms.iter().map(|a| a.id).max().unwrap_or(0) + 1;
             let alarm = Alarm {
                 id,
@@ -122,30 +63,30 @@ fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
             };
             state.alarms.push(alarm.clone());
             state.alarms.sort_by_key(|a| (a.hour, a.minute, a.id));
-            save_state(&state)?;
+            state.save()?;
             Ok(json!({"alarm": alarm}))
         }
         "clock.alarm_toggle" => {
             let id = input.get("id").and_then(Value::as_u64).ok_or("id is required")?;
             let enabled = input.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-            let mut state = load_state();
+            let mut state = state::load().unwrap_or_default();
             let Some(alarm) = state.alarms.iter_mut().find(|a| a.id == id) else {
                 return Err(format!("alarm {id} not found"));
             };
             alarm.enabled = enabled;
             let updated = alarm.clone();
-            save_state(&state)?;
+            state.save()?;
             Ok(json!({"alarm": updated}))
         }
         "clock.alarm_delete" => {
             let id = input.get("id").and_then(Value::as_u64).ok_or("id is required")?;
-            let mut state = load_state();
+            let mut state = state::load().unwrap_or_default();
             let before = state.alarms.len();
             state.alarms.retain(|a| a.id != id);
             if state.alarms.len() == before {
                 return Err(format!("alarm {id} not found"));
             }
-            save_state(&state)?;
+            state.save()?;
             Ok(json!({"id": id, "deleted": true}))
         }
         "clock.world_time" => {
@@ -190,6 +131,7 @@ impl Tool for ClockTool {
 }
 
 pub fn run() -> Result<(), String> {
+    crate::ringer::start();
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

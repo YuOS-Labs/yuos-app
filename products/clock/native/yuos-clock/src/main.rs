@@ -3,6 +3,8 @@
 mod app;
 mod localize;
 mod mcp;
+mod ringer;
+mod state;
 
 use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};
@@ -16,6 +18,7 @@ fn main() -> cosmic::iced::Result {
         }
         return Ok(());
     }
+    ringer::start();
     let _args: Vec<String> = std::env::args()
         .skip(1)
         .skip_while(|arg| arg == "--gui")

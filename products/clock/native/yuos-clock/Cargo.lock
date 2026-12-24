@@ -6292,12 +6292,14 @@ dependencies = [
  "async-trait",
  "i18n-embed",
  "i18n-embed-fl",
+ "jiff",
  "libcosmic",
  "rust-embed",
  "serde",
  "serde_json",
  "tokio",
  "yuos-sdk",
+ "zbus",
 ]
 
 [[package]]

@@ -20,7 +20,9 @@ hour-placeholder = 时
 minute-placeholder = 分
 label = 标签
 add = 添加
-dismiss = 关闭
+stop = 停止
+snooze = 稍后提醒
+missed = { $name }（已错过）
 
 timer-finished = 计时结束
 timer-minutes = { $count } 分钟

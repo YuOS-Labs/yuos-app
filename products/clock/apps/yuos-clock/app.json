@@ -46,7 +46,7 @@
   "mcp": {
     "entry": "bin/yuos-clock",
     "transport": "stdio",
-    "lifecycle": "lazy",
+    "lifecycle": "always-on",
     "tools": [
       {
         "name": "clock.widget_alarms",

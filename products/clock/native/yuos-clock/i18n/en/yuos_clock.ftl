@@ -20,7 +20,9 @@ hour-placeholder = HH
 minute-placeholder = MM
 label = Label
 add = Add
-dismiss = Dismiss
+stop = Stop
+snooze = Snooze
+missed = { $name } (missed)
 
 timer-finished = Timer finished
 timer-minutes = { $count }m
