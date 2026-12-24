@@ -502,10 +502,7 @@ impl Page {
         for (id, locale) in &self.available_regions {
             if search_input.is_empty() || locale.display_name.to_lowercase().contains(search_input)
             {
-                let is_selected = self
-                    .region
-                    .as_ref()
-                    .is_some_and(|l| l.lang_code == locale.lang_code);
+                let is_selected = self.region.as_ref() == Some(locale);
 
                 list = list.add(selection_context_item(
                     &locale.region_name,
