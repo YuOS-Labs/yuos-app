@@ -2214,14 +2214,14 @@
       "app_version": "0.2.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-14faf334ae74e74eb3997f8c69a744e2bdba61e2bb687a577c59a6b8e68dd0c8.tar.gz",
+        "file": "yuos-app-snapshot-03880fb4ca0bc23afed33cc6ff42dc56b44862067e89fe54041f9d3a5ba5986c.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "14faf334ae74e74eb3997f8c69a744e2bdba61e2bb687a577c59a6b8e68dd0c8",
-        "size": 202387
+        "sha256": "03880fb4ca0bc23afed33cc6ff42dc56b44862067e89fe54041f9d3a5ba5986c",
+        "size": 204539
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "e60ac1bac9d80ae6340d2c2da5ae56fa86c9bc7dbf235e636ec0953e8d9b7fda"
+        "package_sha256": "a367f8e1537cd1e788b3a73d9ffed5863e488aedf9d9bfdb99e2e4f3fd7c1a74"
       },
       "display": {
         "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
@@ -2233,17 +2233,17 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "58f83509b6482c99171ef9673709bd8274745ee2612f4473169866e143692e4a",
-        "size": 11691
+        "sha256": "71b8bea19645601a0d4a236422244dc9d0882d4dd515a69d32b4738002c66fdf",
+        "size": 12773
       },
       "provenance": {
-        "content_digest": "sha256:d5b4ae3fcf52a33eb9a316348eb6c89fe82a223f98e6df782bb6e0f26dd4d537",
+        "content_digest": "sha256:ec393744682468727a952819c3212ac816dafbe2c8f317fbdd9145b8fee94294",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "d67b171691ca8f05d45e533890ac4100155d67b344ec89a2b94692026ce89613"
+        "sha256": "5532979650c457b129ca3e30e9d34d13aecfc84cf125cfc120f801b05fa85ac9"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026122304",
-      "release_version": "0.1.0.dev2026122304",
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122401",
+      "release_version": "0.1.0.dev2026122401",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2255,14 +2255,14 @@
       "app_version": "0.2.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-a02c8075c1692da05fb0c03ca8abbbf70b1a32dd977061608bf80d75c529816e.tar.gz",
+        "file": "yuos-app-snapshot-1d3aaf42fe3f4746ba33beb39a030af41c8581e866684d56aad7719c99f14518.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "a02c8075c1692da05fb0c03ca8abbbf70b1a32dd977061608bf80d75c529816e",
-        "size": 203956
+        "sha256": "1d3aaf42fe3f4746ba33beb39a030af41c8581e866684d56aad7719c99f14518",
+        "size": 205818
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "e3d027d7c532de5e40729ca1e575c45067066ac9de047893ed1c2224a25f885b"
+        "package_sha256": "f10096ee9e30448317f0d30a743ccde55f051af365f6977b50beff321f2df59f"
       },
       "display": {
         "description": "Notes with checklists, tables and photos, in folders and Workspaces, on your computer and phone.",
@@ -2274,17 +2274,17 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "58f83509b6482c99171ef9673709bd8274745ee2612f4473169866e143692e4a",
-        "size": 11691
+        "sha256": "71b8bea19645601a0d4a236422244dc9d0882d4dd515a69d32b4738002c66fdf",
+        "size": 12773
       },
       "provenance": {
-        "content_digest": "sha256:adc54978b64f2593520bf3cfc0e6f4f7ef383ddae11c5e2ec5c88fcf573fb8af",
+        "content_digest": "sha256:133378a115a7c01e4072858219cccb1119a898e34b0738f9c397927060c575b6",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "6f00224db41bb08c1e801e000f2b2af657beb0d6802f7f556df88f3310e91326"
+        "sha256": "eef5a891965fcc6c9f78e404359b2ab2296956a214397aacf5d0e8bbbb11c5c9"
       },
-      "release_tag": "yuos-app-notes-v0.1.0.dev2026122304",
-      "release_version": "0.1.0.dev2026122304",
+      "release_tag": "yuos-app-notes-v0.1.0.dev2026122401",
+      "release_version": "0.1.0.dev2026122401",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2862,9 +2862,9 @@
       "release_version": "0.1.0.dev2026122304"
     }
   ],
-  "expires_at": "2027-01-07T16:49:59Z",
-  "generation": "1798130999",
-  "issued_at": "2026-12-24T16:49:59Z",
+  "expires_at": "2027-01-07T22:36:42Z",
+  "generation": "1798151802",
+  "issued_at": "2026-12-24T22:36:42Z",
   "packages": [
     {
       "apps": [
@@ -3187,26 +3187,6 @@
       ],
       "architecture": "amd64",
       "package": "yuos-app-mail",
-      "sha256": "adf799291c32a823498e5aa475793a11a87d14d8dd6e5e5050922583808c8298",
-      "size": 7701208,
-      "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-mail",
-      "sha256": "d11a1d462ada65362a0ea1d428daa0ee821582742900ab0bac9802fb178ca072",
-      "size": 6845620,
-      "version": "0.1.0.dev2026122304"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-mail",
       "sha256": "d900d9826813d501cd33a349dcdccc17b91ae1cc8bedf247d5f002a1176c6bcd",
       "size": 12755060,
       "version": "0.1.0.dev2026122402"
@@ -3284,6 +3264,26 @@
       "sha256": "e3d027d7c532de5e40729ca1e575c45067066ac9de047893ed1c2224a25f885b",
       "size": 171416,
       "version": "0.1.0.dev2026122304"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-notes",
+      "sha256": "a367f8e1537cd1e788b3a73d9ffed5863e488aedf9d9bfdb99e2e4f3fd7c1a74",
+      "size": 173812,
+      "version": "0.1.0.dev2026122401"
+    },
+    {
+      "apps": [
+        "yuos-notes"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-notes",
+      "sha256": "f10096ee9e30448317f0d30a743ccde55f051af365f6977b50beff321f2df59f",
+      "size": 173012,
+      "version": "0.1.0.dev2026122401"
     },
     {
       "apps": [
