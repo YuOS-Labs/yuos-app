@@ -150,12 +150,10 @@ fn point_and_click() -> Section<crate::pages::Message> {
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[primary_button]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(
-                            &input.touchpad_primary_button,
-                        )
-                        .minimum_button_width(0)
-                        .on_activate(|x| Message::PrimaryButtonSelected(x, true)),
+                    settings::item::builder(&descriptions[primary_button]).control(
+                        crate::widget::segmented_model(&input.touchpad_primary_button, |x| {
+                            Message::PrimaryButtonSelected(x, true)
+                        }),
                     ),
                 )
                 .apply(Element::from)
@@ -259,17 +257,19 @@ fn gestures() -> Section<crate::pages::Message> {
             crate::widget::yuos_section()
                 .title(&section.title)
                 .add(
-                    settings::item::builder(&descriptions[switch_spaces]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(&input.switch_spaces_model)
-                            .minimum_button_width(0)
-                            .on_activate(Message::SwitchSpacesSelected),
+                    settings::item::builder(&descriptions[switch_spaces]).control(
+                        crate::widget::segmented_model(
+                            &input.switch_spaces_model,
+                            Message::SwitchSpacesSelected,
+                        ),
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[mission_control]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(&input.mission_control_model)
-                            .minimum_button_width(0)
-                            .on_activate(Message::MissionControlSelected),
+                    settings::item::builder(&descriptions[mission_control]).control(
+                        crate::widget::segmented_model(
+                            &input.mission_control_model,
+                            Message::MissionControlSelected,
+                        ),
                     ),
                 )
                 .add(

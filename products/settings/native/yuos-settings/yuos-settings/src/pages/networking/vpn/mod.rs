@@ -11,8 +11,8 @@ use cosmic::task;
 use cosmic::{
     Apply, Element, Task,
     iced::core::text::Wrapping,
-    iced::{Alignment, Length},
-    widget::{self, icon, space::horizontal as horizontal_space, text_input::focus},
+    iced::Alignment,
+    widget::{self, space::horizontal as horizontal_space, text_input::focus},
 };
 use yuos_settings_network_manager_subscription::nm_secret_agent::{self, PasswordFlag};
 use yuos_settings_network_manager_subscription::{
@@ -227,7 +227,6 @@ impl page::Page<crate::pages::Message> for Page {
 
                 crate::widget::dialog()
                     .title(fl!("vpn-error"))
-                    .icon(icon::from_name("dialog-error-symbolic").size(40))
                     .body(error_kind.localized())
                     .control(reason)
                     .primary_action(primary_action)
@@ -248,7 +247,7 @@ impl page::Page<crate::pages::Message> for Page {
                         .on_input(Message::UsernameUpdate)
                 });
 
-                let password = widget::text_input::secure_input(
+                let password = crate::widget::secure_field(
                     fl!("password"),
                     password.unsecure(),
                     Some(Message::TogglePasswordVisibility),
@@ -266,7 +265,11 @@ impl page::Page<crate::pages::Message> for Page {
                 let (err_kind, error_text) = if let Some(err) = error.as_ref() {
                     (
                         Some(err.0),
-                        Some(crate::widget::text::body(err.1.as_str()).wrapping(Wrapping::Word)),
+                        Some(
+                            crate::widget::text::caption(err.1.as_str())
+                                .class(crate::theme::danger_text())
+                                .wrapping(Wrapping::Word),
+                        ),
                     )
                 } else {
                     (None, None)
@@ -295,7 +298,6 @@ impl page::Page<crate::pages::Message> for Page {
                     } else {
                         fl!("auth-dialog")
                     })
-                    .icon(icon::from_name("network-vpn-symbolic").size(40))
                     .body(if let Some(description) = description.as_ref() {
                         description.clone()
                     } else {
@@ -321,7 +323,6 @@ impl page::Page<crate::pages::Message> for Page {
 
                 crate::widget::dialog()
                     .title(fl!("wireguard-dialog"))
-                    .icon(icon::from_name("network-vpn-symbolic").size(40))
                     .body(fl!("wireguard-dialog", "description"))
                     .control(input)
                     .primary_action(primary_action)
@@ -339,7 +340,6 @@ impl page::Page<crate::pages::Message> for Page {
 
                 crate::widget::dialog()
                     .title(fl!("remove-connection-dialog"))
-                    .icon(icon::from_name("dialog-information").size(40))
                     .body(fl!("remove-connection-dialog", "vpn-description"))
                     .primary_action(primary_action)
                     .secondary_action(secondary_action)
@@ -351,14 +351,10 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
         Some(
-            crate::widget::standard_button(fl!("add-network"))
-                .trailing_icon(icon::from_name("window-pop-out-symbolic"))
+            crate::widget::button_bar([crate::widget::standard_button(fl!("add-network"))
                 .on_press(Message::AddNetwork)
-                .apply(widget::container)
-                .width(Length::Fill)
-                .align_x(Alignment::End)
-                .apply(Element::from)
-                .map(crate::pages::Message::Vpn),
+                .into()])
+            .map(crate::pages::Message::Vpn),
         )
     }
 
@@ -1012,55 +1008,45 @@ fn devices_view() -> Section<crate::pages::Message> {
                         let identifier = crate::widget::text::body(id).wrapping(Wrapping::Glyph);
 
                         let connect: Element<'_, Message> = if let Some(msg) = connect_msg {
-                            widget::button::text(connect_txt).on_press(msg).into()
+                            crate::widget::standard_button(connect_txt).on_press(msg).into()
                         } else {
                             crate::widget::text::body(connect_txt)
-                                .align_y(Alignment::Center)
+                                .class(crate::theme::secondary_text())
                                 .into()
                         };
 
-                        let view_more_button =
-                            widget::button::icon(widget::icon::from_name("view-more-symbolic"));
-
-                        let view_more: Option<Element<_>> = if page
-                            .view_more_popup
-                            .as_deref()
-                            .is_some_and(|id| id == uuid.as_ref())
-                        {
-                            widget::popover(view_more_button.on_press(Message::ViewMore(None)))
-                                .position(widget::popover::Position::Bottom)
-                                .on_close(Message::ViewMore(None))
-                                .popup(
-                                    widget::column::with_capacity(3)
-                                        .push_maybe(is_connected.then(|| {
-                                            popup_button(
-                                                Message::Deactivate(uuid.clone()),
-                                                &section.descriptions[disconnect_txt],
-                                            )
-                                        }))
-                                        .push(popup_button(
-                                            Message::Settings(uuid.clone()),
-                                            &section.descriptions[settings_txt],
-                                        ))
-                                        .push(popup_button(
-                                            Message::RemoveProfileRequest(uuid.clone()),
-                                            &section.descriptions[remove_txt],
-                                        ))
-                                        .width(Length::Fixed(200.0))
-                                        .apply(widget::container)
-                                        .padding(cosmic::theme::spacing().space_xxs)
-                                        .class(cosmic::theme::Container::Dropdown),
-                                )
-                                .apply(|e| Some(Element::from(e)))
-                        } else {
-                            view_more_button
-                                .on_press(Message::ViewMore(Some(uuid.clone())))
-                                .apply(|e| Some(Element::from(e)))
-                        };
+                        let mut menu = Vec::with_capacity(4);
+                        if is_connected {
+                            menu.push(crate::widget::menu_item(
+                                &section.descriptions[disconnect_txt],
+                                false,
+                                Message::Deactivate(uuid.clone()),
+                            ));
+                        }
+                        menu.extend([
+                            crate::widget::menu_item(
+                                &section.descriptions[settings_txt],
+                                false,
+                                Message::Settings(uuid.clone()),
+                            ),
+                            crate::widget::menu_rule(),
+                            crate::widget::menu_item(
+                                &section.descriptions[remove_txt],
+                                true,
+                                Message::RemoveProfileRequest(uuid.clone()),
+                            ),
+                        ]);
+                        let view_more = crate::widget::more_menu(
+                            page.view_more_popup
+                                .as_deref()
+                                .is_some_and(|id| id == uuid.as_ref()),
+                            |open| Message::ViewMore(open.then(|| uuid.clone())),
+                            menu,
+                        );
 
                         let controls = widget::row::with_capacity(2)
                             .push(connect)
-                            .push_maybe(view_more)
+                            .push(view_more)
                             .align_y(Alignment::Center)
                             .spacing(spacing.space_xxs);
 
@@ -1081,18 +1067,6 @@ fn devices_view() -> Section<crate::pages::Message> {
                 .apply(Element::from)
                 .map(crate::pages::Message::Vpn)
         })
-}
-
-fn popup_button(message: Message, text: &str) -> Element<'_, Message> {
-    let spacing = cosmic::theme::spacing();
-    crate::widget::text::body(text)
-        .align_y(Alignment::Center)
-        .apply(widget::button::custom)
-        .padding([spacing.space_xxxs, spacing.space_xs])
-        .width(Length::Fill)
-        .class(cosmic::theme::Button::MenuItem)
-        .on_press(message)
-        .into()
 }
 
 fn update_state(conn: zbus::Connection) -> Task<crate::app::Message> {

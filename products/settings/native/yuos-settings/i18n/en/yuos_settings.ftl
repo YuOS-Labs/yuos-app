@@ -163,7 +163,6 @@ scan-to-connect-description = Scan the QR code to connect to this network.
 settings = Settings
 ai-search-no-results = No settings page matches “{ $query }”.
 ai-search-ask-yu = Ask Yu to find this setting
-ai-search-ask-yu-hint = Press to open the Yu AI overlay and let it search for you.
 share = Share network
 username = Username
 visible-networks = Visible networks
@@ -734,8 +733,6 @@ keyboard = Keyboard
 keyboard-sources = Input Sources
     .move-up = Move up
     .move-down = Move down
-    .settings = Settings
-    .view-layout = View keyboard layout
     .remove = Remove
     .add = Add input source
 
@@ -966,10 +963,10 @@ keyboard-system-defaults-apply = Apply system defaults
 keyboard-system-defaults-description = Sets the keyboard layout of the login screen and console through systemd-localed. Administrator authentication may be required.
 
 formatting = Formatting
-    .dates = Dates:
-    .time = Time:
-    .date-and-time = Date & time:
-    .numbers = Numbers:
+    .dates = Dates
+    .time = Time
+    .date-and-time = Date & time
+    .numbers = Numbers
 
 preferred-languages = Preferred languages
     .desc = Yu OS uses the first language in the list. An app changes when you open it again; the desktop changes the next time you sign in.

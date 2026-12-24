@@ -1,5 +1,4 @@
 use cosmic::app::ContextDrawer;
-use cosmic::cosmic_theme::palette::WithAlpha;
 use cosmic::iced::clipboard::dnd::{
     DndAction, DndDestinationRectangle, DndEvent, OfferEvent, SourceEvent,
 };
@@ -9,7 +8,7 @@ use cosmic::iced::id::Internal;
 use cosmic::iced;
 use cosmic::iced::core::clipboard::IconSurface;
 use crate::widget::text;
-use cosmic::widget::{Column, button, column, container, icon, row, text_input};
+use cosmic::widget::{Column, column, container, icon, row};
 
 use crate::owner_config::Config;
 use cosmic::{
@@ -21,8 +20,8 @@ use cosmic::{
     },
     iced::runtime::{Task, core::id::Id},
     iced::{
-        Alignment, Border, Color, Length, Point, Rectangle, Size, Vector, core::window, event,
-        mouse, overlay, touch,
+        Alignment, Length, Point, Rectangle, Size, Vector, core::window, event, mouse, overlay,
+        touch,
     },
     theme,
 };
@@ -129,13 +128,10 @@ impl page::Page<crate::pages::Message> for Page {
     }
 
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let content = row::with_capacity(1)
-            .push(crate::widget::standard_button(fl!("add-applet")).on_press(Message::AddAppletDrawer))
-            .apply(container)
-            .width(Length::Fill)
-            .align_x(Alignment::End)
-            .apply(Element::from)
-            .map(crate::pages::Message::PanelApplet);
+        let content = crate::widget::button_bar([crate::widget::standard_button(fl!("add-applet"))
+            .on_press(Message::AddAppletDrawer)
+            .into()])
+        .map(crate::pages::Message::PanelApplet);
 
         Some(content)
     }
@@ -146,7 +142,6 @@ impl page::Page<crate::pages::Message> for Page {
                 let search_input = crate::widget::search_field(fl!("search-applets"), &self.search)
                     .on_input(Message::Search)
                     .on_paste(Message::Search)
-                    .width(Length::Fixed(312.0))
                     .apply(Element::from)
                     .map(crate::pages::Message::PanelApplet);
 
@@ -278,12 +273,15 @@ impl Page {
                         .push_maybe(if info.description.is_empty() {
                             None
                         } else {
-                            Some(text::caption(info.description.clone()))
+                            Some(
+                                text::caption(info.description.clone())
+                                    .class(crate::theme::secondary_text()),
+                            )
                         })
                         .spacing(space_xxxs)
                         .width(Length::Fill)
                         .into(),
-                    button::text(fl!("add"))
+                    crate::widget::standard_button(fl!("add"))
                         .on_press(msg_map(Message::AddApplet(info.clone())))
                         .into(),
                 ])
@@ -451,7 +449,7 @@ pub fn lists<
 
         column::with_children([
             column::with_children([
-                text::body(fl!("start-segment")).into(),
+                text::heading(fl!("start-segment")).into(),
                 AppletReorderList::new(
                     config
                         .plugins_wings
@@ -482,7 +480,7 @@ pub fn lists<
             .spacing(space_xxs)
             .into(),
             column::with_children([
-                text::body(fl!("center-segment")).into(),
+                text::heading(fl!("center-segment")).into(),
                 AppletReorderList::new(
                     config
                         .plugins_center
@@ -512,7 +510,7 @@ pub fn lists<
             .spacing(space_xxs)
             .into(),
             column::with_children([
-                text::body(fl!("end-segment")).into(),
+                text::heading(fl!("end-segment")).into(),
                 AppletReorderList::new(
                     config
                         .plugins_wings
@@ -675,11 +673,13 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
                             .push_maybe(if info.description.is_empty() {
                                 None
                             } else {
-                                Some(text::caption(info.description))
+                                Some(
+                                    text::caption(info.description)
+                                        .class(crate::theme::secondary_text()),
+                                )
                             })
                             .into(),
-                        button::icon(icon::from_name("edit-delete-symbolic"))
-                            .extra_small()
+                        crate::widget::icon_action("edit-delete-symbolic")
                             .on_press(on_remove(id_clone.clone()))
                             .into(),
                     ])
@@ -690,22 +690,7 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
                 container(content)
                     .padding(8)
                     .width(Length::Fill)
-                    .class(theme::Container::Custom(Box::new(move |theme| {
-                        let mut style =
-                            container::Catalog::style(theme, &theme::Container::Primary);
-                        style.border.radius = theme.cosmic().radius_s().into();
-                        if is_dragged {
-                            style.border.color = theme.cosmic().accent_color().into();
-                            style.border.width = 2.0;
-                            style.background = Some(
-                                Color::from(theme.cosmic().accent_color().with_alpha(0.1)).into(),
-                            );
-                        } else {
-                            style.background =
-                                Some(Color::from(theme.cosmic().bg_component_color()).into());
-                        }
-                        style
-                    })))
+                    .class(crate::theme::choice_card(is_dragged))
                     .into()
             })
             .collect::<Vec<_>>();
@@ -721,13 +706,7 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
             inner: if applet_buttons.is_empty() {
                 container(
                     text::body(fl!("place-here"))
-                        .class(theme::Text::Color(
-                            theme::active()
-                                .cosmic()
-                                .on_bg_component_color()
-                                .with_alpha(0.75)
-                                .into(),
-                        ))
+                        .class(crate::theme::tertiary_text())
                         .width(Length::Fill)
                         .height(Length::Fill)
                         .center(),
@@ -735,16 +714,7 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
                 .width(Length::Fill)
                 .height(Length::Fixed(48.0))
                 .padding(8)
-                .class(theme::Container::Custom(Box::new(|theme| {
-                    container::Style {
-                        border: Border {
-                            radius: theme.cosmic().radius_s().into(),
-                            color: theme.cosmic().bg_divider().with_alpha(0.5).into(),
-                            width: 2.0,
-                        },
-                        ..Default::default()
-                    }
-                })))
+                .class(crate::theme::section_card())
                 .into()
             } else {
                 Column::with_children(applet_buttons)
@@ -857,26 +827,20 @@ pub fn dnd_icon(info: Applet<'static>, layout: &layout::Layout) -> AppletReorder
                     .push_maybe(if info.description.is_empty() {
                         None
                     } else {
-                        Some(text::caption(info.description))
+                        Some(
+                            text::caption(info.description)
+                                .class(crate::theme::secondary_text()),
+                        )
                     })
                     .into(),
-                button::icon(icon::from_name("edit-delete-symbolic"))
-                    .extra_small()
-                    .into(),
+                crate::widget::icon_action("edit-delete-symbolic").into(),
             ])
             .spacing(12)
             .align_y(Alignment::Center),
         )
         .width(Length::Fixed(layout.bounds().width))
         .padding(8)
-        .class(theme::Container::Custom(Box::new(move |theme| {
-            let mut style = container::Catalog::style(theme, &theme::Container::Primary);
-            style.background = Some(Color::from(theme.cosmic().bg_component_color()).into());
-            style.border.radius = theme.cosmic().radius_s().into();
-            style.border.color = theme.cosmic().bg_divider().into();
-            style.border.width = 1.0;
-            style
-        })))
+        .class(crate::theme::section_card())
         .into(),
         on_cancel: None,
         active_applet_offer: None,

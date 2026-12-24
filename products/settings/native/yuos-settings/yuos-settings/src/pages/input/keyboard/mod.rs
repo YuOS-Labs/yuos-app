@@ -11,7 +11,7 @@ use cosmic::{
     app::{ContextDrawer, context_drawer},
     iced::{Alignment, Length},
     theme,
-    widget::{self, ListColumn, button, container, icon, list, row, settings},
+    widget::{self, ListColumn, container, list, row, settings},
 };
 use cosmic_comp_config::{KeyboardConfig, NumlockState, XkbConfig};
 use yuos_settings_page::{self as page, Section, section};
@@ -82,8 +82,6 @@ pub enum SourceContext {
     MoveDown(DefaultKey),
     MoveUp(DefaultKey),
     Remove(DefaultKey),
-    Settings(DefaultKey),
-    ViewLayout(DefaultKey),
 }
 
 pub type Locale = String;
@@ -175,83 +173,38 @@ impl SpecialKey {
     }
 }
 
-fn popover_menu_row(
-    id: DefaultKey,
-    label: String,
-    message: impl Fn(DefaultKey) -> SourceContext + 'static,
-) -> cosmic::Element<'static, Message> {
-    let spacing = theme::spacing();
-    crate::widget::text::body(label)
-        .align_y(Alignment::Center)
-        .apply(button::custom)
-        .padding([spacing.space_xxxs, spacing.space_xs])
-        .width(Length::Fill)
-        .class(theme::Button::MenuItem)
-        .on_press(Message::SourceContext(message(id)))
-        .apply(Element::from)
-}
-
-fn popover_menu(id: DefaultKey) -> cosmic::Element<'static, Message> {
-    widget::column::with_children([
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "move-up"),
-            SourceContext::MoveUp,
-        ),
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "move-down"),
-            SourceContext::MoveDown,
-        ),
-        widget::divider::horizontal::default()
-            .apply(widget::container)
-            .padding(8)
-            .into(),
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "settings"),
-            SourceContext::Settings,
-        ),
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "view-layout"),
-            SourceContext::ViewLayout,
-        ),
-        popover_menu_row(id, fl!("keyboard-sources", "remove"), SourceContext::Remove),
-    ])
-    .width(Length::Fixed(200.0))
-    .apply(widget::container)
-    .padding(theme::spacing().space_xxs)
-    .class(theme::Container::Dropdown)
-    .into()
-}
-
-fn popover_button(id: DefaultKey, expanded: bool) -> cosmic::Element<'static, Message> {
-    let on_press = Message::ExpandInputSourcePopover(if expanded { None } else { Some(id) });
-
-    let button = button::icon(icon::from_name("view-more-symbolic"))
-        .extra_small()
-        .on_press(on_press);
-
-    if expanded {
-        widget::popover(button)
-            .position(widget::popover::Position::Bottom)
-            .popup(popover_menu(id))
-            .on_close(Message::ExpandInputSourcePopover(None))
-            .into()
-    } else {
-        button.into()
-    }
-}
-
 fn input_source(
     id: DefaultKey,
     description: &str,
     expanded_source_popover: Option<DefaultKey>,
 ) -> cosmic::Element<'_, Message> {
-    let expanded = expanded_source_popover.is_some_and(|expanded_id| expanded_id == id);
+    let item = |label: String, destructive: bool, context: SourceContext| {
+        crate::widget::menu_item(label, destructive, Message::SourceContext(context))
+    };
+    let menu = crate::widget::more_menu(
+        expanded_source_popover == Some(id),
+        |open| Message::ExpandInputSourcePopover(open.then_some(id)),
+        vec![
+            item(
+                fl!("keyboard-sources", "move-up"),
+                false,
+                SourceContext::MoveUp(id),
+            ),
+            item(
+                fl!("keyboard-sources", "move-down"),
+                false,
+                SourceContext::MoveDown(id),
+            ),
+            crate::widget::menu_rule(),
+            item(
+                fl!("keyboard-sources", "remove"),
+                true,
+                SourceContext::Remove(id),
+            ),
+        ],
+    );
 
-    settings::item(description, popover_button(id, expanded)).into()
+    settings::item(description, menu).into()
 }
 
 fn special_char_radio_row<'a>(
@@ -540,14 +493,6 @@ impl Page {
                             self.update_xkb_config();
                         }
                     }
-
-                    SourceContext::Settings(_id) => {
-                        eprintln!("settings not implemented");
-                    }
-
-                    SourceContext::ViewLayout(_id) => {
-                        eprintln!("view layout not implemented");
-                    }
                 }
             }
 
@@ -652,7 +597,7 @@ impl Page {
         let is_added = self.active_layouts.contains(&id);
         let button_text = if is_added { fl!("added") } else { fl!("add") };
 
-        let add_button = widget::button::text(button_text).on_press_maybe(if is_added {
+        let add_button = crate::widget::standard_button(button_text).on_press_maybe(if is_added {
             None
         } else {
             Some(Message::SourceAdd(id))
@@ -701,7 +646,9 @@ impl Page {
 
         widget::column::with_capacity(2)
             .spacing(theme::spacing().space_m)
-            .push_maybe(description.map(crate::widget::text::body))
+            .push_maybe(description.map(|description| {
+                crate::widget::text::body(description).class(crate::theme::secondary_text())
+            }))
             .push(list)
             .into()
     }
@@ -773,22 +720,31 @@ fn input_sources() -> Section<crate::pages::Message> {
                 }
             }
 
-            let add_input_source = crate::widget::standard_button(fl!("keyboard-sources", "add"))
-                .on_press(Message::ShowInputSourcesContext);
+            let add_input_source =
+                crate::widget::button_bar([crate::widget::standard_button(fl!(
+                    "keyboard-sources",
+                    "add"
+                ))
+                .on_press(Message::ShowInputSourcesContext)
+                .into()]);
 
-            widget::column::with_capacity(2)
+            let system_defaults = crate::widget::yuos_section().add(
+                settings::item::builder(fl!("keyboard-system-defaults"))
+                    .description(fl!("keyboard-system-defaults-description"))
+                    .control(
+                        crate::widget::standard_button(fl!("keyboard-system-defaults-apply"))
+                            .on_press_maybe(
+                                (!page.system_pending).then_some(Message::ApplySystemKeyboard),
+                            ),
+                    ),
+            );
+
+            widget::column::with_capacity(4)
                 .spacing(theme::spacing().space_xxs)
                 .push(section)
-                .push(settings::item::builder(fl!("keyboard-system-defaults"))
-                    .description(fl!("keyboard-system-defaults-description"))
-                    .control(crate::widget::standard_button(fl!("keyboard-system-defaults-apply"))
-                        .on_press_maybe((!page.system_pending).then_some(Message::ApplySystemKeyboard))))
+                .push(add_input_source)
+                .push(system_defaults)
                 .push_maybe(page.system_notice.as_ref().map(crate::widget::text::body))
-                .push(
-                    widget::container(add_input_source)
-                        .width(Length::Fill)
-                        .align_x(Alignment::End),
-                )
                 .apply(Element::from)
                 .map(crate::pages::Message::Keyboard)
         })

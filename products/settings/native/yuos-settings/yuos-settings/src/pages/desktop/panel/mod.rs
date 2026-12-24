@@ -620,9 +620,9 @@ fn reset_section() -> Section<crate::pages::Message> {
             if page.bar == PanelSettings::default() {
                 Element::from(space())
             } else {
-                crate::widget::standard_button(&d[reset])
+                crate::widget::button_bar([crate::widget::standard_button(&d[reset])
                     .on_press(inner::Message::ResetPanel)
-                    .into()
+                    .into()])
             }
             .map(|m| crate::pages::Message::Panel(Message(m)))
         })

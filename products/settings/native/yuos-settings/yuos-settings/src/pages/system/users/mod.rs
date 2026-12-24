@@ -9,7 +9,7 @@ use cosmic::{
     cosmic_theme::palette::WithAlpha,
     dialog::file_chooser,
     iced::{Alignment, Length},
-    widget::{self, column, icon, list, row, settings, space::horizontal},
+    widget::{self, column, icon, list, settings, space::horizontal},
 };
 use crate::widget::text;
 use yuos_settings_page::{self as page, Section, section};
@@ -295,7 +295,7 @@ impl page::Page<crate::pages::Message> for Page {
                 );
 
                 let password_input = widget::container(
-                    widget::secure_input(
+                    crate::widget::secure_field(
                         "",
                         &user.password,
                         Some(Message::TogglePasswordVisibility),
@@ -311,7 +311,7 @@ impl page::Page<crate::pages::Message> for Page {
                 );
 
                 let password_confirm_input = widget::container(
-                    widget::secure_input(
+                    crate::widget::secure_field(
                         "",
                         &user.password_confirm,
                         Some(Message::TogglePasswordConfirmVisibility),
@@ -326,12 +326,14 @@ impl page::Page<crate::pages::Message> for Page {
                     }),
                 );
 
-                let admin_toggler = widget::toggler(user.is_admin).on_toggle(|value| {
-                    Message::Dialog(Some(Dialog::AddNewUser(User {
-                        is_admin: value,
-                        ..user.clone()
-                    })))
-                });
+                let admin = settings::item::builder(fl!("administrator"))
+                    .description(fl!("administrator", "desc"))
+                    .control(widget::toggler(user.is_admin).on_toggle(|value| {
+                        Message::Dialog(Some(Dialog::AddNewUser(User {
+                            is_admin: value,
+                            ..user.clone()
+                        })))
+                    }));
 
                 // validation
                 let mut validation_msg = String::new();
@@ -371,36 +373,23 @@ impl page::Page<crate::pages::Message> for Page {
                 crate::widget::dialog()
                     .title(fl!("add-user"))
                     .control(
-                        widget::ListColumn::default()
-                            .add(full_name_input)
-                            .add(username_input)
-                            .add(password_input)
-                            .add(password_confirm_input)
-                            .add(
-                                row::with_capacity(3)
-                                    .push(
-                                        column::with_capacity(2)
-                                            .push(text::body(crate::fl!("administrator")))
-                                            .push(text::caption(crate::fl!(
-                                                "administrator",
-                                                "desc"
-                                            )))
-                                            .width(Length::Fill),
-                                    )
-                                    .push(horizontal().width(5.))
-                                    .push(admin_toggler)
-                                    .align_y(Alignment::Center),
-                            ),
+                        column::with_capacity(6)
+                            .push(full_name_input)
+                            .push(username_input)
+                            .push(password_input)
+                            .push(password_confirm_input)
+                            .push_maybe(validation_error(validation_msg))
+                            .push(admin)
+                            .spacing(12),
                     )
                     .primary_action(add_user_button)
                     .secondary_action(cancel_button)
-                    .tertiary_action(crate::widget::text::body(validation_msg))
                     .apply(Element::from)
             }
 
             Dialog::UpdatePassword(user) => {
                 let password_input = widget::container(
-                    widget::secure_input(
+                    crate::widget::secure_field(
                         "",
                         &user.password,
                         Some(Message::TogglePasswordVisibility),
@@ -416,7 +405,7 @@ impl page::Page<crate::pages::Message> for Page {
                 );
 
                 let password_confirm_input = widget::container(
-                    widget::secure_input(
+                    crate::widget::secure_field(
                         "",
                         &user.password_confirm,
                         Some(Message::TogglePasswordConfirmVisibility),
@@ -455,13 +444,14 @@ impl page::Page<crate::pages::Message> for Page {
                 crate::widget::dialog()
                     .title(fl!("change-password"))
                     .control(
-                        widget::ListColumn::default()
-                            .add(password_input)
-                            .add(password_confirm_input),
+                        column::with_capacity(3)
+                            .push(password_input)
+                            .push(password_confirm_input)
+                            .push_maybe(validation_error(validation_msg))
+                            .spacing(12),
                     )
                     .primary_action(save_button)
                     .secondary_action(cancel_button)
-                    .tertiary_action(crate::widget::text::body(validation_msg))
                     .apply(Element::from)
             }
 
@@ -486,7 +476,7 @@ impl page::Page<crate::pages::Message> for Page {
                     .title(fl!("delete-user-confirm", name = name.as_str()))
                     .body(fl!("delete-user-home-prompt"))
                     .control(
-                        widget::ListColumn::default()
+                        crate::widget::yuos_list_column()
                             .add(option(fl!("delete-user-keep-home"), false))
                             .add(option(fl!("delete-user-delete-home"), true)),
                     )
@@ -899,6 +889,14 @@ fn avatar_button_style(selected: bool) -> cosmic::theme::Button {
     }
 }
 
+fn validation_error(message: String) -> Option<Element<'static, Message>> {
+    (!message.is_empty()).then(|| {
+        text::caption(message)
+            .class(crate::theme::danger_text())
+            .into()
+    })
+}
+
 fn user_list() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         user_type_standard = fl!("users", "standard");
@@ -924,7 +922,8 @@ fn user_list() -> Section<crate::pages::Message> {
                         &descriptions[user_type_admin]
                     } else {
                         &descriptions[user_type_standard]
-                    });
+                    })
+                    .class(crate::theme::secondary_text());
 
                     let profile_icon_handle = user
                         .profile_icon
@@ -984,7 +983,7 @@ fn user_list() -> Section<crate::pages::Message> {
                     let profile_icon = widget::button::icon(profile_icon_handle)
                         .large()
                         .padding(0)
-                        .class(cosmic::theme::Button::Standard)
+                        .class(avatar_button_style(false))
                         .on_press(Message::SelectProfileImage(user.id));
 
                     let account_details_content = settings::item_row(vec![
@@ -1005,7 +1004,8 @@ fn user_list() -> Section<crate::pages::Message> {
                             "go-down-symbolic"
                         })
                         .icon()
-                        .size(16)
+                        .size(15)
+                        .class(crate::theme::tertiary_icon())
                         .into(),
                     ]);
 
@@ -1068,20 +1068,14 @@ fn user_list() -> Section<crate::pages::Message> {
                     }
 
                     if expanded && viewer_is_admin {
-                        user_list = user_list
-                            .add(settings::item_row(vec![
-                                column::with_capacity(2)
-                                    .push(text::body(crate::fl!("administrator")))
-                                    .push(text::caption(crate::fl!("administrator", "desc")))
-                                    .width(Length::Fill)
-                                    .into(),
-                                horizontal().width(5.).into(),
-                                widget::toggler(user.is_admin)
-                                    .on_toggle(|enabled| {
-                                        Message::SelectedUserSetAdmin(user.id, enabled)
-                                    })
-                                    .into(),
-                            ]));
+                        let id = user.id;
+                        user_list = user_list.add(
+                            settings::item::builder(fl!("administrator"))
+                                .description(fl!("administrator", "desc"))
+                                .toggler(user.is_admin, move |enabled| {
+                                    Message::SelectedUserSetAdmin(id, enabled)
+                                }),
+                        );
 
                         if page.users.len() > 1 {
                             user_list = user_list.add(settings::item_row(vec![
@@ -1106,14 +1100,16 @@ fn user_list() -> Section<crate::pages::Message> {
                 .spacing(space_xxs)
                 .width(Length::Fill);
 
-            let add_user = crate::widget::standard_button(crate::fl!("add-user"))
+            let add_user = crate::widget::button_bar([crate::widget::standard_button(fl!("add-user"))
                 .on_press(Message::Dialog(Some(Dialog::AddNewUser(User::default()))))
-                .apply(widget::container)
-                .width(Length::Fill)
-                .align_x(Alignment::End);
+                .into()]);
 
             widget::column::with_capacity(3)
-                .push_maybe(page.error.as_deref().map(crate::widget::text::body))
+                .push_maybe(
+                    page.error
+                        .as_deref()
+                        .map(|error| text::caption(error).class(crate::theme::danger_text())),
+                )
                 .push(users_list)
                 .push(add_user)
                 .spacing(space_xxs)

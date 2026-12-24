@@ -347,9 +347,11 @@ pub fn reset_button<
             if inner.system_default == inner.panel_config {
                 Element::from(space())
             } else {
-                crate::widget::standard_button(&descriptions[reset_to_default])
-                    .on_press(Message::ResetPanel)
-                    .into()
+                crate::widget::button_bar([crate::widget::standard_button(
+                    &descriptions[reset_to_default],
+                )
+                .on_press(Message::ResetPanel)
+                .into()])
             }
             .map(msg_map)
         })

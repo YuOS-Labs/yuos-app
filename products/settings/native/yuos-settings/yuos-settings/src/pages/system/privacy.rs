@@ -450,13 +450,7 @@ impl Page {
                             .spacing(8)
                             .align_y(Alignment::Center)
                             .push(text::body(badge).class(crate::theme::secondary_text()))
-                            .push(
-                                icon::from_name("go-next-symbolic")
-                                    .size(15)
-                                    .symbolic(true)
-                                    .icon()
-                                    .class(crate::theme::tertiary_icon()),
-                            ),
+                            .push(crate::widget::chevron()),
                     )
                     .apply(list::button)
                     .on_press(Message::OpenCategory(Some(category))),

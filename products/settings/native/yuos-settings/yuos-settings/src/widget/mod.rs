@@ -4,6 +4,7 @@
 use std::borrow::Cow;
 use std::rc::Rc;
 
+use cosmic::app::ContextDrawer;
 use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::color_picker::ColorPickerUpdate;
@@ -27,11 +28,11 @@ pub fn color_picker_context_view<'a, Message: Clone + 'static>(
     let theme = theme::active();
     let spacing = &theme.cosmic().spacing;
 
-    let description = description.map(text::caption);
+    let description = description
+        .map(|description| text::caption(description).class(crate::theme::secondary_text()));
 
     let color_picker = model
         .builder(on_update)
-        .reset_label(reset)
         .height(Length::Fixed(158.0))
         .build(
             fl!("recent-colors"),
@@ -43,9 +44,10 @@ pub fn color_picker_context_view<'a, Message: Clone + 'static>(
         .apply(container)
         .center_x(Length::Fill);
 
-    column::with_capacity(2)
+    column::with_capacity(3)
         .push_maybe(description)
         .push(color_picker)
+        .push(standard_button(reset).on_press(on_update(ColorPickerUpdate::Reset)))
         .align_x(Alignment::Center)
         .spacing(spacing.space_m)
         .width(Length::Fill)
@@ -127,13 +129,93 @@ pub fn search_field<'a, Message: Clone + 'static>(
     value: impl Into<Cow<'a, str>>,
 ) -> widget::TextInput<'a, Message> {
     widget::search_input(placeholder, value)
-        .style(crate::theme::search_input())
+        .style(crate::theme::text_input())
         .size(13.0)
+}
+
+pub fn secure_field<'a, Message: Clone + 'static>(
+    placeholder: impl Into<Cow<'a, str>>,
+    value: impl Into<Cow<'a, str>>,
+    on_visible_toggle: Option<Message>,
+    hidden: bool,
+) -> widget::TextInput<'a, Message> {
+    widget::secure_input(placeholder, value, on_visible_toggle, hidden)
+        .style(crate::theme::text_input())
+        .size(13.0)
+}
+
+/// Frames a control that takes a value, such as a spin button, like a text field.
+pub fn input_box<'a, Message: 'static>(
+    control: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    container(control).class(crate::theme::input_box()).into()
 }
 
 /// Ghost icon button for row actions.
 pub fn icon_action<'a, Message>(icon_name: &'static str) -> button::IconButton<'a, Message> {
     button::icon(icon::from_name(icon_name).symbolic(true)).class(crate::theme::tool_button())
+}
+
+/// A row's "…" button and, while `open`, the menu below it.
+pub fn more_menu<'a, Message: Clone + 'static>(
+    open: bool,
+    toggle: impl Fn(bool) -> Message,
+    items: Vec<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let button = icon_action("view-more-symbolic").on_press(toggle(!open));
+    if !open {
+        return button.into();
+    }
+    widget::popover(button)
+        .position(widget::popover::Position::Bottom)
+        .on_close(toggle(false))
+        .popup(
+            container(column::with_children(items).width(Length::Fixed(200.0)))
+                .padding(4)
+                .class(theme::Container::Dropdown),
+        )
+        .into()
+}
+
+pub fn menu_item<'a, Message: Clone + 'static>(
+    label: impl Into<Cow<'a, str>> + 'a,
+    destructive: bool,
+    message: Message,
+) -> Element<'a, Message> {
+    button::custom(text::body(label))
+        .width(Length::Fill)
+        .padding([5, 10])
+        .class(crate::theme::menu_item_button(destructive))
+        .on_press(message)
+        .into()
+}
+
+pub fn menu_rule<'a, Message: 'static>() -> Element<'a, Message> {
+    container(cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()))
+        .padding([3, 6])
+        .into()
+}
+
+/// Marks a row that opens something.
+pub fn chevron<'a, Message: 'static>() -> Element<'a, Message> {
+    icon::from_name("go-next-symbolic")
+        .size(15)
+        .symbolic(true)
+        .icon()
+        .class(crate::theme::tertiary_icon())
+        .into()
+}
+
+/// A scrollable with the slim scrollbar used across Settings.
+pub fn scroll_area<'a, Message>(
+    content: impl Into<Element<'a, Message>>,
+) -> cosmic::iced::widget::Scrollable<'a, Message, cosmic::Theme, cosmic::Renderer> {
+    widget::scrollable(content)
+        .spacing(4.0)
+        .scrollbar_width(4.0)
+        .scroller_width(4.0)
+        .scrollbar_padding(0.0)
+        .class(cosmic::style::iced::Scrollable::Minimal)
 }
 
 /// Rounded tile holding a row's leading glyph.
@@ -225,6 +307,20 @@ pub fn segmented_control<'a, Message: Clone + 'static, Label: Into<Cow<'a, str>>
         .into()
 }
 
+/// [`segmented_control`] for choices kept in a toolkit model.
+pub fn segmented_model<'a, Message: Clone + 'static>(
+    model: &'a widget::segmented_button::SingleSelectModel,
+    on_select: impl Fn(widget::segmented_button::Entity) -> Message,
+) -> Element<'a, Message> {
+    segmented_control(model.iter().map(|id| {
+        (
+            model.text(id).unwrap_or_default(),
+            model.is_active(id),
+            on_select(id),
+        )
+    }))
+}
+
 #[must_use]
 pub fn search_header<Message>(
     pages: &page::Binder<Message>,
@@ -303,13 +399,7 @@ pub fn page_list_item<'a, Message: 'static + Clone>(
         trailing = trailing.push(text::body(info).class(crate::theme::secondary_text()));
     }
 
-    trailing = trailing.push(
-        icon::from_name("go-next-symbolic")
-            .size(15)
-            .symbolic(true)
-            .icon()
-            .class(crate::theme::tertiary_icon()),
-    );
+    trailing = trailing.push(chevron());
 
     list::list_column::button(
         row::with_capacity(3)
@@ -353,12 +443,7 @@ pub fn go_next_item<Msg: 'static>(
             .width(Length::Fill)
             .wrapping(Wrapping::Word)
             .into(),
-        icon::from_name("go-next-symbolic")
-            .size(15)
-            .symbolic(true)
-            .icon()
-            .class(crate::theme::tertiary_icon())
-            .into(),
+        chevron(),
     ])
     .apply(list::button)
     .on_press_maybe(msg_opt.into())
@@ -376,13 +461,7 @@ pub fn go_next_with_item<'a, Msg: 'static>(
             .into(),
         row::with_capacity(2)
             .push(item)
-            .push(
-                icon::from_name("go-next-symbolic")
-                    .size(15)
-                    .symbolic(true)
-                    .icon()
-                    .class(crate::theme::tertiary_icon()),
-            )
+            .push(chevron())
             .align_y(Alignment::Center)
             .spacing(theme::spacing().space_s)
             .into(),
@@ -424,7 +503,7 @@ pub fn selection_context_item<'a, Msg: 'static>(
     .on_press_maybe(msg_opt.into())
 }
 
-/// macOS-style alert sheet; same builder API as `cosmic::widget::dialog`.
+/// The only popup Settings opens; same builder API as `cosmic::widget::dialog`.
 pub fn dialog<'a, Message>() -> Dialog<'a, Message> {
     Dialog {
         title: None,
@@ -494,36 +573,66 @@ impl<'a, Message> Dialog<'a, Message> {
 impl<'a, Message: Clone + 'static> From<Dialog<'a, Message>> for Element<'a, Message> {
     fn from(dialog: Dialog<'a, Message>) -> Self {
         let text = column::with_capacity(2)
-            .spacing(6)
+            .spacing(8)
             .width(Length::Fill)
-            .push_maybe(dialog.title.map(|title| text::heading(title).size(15.0)))
+            .push_maybe(dialog.title.map(|title| text::title3(title).size(18.0)))
             .push_maybe(dialog.body.map(|body| {
-                widget::scrollable(text::body(body).class(crate::theme::secondary_text()))
-                    .height(Length::Shrink)
+                container(scroll_area(
+                    text::body(body)
+                        .class(crate::theme::secondary_text())
+                        .wrapping(Wrapping::Word),
+                ))
+                .max_height(240.0)
             }));
         let header = row::with_capacity(2)
-            .spacing(14)
+            .spacing(16)
             .push_maybe(dialog.icon)
             .push(text);
+        let content = dialog.controls.into_iter().fold(
+            column::with_capacity(4)
+                .spacing(16)
+                .width(Length::Fill)
+                .push(header),
+            |content, control| content.push(control),
+        );
         let buttons = row::with_capacity(4)
             .spacing(8)
+            .width(Length::Fill)
             .align_y(Alignment::Center)
             .push_maybe(dialog.tertiary)
             .push(horizontal())
             .push_maybe(dialog.secondary)
             .push_maybe(dialog.primary);
-        let content = dialog
-            .controls
-            .into_iter()
-            .fold(column::with_capacity(4).spacing(14).push(header), |content, control| {
-                content.push(control)
-            })
-            .push(container(buttons).padding([6, 0, 0, 0]));
-        container(content)
-            .padding(20)
-            .width(dialog.width)
-            .max_height(560.0)
-            .class(crate::theme::dialog_surface())
-            .into()
+        container(
+            column::with_capacity(3)
+                .width(Length::Fill)
+                .push(container(content).padding(24).width(Length::Fill))
+                .push(cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()))
+                .push(
+                    container(buttons)
+                        .padding([14, 24])
+                        .width(Length::Fill)
+                        .class(crate::theme::dialog_buttons()),
+                ),
+        )
+        .padding(1)
+        .width(dialog.width)
+        .class(crate::theme::dialog_surface())
+        .into()
     }
+}
+
+/// A page's context drawer, shown as a dialog. The title and the search field
+/// stay in place while the content scrolls within `max_height`.
+pub fn sheet<'a, Message: Clone + 'static>(
+    drawer: ContextDrawer<'a, Message>,
+    max_height: f32,
+) -> Element<'a, Message> {
+    let mut sheet = dialog().width(Length::Fixed(480.0));
+    sheet.title = drawer.title;
+    sheet.controls.extend(drawer.header);
+    sheet
+        .control(container(scroll_area(drawer.content)).max_height(max_height))
+        .primary_action(standard_button(fl!("close")).on_press(drawer.on_close))
+        .into()
 }

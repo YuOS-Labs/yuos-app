@@ -9,8 +9,8 @@ use cosmic::iced::platform_specific::shell::wayland::commands::keyboard_shortcut
 use cosmic::iced::platform_specific::shell::wayland::keymap;
 use cosmic::iced::{self, Alignment, Length};
 use crate::widget::text;
-use cosmic::widget::{self, button, icon, list, settings};
-use cosmic::{Apply, Element, Task, theme};
+use cosmic::widget::{self, list, settings};
+use cosmic::{Apply, Element, Task};
 use crate::owner_config::{self as cosmic_config, ConfigGet, ConfigSet};
 use cosmic_settings_config::shortcuts::{self, Action, Binding, Shortcuts};
 use yuos_settings_page as page;
@@ -189,7 +189,6 @@ impl Model {
         self.shortcut_context.as_ref().map(|id| {
             cosmic::app::context_drawer(
                 context_drawer(
-                    &self.shortcut_title,
                     &self.shortcut_models,
                     self.editing,
                     self.add_keybindings_button_id.clone(),
@@ -199,6 +198,7 @@ impl Model {
                 .map(apply),
                 crate::pages::Message::CloseContextDrawer,
             )
+            .title(&self.shortcut_title)
         })
     }
 
@@ -216,7 +216,6 @@ impl Model {
 
             let dialog = crate::widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
-                .icon(icon::from_name("dialog-warning").size(40))
                 .body(fl!(
                     "replace-shortcut-dialog",
                     "desc",
@@ -774,17 +773,12 @@ impl Model {
 }
 
 fn context_drawer<'a>(
-    title: &'a str,
     shortcuts: &'a Slab<ShortcutModel>,
     editing: Option<usize>,
     add_keybindings_id: widget::Id,
     id: usize,
     show_action: bool,
 ) -> Element<'a, ShortcutMessage> {
-    let cosmic::cosmic_theme::Spacing {
-        space_xs, space_l, ..
-    } = theme::spacing();
-
     let model = &shortcuts[id];
 
     let action = show_action.then(|| {
@@ -794,7 +788,7 @@ fn context_drawer<'a>(
             Cow::Owned(super::localize_action(&model.action))
         };
 
-        text::body(description)
+        text::body(description).class(crate::theme::secondary_text())
     });
 
     let bindings = model.bindings.iter().enumerate().fold(
@@ -816,7 +810,7 @@ fn context_drawer<'a>(
             .on_unfocus(ShortcutMessage::SubmitBinding(bind_id))
             .on_submit(move |_| ShortcutMessage::SubmitBinding(bind_id))
             .on_tab(ShortcutMessage::TabPressed) // capture Tab to prevent focus navigation
-            .padding([0, space_xs])
+            .padding([0, 12])
             .id(shortcut.id.clone())
             .into();
 
@@ -824,7 +818,7 @@ fn context_drawer<'a>(
             children.push(input);
 
             if shortcut.is_saved {
-                let delete_button = widget::button::icon(icon::from_name("edit-delete-symbolic"))
+                let delete_button = crate::widget::icon_action("edit-delete-symbolic")
                     .on_press(ShortcutMessage::DeleteBinding(bind_id))
                     .into();
                 children.push(delete_button);
@@ -850,20 +844,18 @@ fn context_drawer<'a>(
             Some(ShortcutMessage::AddAnotherKeybinding)
         });
 
-    let button_container = widget::row::with_capacity(2)
-        .push_maybe(reset_keybinding_button)
-        .push(add_keybinding_button)
-        .spacing(space_xs)
-        .apply(widget::container)
-        .width(Length::Fill)
-        .align_x(Alignment::End);
+    let buttons = crate::widget::button_bar(
+        reset_keybinding_button
+            .into_iter()
+            .chain(std::iter::once(add_keybinding_button))
+            .map(Element::from),
+    );
 
-    widget::column::with_capacity(if show_action { 4 } else { 3 })
-        .push(crate::widget::text::heading(title))
-        .spacing(space_l)
+    widget::column::with_capacity(3)
+        .spacing(12)
         .push_maybe(action)
         .push(bindings)
-        .push(button_container)
+        .push(buttons)
         .into()
 }
 
@@ -878,11 +870,17 @@ fn shortcut_item(
         .iter()
         .take(3)
         .filter(|(_, shortcut)| shortcut.binding.is_set())
-        .map(|(_, shortcut)| text::body(shortcut.binding.to_string()).into())
+        .map(|(_, shortcut)| {
+            text::body(shortcut.binding.to_string())
+                .class(crate::theme::secondary_text())
+                .into()
+        })
         .collect::<Vec<_>>();
 
     let shortcuts: Element<ShortcutMessage> = if bindings.is_empty() {
-        text::body(fl!("disabled")).into()
+        text::body(fl!("disabled"))
+            .class(crate::theme::secondary_text())
+            .into()
     } else {
         widget::column::with_children(bindings)
             .align_x(Alignment::End)
@@ -892,15 +890,18 @@ fn shortcut_item(
     let modified = if data.modified == 0 {
         None
     } else {
-        Some(text::body(fl!("modified", count = data.modified)))
+        Some(
+            text::body(fl!("modified", count = data.modified))
+                .class(crate::theme::secondary_text()),
+        )
     };
 
     let control = widget::row::with_capacity(4)
         .push_maybe(modified)
         .push(shortcuts)
-        .push(icon::from_name("go-next-symbolic").size(16))
+        .push(crate::widget::chevron())
         .push_maybe(custom.then(|| {
-            widget::button::icon(icon::from_name("edit-delete-symbolic"))
+            crate::widget::icon_action("edit-delete-symbolic")
                 .on_press(ShortcutMessage::DeleteShortcut(id))
         }))
         .align_y(Alignment::Center)

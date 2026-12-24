@@ -74,7 +74,7 @@ fn mini_window_preview<'a>(kind: ModeKind) -> Element<'a, Message> {
         .width(Length::Fill)
         .height(Length::Fill)
         .clip(true)
-        .class(crate::theme::bordered_box(win_bg, border, 5.0));
+        .class(crate::theme::bordered_box(win_bg, border, 3.0));
 
     if matches!(kind, ModeKind::Auto) {
         let left_half = container(space().width(Length::Fill).height(Length::Fill))
@@ -82,14 +82,14 @@ fn mini_window_preview<'a>(kind: ModeKind) -> Element<'a, Message> {
             .height(Length::Fill)
             .class(crate::theme::solid_box_radii(
                 Color::from_rgb8(0xE2, 0xEA, 0xF7),
-                [7.0, 0.0, 0.0, 7.0],
+                [4.0, 0.0, 0.0, 4.0],
             ));
         let right_half = container(space().width(Length::Fill).height(Length::Fill))
             .width(Length::FillPortion(1))
             .height(Length::Fill)
             .class(crate::theme::solid_box_radii(
                 Color::from_rgb8(0x14, 0x1A, 0x28),
-                [0.0, 7.0, 7.0, 0.0],
+                [0.0, 4.0, 4.0, 0.0],
             ));
         let split_bg = row::with_capacity(2)
             .push(left_half)
@@ -109,7 +109,7 @@ fn mini_window_preview<'a>(kind: ModeKind) -> Element<'a, Message> {
             .width(Length::Fill)
             .height(Length::Fixed(86.0))
             .padding([12, 14, 14, 14])
-            .class(crate::theme::solid_box(stage_bg, 7.0))
+            .class(crate::theme::solid_box(stage_bg, 4.0))
             .into()
     }
 }
@@ -286,7 +286,6 @@ fn container_background<'a>(
     labels: &HashMap<String, usize>,
 ) -> list::ListButton<'a, Message> {
     let descriptions = &section.descriptions;
-    let go_next_icon = from_name("go-next-symbolic").handle();
 
     list::button(
         settings::item::builder(&descriptions[labels["container_bg"]])
@@ -309,12 +308,15 @@ fn container_background<'a>(
                             .height(Length::Fixed(24.0)),
                     )
                 } else {
-                    container(
-                        button::text(&descriptions[labels["auto"]])
-                            .trailing_icon(go_next_icon.clone())
-                            .on_press(Message::DrawerOpen(ContextView::ContainerBackground)),
-                    )
-                    .into()
+                    row::with_capacity(2)
+                        .push(
+                            text::body(&descriptions[labels["auto"]])
+                                .class(crate::theme::secondary_text()),
+                        )
+                        .push(crate::widget::chevron())
+                        .align_y(Alignment::Center)
+                        .spacing(8)
+                        .into()
                 },
             ),
     )

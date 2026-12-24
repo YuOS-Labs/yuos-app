@@ -180,11 +180,9 @@ impl page::Page<crate::pages::Message> for Page {
             WiFiDialog::Error(error) => crate::widget::dialog()
                 .title(fl!("network-and-wireless"))
                 .body(error)
-                .primary_action(dialog_button(
-                    fl!("close"),
-                    crate::theme::secondary_button(),
-                    Message::CancelDialog,
-                ))
+                .primary_action(
+                    crate::widget::standard_button(fl!("close")).on_press(Message::CancelDialog),
+                )
                 .apply(Element::from)
                 .map(crate::pages::Message::WiFi),
             WiFiDialog::Password {
@@ -196,36 +194,26 @@ impl page::Page<crate::pages::Message> for Page {
                 error,
                 ..
             } => {
-                let password = widget::text_input::secure_input(
+                let password = crate::widget::secure_field(
                     fl!("password"),
                     password.unsecure(),
                     Some(Message::TogglePasswordVisibility),
                     *password_hidden,
                 )
                 .id(SECURE_INPUT_WIFI.clone())
-                .style(crate::theme::text_input())
-                .size(13.0)
                 .on_input(|input| Message::PasswordUpdate(SecureString::from(input)))
                 .on_submit(|_| Message::ConnectWithPassword);
 
-                let primary_action = dialog_button(
-                    fl!("connect"),
-                    crate::theme::primary_button(),
-                    Message::ConnectWithPassword,
-                );
+                let primary_action = crate::widget::suggested_button(fl!("connect"))
+                    .on_press(Message::ConnectWithPassword);
 
-                let secondary_action = dialog_button(
-                    fl!("cancel"),
-                    crate::theme::secondary_button(),
-                    Message::CancelDialog,
-                );
+                let secondary_action =
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 let mut control_col = column::with_capacity(4).spacing(8);
                 if *hidden {
                     control_col = control_col.push(
                         crate::widget::text_field(fl!("network-name"), ssid.as_ref())
-                            .style(crate::theme::text_input())
-                            .size(13.0)
                             .on_input(Message::SsidUpdate)
                             .on_submit(|_| Message::FocusSecureInput),
                     );
@@ -233,8 +221,6 @@ impl page::Page<crate::pages::Message> for Page {
                 if let Some(identity) = identity {
                     control_col = control_col.push(
                         crate::widget::text_field(fl!("identity"), identity)
-                            .style(crate::theme::text_input())
-                            .size(13.0)
                             .on_input(Message::IdentityUpdate)
                             .on_submit(|_| Message::SubmitIdentity),
                     );
@@ -268,17 +254,11 @@ impl page::Page<crate::pages::Message> for Page {
             }
 
             WiFiDialog::Forget(ssid) => {
-                let primary_action = dialog_button(
-                    fl!("forget"),
-                    crate::theme::danger_soft_button(),
-                    Message::Forget(ssid.clone()),
-                );
+                let primary_action = crate::widget::destructive_button(fl!("forget"))
+                    .on_press(Message::Forget(ssid.clone()));
 
-                let secondary_action = dialog_button(
-                    fl!("cancel"),
-                    crate::theme::secondary_button(),
-                    Message::CancelDialog,
-                );
+                let secondary_action =
+                    crate::widget::standard_button(fl!("cancel")).on_press(Message::CancelDialog);
 
                 crate::widget::dialog()
                     .title(fl!("forget-dialog"))
@@ -1066,11 +1046,10 @@ fn devices_view() -> Section<crate::pages::Message> {
                         .class(crate::theme::row_icon()),
                 );
                 if ready {
-                    right_controls = right_controls.push(compact_button(
-                        &section.descriptions[settings_txt],
-                        crate::theme::secondary_button(),
-                        Message::Settings(network_manager::SSID::from(active_ssid)),
-                    ));
+                    right_controls = right_controls.push(
+                        crate::widget::standard_button(&section.descriptions[settings_txt])
+                            .on_press(Message::Settings(network_manager::SSID::from(active_ssid))),
+                    );
                 }
 
                 top_card = top_card.add(
@@ -1181,71 +1160,37 @@ fn devices_view() -> Section<crate::pages::Message> {
                         .spacing(8)
                         .align_y(Alignment::Center);
 
-                    let more_trigger = |on_press: Message| {
-                        widget::button::custom(
-                            widget::container(
-                                widget::icon::from_name("view-more-symbolic")
-                                    .size(14)
-                                    .symbolic(true)
-                                    .icon(),
-                            )
-                            .width(Length::Fixed(24.0))
-                            .height(Length::Fixed(24.0))
-                            .align_x(Alignment::Center)
-                            .align_y(Alignment::Center),
-                        )
-                        .padding(0)
-                        .class(crate::theme::tool_button())
-                        .on_press(on_press)
-                    };
-
-                    let view_more: Element<'_, Message> = if menu_open {
-                        let mut menu_col = widget::column::with_capacity(5).spacing(1);
-                        if connected {
-                            menu_col = menu_col.push(popup_button(
-                                Message::Disconnect(network.ssid.clone()),
-                                &section.descriptions[disconnect_txt],
-                                false,
-                            ));
-                        }
-                        menu_col = menu_col
-                            .push(popup_button(
-                                Message::Settings(network.ssid.clone()),
-                                &section.descriptions[settings_txt],
-                                false,
-                            ))
-                            .push(popup_button(
-                                Message::QRCodeRequest(network.ssid.clone()),
-                                &section.descriptions[share_txt],
-                                false,
-                            ))
-                            .push(
-                                widget::container(
-                                    cosmic::iced::widget::rule::horizontal(1)
-                                        .class(crate::theme::rule()),
-                                )
-                                .padding([3, 6]),
-                            )
-                            .push(popup_button(
-                                Message::ForgetRequest(network.ssid.clone()),
-                                &section.descriptions[forget_txt],
-                                true,
-                            ));
-
-                        widget::popover(more_trigger(Message::ViewMore(None)))
-                            .position(widget::popover::Position::Bottom)
-                            .on_close(Message::ViewMore(None))
-                            .popup(
-                                menu_col
-                                    .width(Length::Fixed(164.0))
-                                    .apply(widget::container)
-                                    .padding(4)
-                                    .class(cosmic::theme::Container::Dropdown),
-                            )
-                            .into()
-                    } else {
-                        more_trigger(Message::ViewMore(Some(network.ssid.clone()))).into()
-                    };
+                    let mut menu = Vec::with_capacity(5);
+                    if connected {
+                        menu.push(crate::widget::menu_item(
+                            &section.descriptions[disconnect_txt],
+                            false,
+                            Message::Disconnect(network.ssid.clone()),
+                        ));
+                    }
+                    menu.extend([
+                        crate::widget::menu_item(
+                            &section.descriptions[settings_txt],
+                            false,
+                            Message::Settings(network.ssid.clone()),
+                        ),
+                        crate::widget::menu_item(
+                            &section.descriptions[share_txt],
+                            false,
+                            Message::QRCodeRequest(network.ssid.clone()),
+                        ),
+                        crate::widget::menu_rule(),
+                        crate::widget::menu_item(
+                            &section.descriptions[forget_txt],
+                            true,
+                            Message::ForgetRequest(network.ssid.clone()),
+                        ),
+                    ]);
+                    let view_more = crate::widget::more_menu(
+                        menu_open,
+                        |open| Message::ViewMore(open.then(|| network.ssid.clone())),
+                        menu,
+                    );
 
                     let mut controls = widget::row::with_capacity(4)
                         .align_y(Alignment::Center)
@@ -1259,11 +1204,10 @@ fn devices_view() -> Section<crate::pages::Message> {
                                     .class(crate::theme::secondary_text()),
                             );
                         } else {
-                            controls = controls.push(compact_button(
-                                &section.descriptions[connect_txt],
-                                crate::theme::secondary_button(),
-                                Message::Connect(network.ssid.clone()),
-                            ));
+                            controls = controls.push(
+                                crate::widget::standard_button(&section.descriptions[connect_txt])
+                                    .on_press(Message::Connect(network.ssid.clone())),
+                            );
                         }
                     }
 
@@ -1342,8 +1286,6 @@ fn devices_view() -> Section<crate::pages::Message> {
 
                     if show_search {
                         let search_input = crate::widget::search_field("", &page.search_query)
-                            .style(crate::theme::text_input())
-                            .size(13.0)
                             .on_input(Message::SearchQuery)
                             .on_clear(Message::SearchQuery(String::new()));
                         visible_section = visible_section.push(search_input);
@@ -1389,15 +1331,16 @@ fn devices_view() -> Section<crate::pages::Message> {
                                     .class(crate::theme::secondary_text()),
                                 );
                             } else {
-                                controls = controls.push(compact_button(
-                                    &section.descriptions[connect_txt],
-                                    crate::theme::secondary_button(),
-                                    if is_encrypted {
+                                controls = controls.push(
+                                    crate::widget::standard_button(
+                                        &section.descriptions[connect_txt],
+                                    )
+                                    .on_press(if is_encrypted {
                                         Message::PasswordRequest(network.ssid.clone())
                                     } else {
                                         Message::Connect(network.ssid.clone())
-                                    },
-                                ));
+                                    }),
+                                );
                             }
 
                             if is_encrypted {
@@ -1434,55 +1377,17 @@ fn devices_view() -> Section<crate::pages::Message> {
                 }
             };
 
-            let footer = widget::row::with_capacity(2)
-                .push(horizontal())
-                .push(compact_button(
-                    &section.descriptions[add_network_txt],
-                    crate::theme::secondary_button(),
-                    Message::AddNetwork,
-                ))
-                .align_y(Alignment::Center)
-                .width(Length::Fill);
+            let footer = crate::widget::button_bar([crate::widget::standard_button(
+                &section.descriptions[add_network_txt],
+            )
+            .on_press(Message::AddNetwork)
+            .into()]);
 
             view.push(footer)
                 .spacing(16)
                 .apply(Element::from)
                 .map(crate::pages::Message::WiFi)
         })
-}
-
-fn compact_button<'a>(
-    label: &'a str,
-    style: cosmic::theme::Button,
-    on_press: Message,
-) -> Element<'a, Message> {
-    widget::button::custom(
-        widget::container(crate::widget::text::body(label).size(12.5))
-            .padding([3, 10])
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center),
-    )
-    .padding(0)
-    .class(style)
-    .on_press(on_press)
-    .into()
-}
-
-fn dialog_button<'a>(
-    label: String,
-    style: cosmic::theme::Button,
-    on_press: Message,
-) -> Element<'a, Message> {
-    widget::button::custom(
-        widget::container(crate::widget::text::body(label).size(13.0))
-            .padding([4, 14])
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center),
-    )
-    .padding(0)
-    .class(style)
-    .on_press(on_press)
-    .into()
 }
 
 fn is_connected(state: &NetworkManagerState, network: &AccessPoint) -> bool {
@@ -1514,20 +1419,6 @@ fn is_connecting(
                 } if name == network.ssid.as_ref()
             )
         })
-}
-
-fn popup_button(message: Message, text: &str, destructive: bool) -> Element<'_, Message> {
-    widget::button::custom(
-        widget::container(crate::widget::text::body(text).size(13.0))
-            .width(Length::Fill)
-            .padding([4, 10])
-            .align_y(Alignment::Center),
-    )
-    .padding(0)
-    .width(Length::Fill)
-    .class(crate::theme::menu_item_button(destructive))
-    .on_press(message)
-    .into()
 }
 
 fn connection_settings(conn: zbus::Connection) -> Task<crate::app::Message> {

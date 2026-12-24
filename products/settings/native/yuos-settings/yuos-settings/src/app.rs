@@ -25,12 +25,12 @@ use crate::pages::power;
 use crate::pages::sound;
 use crate::pages::{self, general, system, time};
 use crate::subscription::desktop_files;
-use crate::widget::{search_header, text};
+use crate::widget::{scroll_area, search_header, text};
 #[cfg(feature = "wayland")]
 use cosmic::cctk::{sctk::output::OutputInfo, wayland_client::protocol::wl_output::WlOutput};
 use cosmic::{
     Element,
-    app::{Core, Task, context_drawer::ContextDrawer},
+    app::{Core, Task},
     iced::{
         self, Alignment, Length, Subscription,
         event::{self, PlatformSpecific},
@@ -39,7 +39,7 @@ use cosmic::{
     prelude::*,
     surface,
     widget::{
-        button, column, container, icon, id_container, mouse_area, nav_bar, row, scrollable,
+        button, column, container, icon, id_container, list, mouse_area, nav_bar, row, scrollable,
         segmented_button, settings, text_input,
     },
 };
@@ -69,13 +69,13 @@ pub struct SettingsApp {
     config: Config,
     core: Core,
     sidebar_width: f32,
+    height: f32,
     nav_model: nav_bar::Model,
     pages: page::Binder<crate::pages::Message>,
     search_active: bool,
     search_id: cosmic::widget::Id,
     search_input: String,
     search_selections: Vec<(page::Entity, section::Entity)>,
-    context_title: Option<String>,
     user_name: String,
     user_initials: String,
     user_avatar: Option<cosmic::widget::image::Handle>,
@@ -86,6 +86,8 @@ pub struct SettingsApp {
 
 const SIDEBAR_WIDTH: f32 = 248.0;
 const COMPACT_TOPBAR_WIDTH: f32 = 260.0;
+/// Height a sheet needs around its scrolling content.
+const SHEET_CHROME: f32 = 228.0;
 
 const SIDEBAR_GROUPS: &[&[&str]] = &[
     &["wifi", "bluetooth", "network-and-wireless", "power"],
@@ -394,7 +396,7 @@ impl SettingsApp {
             .align_y(Alignment::Center),
         )
         .padding(0)
-        .class(crate::theme::theme_pill())
+        .class(crate::theme::secondary_button())
         .on_press(Message::ToggleDarkMode);
 
         let win_btn = |name: &'static str, msg: Message, close: bool| {
@@ -590,6 +592,7 @@ pub enum Message {
     SearchSubmit,
     AskYuSearch,
     SetTheme(cosmic::theme::Theme),
+    ReloadTheme,
     SetWindowTitle,
     Surface(surface::Action),
     ToggleDarkMode,
@@ -619,9 +622,10 @@ impl cosmic::Application for SettingsApp {
         &mut self.core
     }
 
-    fn on_window_resize(&mut self, id: window::Id, width: f32, _height: f32) {
+    fn on_window_resize(&mut self, id: window::Id, width: f32, height: f32) {
         if self.core.main_window_id() == Some(id) {
             self.sidebar_width = (width - COMPACT_TOPBAR_WIDTH - 1.0).clamp(0.0, SIDEBAR_WIDTH);
+            self.height = height;
         }
     }
 
@@ -642,13 +646,13 @@ impl cosmic::Application for SettingsApp {
             config,
             core,
             sidebar_width: SIDEBAR_WIDTH,
+            height: 720.0,
             nav_model: nav_bar::Model::default(),
             pages: page::Binder::default(),
             search_active: false,
             search_id: cosmic::widget::Id::unique(),
             search_input: String::new(),
             search_selections: Vec::default(),
-            context_title: None,
             user_name,
             user_initials,
             user_avatar,
@@ -701,8 +705,7 @@ impl cosmic::Application for SettingsApp {
         .unwrap_or(general_id);
 
         let task = Task::batch([
-            cosmic::command::set_theme(crate::owner_config::theme()
-                .unwrap_or_else(|_| cosmic::theme::system_preference())),
+            apply_saved_theme(),
             app.activate_page(active_id),
             cosmic::task::future(load_accounts_profile()),
         ]);
@@ -726,7 +729,7 @@ impl cosmic::Application for SettingsApp {
         if self.search_active {
             self.search_active = false;
             self.search_clear();
-        } else if self.core.window.show_context {
+        } else if self.active_context_page.is_some() {
             return self.close_context_drawer();
         } else {
             self.close_condensed_nav();
@@ -783,6 +786,10 @@ impl cosmic::Application for SettingsApp {
             // Watch for changes to installed desktop entries
             desktop_files(0).map(|_| Message::DesktopInfo),
             crate::display_settings::watch_settings_page().map(|_| Message::CheckPendingPage),
+            crate::owner_config::watch::<cosmic::cosmic_theme::ThemeMode>(
+                cosmic::cosmic_theme::THEME_MODE_ID,
+            )
+            .map(|_| Message::ReloadTheme),
             // Watch for configuration changes to the panel.
             // TODO: This should only be active when the panel page is active.
             #[cfg(feature = "wayland")]
@@ -1446,8 +1453,9 @@ impl cosmic::Application for SettingsApp {
             }
 
             Message::SetTheme(t) => {
-                return cosmic::command::set_theme(t);
+                return cosmic::command::set_theme(crate::theme::settings_theme(&t));
             }
+            Message::ReloadTheme => return apply_saved_theme(),
             Message::ToggleDarkMode => {
                 let target_dark = !cosmic::theme::is_dark();
                 if let Some(page) = self.pages.page_mut::<appearance::Page>() {
@@ -1493,10 +1501,7 @@ impl cosmic::Application for SettingsApp {
                     return window::close(id);
                 }
             }
-            Message::OpenContextDrawer(page) => {
-                self.core.window.show_context = true;
-                self.active_context_page = Some(page);
-            }
+            Message::OpenContextDrawer(page) => self.active_context_page = Some(page),
 
             Message::Error(error) => {
                 tracing::error!(error, "error occurred");
@@ -1561,29 +1566,26 @@ impl cosmic::Application for SettingsApp {
         panic!("unknown window ID: {id:?}");
     }
 
-    fn context_drawer(&self) -> Option<ContextDrawer<'_, Message>> {
-        if self.core.window.show_context {
-            self.active_context_page.and_then(|context_page| {
-                self.pages.context_drawer(context_page).map(|cd| {
-                    let cd = cd.map(Message::from);
-
-                    // TODO: The page should handle this?
-                    if let Some(title) = self.context_title.as_ref() {
-                        cd.title(title)
-                    } else {
-                        cd
-                    }
-                })
-            })
-        } else {
-            None
-        }
-    }
-
     fn dialog(&self) -> Option<Element<'_, Self::Message>> {
-        self.pages
+        let dialog = self
+            .pages
             .dialog(self.active_page)
-            .map(|e| e.map(Message::PageMessage))
+            .map(|dialog| dialog.map(Message::PageMessage))
+            .or_else(|| {
+                let drawer = self.pages.context_drawer(self.active_context_page?)?;
+                Some(crate::widget::sheet(
+                    drawer.map(Message::from),
+                    (self.height - SHEET_CHROME).clamp(80.0, 440.0),
+                ))
+            })?;
+
+        Some(
+            container(dialog)
+                .center(Length::Fill)
+                .padding(16)
+                .class(crate::theme::smoke())
+                .into(),
+        )
     }
 
     fn system_theme_update(
@@ -1591,7 +1593,7 @@ impl cosmic::Application for SettingsApp {
         _keys: &[&'static str],
         new_theme: &cosmic::cosmic_theme::Theme,
     ) -> Task<Self::Message> {
-        let mut tasks = Vec::new();
+        let mut tasks = vec![apply_saved_theme()];
         #[cfg(feature = "page-accessibility")]
         if let Some(page) = self.pages.page_mut::<accessibility::Page>() {
             tasks.push(
@@ -1717,7 +1719,6 @@ impl SettingsApp {
     }
 
     fn close_context_drawer(&mut self) -> Task<Message> {
-        self.core.window.show_context = false;
         self.active_context_page = None;
         self.pages
             .on_context_drawer_close(self.active_page)
@@ -1783,11 +1784,7 @@ impl SettingsApp {
                 let mut block = column::with_capacity(2).spacing(8);
                 if page_info.id == "applications" {
                     block = block.push(
-                        container(
-                            text::caption_heading(fl!("application-settings"))
-                                .class(crate::theme::secondary_text()),
-                        )
-                        .padding([0, 4]),
+                        container(text::heading(fl!("application-settings"))).padding([0, 4]),
                     );
                 }
                 sections_column.push(block.push(self.sub_page_list(sub_pages)).into());
@@ -1795,13 +1792,8 @@ impl SettingsApp {
         }
 
         self.page_container(settings::view_column(sections_column).spacing(20))
-            .apply(scrollable)
+            .apply(scroll_area)
             .height(Length::Fill)
-            .spacing(4.0)
-            .scrollbar_width(4.0)
-            .scroller_width(4.0)
-            .scrollbar_padding(0.0)
-            .class(cosmic::style::iced::Scrollable::Minimal)
             .apply(|w| id_container(w, self.id()))
             .into()
     }
@@ -1930,38 +1922,23 @@ impl SettingsApp {
         // tool we ship to find the right page even when the literal
         // keyword scan above couldn't.
         if !self.search_input.trim().is_empty() {
-            let spacing = cosmic::theme::active().cosmic().spacing;
-            let title = crate::widget::text::heading(crate::fl!("ai-search-ask-yu"));
-            let query_line =
-                crate::widget::text::body(format!("\u{201C}{}\u{201D}", self.search_input)).class(
-                    cosmic::theme::Text::Custom(|t| cosmic::iced::widget::text::Style {
-                        color: Some(t.cosmic().on_bg_color().into()),
-                    }),
-                );
-            let hint = crate::widget::text::caption(crate::fl!("ai-search-ask-yu-hint"));
-            let card_col = cosmic::widget::column::with_children(vec![
-                title.into(),
-                query_line.into(),
-                hint.into(),
-            ])
-            .spacing(spacing.space_xxs);
-
-            let icon_widget = yuos_symbol(24.0);
-            let inner = row::with_children(vec![icon_widget, card_col.into()])
-                .spacing(spacing.space_s)
-                .align_y(iced::Alignment::Center);
-            let card = cosmic::widget::button::custom(inner)
-                .width(Length::Fill)
-                .padding([spacing.space_xs as u16, spacing.space_m as u16])
-                .class(cosmic::style::Button::Suggested)
-                .on_press(Message::AskYuSearch);
-            let card = container(card)
-                .padding([spacing.space_s, cosmic::theme::active().cosmic().space_l()]);
-            sections.push(card.into());
+            sections.push(
+                crate::widget::yuos_list_column()
+                    .add(
+                        settings::item::builder(crate::fl!("ai-search-ask-yu"))
+                            .description(format!("\u{201C}{}\u{201D}", self.search_input))
+                            .icon(yuos_symbol(24.0))
+                            .control(crate::widget::chevron())
+                            .apply(list::button)
+                            .on_press(Message::AskYuSearch),
+                    )
+                    .into(),
+            );
         }
 
         self.page_container(settings::view_column(sections))
-            .apply(scrollable)
+            .apply(scroll_area)
+            .height(Length::Fill)
             .into()
     }
 
@@ -2031,13 +2008,8 @@ impl SettingsApp {
         }
         blocks.push(self.sub_page_list(sub_pages));
 
-        scrollable(self.page_container(column::with_children(blocks).spacing(20)))
+        scroll_area(self.page_container(column::with_children(blocks).spacing(20)))
             .height(Length::Fill)
-            .spacing(4.0)
-            .scrollbar_width(4.0)
-            .scroller_width(4.0)
-            .scrollbar_padding(0.0)
-            .class(cosmic::style::iced::Scrollable::Minimal)
             .into()
     }
 
@@ -2122,6 +2094,14 @@ fn detect_host_profile() -> (
         .unwrap_or_default();
 
     (user_name, user_initials, user_avatar, device_label, kernel_label)
+}
+
+/// Applies the saved theme in the colours of this app. The toolkit does not keep
+/// such a theme up to date, so this runs again whenever the saved one changes.
+fn apply_saved_theme() -> Task<Message> {
+    let theme = crate::owner_config::theme()
+        .unwrap_or_else(|_| cosmic::theme::system_preference());
+    cosmic::command::set_theme(crate::theme::settings_theme(&theme))
 }
 
 async fn load_accounts_profile() -> Message {

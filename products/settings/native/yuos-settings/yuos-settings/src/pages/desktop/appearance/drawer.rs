@@ -468,13 +468,15 @@ impl Content {
             ContextView::IconsAndToolkit => context_drawer(
                 self.icons_and_toolkit(),
                 crate::pages::Message::CloseContextDrawer,
-            ),
+            )
+            .title(fl!("icons-and-toolkit")),
 
             #[cfg(feature = "cosmic-comp-config")]
             ContextView::ShadowAndCorners => context_drawer(
                 self.shadow_and_corners(),
                 crate::pages::Message::CloseContextDrawer,
-            ),
+            )
+            .title(fl!("shadow-and-corners")),
         })
     }
 

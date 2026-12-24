@@ -531,10 +531,8 @@ fn appearance_section() -> Section<crate::pages::Message> {
                 .title(&section.title)
                 .add(preview_card(page))
                 .add(
-                    settings::item::builder(&descriptions[appearance]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(&page.appearance_model)
-                            .minimum_button_width(0)
-                            .on_activate(Message::AppearanceSelected),
+                    settings::item::builder(&descriptions[appearance]).control(
+                        crate::widget::segmented_model(&page.appearance_model, Message::AppearanceSelected),
                     ),
                 )
                 .add(
@@ -552,10 +550,8 @@ fn appearance_section() -> Section<crate::pages::Message> {
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[layout]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(&page.layout_model)
-                            .minimum_button_width(0)
-                            .on_activate(Message::LayoutSelected),
+                    settings::item::builder(&descriptions[layout]).control(
+                        crate::widget::segmented_model(&page.layout_model, Message::LayoutSelected),
                     ),
                 )
                 .add(
@@ -618,10 +614,8 @@ fn behavior_section() -> Section<crate::pages::Message> {
                     }),
                 )
                 .add(
-                    settings::item::builder(&descriptions[share_state]).flex_control(
-                        cosmic::widget::segmented_control::horizontal(&page.share_state_model)
-                            .minimum_button_width(0)
-                            .on_activate(Message::ShareStateSelected),
+                    settings::item::builder(&descriptions[share_state]).control(
+                        crate::widget::segmented_model(&page.share_state_model, Message::ShareStateSelected),
                     ),
                 )
                 .add(

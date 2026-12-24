@@ -1,7 +1,7 @@
 use cosmic::app::ContextDrawer;
 use cosmic::iced::{Alignment, Length};
 use crate::widget::text;
-use cosmic::widget::{button, icon};
+use cosmic::widget::icon;
 use cosmic::{Apply, Element, Task, widget};
 use yuos_settings_page::section::Entity;
 use yuos_settings_page::{self as page, Content, Info, Section};
@@ -172,10 +172,9 @@ impl page::Page<crate::pages::Message> for Page {
                         "remove-dialog-title",
                         name = app_to_remove.name(&cached_startup_apps.locales)
                     ))
-                    .icon(icon::from_name("dialog-warning").size(40))
                     .body(fl!("startup-apps", "remove-dialog-description"))
                     .primary_action(
-                        crate::widget::suggested_button(fl!("remove")).on_press(
+                        crate::widget::destructive_button(fl!("remove")).on_press(
                             Message::RemoveStartupApplication(
                                 target_directory_type.clone(),
                                 app_to_remove.clone(),
@@ -349,7 +348,7 @@ impl Page {
                     } else {
                         row = row.push(text(&app.appid).width(Length::Fill));
                     }
-                    row = row.push(widget::button::text(fl!("add")).on_press(
+                    row = row.push(crate::widget::standard_button(fl!("add")).on_press(
                         Message::AddStartupApplication(directory_type.clone(), app.clone()).into(),
                     ));
 
@@ -377,9 +376,8 @@ fn apps() -> Section<crate::pages::Message> {
             if let Some(startup_apps) = &page.cached_startup_apps {
                 let order = vec![DirectoryType::User];
                 for directory_type in order {
-                    let mut section = crate::widget::yuos_section();
-
-                    view = view.push(text::heading(directory_type.to_string()));
+                    let mut section =
+                        crate::widget::yuos_section().title(directory_type.to_string());
 
                     if let Some(apps) = startup_apps.apps.get(&directory_type) {
                         if apps.is_empty() {
@@ -402,16 +400,14 @@ fn apps() -> Section<crate::pages::Message> {
                                 }
 
                                 row = row.push(
-                                    button::icon(icon::from_name("edit-delete-symbolic"))
-                                        .extra_small()
-                                        .on_press(
-                                            Message::RemoveStartupApplication(
-                                                directory_type.clone(),
-                                                app.clone(),
-                                                false,
-                                            )
-                                            .into(),
-                                        ),
+                                    crate::widget::icon_action("edit-delete-symbolic").on_press(
+                                        Message::RemoveStartupApplication(
+                                            directory_type.clone(),
+                                            app.clone(),
+                                            false,
+                                        )
+                                        .into(),
+                                    ),
                                 );
 
                                 section = section.add(row)
@@ -422,11 +418,9 @@ fn apps() -> Section<crate::pages::Message> {
                     let add_startup_app = crate::widget::standard_button(fl!("startup-apps", "add"))
                         .on_press(Message::ShowApplicationSidebar(directory_type.clone()).into());
 
-                    view = view.push(section).push(
-                        widget::container(add_startup_app)
-                            .width(Length::Fill)
-                            .align_x(Alignment::End),
-                    );
+                    view = view
+                        .push(section)
+                        .push(crate::widget::button_bar([add_startup_app.into()]));
                 }
             }
 

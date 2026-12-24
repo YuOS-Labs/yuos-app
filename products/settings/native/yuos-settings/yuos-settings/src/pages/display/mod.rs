@@ -1425,7 +1425,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                     ),
                     widget::settings::item(
                         &descriptions[additional_scale_options],
-                        widget::spin_button(
+                        crate::widget::input_box(widget::spin_button(
                             format!("{}%", page.adjusted_scale),
                             &descriptions[additional_scale_options],
                             page.adjusted_scale,
@@ -1433,7 +1433,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                             0,
                             20,
                             Message::AdjustScale,
-                        ),
+                        )),
                     ),
                     widget::settings::item(
                         &descriptions[resolution],

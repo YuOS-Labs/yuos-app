@@ -92,7 +92,7 @@ impl page::Page<crate::pages::Message> for Page {
         Some(
             crate::widget::dialog()
                 .title(fl!("installed-apps-confirm", name = app.name.as_str()))
-                .icon(app_icon(&app.icon, 64))
+                .icon(app_icon(&app.icon, 48))
                 .body(body)
                 .primary_action(crate::widget::destructive_button(fl!("installed-apps-uninstall")).on_press(Message::Confirm.into()))
                 .secondary_action(crate::widget::standard_button(fl!("cancel")).on_press(Message::Cancel.into()))

@@ -163,7 +163,6 @@ scan-to-connect-description = 扫描二维码即可连接到该网络。
 settings = 设置
 ai-search-no-results = 没有匹配“{ $query }”的设置页面。
 ai-search-ask-yu = 让 Yu 帮你找设置
-ai-search-ask-yu-hint = 点按打开 Yu AI 浮层，让它帮你查找。
 share = 分享网络
 username = 用户名
 visible-networks = 可见网络
@@ -720,8 +719,6 @@ keyboard = 键盘
 keyboard-sources = 输入源
     .move-up = 上移
     .move-down = 下移
-    .settings = 设置
-    .view-layout = 查看键盘布局
     .remove = 移除
     .add = 添加输入源
 
@@ -955,10 +952,10 @@ keyboard-system-defaults-apply = 应用为系统默认设置
 keyboard-system-defaults-description = 通过 systemd-localed 设置登录屏幕和控制台的键盘布局。可能需要管理员验证。
 
 formatting = 格式设置
-    .dates = 日期：
-    .time = 时间：
-    .date-and-time = 日期与时间：
-    .numbers = 数字：
+    .dates = 日期
+    .time = 时间
+    .date-and-time = 日期与时间
+    .numbers = 数字
 
 preferred-languages = 首选语言
     .desc = Yu OS 使用列表中的第一种语言。App 重新打开后即会更改；桌面会在你下次登录时更改。

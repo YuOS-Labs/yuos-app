@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use cosmic::iced::core::text::Wrapping;
-use cosmic::iced::{Alignment, Length, color};
+use cosmic::iced::{Alignment, Length};
 use crate::widget::text;
 use cosmic::widget::{self, settings, space::horizontal as horizontal_space};
-use cosmic::{Apply, Element, Task, theme};
+use cosmic::{Apply, Element, Task};
 use yuos_settings_bluetooth_subscription::*;
 use yuos_settings_page::{self as page, Section, section};
 use futures::channel::oneshot;
@@ -223,22 +223,10 @@ impl page::Page<crate::pages::Message> for Page {
             Dialog::RequestConfirmation {
                 device, passkey, ..
             } => {
-                let description = crate::widget::text::body(fl!(
-                    "bluetooth-confirm-pin",
-                    "description",
-                    device = device
-                ))
-                .wrapping(Wrapping::Word);
-
                 let pin = crate::widget::text::title1(itoa::Buffer::new().format(*passkey).to_owned())
                     .width(Length::Fill)
                     .align_x(Alignment::Center)
                     .wrapping(Wrapping::None);
-
-                let control = widget::column::with_capacity(2)
-                    .push(description)
-                    .push(pin)
-                    .spacing(theme::spacing().space_xxs);
 
                 let confirm_button =
                     crate::widget::suggested_button(fl!("confirm")).on_press(Message::PinConfirm);
@@ -248,7 +236,12 @@ impl page::Page<crate::pages::Message> for Page {
 
                 let dialog = crate::widget::dialog()
                     .title(fl!("bluetooth-confirm-pin"))
-                    .control(control)
+                    .body(fl!(
+                        "bluetooth-confirm-pin",
+                        "description",
+                        device = device
+                    ))
+                    .control(pin)
                     .primary_action(confirm_button)
                     .secondary_action(cancel_button)
                     .apply(Element::from)
@@ -783,15 +776,11 @@ fn status() -> Section<crate::pages::Message> {
         })
 }
 
-fn popup_button(message: Option<Message>, text: &str) -> Element<'_, Message> {
-    let spacing = theme::spacing();
-    crate::widget::text::body(text)
-        .align_y(Alignment::Center)
-        .apply(widget::button::custom)
-        .padding([spacing.space_xxxs, spacing.space_xs])
-        .width(Length::Fill)
-        .class(theme::Button::MenuItem)
-        .on_press_maybe(message)
+fn device_icon(name: &'static str) -> Element<'static, Message> {
+    widget::icon::from_name(name)
+        .size(16)
+        .icon()
+        .class(crate::theme::row_icon())
         .into()
 }
 
@@ -827,54 +816,43 @@ fn connected_devices() -> Section<crate::pages::Message> {
                         return None;
                     }
 
-                    let device_menu: Element<_> = if page
-                        .model
-                        .popup_device
-                        .as_deref()
-                        .is_some_and(|p| path.as_str() == p.as_str())
-                    {
-                        widget::popover(
-                            widget::button::icon(widget::icon::from_name("view-more-symbolic"))
-                                .on_press(Message::PopupDevice(None)),
-                        )
-                        .position(widget::popover::Position::Bottom)
-                        .on_close(Message::PopupDevice(None))
-                        .popup(
-                            widget::column::with_capacity(2)
-                                .push_maybe(device.is_connected().then(|| {
-                                    popup_button(
-                                        Some(Message::DisconnectDevice(path.clone())),
-                                        &descriptions[device_disconnect],
-                                    )
-                                }))
-                                .push_maybe(device.paired.then(|| {
-                                    popup_button(
-                                        Some(Message::ForgetDevice(path.clone())),
-                                        &descriptions[device_forget],
-                                    )
-                                }))
-                                .width(Length::Fixed(200.0))
-                                .apply(widget::container)
-                                .padding(theme::spacing().space_xxs)
-                                .class(theme::Container::Dropdown),
-                        )
-                        .into()
-                    } else {
-                        widget::button::icon(widget::icon::from_name("view-more-symbolic"))
-                            .on_press(Message::PopupDevice(Some(path.clone())))
-                            .into()
-                    };
+                    let mut menu = Vec::with_capacity(2);
+                    if device.is_connected() {
+                        menu.push(crate::widget::menu_item(
+                            &descriptions[device_disconnect],
+                            false,
+                            Message::DisconnectDevice(path.clone()),
+                        ));
+                    }
+                    if device.paired {
+                        menu.push(crate::widget::menu_item(
+                            &descriptions[device_forget],
+                            true,
+                            Message::ForgetDevice(path.clone()),
+                        ));
+                    }
+                    let device_menu = crate::widget::more_menu(
+                        page.model
+                            .popup_device
+                            .as_deref()
+                            .is_some_and(|p| path.as_str() == p.as_str()),
+                        |open| Message::PopupDevice(open.then(|| path.clone())),
+                        menu,
+                    );
 
                     Some(settings::item_row(vec![
-                        widget::icon::from_name(device.icon).size(16).into(),
+                        device_icon(device.icon),
                         if let Some(battery) = &device.battery {
                             widget::column::with_capacity(2)
                                 .push(text::body(device.alias_or_addr()))
-                                .push(text::caption(fl!(
-                                    "bluetooth-paired",
-                                    "battery",
-                                    percentage = battery
-                                )))
+                                .push(
+                                    text::caption(fl!(
+                                        "bluetooth-paired",
+                                        "battery",
+                                        percentage = battery
+                                    ))
+                                    .class(crate::theme::secondary_text()),
+                                )
                                 .into()
                         } else {
                             crate::widget::text(device.alias_or_addr())
@@ -883,17 +861,20 @@ fn connected_devices() -> Section<crate::pages::Message> {
                         },
                         horizontal_space().into(),
                         match device.enabled {
-                            Active::Enabled => crate::widget::text(&descriptions[device_connected]).into(),
-                            Active::Enabling => crate::widget::text(&descriptions[device_connecting])
-                                .class(theme::Text::Color(color!(128, 128, 128)))
+                            Active::Enabled => text(&descriptions[device_connected])
+                                .class(crate::theme::secondary_text())
                                 .into(),
-                            Active::Disabling => crate::widget::text(&descriptions[device_disconnecting])
-                                .class(theme::Text::Color(color!(128, 128, 128)))
+                            Active::Enabling => text(&descriptions[device_connecting])
+                                .class(crate::theme::secondary_text())
                                 .into(),
-                            Active::Disabled => widget::button::text(&descriptions[device_connect])
-                                .on_press(Message::ConnectDevice(path.clone()))
-                                .class(widget::button::ButtonClass::Text)
+                            Active::Disabling => text(&descriptions[device_disconnecting])
+                                .class(crate::theme::secondary_text())
                                 .into(),
+                            Active::Disabled => {
+                                crate::widget::standard_button(&descriptions[device_connect])
+                                    .on_press(Message::ConnectDevice(path.clone()))
+                                    .into()
+                            }
                         },
                         device_menu,
                     ]))
@@ -937,14 +918,14 @@ fn available_devices() -> Section<crate::pages::Message> {
                     }
 
                     let mut items = vec![
-                        widget::icon::from_name(device.icon).size(16).into(),
+                        device_icon(device.icon),
                         text(device.alias_or_addr()).wrapping(Wrapping::Word).into(),
                         horizontal_space().into(),
                     ];
 
                     if device.enabled == Active::Disabled {
                         items.push(
-                            widget::button::text(&descriptions[device_connect])
+                            crate::widget::standard_button(&descriptions[device_connect])
                                 .on_press(Message::ConnectDevice(path.clone()))
                                 .into(),
                         )
@@ -953,12 +934,12 @@ fn available_devices() -> Section<crate::pages::Message> {
                     if device.enabled == Active::Enabling || device.enabled == Active::Enabled {
                         items.push(
                             text(&descriptions[device_connecting])
-                                .class(theme::Text::Color(color!(128, 128, 128)))
+                                .class(crate::theme::secondary_text())
                                 .into(),
                         );
                     }
 
-                    Some(widget::mouse_area(settings::item_row(items)).into())
+                    Some(settings::item_row(items).into())
                 })
                 .fold(section, crate::widget::SettingsSection::add)
                 .apply(Element::from)
@@ -985,25 +966,19 @@ fn multiple_adapter() -> Section<crate::pages::Message> {
                 .adapters
                 .iter()
                 .map(|(path, adapter)| {
-                    let mut items = vec![
+                    crate::widget::page_list_item(
+                        &adapter.alias,
+                        "",
+                        if page.model.adapter_connected(path) {
+                            descriptions[device_connected].as_str()
+                        } else {
+                            ""
+                        },
                         widget::icon::from_name("bluetooth-symbolic")
-                            .size(20)
-                            .into(),
-                        horizontal_space().width(theme::spacing().space_xxs).into(),
-                        text(&adapter.alias).wrapping(Wrapping::Word).into(),
-                        horizontal_space().into(),
-                        widget::icon::from_name("go-next-symbolic").into(),
-                    ];
-                    if page.model.adapter_connected(path) {
-                        items.insert(
-                            4,
-                            text(&descriptions[device_connected])
-                                .wrapping(Wrapping::Word)
-                                .into(),
-                        );
-                    }
-                    widget::mouse_area(settings::item_row(items))
-                        .on_press(Message::SelectAdapter(Some(path.clone())))
+                            .symbolic(true)
+                            .handle(),
+                        Message::SelectAdapter(Some(path.clone())),
+                    )
                 })
                 .fold(section, crate::widget::SettingsSection::add)
                 .apply(Element::from)

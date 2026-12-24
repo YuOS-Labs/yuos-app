@@ -18,11 +18,8 @@ use cosmic::cosmic_theme::palette::{FromColor, Hsv, Srgb};
 use cosmic::cosmic_theme::{CornerRadii, Density, ThemeBuilder, ThemeMode};
 #[cfg(feature = "xdg-portal")]
 use cosmic::iced::Subscription;
-use cosmic::iced::core::{Alignment, Length};
 use crate::widget::text;
-use cosmic::widget::{
-    button, color_picker::ColorPickerUpdate, container, row, settings, space::horizontal,
-};
+use cosmic::widget::{color_picker::ColorPickerUpdate, settings, space::horizontal};
 use cosmic::{Apply, Element, Task, widget};
 #[cfg(feature = "wayland")]
 use cosmic_panel_config::CosmicPanelConfig;
@@ -754,15 +751,15 @@ impl page::Page<crate::pages::Message> for Page {
 
     #[cfg(feature = "xdg-portal")]
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let content = row::with_capacity(2)
-            .spacing(self.theme_manager.builder().spacing.space_xxs)
-            .push(crate::widget::standard_button(fl!("import")).on_press(Message::StartImport))
-            .push(crate::widget::standard_button(fl!("export")).on_press(Message::StartExport))
-            .apply(container)
-            .width(Length::Fill)
-            .align_x(Alignment::End)
-            .apply(Element::from)
-            .map(crate::pages::Message::Appearance);
+        let content = crate::widget::button_bar([
+            crate::widget::standard_button(fl!("import"))
+                .on_press(Message::StartImport)
+                .into(),
+            crate::widget::standard_button(fl!("export"))
+                .on_press(Message::StartExport)
+                .into(),
+        ])
+        .map(crate::pages::Message::Appearance);
 
         Some(content)
     }
@@ -834,7 +831,7 @@ pub fn window_management() -> Section<crate::pages::Message> {
             crate::widget::yuos_section()
                 .title(&section.title)
                 .add(settings::item::builder(&descriptions[active_hint]).control(
-                    widget::spin_button(
+                    crate::widget::input_box(widget::spin_button(
                         page.theme_manager.builder().active_hint.to_string(),
                         &descriptions[active_hint],
                         page.theme_manager.builder().active_hint,
@@ -842,10 +839,10 @@ pub fn window_management() -> Section<crate::pages::Message> {
                         0,
                         64,
                         Message::WindowHintSize,
-                    ),
+                    )),
                 ))
-                .add(
-                    settings::item::builder(&descriptions[gaps]).control(widget::spin_button(
+                .add(settings::item::builder(&descriptions[gaps]).control(
+                    crate::widget::input_box(widget::spin_button(
                         page.theme_manager.builder().gaps.1.to_string(),
                         &descriptions[gaps],
                         page.theme_manager.builder().gaps.1,
@@ -854,7 +851,7 @@ pub fn window_management() -> Section<crate::pages::Message> {
                         500,
                         Message::GapSize,
                     )),
-                )
+                ))
                 .apply(Element::from)
                 .map(crate::pages::Message::Appearance)
         })
@@ -876,13 +873,15 @@ pub fn experimental() -> Section<crate::pages::Message> {
 
             let system_font = crate::widget::go_next_with_item(
                 &descriptions[interface_font_txt],
-                text::body(page.drawer.current_font_family(&ContextView::SystemFont)),
+                text::body(page.drawer.current_font_family(&ContextView::SystemFont))
+                    .class(crate::theme::secondary_text()),
                 Message::DrawerOpen(ContextView::SystemFont),
             );
 
             let mono_font = crate::widget::go_next_with_item(
                 &descriptions[monospace_font_txt],
-                text::body(page.drawer.current_font_family(&ContextView::MonospaceFont)),
+                text::body(page.drawer.current_font_family(&ContextView::MonospaceFont))
+                    .class(crate::theme::secondary_text()),
                 Message::DrawerOpen(ContextView::MonospaceFont),
             );
 
@@ -922,9 +921,11 @@ pub fn reset_button() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
             if page.can_reset {
-                crate::widget::standard_button(&descriptions[reset_to_default])
-                    .on_press(Message::Reset)
-                    .into()
+                crate::widget::button_bar([crate::widget::standard_button(
+                    &descriptions[reset_to_default],
+                )
+                .on_press(Message::Reset)
+                .into()])
             } else {
                 horizontal().width(1.).apply(Element::from)
             }

@@ -361,15 +361,13 @@ impl Page {
 
     fn auth_dialog(&self) -> Option<Element<'_, Message>> {
         let auth = self.auth.as_ref()?;
-        let mut input = widget::text_input::secure_input(
+        let mut input = crate::widget::secure_field(
             fl!("passwords-unlock-password"),
             &auth.password,
             None,
             true,
         )
-        .id(PASSWORD_INPUT.clone())
-        .style(crate::theme::text_input())
-        .size(13.0);
+        .id(PASSWORD_INPUT.clone());
         if !auth.checking {
             input = input
                 .on_input(Message::AuthPassword)
@@ -378,23 +376,14 @@ impl Page {
         let mut controls = column::with_capacity(2).spacing(8).push(input);
         if auth.failed {
             controls = controls.push(
-                text::caption(fl!("passwords-unlock-wrong"))
-                    .size(12.0)
-                    .class(crate::theme::danger_text()),
+                text::caption(fl!("passwords-unlock-wrong")).class(crate::theme::danger_text()),
             );
         }
-        let unlock = button::custom(
-            container(text::body(fl!("passwords-unlock-confirm")).size(13.0)).padding([4, 14]),
-        )
-        .padding(0)
-        .class(crate::theme::primary_button())
-        .on_press_maybe((!auth.checking && !auth.password.is_empty()).then_some(Message::AuthSubmit));
-        let cancel = button::custom(
-            container(text::body(fl!("cancel")).size(13.0)).padding([4, 14]),
-        )
-        .padding(0)
-        .class(crate::theme::secondary_button())
-        .on_press(Message::AuthCancel);
+        let unlock = crate::widget::suggested_button(fl!("passwords-unlock-confirm"))
+            .on_press_maybe(
+                (!auth.checking && !auth.password.is_empty()).then_some(Message::AuthSubmit),
+            );
+        let cancel = crate::widget::standard_button(fl!("cancel")).on_press(Message::AuthCancel);
         Some(
             crate::widget::dialog()
                 .title(fl!("passwords-unlock-title"))
@@ -720,17 +709,14 @@ impl Page {
         } else {
             self.draft_agent_access.as_str()
         };
-        let choices = ["allow", "ask", "deny"].into_iter().map(|option| {
-            button::custom(text::caption(agent_access_label(option)))
-                .padding([3, 10])
-                .selected(access == option)
-                .class(crate::theme::segment_button(access == option))
-                .on_press(Message::DraftAgentAccess(option.into()))
-                .into()
-        });
-        let access_control = container(row::with_children(choices).spacing(2))
-            .padding(2)
-            .class(crate::theme::segment_track());
+        let access_control =
+            crate::widget::segmented_control(["allow", "ask", "deny"].into_iter().map(|option| {
+                (
+                    agent_access_label(option),
+                    access == option,
+                    Message::DraftAgentAccess(option.into()),
+                )
+            }));
 
         crate::widget::yuos_list_column()
             .add(settings::flex_item(
@@ -747,24 +733,19 @@ impl Page {
             ))
             .add(settings::flex_item(
                 fl!("passwords-password"),
-                widget::text_input::secure_input(
+                crate::widget::secure_field(
                     "",
                     &self.draft_password,
                     Some(Message::DraftTogglePassword),
                     !self.draft_show_password,
                 )
-                .style(crate::theme::text_input())
-                .size(13.0)
                 .on_input(Message::DraftPassword)
                 .width(Length::Fixed(280.0)),
             ))
             .add(settings::flex_item(fl!("passwords-agent-access"), access_control))
-            .add(
-                row::with_capacity(2)
-                    .push(space().width(Length::Fill))
-                    .push(crate::widget::suggested_button(fl!("save")).on_press(Message::SaveNew))
-                    .align_y(Alignment::Center),
-            )
+            .add(crate::widget::button_bar([crate::widget::suggested_button(fl!("save"))
+                .on_press(Message::SaveNew)
+                .into()]))
             .into()
     }
 
@@ -861,52 +842,44 @@ impl Page {
             name: name(),
         });
 
-        let more = crate::widget::icon_action("view-more-symbolic");
-        let more: Element<'a, Message> = if self.menu.as_deref() == Some(key.as_str()) {
-            let mut menu = column::with_capacity(6).width(Length::Fixed(200.0));
-            if let Some(current) = access {
-                menu = menu.push(
-                    container(
-                        text::caption(fl!("passwords-agent-access"))
-                            .class(crate::theme::secondary_text()),
-                    )
-                    .padding([4, 8]),
-                );
-                for option in ["allow", "ask", "deny"] {
-                    menu = menu.push(menu_item(
-                        agent_access_label(option),
-                        current == option,
-                        false,
-                        Message::SetAccess {
-                            namespace: namespace(),
-                            name: name(),
-                            access: option.into(),
-                        },
-                    ));
-                }
-                menu = menu.push(container(widget::divider::horizontal::light()).padding([4, 0]));
-            }
-            menu = menu.push(menu_item(
-                fl!("passwords-delete"),
-                false,
-                true,
-                Message::Delete {
-                    namespace: namespace(),
-                    name: name(),
-                },
-            ));
-            widget::popover(more.on_press(Message::Menu(None)))
-                .position(widget::popover::Position::Bottom)
-                .on_close(Message::Menu(None))
-                .popup(
-                    container(menu)
-                        .padding(4)
-                        .class(cosmic::theme::Container::Dropdown),
+        let mut menu = Vec::with_capacity(6);
+        if let Some(current) = access {
+            menu.push(
+                container(
+                    text::caption(fl!("passwords-agent-access"))
+                        .class(crate::theme::secondary_text()),
                 )
-                .into()
-        } else {
-            more.on_press(Message::Menu(Some(key.clone()))).into()
-        };
+                .padding([4, 8])
+                .into(),
+            );
+            for option in ["allow", "ask", "deny"] {
+                menu.push(menu_item(
+                    agent_access_label(option),
+                    current == option,
+                    false,
+                    Message::SetAccess {
+                        namespace: namespace(),
+                        name: name(),
+                        access: option.into(),
+                    },
+                ));
+            }
+            menu.push(crate::widget::menu_rule());
+        }
+        menu.push(menu_item(
+            fl!("passwords-delete"),
+            false,
+            true,
+            Message::Delete {
+                namespace: namespace(),
+                name: name(),
+            },
+        ));
+        let more = crate::widget::more_menu(
+            self.menu.as_deref() == Some(key.as_str()),
+            |open| Message::Menu(open.then(|| key.clone())),
+            menu,
+        );
 
         row::with_capacity(5)
             .spacing(12)
@@ -925,23 +898,13 @@ fn group<'a>(
     rows: Vec<Element<'a, Message>>,
     empty: Option<String>,
 ) -> Element<'a, Message> {
-    let mut list = crate::widget::yuos_list_column();
+    let mut section = crate::widget::yuos_section().title(title);
     if rows.is_empty()
         && let Some(empty) = empty
     {
-        list = list.add(text::caption(empty).class(crate::theme::secondary_text()));
+        section = section.add(text::caption(empty).class(crate::theme::secondary_text()));
     }
-    for row in rows {
-        list = list.add(row);
-    }
-    column::with_capacity(2)
-        .spacing(8)
-        .push(
-            container(text::caption_heading(title).class(crate::theme::secondary_text()))
-                .padding([0, 4]),
-        )
-        .push(list)
-        .into()
+    section.extend(rows).into()
 }
 
 fn menu_item<'a>(

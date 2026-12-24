@@ -1,10 +1,4 @@
-use cosmic::{
-    Apply, Element, Task,
-    app::ContextDrawer,
-    cosmic_config::CosmicConfigEntry,
-    iced::{Alignment, Length},
-    widget::{button, container, row},
-};
+use cosmic::{Element, Task, app::ContextDrawer, cosmic_config::CosmicConfigEntry};
 use cosmic_panel_config::CosmicPanelConfig;
 use yuos_settings_page::{self as page, Section, section};
 use slotmap::{Key, SlotMap};
@@ -91,33 +85,28 @@ impl page::Page<crate::pages::Message> for Page {
     }
 
     fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let space_xxs = cosmic::theme::active().cosmic().spacing.space_xxs;
-        let content = row::with_capacity(2)
-            .spacing(space_xxs)
-            .push(
-                crate::widget::standard_button(fl!("add-applet"))
-                    .on_press(Message(applets_inner::Message::AddAppletDrawer)),
-            )
-            .apply(container)
-            .width(Length::Fill)
-            .align_x(Alignment::End)
-            .apply(Element::from)
-            .map(crate::pages::Message::DockApplet);
+        let content = crate::widget::button_bar([crate::widget::standard_button(fl!("add-applet"))
+            .on_press(Message(applets_inner::Message::AddAppletDrawer))
+            .into()])
+        .map(crate::pages::Message::DockApplet);
 
         Some(content)
     }
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
-        Some(cosmic::app::context_drawer(
-            match self.inner.context {
-                Some(ContextDrawerVariant::AddApplet) => self
-                    .inner
-                    .add_applet_view(|msg| crate::pages::Message::DockApplet(Message(msg))),
+        Some(
+            cosmic::app::context_drawer(
+                match self.inner.context {
+                    Some(ContextDrawerVariant::AddApplet) => self
+                        .inner
+                        .add_applet_view(|msg| crate::pages::Message::DockApplet(Message(msg))),
 
-                None => return None,
-            },
-            crate::pages::Message::CloseContextDrawer,
-        ))
+                    None => return None,
+                },
+                crate::pages::Message::CloseContextDrawer,
+            )
+            .title(fl!("add-applet")),
+        )
     }
 
     fn set_id(&mut self, entity: yuos_settings_page::Entity) {

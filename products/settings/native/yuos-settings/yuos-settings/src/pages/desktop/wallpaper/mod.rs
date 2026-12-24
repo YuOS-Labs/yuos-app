@@ -18,18 +18,16 @@ use crate::widget::text;
 #[cfg(feature = "xdg-portal")]
 use cosmic::{
     Apply, Element, Task,
-    iced::core::text::{Ellipsize, EllipsizeHeightLimit},
     widget::{ColorPickerModel, color_picker::ColorPickerUpdate, icon},
 };
 use cosmic::{app::ContextDrawer, iced::runtime::core::image::Handle as ImageHandle};
 use cosmic::{
     iced::Subscription,
     widget::{
-        button, dropdown, row,
+        dropdown, row,
         segmented_button::{self, SingleSelectModel},
         settings,
         space::horizontal as horizontal_space,
-        tab_bar,
     },
 };
 use cosmic::{
@@ -1458,9 +1456,9 @@ pub fn settings() -> Section<crate::pages::Message> {
             let lock_screen = page.lock_screen();
 
             children.push(
-                cosmic::widget::segmented_control::horizontal(&page.targets)
-                    .minimum_button_width(0)
-                    .on_activate(Message::Target)
+                crate::widget::segmented_model(&page.targets, Message::Target)
+                    .apply(cosmic::widget::container)
+                    .center_x(Length::Fill)
                     .into(),
             );
 
@@ -1524,10 +1522,9 @@ pub fn settings() -> Section<crate::pages::Message> {
 
                 children.push(element.into());
             } else if page.show_tab_bar {
-                let element = tab_bar::horizontal(&page.outputs)
-                    .button_alignment(Alignment::Center)
-                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-                    .on_activate(Message::Output);
+                let element = crate::widget::segmented_model(&page.outputs, Message::Output)
+                    .apply(cosmic::widget::container)
+                    .center_x(Length::Fill);
 
                 children.push(element.into());
             }
@@ -1615,9 +1612,7 @@ pub fn settings() -> Section<crate::pages::Message> {
                         (fl!("add-image"), Message::ImageAddDialog)
                     };
 
-                    let button = button::link(text).trailing_icon(true).on_press(message);
-
-                    Some(button)
+                    Some(crate::widget::standard_button(text).on_press(message))
                 } else {
                     None
                 };

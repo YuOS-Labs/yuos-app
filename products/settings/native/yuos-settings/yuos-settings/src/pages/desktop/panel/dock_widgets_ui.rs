@@ -283,42 +283,10 @@ fn preview_well_style(light_bar: bool) -> theme::Container<'static> {
             } else {
                 Color::from_rgba(1.0, 1.0, 1.0, 0.09)
             },
-            radius: 10.0.into(),
+            radius: 4.0.into(),
             width: 1.0,
         },
         ..Default::default()
-    })
-}
-
-fn studio_card_style(added: bool) -> theme::Container<'static> {
-    theme::Container::custom(move |theme: &Theme| {
-        let dark = theme.cosmic().is_dark;
-        let accent: Color = theme.cosmic().accent.base.into();
-        cosmic::widget::container::Style {
-            background: Some(Background::Color(if dark {
-                if added {
-                    Color::from_rgb8(0x2C, 0x2E, 0x34)
-                } else {
-                    Color::from_rgb8(0x26, 0x27, 0x2B)
-                }
-            } else if added {
-                Color::from_rgb8(0xF3, 0xF6, 0xFC)
-            } else {
-                Color::from_rgb8(0xF7, 0xF7, 0xF9)
-            })),
-            border: Border {
-                color: if added {
-                    Color { a: 0.42, ..accent }
-                } else if dark {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.08)
-                } else {
-                    Color::from_rgba(0.0, 0.0, 0.0, 0.06)
-                },
-                radius: 12.0.into(),
-                width: 1.0,
-            },
-            ..Default::default()
-        }
     })
 }
 
@@ -668,7 +636,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         container(card_col)
                             .padding(10)
                             .width(Length::FillPortion(1))
-                            .class(studio_card_style(in_dock || on_desktop)),
+                            .class(crate::theme::choice_card(in_dock || on_desktop)),
                     );
                 }
 

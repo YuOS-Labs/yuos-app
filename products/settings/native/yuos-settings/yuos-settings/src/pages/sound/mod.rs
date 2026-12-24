@@ -284,11 +284,11 @@ fn input() -> Section<crate::pages::Message> {
             let volume_control = widget::row::with_capacity(4)
                 .align_y(Alignment::Center)
                 .push(
-                    widget::button::icon(widget::icon::from_name(if page.model.source_mute {
+                    crate::widget::icon_action(if page.model.source_mute {
                         "microphone-sensitivity-muted-symbolic"
                     } else {
                         "audio-input-microphone-symbolic"
-                    }))
+                    })
                     .on_press(Message::ToggleSourceMute.into()),
                 )
                 .push(
@@ -363,10 +363,10 @@ fn output() -> Section<crate::pages::Message> {
             let volume_control = widget::row::with_capacity(4)
                 .align_y(Alignment::Center)
                 .push(
-                    widget::button::icon(if page.model.sink_mute {
-                        widget::icon::from_name("audio-volume-muted-symbolic")
+                    crate::widget::icon_action(if page.model.sink_mute {
+                        "audio-volume-muted-symbolic"
                     } else {
-                        widget::icon::from_name("audio-volume-high-symbolic")
+                        "audio-volume-high-symbolic"
                     })
                     .on_press(Message::ToggleSinkMute.into()),
                 )
@@ -453,24 +453,12 @@ fn device_profiles() -> Section<crate::pages::Message> {
     Section::default()
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
-            let descriptions = &section.descriptions;
-            let button = widget::row::with_children(vec![
-                horizontal_space().into(),
-                widget::icon::from_name("go-next-symbolic").size(16).into(),
-            ]);
-
-            let device_profiles = settings::item::builder(&*descriptions[button_txt])
-                .control(button)
-                .spacing(16)
-                .apply(widget::container)
-                .width(Length::Fill)
-                .apply(widget::button::custom)
-                .width(Length::Fill)
-                .class(cosmic::theme::Button::Transparent)
-                .on_press(crate::pages::Message::Page(page.device_profiles))
-                .width(Length::Fill);
-
-            crate::widget::yuos_section().add(device_profiles).into()
+            crate::widget::yuos_section()
+                .add(crate::widget::go_next_item(
+                    &section.descriptions[button_txt],
+                    crate::pages::Message::Page(page.device_profiles),
+                ))
+                .into()
         })
 }
 

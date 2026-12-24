@@ -8,8 +8,8 @@ use std::sync::Arc;
 use crate::pages::applications::installed_apps::{self, DesktopApp, app_icon};
 use crate::widget::selection_context_item;
 use cosmic::app::{ContextDrawer, context_drawer};
-use cosmic::iced::{Alignment, Length};
-use cosmic::widget::{self, button};
+use cosmic::iced::Length;
+use cosmic::widget;
 use cosmic::{Apply, Element};
 use cosmic::cosmic_config::{self, ConfigGet, ConfigSet};
 use yuos_settings_page::Section;
@@ -387,7 +387,7 @@ impl Page {
     }
 
     fn add_app_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
-        let mut list = widget::list_column::with_capacity(self.apps.len());
+        let mut list = crate::widget::yuos_list_column();
 
         for app in &self.apps {
             if !self.app_languages.contains_key(&app.id) {
@@ -408,7 +408,7 @@ impl Page {
     }
 
     fn add_language_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
-        let mut list = widget::list_column::with_capacity(UI_LANGUAGES.len());
+        let mut list = crate::widget::yuos_list_column();
 
         for (code, name) in UI_LANGUAGES {
             let is_added = self
@@ -504,7 +504,7 @@ impl Page {
     }
 
     fn region_view(&self) -> cosmic::Element<'_, crate::pages::Message> {
-        let mut list = widget::list_column::with_capacity(self.available_regions.len());
+        let mut list = crate::widget::yuos_list_column();
 
         let search_input = &self.region_search.trim().to_lowercase();
 
@@ -536,11 +536,7 @@ impl page::AutoBind<crate::pages::Message> for Page {}
 
 mod preferred_languages {
     use super::{Message, UI_LANGUAGES};
-    use cosmic::{
-        Apply,
-        iced::{Alignment, Length},
-        widget,
-    };
+    use cosmic::{Apply, widget};
     use yuos_settings_page::Section;
 
     pub fn section() -> Section<crate::pages::Message> {
@@ -553,11 +549,14 @@ mod preferred_languages {
             .title(fl!("preferred-languages"))
             .descriptions(descriptions)
             .view::<super::Page>(move |_binder, page, section| {
-                let title = crate::widget::text::body(&section.title).font(cosmic::font::bold());
-
-                let description = crate::widget::text::body(&section.descriptions[pref_lang_desc]);
-
-                let mut content = crate::widget::yuos_section();
+                let mut content =
+                    crate::widget::yuos_section()
+                        .title(&section.title)
+                        .add(super::add_row(
+                            &section.descriptions[pref_lang_desc],
+                            &section.descriptions[add_lang_txt],
+                            Message::AddLanguageContext,
+                        ));
 
                 if let Some((_config, locales)) = page.config.as_ref() {
                     for (id, locale) in locales.iter().enumerate() {
@@ -571,19 +570,11 @@ mod preferred_languages {
                     }
                 }
 
-                let add_language_button =
-                    crate::widget::standard_button(&section.descriptions[add_lang_txt])
-                        .on_press(Message::AddLanguageContext)
-                        .apply(widget::container)
-                        .width(Length::Fill)
-                        .align_x(Alignment::End);
-
-                widget::column::with_capacity(5)
-                    .push(title)
-                    .push(description)
+                widget::column::with_capacity(2)
                     .push(content)
-                    .push(add_language_button)
-                    .push_maybe(page.error.as_deref().map(crate::widget::text::body))
+                    .push_maybe(page.error.as_deref().map(|error| {
+                        crate::widget::text::caption(error).class(crate::theme::danger_text())
+                    }))
                     .spacing(cosmic::theme::spacing().space_xxs)
                     .apply(cosmic::Element::from)
                     .map(Into::into)
@@ -612,11 +603,14 @@ mod app_languages {
             .view::<super::Page>(move |_binder, page, section| {
                 let spacing = cosmic::theme::spacing();
 
-                let title = crate::widget::text::body(&section.title).font(cosmic::font::bold());
-
-                let description = crate::widget::text::body(&section.descriptions[app_lang_desc]);
-
-                let mut content = None;
+                let mut content =
+                    crate::widget::yuos_section()
+                        .title(&section.title)
+                        .add(super::add_row(
+                            &section.descriptions[app_lang_desc],
+                            &section.descriptions[add_app_txt],
+                            Message::AddAppContext,
+                        ));
 
                 for app in &page.apps {
                     let Some(language) = page.app_languages.get(&app.id) else {
@@ -641,24 +635,10 @@ mod app_languages {
                         .align_y(Alignment::Center)
                         .spacing(spacing.space_xs);
 
-                    content = Some(content.unwrap_or_else(crate::widget::yuos_section).add(row));
+                    content = content.add(row);
                 }
 
-                let add_app_button =
-                    crate::widget::standard_button(&section.descriptions[add_app_txt])
-                        .on_press(Message::AddAppContext)
-                        .apply(widget::container)
-                        .width(Length::Fill)
-                        .align_x(Alignment::End);
-
-                widget::column::with_capacity(4)
-                    .push(title)
-                    .push(description)
-                    .push_maybe(content)
-                    .push(add_app_button)
-                    .spacing(spacing.space_xxs)
-                    .apply(cosmic::Element::from)
-                    .map(Into::into)
+                content.apply(cosmic::Element::from).map(Into::into)
             })
     }
 }
@@ -684,51 +664,12 @@ mod formatting {
             .view::<super::Page>(move |_binder, page, section| {
                 let desc = &section.descriptions;
 
-                let dates = widget::row::with_capacity(2)
-                    .push(crate::widget::text::body(&desc[dates_txt]))
-                    .push(crate::widget::text::body(page.formatted_date()).font(cosmic::font::bold()))
-                    .spacing(4);
-
-                let time = widget::row::with_capacity(2)
-                    .push(crate::widget::text::body(&desc[time_txt]))
-                    .push(crate::widget::text::body(page.formatted_time()).font(cosmic::font::bold()))
-                    .spacing(4);
-
-                let dates_and_times = widget::row::with_capacity(2)
-                    .push(crate::widget::text::body(&desc[date_and_time_txt]))
-                    .push(
-                        crate::widget::text::body(page.formatted_dates_and_times())
-                            .font(cosmic::font::bold()),
+                let example = |label: usize, value: String| {
+                    widget::settings::item(
+                        &desc[label],
+                        crate::widget::text::body(value).class(crate::theme::secondary_text()),
                     )
-                    .spacing(4);
-
-                let numbers = widget::row::with_capacity(2)
-                    .push(crate::widget::text::body(&desc[numbers_txt]))
-                    .push(crate::widget::text::body(page.formatted_numbers()).font(cosmic::font::bold()))
-                    .spacing(4);
-
-                // TODO: Display measurement and paper demos
-
-                // let measurement = widget::row::with_capacity(2)
-                //     .push(crate::widget::text::body(measurement_label.clone()))
-                //     .push(crate::widget::text::body("").font(cosmic::font::bold()))
-                //     .spacing(4);
-
-                // let paper = widget::row::with_capacity(2)
-                //     .push(crate::widget::text::body(paper_label.clone()))
-                //     .push(crate::widget::text::body("").font(cosmic::font::bold()))
-                //     .spacing(4);
-
-                let formatted_demo = widget::column::with_capacity(6)
-                    .push(dates)
-                    .push(time)
-                    .push(dates_and_times)
-                    .push(numbers)
-                    // .push(measurement)
-                    // .push(paper)
-                    .spacing(4)
-                    .padding(5.0)
-                    .apply(|column| widget::settings::item_row(vec![column.into()]));
+                };
 
                 let region = page
                     .region
@@ -738,14 +679,17 @@ mod formatting {
 
                 let select_region = crate::widget::go_next_with_item(
                     &desc[region_txt],
-                    crate::widget::text::body(region),
+                    crate::widget::text::body(region).class(crate::theme::secondary_text()),
                     Message::RegionContext,
                 );
 
                 crate::widget::yuos_section()
                     .title(&desc[formatting_txt])
-                    .add(formatted_demo)
                     .add(select_region)
+                    .add(example(dates_txt, page.formatted_date()))
+                    .add(example(time_txt, page.formatted_time()))
+                    .add(example(date_and_time_txt, page.formatted_dates_and_times()))
+                    .add(example(numbers_txt, page.formatted_numbers()))
                     .apply(cosmic::Element::from)
                     .map(Into::into)
             })
@@ -887,14 +831,52 @@ fn ui_languages(saved: &[String]) -> Vec<String> {
     languages
 }
 
+/// First row of a list that can grow: what it does, and the button adding to it.
+fn add_row<'a>(description: &'a str, label: &'a str, message: Message) -> Element<'a, Message> {
+    widget::settings::item_row(vec![
+        crate::widget::text::caption(description)
+            .class(crate::theme::secondary_text())
+            .width(Length::Fill)
+            .into(),
+        crate::widget::standard_button(label)
+            .on_press(message)
+            .into(),
+    ])
+    .into()
+}
+
 fn language_element(
     id: usize,
     description: String,
     expanded_source_popover: Option<usize>,
 ) -> cosmic::Element<'static, Message> {
-    let expanded = expanded_source_popover.is_some_and(|expanded_id| expanded_id == id);
+    let item = |label: String, destructive: bool, context: SourceContext| {
+        crate::widget::menu_item(label, destructive, Message::SourceContext(context))
+    };
+    let menu = crate::widget::more_menu(
+        expanded_source_popover == Some(id),
+        |open| Message::ExpandLanguagePopover(open.then_some(id)),
+        vec![
+            item(
+                fl!("keyboard-sources", "move-up"),
+                false,
+                SourceContext::MoveUp(id),
+            ),
+            item(
+                fl!("keyboard-sources", "move-down"),
+                false,
+                SourceContext::MoveDown(id),
+            ),
+            crate::widget::menu_rule(),
+            item(
+                fl!("keyboard-sources", "remove"),
+                true,
+                SourceContext::Remove(id),
+            ),
+        ],
+    );
 
-    widget::settings::item(description, popover_button(id, expanded)).into()
+    widget::settings::item(description, menu).into()
 }
 
 fn localized_iso_codes(locale: &locale::Locale) -> (String, String) {
@@ -918,69 +900,6 @@ fn localized_locale(locale: &locale::Locale, lang_code: String) -> SystemLocale 
         display_name: format!("{language} ({country})"),
         region_name: fl!("region-name", region = country, language = language),
     }
-}
-
-fn popover_button(id: usize, expanded: bool) -> Element<'static, Message> {
-    let on_press = Message::ExpandLanguagePopover(if expanded { None } else { Some(id) });
-
-    let button = button::icon(widget::icon::from_name("view-more-symbolic"))
-        .extra_small()
-        .on_press(on_press);
-
-    if expanded {
-        widget::popover(button)
-            .position(widget::popover::Position::Bottom)
-            .popup(popover_menu(id))
-            .on_close(Message::ExpandLanguagePopover(None))
-            .into()
-    } else {
-        button.into()
-    }
-}
-
-fn popover_menu(id: usize) -> Element<'static, Message> {
-    widget::column::with_children([
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "move-up"),
-            SourceContext::MoveUp,
-        ),
-        widget::divider::horizontal::default()
-            .apply(widget::container)
-            .padding([0, 8])
-            .into(),
-        popover_menu_row(
-            id,
-            fl!("keyboard-sources", "move-down"),
-            SourceContext::MoveDown,
-        ),
-        widget::divider::horizontal::default()
-            .apply(widget::container)
-            .padding([0, 8])
-            .into(),
-        popover_menu_row(id, fl!("keyboard-sources", "remove"), SourceContext::Remove),
-    ])
-    .width(Length::Fixed(200.0))
-    .apply(widget::container)
-    .padding(cosmic::theme::spacing().space_xxs)
-    .class(cosmic::theme::Container::Dropdown)
-    .into()
-}
-
-fn popover_menu_row(
-    id: usize,
-    label: String,
-    message: impl Fn(usize) -> SourceContext + 'static,
-) -> cosmic::Element<'static, Message> {
-    let spacing = cosmic::theme::spacing();
-    crate::widget::text::body(label)
-        .align_y(Alignment::Center)
-        .apply(button::custom)
-        .padding([spacing.space_xxxs, spacing.space_xs])
-        .width(Length::Fill)
-        .class(cosmic::theme::Button::MenuItem)
-        .on_press(Message::SourceContext(message(id)))
-        .apply(Element::from)
 }
 
 /// No valid password was entered, so the locale stays as it was.

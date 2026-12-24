@@ -115,7 +115,7 @@ impl Trim {
             .width(Length::Fixed(WIDTH))
             .height(Length::Fixed(WIDTH * 9.0 / 16.0))
             .content_fit(ContentFit::Cover)
-            .border_radius([12.0; 4]);
+            .border_radius([4.0; 4]);
 
         let strip = row::with_children(
             self.frames

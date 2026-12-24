@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use cosmic::iced::{Alignment, Length};
-use cosmic::widget::{button, column, container, row};
+use cosmic::widget::{column, row};
 use cosmic::{Element, Task};
 use serde::{Deserialize, Serialize};
 
@@ -265,11 +265,8 @@ impl State {
             return Some(self.model_row(entry));
         }
         if self.load_error {
-            let retry_btn = compact_button(
-                fl!("agent-models-retry"),
-                crate::theme::secondary_button(),
-                (!self.busy).then_some(Message::Refresh),
-            );
+            let retry_btn = crate::widget::standard_button(fl!("agent-models-retry"))
+                .on_press_maybe((!self.busy).then_some(Message::Refresh));
             return Some(
                 row::with_capacity(2)
                     .spacing(12)
@@ -351,11 +348,8 @@ impl State {
                         .class(crate::theme::progress_bar_style()),
                 )
                 .push(text::caption(label).size(11.5).class(crate::theme::secondary_text()));
-            let cancel_btn = compact_button(
-                fl!("cancel"),
-                crate::theme::secondary_button(),
-                (!self.busy).then_some(Message::Cancel),
-            );
+            let cancel_btn = crate::widget::standard_button(fl!("cancel"))
+                .on_press_maybe((!self.busy).then_some(Message::Cancel));
             row::with_capacity(2)
                 .spacing(8)
                 .align_y(Alignment::Center)
@@ -366,11 +360,8 @@ impl State {
             let installed =
                 text::caption(fl!("agent-models-installed")).class(crate::theme::secondary_text());
             if entry.managed {
-                let remove_btn = compact_button(
-                    fl!("agent-models-remove"),
-                    crate::theme::danger_soft_button(),
-                    (!any_busy).then(|| Message::Remove(entry.id.clone())),
-                );
+                let remove_btn = crate::widget::destructive_button(fl!("agent-models-remove"))
+                    .on_press_maybe((!any_busy).then(|| Message::Remove(entry.id.clone())));
                 row::with_capacity(2)
                     .spacing(10)
                     .align_y(Alignment::Center)
@@ -386,11 +377,9 @@ impl State {
             } else {
                 fl!("agent-models-download")
             };
-            compact_button(
-                label,
-                crate::theme::primary_button(),
-                (!any_busy).then(|| Message::Download(entry.id.clone())),
-            )
+            crate::widget::suggested_button(label)
+                .on_press_maybe((!any_busy).then(|| Message::Download(entry.id.clone())))
+                .into()
         };
 
         row::with_capacity(2)
@@ -401,25 +390,6 @@ impl State {
             .push(control)
             .into()
     }
-}
-
-fn compact_button<'a>(
-    label: String,
-    style: cosmic::theme::Button,
-    on_press: Option<Message>,
-) -> Element<'a, Message> {
-    let mut btn = button::custom(
-        container(text::body(label).size(13.0))
-            .padding([3, 12])
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center),
-    )
-    .padding(0)
-    .class(style);
-    if let Some(msg) = on_press {
-        btn = btn.on_press(msg);
-    }
-    btn.into()
 }
 
 fn error_summary(kind: Option<&str>) -> String {

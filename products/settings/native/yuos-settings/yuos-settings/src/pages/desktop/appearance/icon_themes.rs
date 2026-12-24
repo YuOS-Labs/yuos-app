@@ -7,8 +7,8 @@ use super::Message;
 use crate::widget::text;
 use cosmic::{
     Element,
-    iced::{Background, Length},
-    widget::{button, icon},
+    iced::{Alignment, Length},
+    widget::icon,
 };
 use tokio::io::AsyncBufReadExt;
 
@@ -29,84 +29,31 @@ pub fn button(
     selected: bool,
     callback: impl Fn(usize) -> super::Message,
 ) -> Element<'static, Message> {
-    let theme = cosmic::theme::active();
-    let theme = theme.cosmic();
-    let background = Background::Color(theme.palette.neutral_4.into());
+    let spacing = cosmic::theme::spacing();
+    // TODO: Maybe allow choosable sizes/zooming
+    let preview = |handles: &[icon::Handle]| {
+        cosmic::widget::row::with_children(
+            handles
+                .iter()
+                .cloned()
+                .map(|handle| handle.icon().size(ICON_THUMB_SIZE).into())
+                .collect::<Vec<_>>(),
+        )
+        .spacing(spacing.space_xxxs)
+    };
+    let (top, bottom) = handles.split_at(ICON_PREV_ROW.min(handles.len()));
 
     cosmic::widget::column::with_capacity(2)
         .push(
-            cosmic::widget::button::custom_image_button(
-                cosmic::widget::column::with_children([
-                    cosmic::widget::row::with_capacity(ICON_PREV_ROW)
-                        .extend(
-                            handles
-                                .iter()
-                                .take(ICON_PREV_ROW)
-                                .cloned()
-                                // TODO: Maybe allow choosable sizes/zooming
-                                .map(|handle| handle.icon().size(ICON_THUMB_SIZE).into()),
-                        )
-                        .spacing(theme.space_xxxs())
-                        .into(),
-                    cosmic::widget::row::with_capacity(ICON_PREV_ROW)
-                        .extend(
-                            handles
-                                .iter()
-                                .skip(ICON_PREV_ROW)
-                                .cloned()
-                                // TODO: Maybe allow choosable sizes/zooming
-                                .map(|handle| handle.icon().size(ICON_THUMB_SIZE).into()),
-                        )
-                        .spacing(theme.space_xxxs())
-                        .into(),
-                ])
-                .spacing(theme.space_xxxs()),
-                None,
+            cosmic::widget::button::custom(
+                cosmic::widget::column::with_capacity(2)
+                    .push(preview(top))
+                    .push(preview(bottom))
+                    .spacing(spacing.space_xxxs),
             )
             .on_press(callback(id))
-            .selected(selected)
-            .padding(theme.space_xs())
-            // Image button's style mostly works, but it needs a background to fit the design
-            .class(button::ButtonClass::Custom {
-                active: Box::new(move |focused, theme| {
-                    let mut appearance = <cosmic::theme::Theme as button::Catalog>::active(
-                        theme,
-                        focused,
-                        selected,
-                        &cosmic::theme::Button::Image,
-                    );
-                    appearance.background = Some(background);
-                    appearance
-                }),
-                disabled: Box::new(move |theme| {
-                    let mut appearance = <cosmic::theme::Theme as button::Catalog>::disabled(
-                        theme,
-                        &cosmic::theme::Button::Image,
-                    );
-                    appearance.background = Some(background);
-                    appearance
-                }),
-                hovered: Box::new(move |focused, theme| {
-                    let mut appearance = <cosmic::theme::Theme as button::Catalog>::hovered(
-                        theme,
-                        focused,
-                        selected,
-                        &cosmic::theme::Button::Image,
-                    );
-                    appearance.background = Some(background);
-                    appearance
-                }),
-                pressed: Box::new(move |focused, theme| {
-                    let mut appearance = <cosmic::theme::Theme as button::Catalog>::pressed(
-                        theme,
-                        focused,
-                        selected,
-                        &cosmic::theme::Button::Image,
-                    );
-                    appearance.background = Some(background);
-                    appearance
-                }),
-            }),
+            .padding(spacing.space_xs)
+            .class(crate::theme::mode_card_button(selected)),
         )
         .push(
             text::body(if name.len() > ICON_NAME_TRUNC {
@@ -114,9 +61,11 @@ pub fn button(
             } else {
                 name.into()
             })
-            .width(Length::Fixed((ICON_THUMB_SIZE * 3) as _)),
+            .width(Length::Fixed((ICON_THUMB_SIZE * 3) as _))
+            .align_x(Alignment::Center),
         )
-        .spacing(theme.space_xxs())
+        .spacing(spacing.space_xxs)
+        .align_x(Alignment::Center)
         .into()
 }
 

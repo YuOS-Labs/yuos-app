@@ -3,11 +3,7 @@
 
 use std::sync::Arc;
 
-use cosmic::{
-    Apply, Element, Task,
-    config::FontConfig,
-    widget,
-};
+use cosmic::{Apply, Element, Task, config::FontConfig};
 use crate::owner_config::{Config, ConfigSet};
 
 use crate::app;
@@ -189,7 +185,7 @@ impl Model {
         }
 
         let list = families.iter().fold(
-            widget::list_column::with_capacity(families.len()),
+            crate::widget::yuos_list_column(),
             |list, family| {
                 let selected = &**family == current_font;
                 list.add(selection_context_item(

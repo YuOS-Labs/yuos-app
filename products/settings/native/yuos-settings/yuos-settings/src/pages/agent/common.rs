@@ -23,7 +23,7 @@ use std::process::Stdio;
 
 use cosmic::iced::{Alignment, Length};
 use crate::widget::text;
-use cosmic::widget::{self, button, column, container, dropdown, row, space::horizontal};
+use cosmic::widget::{self, column, container, dropdown, row, space::horizontal};
 use cosmic::{Apply, Element, Task};
 use yuos_settings_page::Section;
 use serde::Deserialize;
@@ -1894,25 +1894,6 @@ fn form_row<'a>(label: String, control: Element<'a, Message>) -> Element<'a, Mes
         .into()
 }
 
-fn action_button<'a>(
-    label: String,
-    style: cosmic::theme::Button,
-    on_press: Option<Message>,
-) -> Element<'a, Message> {
-    let mut btn = button::custom(
-        container(text::body(label).size(13.0))
-            .padding([3, 12])
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center),
-    )
-    .padding(0)
-    .class(style);
-    if let Some(msg) = on_press {
-        btn = btn.on_press(msg);
-    }
-    btn.into()
-}
-
 /// macOS System Settings horizontal radio group (e.g. Temperature / Measurement system).
 fn radio_picker<'a>(
     labels: &'a [String],
@@ -2090,8 +2071,6 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             };
             let custom_input = crate::widget::text_field(placeholder, state.custom_model.as_str())
                 .on_input(Message::CustomModelInput)
-                .style(crate::theme::text_input())
-                .size(13.0)
                 .width(Length::Fixed(CONTROL_WIDTH));
             rows.push(form_row(
                 crate::fl!("agent-model-custom"),
@@ -2125,8 +2104,6 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
                     let secret_input = crate::widget::text_field(placeholder, &state.api_key_input)
                         .password()
                         .on_input(Message::ApiKeyInput)
-                        .style(crate::theme::text_input())
-                        .size(13.0)
                         .width(Length::Fixed(CONTROL_WIDTH));
                     rows.push(form_row(
                         crate::fl!("agent-key-input"),
@@ -2137,8 +2114,6 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
                     let env_input =
                         crate::widget::text_field(provider.default_env.as_str(), &state.env_var_input)
                             .on_input(Message::EnvVarInput)
-                            .style(crate::theme::text_input())
-                            .size(13.0)
                             .width(Length::Fixed(CONTROL_WIDTH));
                     rows.push(form_row(
                         crate::fl!("agent-key-env"),
@@ -2166,8 +2141,6 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             let on_input = move |v: String| Message::ExtraFieldInput(key_for_msg.clone(), v);
             let mut input = crate::widget::text_field(field.placeholder.as_str(), value)
                 .on_input(on_input)
-                .style(crate::theme::text_input())
-                .size(13.0)
                 .width(Length::Fixed(CONTROL_WIDTH));
             if field.secret {
                 input = input.password();
@@ -2183,11 +2156,8 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
     let mut inner = column::with_capacity(3).spacing(8);
 
     if state.is_signed_in_to_selected_provider() {
-        let sign_out_btn = action_button(
-            crate::fl!("agent-oauth-sign-out"),
-            crate::theme::secondary_button(),
-            (!state.busy).then_some(Message::OauthSignOut),
-        );
+        let sign_out_btn = crate::widget::standard_button(crate::fl!("agent-oauth-sign-out"))
+            .on_press_maybe((!state.busy).then_some(Message::OauthSignOut));
         let pane = row::with_capacity(2)
             .spacing(12)
             .align_y(Alignment::Center)
@@ -2198,11 +2168,8 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
             .push(sign_out_btn);
         inner = inner.push(form_row(crate::fl!("agent-key-mode"), Element::from(pane)));
     } else if let Some(device) = &state.oauth_device {
-        let cancel_btn = action_button(
-            crate::fl!("agent-oauth-cancel"),
-            crate::theme::danger_soft_button(),
-            Some(Message::OauthCancel),
-        );
+        let cancel_btn = crate::widget::destructive_button(crate::fl!("agent-oauth-cancel"))
+            .on_press(Message::OauthCancel);
         let copy_btn = crate::widget::icon_action(if device.copied {
             "object-select-symbolic"
         } else {
@@ -2229,12 +2196,11 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
             Element::from(pane),
         ));
     } else {
-        let sign_in_btn = action_button(
-            crate::fl!("agent-oauth-sign-in"),
-            crate::theme::primary_button(),
-            (!state.busy && !state.oauth_polling).then_some(Message::OauthSignIn),
-        );
-        inner = inner.push(form_row(crate::fl!("agent-key-mode"), sign_in_btn));
+        let sign_in_btn = crate::widget::suggested_button(crate::fl!("agent-oauth-sign-in"))
+            .on_press_maybe(
+                (!state.busy && !state.oauth_polling).then_some(Message::OauthSignIn),
+            );
+        inner = inner.push(form_row(crate::fl!("agent-key-mode"), sign_in_btn.into()));
     }
 
     if state.oauth_error.is_some() {
@@ -2255,30 +2221,17 @@ fn actions_view(state: &State) -> Element<'_, Message> {
             .is_model_installed(&state.selected_model_name());
     let blocked = provider_unavailable || local_missing;
 
-    let reset_btn = action_button(
-        crate::fl!("agent-reset"),
-        crate::theme::danger_soft_button(),
-        (!state.busy).then_some(Message::Reset),
-    );
-    let test_btn = action_button(
-        crate::fl!("agent-test"),
-        crate::theme::secondary_button(),
-        (!state.busy && !blocked).then_some(Message::Test),
-    );
-    let save_btn = action_button(
-        crate::fl!("agent-save"),
-        crate::theme::primary_button(),
-        (!state.busy && !blocked).then_some(Message::Save),
-    );
-
-    let buttons = row::with_capacity(4)
-        .spacing(8)
-        .align_y(Alignment::Center)
-        .width(Length::Fill)
-        .push(horizontal())
-        .push(reset_btn)
-        .push(test_btn)
-        .push(save_btn);
+    let buttons = crate::widget::button_bar([
+        crate::widget::destructive_button(crate::fl!("agent-reset"))
+            .on_press_maybe((!state.busy).then_some(Message::Reset))
+            .into(),
+        crate::widget::standard_button(crate::fl!("agent-test"))
+            .on_press_maybe((!state.busy && !blocked).then_some(Message::Test))
+            .into(),
+        crate::widget::suggested_button(crate::fl!("agent-save"))
+            .on_press_maybe((!state.busy && !blocked).then_some(Message::Save))
+            .into(),
+    ]);
 
     let mut col = column::with_capacity(3).spacing(8).push(buttons);
 

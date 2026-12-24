@@ -6,8 +6,8 @@ use std::{collections::BTreeSet, sync::Arc};
 use cosmic::{
     Apply, Element, Task,
     iced::core::text::Wrapping,
-    iced::{Alignment, Length},
-    widget::{self, icon, space::horizontal as horizontal_space},
+    iced::Alignment,
+    widget::{self, space::horizontal as horizontal_space},
 };
 use cosmic_dbus_networkmanager::interface::enums::DeviceState;
 use yuos_settings_network_manager_subscription::{
@@ -137,7 +137,6 @@ impl page::Page<crate::pages::Message> for Page {
 
                 crate::widget::dialog()
                     .title(fl!("remove-connection-dialog"))
-                    .icon(icon::from_name("dialog-information").size(40))
                     .body(fl!("remove-connection-dialog", "wired-description"))
                     .primary_action(primary_action)
                     .secondary_action(secondary_action)
@@ -149,14 +148,13 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn header_view(&self) -> Option<cosmic::Element<'_, crate::pages::Message>> {
         Some(
-            crate::widget::standard_button(fl!("add-network", "profile"))
-                .trailing_icon(icon::from_name("window-pop-out-symbolic"))
-                .on_press(Message::AddNetwork)
-                .apply(widget::container)
-                .width(Length::Fill)
-                .align_x(Alignment::End)
-                .apply(Element::from)
-                .map(crate::pages::Message::Wired),
+            crate::widget::button_bar([crate::widget::standard_button(fl!(
+                "add-network",
+                "profile"
+            ))
+            .on_press(Message::AddNetwork)
+            .into()])
+            .map(crate::pages::Message::Wired),
         )
     }
 
@@ -515,57 +513,45 @@ impl Page {
                     let identifier = crate::widget::text::body(&connection.id).wrapping(Wrapping::Glyph);
 
                     let connect: Element<'_, Message> = if let Some(msg) = connect_msg {
-                        widget::button::text(connect_txt).on_press(msg).into()
+                        crate::widget::standard_button(connect_txt).on_press(msg).into()
                     } else {
                         crate::widget::text::body(connect_txt)
-                            .align_y(Alignment::Center)
+                            .class(crate::theme::secondary_text())
                             .into()
                     };
 
-                    let view_more_button =
-                        widget::button::icon(widget::icon::from_name("view-more-symbolic"));
-
-                    let view_more: Option<Element<_>> = if self
-                        .view_more_popup
-                        .as_deref()
-                        .is_some_and(|id| id == connection.uuid.as_ref())
-                    {
-                        widget::popover(view_more_button.on_press(Message::ViewMore(None)))
-                            .position(widget::popover::Position::Bottom)
-                            .on_close(Message::ViewMore(None))
-                            .popup(
-                                widget::column::with_capacity(3)
-                                    .push_maybe(is_connected.then(|| {
-                                        popup_button(
-                                            Message::Deactivate(connection.uuid.clone()),
-                                            disconnect_txt,
-                                        )
-                                    }))
-                                    .push(popup_button(
-                                        Message::Settings(connection.uuid.clone()),
-                                        settings_txt,
-                                    ))
-                                    .push_maybe(has_multiple_connection_profiles.then(|| {
-                                        popup_button(
-                                            Message::RemoveProfileRequest(connection.uuid.clone()),
-                                            remove_txt,
-                                        )
-                                    }))
-                                    .width(Length::Fixed(200.0))
-                                    .apply(widget::container)
-                                    .padding(cosmic::theme::spacing().space_xxs)
-                                    .class(cosmic::theme::Container::Dropdown),
-                            )
-                            .apply(|e| Some(Element::from(e)))
-                    } else {
-                        view_more_button
-                            .on_press(Message::ViewMore(Some(connection.uuid.clone())))
-                            .apply(|e| Some(Element::from(e)))
-                    };
+                    let mut menu = Vec::with_capacity(4);
+                    if is_connected {
+                        menu.push(crate::widget::menu_item(
+                            disconnect_txt,
+                            false,
+                            Message::Deactivate(connection.uuid.clone()),
+                        ));
+                    }
+                    menu.push(crate::widget::menu_item(
+                        settings_txt,
+                        false,
+                        Message::Settings(connection.uuid.clone()),
+                    ));
+                    if has_multiple_connection_profiles {
+                        menu.push(crate::widget::menu_rule());
+                        menu.push(crate::widget::menu_item(
+                            remove_txt,
+                            true,
+                            Message::RemoveProfileRequest(connection.uuid.clone()),
+                        ));
+                    }
+                    let view_more = crate::widget::more_menu(
+                        self.view_more_popup
+                            .as_deref()
+                            .is_some_and(|id| id == connection.uuid.as_ref()),
+                        |open| Message::ViewMore(open.then(|| connection.uuid.clone())),
+                        menu,
+                    );
 
                     let controls = widget::row::with_capacity(2)
                         .push(connect)
-                        .push_maybe(view_more)
+                        .push(view_more)
                         .align_y(Alignment::Center)
                         .spacing(spacing.space_xxs);
 
@@ -631,18 +617,6 @@ fn devices_view() -> Section<crate::pages::Message> {
                 .apply(Element::from)
                 .map(crate::pages::Message::Wired)
         })
-}
-
-fn popup_button(message: Message, text: &str) -> Element<'_, Message> {
-    let spacing = cosmic::theme::spacing();
-    crate::widget::text::body(text)
-        .align_y(Alignment::Center)
-        .apply(widget::button::custom)
-        .padding([spacing.space_xxxs, spacing.space_xs])
-        .width(Length::Fill)
-        .class(cosmic::theme::Button::MenuItem)
-        .on_press(message)
-        .into()
 }
 
 fn update_state(conn: zbus::Connection) -> Task<crate::app::Message> {

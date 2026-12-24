@@ -11,8 +11,7 @@ use cosmic::iced::keyboard::key::Named;
 use cosmic::iced::keyboard::{Key, Location, Modifiers};
 use cosmic::iced::platform_specific::shell::wayland::commands::keyboard_shortcuts_inhibit;
 use cosmic::iced::platform_specific::shell::wayland::keymap;
-use cosmic::iced::{Alignment, Length};
-use cosmic::widget::{self, button, icon};
+use cosmic::widget;
 use cosmic::{Apply, Element, Task};
 use cosmic_settings_config::Binding;
 use cosmic_settings_config::shortcuts::{Action, Shortcuts};
@@ -424,37 +423,19 @@ impl Page {
 
     fn add_keybinding_context(&self) -> Element<'_, Message> {
         let name_input = crate::widget::text_field("", &self.add_shortcut.name)
-            .padding([6, 12])
+            .label(fl!("shortcut-name"))
             .on_input(Message::NameInput)
             .on_submit(|_| Message::NameSubmit)
             .id(self.name_id.clone());
 
         let task_input = crate::widget::text_field("", &self.add_shortcut.task)
-            .padding([6, 12])
+            .label(fl!("command"))
             .on_input(Message::TaskInput)
             .on_submit(|_| Message::EditCombination)
             .id(self.task_id.clone());
 
-        let name_control = widget::column::with_capacity(2)
-            .spacing(4)
-            .push(crate::widget::text::body(fl!("shortcut-name")))
-            .push(name_input);
-
-        let command_control = widget::column::with_capacity(2)
-            .spacing(4)
-            .push(crate::widget::text::body(fl!("command")))
-            .push(task_input);
-
-        let input_fields = widget::column::with_capacity(2)
-            .spacing(12)
-            .push(name_control)
-            .push(command_control)
-            .padding([16, 24]);
-
         let keys = self.add_shortcut.keys.iter().fold(
-            // Plain column: this list is nested inside the `controls` card
-            // below, so it must not paint a second card of its own.
-            widget::list_column().style(cosmic::theme::Container::Transparent),
+            crate::widget::yuos_list_column(),
             |column, (id, (text, widget_id))| {
                 let key_combination = widget::editable_input(
                     fl!("type-key-combination"),
@@ -468,27 +449,24 @@ impl Page {
                 .on_submit(|_| Message::AddKeybinding)
                 .on_tab(Message::TabPressed) // capture Tab to prevent focus navigation
                 .padding([0, 12])
-                .id(widget_id.clone())
-                .apply(widget::container)
-                .padding([8, 24]);
+                .id(widget_id.clone());
 
                 column.add(key_combination)
             },
         );
 
-        let controls = crate::widget::yuos_list_column()
-            .add(input_fields)
-            .add(keys);
-
-        let add_keybinding_button = crate::widget::standard_button(fl!("add-another-keybinding"))
+        let add_keybinding_button =
+            crate::widget::button_bar([crate::widget::standard_button(fl!(
+                "add-another-keybinding"
+            ))
             .on_press(Message::AddShortcut)
-            .apply(widget::container)
-            .width(Length::Fill)
-            .align_x(Alignment::End);
+            .into()]);
 
-        widget::column::with_capacity(2)
-            .spacing(32)
-            .push(controls)
+        widget::column::with_capacity(4)
+            .spacing(12)
+            .push(name_input)
+            .push(task_input)
+            .push(keys)
             .push(add_keybinding_button)
             .into()
     }
@@ -535,7 +513,6 @@ impl page::Page<crate::pages::Message> for Page {
 
             let dialog = crate::widget::dialog()
                 .title(fl!("replace-shortcut-dialog"))
-                .icon(icon::from_name("dialog-warning").size(40))
                 .body(fl!(
                     "replace-shortcut-dialog",
                     "desc",
@@ -721,16 +698,17 @@ fn shortcuts() -> Section<crate::pages::Message> {
                 page.model.view().map(Message::Shortcut)
             };
 
-            let add_shortcut = crate::widget::standard_button(fl!("custom-shortcuts", "add"))
-                .on_press(Message::ShortcutContext)
-                .apply(widget::container)
-                .width(Length::Fill)
-                .align_x(Alignment::End);
+            let add_shortcut = crate::widget::button_bar([crate::widget::standard_button(fl!(
+                "custom-shortcuts",
+                "add"
+            ))
+            .on_press(Message::ShortcutContext)
+            .into()]);
 
             widget::column::with_capacity(2)
                 .push(content)
                 .push(add_shortcut)
-                .spacing(24)
+                .spacing(12)
                 .apply(Element::from)
                 .map(crate::pages::Message::CustomShortcuts)
         })

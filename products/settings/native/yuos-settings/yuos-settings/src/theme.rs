@@ -3,12 +3,67 @@
 
 use cosmic::{
     Theme,
+    cosmic_theme::{composite::over, palette::Srgba},
     iced::{Background, Border, Color, Shadow, Vector},
     theme,
 };
+use std::sync::Arc;
 
 pub const BRAND_BLUE: Color = Color::from_rgb8(0x00, 0x5C, 0xFE);
 const DANGER: Color = Color::from_rgb8(0xFF, 0x3B, 0x30);
+
+/// Corners of controls and cards, and of surfaces floating above the page.
+const CONTROL_RADIUS: f32 = 4.0;
+const OVERLAY_RADIUS: f32 = 8.0;
+
+/// The system theme with this app's neutrals and corners, so that toolkit
+/// widgets without a style of their own match the rest of Settings.
+#[must_use]
+pub fn settings_theme(system: &Theme) -> Theme {
+    let mut cosmic = system.cosmic().clone();
+    if !cosmic.is_high_contrast {
+        let ink_color = if cosmic.is_dark { Color::WHITE } else { Color::BLACK };
+        let ink = |alpha: f32| Srgba::from(Color { a: alpha, ..ink_color });
+        let on = Srgba::from(fg_primary(system));
+        let card = Srgba::from(card_bg(system));
+
+        for (container, base) in [
+            (&mut cosmic.background, canvas_bg(system)),
+            (&mut cosmic.primary, canvas_bg(system)),
+            (&mut cosmic.secondary, card_bg(system)),
+        ] {
+            container.base = base.into();
+            container.on = on;
+            container.divider = over(ink(0.12), container.base);
+            container.component.base = card;
+            container.component.hover = over(ink(0.04), card);
+            container.component.selected = container.component.hover;
+            container.component.pressed = over(ink(0.07), card);
+            container.component.disabled = card;
+            container.component.on = on;
+            container.component.on_disabled = fg_tertiary(system).into();
+            // Lists draw this at 38% opacity, which leaves the border of a card.
+            container.component.divider = over(ink(0.21), card);
+        }
+
+        for (button, rest, hover, pressed) in [
+            (&mut cosmic.button, 0.06, 0.09, 0.04),
+            (&mut cosmic.icon_button, 0.0, 0.05, 0.03),
+            (&mut cosmic.text_button, 0.0, 0.05, 0.03),
+            (&mut cosmic.list_button, 0.0, 0.037, 0.024),
+        ] {
+            button.base = ink(rest);
+            button.hover = ink(hover);
+            button.selected = ink(hover);
+            button.pressed = ink(pressed);
+        }
+
+        cosmic.corner_radii.radius_m = [OVERLAY_RADIUS; 4];
+        cosmic.corner_radii.radius_l = [CONTROL_RADIUS; 4];
+        cosmic.corner_radii.radius_xl = [CONTROL_RADIUS; 4];
+    }
+    Theme::custom(Arc::new(cosmic))
+}
 
 fn is_dark(theme: &Theme) -> bool {
     theme.cosmic().is_dark
@@ -138,7 +193,7 @@ pub fn section_card() -> theme::Container<'static> {
         background: Some(Background::Color(card_bg(theme))),
         border: Border {
             color: border_subtle(theme),
-            radius: 4.0.into(),
+            radius: CONTROL_RADIUS.into(),
             width: 1.0,
         },
         shadow: Shadow::default(),
@@ -146,28 +201,70 @@ pub fn section_card() -> theme::Container<'static> {
     })
 }
 
-/// Floating alert sheet: canvas fill, soft shadow, 14pt corners.
+/// A card that is part of a choice; the accent colour outlines a chosen one.
+#[must_use]
+pub fn choice_card(chosen: bool) -> theme::Container<'static> {
+    theme::Container::custom(move |theme| cosmic::widget::container::Style {
+        icon_color: Some(fg_primary(theme)),
+        text_color: Some(fg_primary(theme)),
+        background: Some(Background::Color(card_bg(theme))),
+        border: Border {
+            color: if chosen {
+                accent_color(theme)
+            } else {
+                border_subtle(theme)
+            },
+            radius: CONTROL_RADIUS.into(),
+            width: 1.0,
+        },
+        snap: true,
+        ..Default::default()
+    })
+}
+
+/// Dims the window behind a dialog.
+#[must_use]
+pub fn smoke() -> theme::Container<'static> {
+    theme::Container::custom(|_| cosmic::widget::container::Style {
+        background: Some(Background::Color(Color::from_rgba(0.0, 0.0, 0.0, 0.3))),
+        ..Default::default()
+    })
+}
+
 #[must_use]
 pub fn dialog_surface() -> theme::Container<'static> {
     theme::Container::custom(|theme| cosmic::widget::container::Style {
         icon_color: Some(fg_primary(theme)),
         text_color: Some(fg_primary(theme)),
-        background: Some(Background::Color(if is_dark(theme) {
-            Color::from_rgb8(0x2A, 0x2A, 0x2D)
+        background: Some(Background::Color(if is_dark(theme) || is_hc(theme) {
+            card_bg(theme)
         } else {
-            canvas_bg(theme)
+            Color::WHITE
         })),
         border: Border {
-            color: border_subtle(theme),
-            radius: 14.0.into(),
+            color: border_strong(theme),
+            radius: OVERLAY_RADIUS.into(),
             width: 1.0,
         },
         shadow: Shadow {
-            color: Color::from_rgba(0.0, 0.0, 0.0, if is_dark(theme) { 0.45 } else { 0.18 }),
-            offset: Vector::new(0.0, 12.0),
-            blur_radius: 36.0,
+            color: Color::from_rgba(0.0, 0.0, 0.0, if is_dark(theme) { 0.5 } else { 0.22 }),
+            offset: Vector::new(0.0, 8.0),
+            blur_radius: 32.0,
         },
         snap: true,
+    })
+}
+
+/// The strip of buttons along the bottom of a dialog.
+#[must_use]
+pub fn dialog_buttons() -> theme::Container<'static> {
+    theme::Container::custom(|theme| cosmic::widget::container::Style {
+        background: Some(Background::Color(canvas_bg(theme))),
+        border: Border {
+            radius: [0.0, 0.0, OVERLAY_RADIUS - 1.0, OVERLAY_RADIUS - 1.0].into(),
+            ..Default::default()
+        },
+        ..Default::default()
     })
 }
 
@@ -238,7 +335,7 @@ pub fn navigation_button(selected: bool, sub: bool) -> theme::Button {
             background: Some(Background::Color(
                 alpha.map_or(Color::TRANSPARENT, |a| Color::from_rgba(wash, wash, wash, a)),
             )),
-            border_radius: 4.0.into(),
+            border_radius: CONTROL_RADIUS.into(),
             outline_color: accent_color(theme),
             outline_width: if focused { 1.5 } else { 0.0 },
             text_color: Some(fg),
@@ -268,7 +365,7 @@ pub fn tool_button() -> theme::Button {
             } else {
                 Color::TRANSPARENT
             })),
-            border_radius: 7.0.into(),
+            border_radius: CONTROL_RADIUS.into(),
             outline_color: accent_color(theme),
             outline_width: if focused { 1.5 } else { 0.0 },
             text_color: Some(fg),
@@ -298,51 +395,7 @@ pub fn close_button() -> theme::Button {
             } else {
                 Color::TRANSPARENT
             })),
-            border_radius: 7.0.into(),
-            outline_color: accent_color(theme),
-            outline_width: if focused { 1.5 } else { 0.0 },
-            text_color: Some(fg),
-            icon_color: Some(fg),
-            ..Default::default()
-        }
-    };
-    theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(focused, theme, false)),
-        hovered: Box::new(move |focused, theme| style(focused, theme, true)),
-        pressed: Box::new(move |focused, theme| style(focused, theme, true)),
-        disabled: Box::new(move |theme| style(false, theme, false)),
-    }
-}
-
-#[must_use]
-pub fn theme_pill() -> theme::Button {
-    let style = |focused: bool, theme: &Theme, hovered: bool| {
-        let dark = is_dark(theme);
-        let fg = if hovered {
-            fg_primary(theme)
-        } else {
-            fg_secondary(theme)
-        };
-        let bg = if dark {
-            if hovered {
-                Color::from_rgb8(0x3A, 0x3A, 0x3F)
-            } else {
-                Color::from_rgb8(0x2E, 0x2E, 0x32)
-            }
-        } else if hovered {
-            Color::from_rgb8(0xF6, 0xF6, 0xF7)
-        } else {
-            Color::WHITE
-        };
-        cosmic::widget::button::Style {
-            background: Some(Background::Color(bg)),
-            border_radius: 6.0.into(),
-            border_width: 1.0,
-            border_color: if hovered {
-                border_strong(theme)
-            } else {
-                border_subtle(theme)
-            },
+            border_radius: CONTROL_RADIUS.into(),
             outline_color: accent_color(theme),
             outline_width: if focused { 1.5 } else { 0.0 },
             text_color: Some(fg),
@@ -401,7 +454,7 @@ pub fn device_mark_box() -> theme::Container<'static> {
         border: Border {
             color: border_subtle(theme),
             width: 1.0,
-            radius: 12.0.into(),
+            radius: CONTROL_RADIUS.into(),
         },
         ..Default::default()
     })
@@ -411,7 +464,7 @@ pub fn device_mark_box() -> theme::Container<'static> {
 pub fn mode_card_button(selected: bool) -> theme::Button {
     let style = move |focused: bool, theme: &Theme, hovered: bool| cosmic::widget::button::Style {
         background: Some(Background::Color(Color::TRANSPARENT)),
-        border_radius: 9.0.into(),
+        border_radius: 6.0.into(),
         border_width: if selected { 2.0 } else { 1.0 },
         border_color: if selected {
             accent_color(theme)
@@ -492,7 +545,7 @@ pub fn segment_track() -> theme::Container<'static> {
             Color::from_rgba(0.0, 0.0, 0.0, 0.055)
         })),
         border: Border {
-            radius: 8.0.into(),
+            radius: CONTROL_RADIUS.into(),
             ..Default::default()
         },
         ..Default::default()
@@ -559,7 +612,7 @@ pub fn segment_button(selected: bool) -> theme::Button {
         } else {
             Color::TRANSPARENT
         })),
-        border_radius: 5.0.into(),
+        border_radius: 3.0.into(),
         border_width: 0.0,
         border_color: Color::TRANSPARENT,
         shadow_offset: Vector::ZERO,
@@ -643,6 +696,37 @@ pub fn status_dot(ready: bool) -> theme::Container<'static> {
     })
 }
 
+fn input_bg(theme: &Theme) -> Color {
+    if is_dark(theme) {
+        Color::from_rgba(1.0, 1.0, 1.0, 0.06)
+    } else {
+        Color::WHITE
+    }
+}
+
+fn input_border(theme: &Theme) -> Color {
+    if is_dark(theme) {
+        Color::from_rgba(1.0, 1.0, 1.0, 0.12)
+    } else {
+        Color::from_rgba(0.0, 0.0, 0.0, 0.11)
+    }
+}
+
+#[must_use]
+pub fn input_box() -> theme::Container<'static> {
+    theme::Container::custom(|theme| cosmic::widget::container::Style {
+        icon_color: Some(fg_secondary(theme)),
+        text_color: Some(fg_primary(theme)),
+        background: Some(Background::Color(input_bg(theme))),
+        border: Border {
+            color: input_border(theme),
+            radius: CONTROL_RADIUS.into(),
+            width: 1.0,
+        },
+        ..Default::default()
+    })
+}
+
 #[must_use]
 pub fn text_input() -> theme::TextInput {
     let make = |theme: &Theme, focused: bool, hovered: bool, disabled: bool| {
@@ -653,10 +737,8 @@ pub fn text_input() -> theme::TextInput {
             } else {
                 Color::from_rgba(0.0, 0.0, 0.0, 0.03)
             }
-        } else if dark {
-            Color::from_rgb8(0x1E, 0x1E, 0x20)
         } else {
-            Color::WHITE
+            input_bg(theme)
         };
         let border_color = if focused {
             accent_color(theme)
@@ -666,14 +748,12 @@ pub fn text_input() -> theme::TextInput {
             } else {
                 Color::from_rgba(0.0, 0.0, 0.0, 0.18)
             }
-        } else if dark {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.12)
         } else {
-            Color::from_rgba(0.0, 0.0, 0.0, 0.11)
+            input_border(theme)
         };
         cosmic::widget::text_input::Appearance {
             background: Background::Color(bg),
-            border_radius: 8.0.into(),
+            border_radius: CONTROL_RADIUS.into(),
             border_width: if focused { 1.5 } else { 1.0 },
             border_offset: None,
             border_color,
@@ -693,48 +773,12 @@ pub fn text_input() -> theme::TextInput {
         active: Box::new(move |theme| make(theme, false, false, false)),
         error: Box::new(move |theme| {
             let mut a = make(theme, false, false, false);
-            a.border_color = Color::from_rgb8(0xFF, 0x3B, 0x30);
+            a.border_color = danger_color(theme);
             a
         }),
         hovered: Box::new(move |theme| make(theme, false, true, false)),
         focused: Box::new(move |theme| make(theme, true, false, false)),
         disabled: Box::new(move |theme| make(theme, false, false, true)),
-    }
-}
-
-/// Filled, borderless search field; the accent ring appears on focus.
-#[must_use]
-pub fn search_input() -> theme::TextInput {
-    let make = |theme: &Theme, focused: bool| {
-        let fill = if is_dark(theme) {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.07)
-        } else {
-            Color::from_rgba(0.0, 0.0, 0.0, 0.05)
-        };
-        cosmic::widget::text_input::Appearance {
-            background: Background::Color(fill),
-            border_radius: 999.0.into(),
-            border_width: if focused { 1.5 } else { 0.0 },
-            border_offset: None,
-            border_color: if focused {
-                accent_color(theme)
-            } else {
-                Color::TRANSPARENT
-            },
-            label_color: fg_secondary(theme),
-            placeholder_color: fg_tertiary(theme),
-            selected_text_color: Color::WHITE,
-            icon_color: Some(fg_tertiary(theme)),
-            text_color: Some(fg_primary(theme)),
-            selected_fill: accent_color(theme),
-        }
-    };
-    theme::TextInput::Custom {
-        active: Box::new(move |theme| make(theme, false)),
-        error: Box::new(move |theme| make(theme, false)),
-        hovered: Box::new(move |theme| make(theme, false)),
-        focused: Box::new(move |theme| make(theme, true)),
-        disabled: Box::new(move |theme| make(theme, false)),
     }
 }
 
@@ -748,7 +792,7 @@ pub fn icon_tile() -> theme::Container<'static> {
             ..accent_color(theme)
         })),
         border: Border {
-            radius: 8.0.into(),
+            radius: CONTROL_RADIUS.into(),
             ..Default::default()
         },
         ..Default::default()
@@ -809,7 +853,7 @@ fn push_button(kind: Push) -> theme::Button {
         }
         cosmic::widget::button::Style {
             background: Some(Background::Color(background)),
-            border_radius: 4.0.into(),
+            border_radius: CONTROL_RADIUS.into(),
             border_width: if border.a > 0.0 { 1.0 } else { 0.0 },
             border_color: border,
             outline_color: Color { a: 0.5, ..accent },
@@ -845,12 +889,7 @@ pub fn danger_soft_button() -> theme::Button {
 #[must_use]
 pub fn menu_item_button(destructive: bool) -> theme::Button {
     let style = move |focused: bool, theme: &Theme, hovered: bool| {
-        let dark = is_dark(theme);
-        let red = if dark {
-            Color::from_rgb8(0xFF, 0x45, 0x3A)
-        } else {
-            Color::from_rgb8(0xFF, 0x3B, 0x30)
-        };
+        let red = danger_color(theme);
         let highlight = if destructive { red } else { accent_color(theme) };
         let fg = if hovered {
             Color::WHITE
@@ -865,7 +904,7 @@ pub fn menu_item_button(destructive: bool) -> theme::Button {
             } else {
                 Color::TRANSPARENT
             })),
-            border_radius: 5.0.into(),
+            border_radius: CONTROL_RADIUS.into(),
             outline_color: highlight,
             outline_width: if focused { 1.5 } else { 0.0 },
             text_color: Some(fg),
@@ -888,7 +927,7 @@ pub fn wifi_badge() -> theme::Container<'static> {
         icon_color: Some(Color::WHITE),
         background: Some(Background::Color(accent_color(theme))),
         border: Border {
-            radius: 7.0.into(),
+            radius: CONTROL_RADIUS.into(),
             ..Default::default()
         },
         ..Default::default()

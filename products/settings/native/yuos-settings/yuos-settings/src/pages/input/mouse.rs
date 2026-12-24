@@ -103,15 +103,12 @@ fn mouse() -> Section<crate::pages::Message> {
 
             crate::widget::yuos_section()
                 .title(&section.title)
-                .add(
-                    settings::flex_item(
-                        &descriptions[primary_button],
-                        cosmic::widget::segmented_control::horizontal(&input.primary_button)
-                            .minimum_button_width(0)
-                            .on_activate(|x| Message::PrimaryButtonSelected(x, false)),
-                    )
-                    .align_items(Alignment::Center),
-                )
+                .add(settings::item(
+                    &descriptions[primary_button],
+                    crate::widget::segmented_model(&input.primary_button, |x| {
+                        Message::PrimaryButtonSelected(x, false)
+                    }),
+                ))
                 .add(
                     settings::item::builder(&descriptions[mouse_speed]).flex_control({
                         let value = (input
