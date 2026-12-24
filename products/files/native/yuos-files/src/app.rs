@@ -1217,7 +1217,7 @@ impl App {
                     Self::launch_desktop_entries(&paths);
                     continue;
                 }
-            } else if mime == "application/x-executable" || mime == "application/vnd.appimage" {
+            } else if mime == "application/x-executable" {
                 // Try opening executable
                 for path in paths {
                     let mut command = std::process::Command::new(&path);

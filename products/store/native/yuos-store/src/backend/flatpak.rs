@@ -477,6 +477,9 @@ impl Backend for Flatpak {
                     }
                 }
             }
+            OperationKind::InstallAsAdmin => {
+                return Err("flatpak backend does not run installers".into());
+            }
             OperationKind::Uninstall { purge_data } => {
                 //TODO: deduplicate code
                 let mut app_ids_to_purge = Vec::new();

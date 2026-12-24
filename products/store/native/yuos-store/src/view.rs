@@ -326,7 +326,19 @@ impl App {
                     selected_id.clone(),
                     selected_info.clone(),
                 ))),
-            )
+            );
+            if selected_backend_name == BackendName::Local
+                && crate::backend::local::is_run_installer(selected_info)
+            {
+                buttons.push(
+                    crate::glass::pill_button(fl!("install-as-admin"), Pill::Plain, Some(Message::Operation(
+                        OperationKind::InstallAsAdmin,
+                        selected_backend_name,
+                        selected_id.clone(),
+                        selected_info.clone(),
+                    ))),
+                );
+            }
         }
 
         if progress_opt.is_none()

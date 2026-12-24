@@ -477,6 +477,12 @@ impl App {
                             package_id.clone(),
                         ));
                     }
+                    // Its installer is gone, so there is nothing left to show.
+                    if op.backend_name == BackendName::Local
+                        && matches!(op.kind, OperationKind::Uninstall { .. })
+                    {
+                        self.selected_opt = None;
+                    }
                 }
 
                 let mut tasks = Vec::with_capacity(self.backends.len() * 2 + 1);

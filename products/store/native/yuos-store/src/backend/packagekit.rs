@@ -514,6 +514,9 @@ impl Backend for Packagekit {
                     tx.install_packages(TransactionFlag::OnlyTrusted as u64, &package_ids)?;
                 }
             }
+            OperationKind::InstallAsAdmin => {
+                return Err("packagekit backend does not run installers".into());
+            }
             OperationKind::Uninstall { purge_data } => {
                 log::info!(
                     "uninstalling packages {:?} (purge_data: {})",

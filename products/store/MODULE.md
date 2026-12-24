@@ -17,6 +17,7 @@ operations run directly through `yu_shell`.
 | `native/yuos-store/src/yuos_apps.rs` | Yu Apps navigation, official release versions, Root source refresh on open/check and exact install/update actions |
 | `native/yuos-store/src/ask_yu.rs` | In-app chat and bounded read-only catalog search through the SDK; no system Agent tasks |
 | `native/yuos-store/src/backend/{packagekit,flatpak}.rs` | Upstream COSMIC Store backends: PackageKit D-Bus and libflatpak, run as the user |
+| `native/yuos-store/src/backend/local.rs` | `.run` installers and AppImages opened from a file |
 | `native/yuos-store/src/package.rs` | Yu App install/update handoff to Yu OS, status and read-only recovery |
 
 Native Store Yu App installs use the retained Root handoff contract. `accepted`
@@ -57,6 +58,22 @@ PackageKit asks polkit (`org.freedesktop.packagekit.package-install`,
 own system helper polkit actions for the system installation. Errors from
 PackageKit/Flatpak are shown directly. Yu App packages are hidden from the
 PackageKit views; Yu Apps install and update only through Yu OS (below).
+
+Store is the default App for `.run` and AppImage files. The OS image names the
+`.run` type (`application/x-makeself`) and binds both in `mimeapps.list`.
+
+- A `.run` is an arbitrary program. Install runs it as the user: scripts in
+  Terminal, ELF programs in their own window. **Install as administrator** runs
+  it through `pkexec` in Terminal. The desktop entries that appear or change
+  meanwhile are its Apps, recorded in `$YUOS_DATA_DIR/local-installs.json`. An
+  installer that stays to run its App counts as finished once that App runs.
+- Uninstalling one runs the uninstaller found beside the App. Without one it
+  deletes the App's folder, only if the installer created it in the user's
+  home; otherwise it removes the desktop entries and says files remain.
+- An AppImage is copied to `$YUOS_DATA_DIR/appimages/` and gets the same
+  `yuos-appimage-*` desktop entry the desktop shell writes for a running
+  AppImage (`X-YuOS-AppImage`). Those entries are the installed list, so
+  AppImages run from elsewhere are listed and uninstalled too.
 
 For Yu App installs, the client saves intent/correlation in its own authenticated `YUOS_DATA_DIR`
 before dispatch, and reopens cached intents as **unconfirmed**, never as cached

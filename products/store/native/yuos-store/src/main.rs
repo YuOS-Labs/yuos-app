@@ -1109,7 +1109,9 @@ impl App {
                     return self.handle_appstream_url(input, url.path());
                 }
                 "file" => {
-                    return self.handle_file_url(input, url.path());
+                    if let Ok(path) = url.to_file_path() {
+                        return self.handle_file_url(input, &path.to_string_lossy());
+                    }
                 }
                 "mime" => {
                     // This is a workaround to be able to search for mime handlers, mime is not a real URL scheme
@@ -1384,10 +1386,10 @@ impl App {
                         collect_start.elapsed()
                     );
 
-                    // Manually insert system apps
+                    // Manually insert apps that have no catalog
                     if let Some(installed) = &installed {
                         for (backend_name, package) in installed {
-                            if package.id.is_system() {
+                            if package.id.is_system() || *backend_name == BackendName::Local {
                                 apps.entry(package.id.clone()).or_default().push(AppEntry {
                                     backend_name: *backend_name,
                                     info: package.info.clone(),
@@ -2434,6 +2436,8 @@ impl Application for App {
                     .title(fl!("uninstall-app", name = info.name.as_str()))
                     .body(if is_flatpak {
                         fl!("uninstall-app-flatpak-warning", name = info.name.as_str())
+                    } else if *backend_name == BackendName::Local {
+                        backend::local::uninstall_warning(info)
                     } else {
                         fl!("uninstall-app-warning", name = info.name.as_str())
                     })

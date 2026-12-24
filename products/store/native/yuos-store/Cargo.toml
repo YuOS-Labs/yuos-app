@@ -23,6 +23,7 @@ regex = "1"
 reqwest = "0.13"
 serde = { version = "1", features = ["rc", "serde_derive"] }
 serde_json = "1"
+shlex = "1"
 spdx = { git = "https://github.com/jackpot51/spdx.git" }
 tokio = { version = "1", features = ["sync", "rt", "macros", "process", "io-std", "io-util"] }
 xdg = "3"

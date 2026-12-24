@@ -17,6 +17,7 @@ pub enum BackendName {
     FlatpakSystem,
     Packagekit,
     Pkgar,
+    Local,
 }
 
 impl BackendName {
@@ -27,6 +28,7 @@ impl BackendName {
             BackendName::FlatpakSystem => "flatpak-system",
             BackendName::Packagekit => "packagekit",
             BackendName::Pkgar => "pkgar",
+            BackendName::Local => "local",
         }
     }
 
@@ -51,6 +53,7 @@ impl std::str::FromStr for BackendName {
             "flatpak-system" => Ok(BackendName::FlatpakSystem),
             "packagekit" => Ok(BackendName::Packagekit),
             "pkgar" => Ok(BackendName::Pkgar),
+            "local" => Ok(BackendName::Local),
             _ => Err(format!("unknown backend name: {}", s)),
         }
     }
@@ -58,6 +61,8 @@ impl std::str::FromStr for BackendName {
 
 #[cfg(feature = "flatpak")]
 mod flatpak;
+
+pub mod local;
 
 #[cfg(feature = "packagekit")]
 mod packagekit;
@@ -192,6 +197,13 @@ pub fn backends<'a>(
             })
         });
 
+        backends.push(rx)
+    }
+
+    {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let backend: Arc<dyn Backend> = Arc::new(local::Local::new(locale));
+        _ = tx.send(Some((BackendName::Local, backend)));
         backends.push(rx)
     }
 

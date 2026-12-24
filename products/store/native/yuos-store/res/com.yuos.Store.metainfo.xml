@@ -31,6 +31,9 @@
         <mimetype>application/x-debian-package</mimetype>
         <mimetype>application/vnd.debian.binary-package</mimetype>
         <mimetype>application/vnd.flatpak.ref</mimetype>
+        <mimetype>application/x-makeself</mimetype>
+        <mimetype>application/vnd.appimage</mimetype>
+        <mimetype>application/x-iso9660-appimage</mimetype>
     </mimetypes>
   </provides>
 </component>

@@ -5,6 +5,8 @@ use crate::{AppId, AppInfo, backend::BackendName, fl};
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub enum OperationKind {
     Install,
+    /// Only for a `.run` installer.
+    InstallAsAdmin,
     Uninstall { purge_data: bool },
     Update,
     RepositoryAdd(Vec<RepositoryAdd>),
@@ -84,7 +86,7 @@ impl Operation {
     pub fn pending_text(&self, progress: i32) -> String {
         let (name, source) = self.app();
         match &self.kind {
-            OperationKind::Install => fl!(
+            OperationKind::Install | OperationKind::InstallAsAdmin => fl!(
                 "operation-installing",
                 name = name,
                 source = source,
@@ -118,7 +120,9 @@ impl Operation {
     pub fn failed_dialog(&self, err: &str) -> (String, String) {
         let (name, source) = self.app();
         let title = match &self.kind {
-            OperationKind::Install => fl!("install-failed", name = name, source = source),
+            OperationKind::Install | OperationKind::InstallAsAdmin => {
+                fl!("install-failed", name = name, source = source)
+            }
             OperationKind::Uninstall { .. } => {
                 fl!("uninstall-failed", name = name, source = source)
             }

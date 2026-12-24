@@ -8,4 +8,4 @@ StartupNotify=true
 Icon=com.yuos.Store
 Categories=X-YuOS;System;PackageManager;
 Keywords=App;Software;Store;Shop;
-MimeType=application/x-debian-package;application/vnd.debian.binary-package;application/vnd.flatpak.ref;x-scheme-handler/appstream;x-scheme-handler/mime;
+MimeType=application/x-debian-package;application/vnd.debian.binary-package;application/vnd.flatpak.ref;application/x-makeself;application/vnd.appimage;application/x-iso9660-appimage;x-scheme-handler/appstream;x-scheme-handler/mime;
