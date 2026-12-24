@@ -345,9 +345,6 @@ impl Page {
         };
         _ = config.set("system_locales", locales);
 
-        // Build the LANGUAGE string for AccountsService (colon-separated locales)
-        let language_list = build_language_list(locales);
-
         let Some(language) = locales.first().cloned() else {
             return cosmic::Task::none();
         };
@@ -358,13 +355,7 @@ impl Page {
             .map_or_else(|| language.clone(), |region| region.lang_code.clone());
 
         cosmic::task::future(async move {
-            let set = async {
-                set_locale(language, region).await?;
-                // Set the LANGUAGE variable via AccountsService
-                set_user_language(language_list).await
-            }
-            .await;
-            if let Err(why) = set
+            if let Err(why) = set_locale(language, region).await
                 && !not_authorized(&why)
             {
                 return Message::Error(format!("{why:#}"));
@@ -726,17 +717,16 @@ pub async fn page_reload() -> eyre::Result<PageRefresh> {
     let config = cosmic_config::Config::new("com.yuos.Settings", 1)
         .ok()
         .map(|context| {
-            let saved = context
-                .get::<Vec<String>>("system_locales")
-                .unwrap_or_else(|_| {
-                    system_locales
-                        .get("LANG")
-                        .map(|l| l.lang_code.clone())
-                        .into_iter()
-                        .collect()
-                });
+            // The system language leads, also after a refused password or a change
+            // from another account.
+            let languages: Vec<String> = system_locales
+                .get("LANG")
+                .map(|l| l.lang_code.clone())
+                .into_iter()
+                .chain(context.get::<Vec<String>>("system_locales").unwrap_or_default())
+                .collect();
 
-            (context, ui_languages(&saved))
+            (context, ui_languages(&languages))
         });
 
     let language = system_locales
@@ -815,10 +805,10 @@ fn save_app_languages(languages: &BTreeMap<String, String>) -> std::io::Result<(
     std::fs::rename(&temporary, &path)
 }
 
-/// Maps saved locales to the supported UI languages, one entry each, in order.
-fn ui_languages(saved: &[String]) -> Vec<String> {
+/// Maps locales to the supported UI languages, one entry each, in order.
+fn ui_languages(locales: &[String]) -> Vec<String> {
     let mut languages = Vec::new();
-    for locale in saved {
+    for locale in locales {
         for (code, _) in UI_LANGUAGES {
             if locale.get(..2) == code.get(..2) && !languages.iter().any(|l| l == code) {
                 languages.push(code.to_owned());
@@ -927,30 +917,17 @@ pub async fn set_locale(lang: String, region: String) -> eyre::Result<()> {
         .await
         .wrap_err_with(|| fl!("region-error-save"))?;
 
+    // Apps that the session bus starts get their language from it.
+    if let Err(why) = tokio::process::Command::new("dbus-update-activation-environment")
+        .arg("--systemd")
+        .args(&locale_settings)
+        .status()
+        .await
+    {
+        tracing::warn!(?why, "the running session keeps its language");
+    }
+
     tracing::debug!("successfully set locale via D-Bus");
-    Ok(())
-}
-
-/// Sets the user's preferred language list via AccountsService D-Bus.
-/// This updates the LANGUAGE environment variable for gettext-based applications.
-/// The language_list should be a colon-separated string like "zh_CN:zh:en_US:en".
-pub async fn set_user_language(language_list: String) -> eyre::Result<()> {
-    let conn = zbus::Connection::system()
-        .await
-        .wrap_err_with(|| fl!("region-error-save"))?;
-
-    let uid = rustix::process::getuid().as_raw() as u64;
-
-    let user_proxy = accounts_zbus::UserProxy::from_uid(&conn, uid)
-        .await
-        .wrap_err_with(|| fl!("region-error-save"))?;
-
-    user_proxy
-        .set_language(&language_list)
-        .await
-        .wrap_err_with(|| fl!("region-error-save"))?;
-
-    tracing::debug!("set user language via AccountsService: {language_list}");
     Ok(())
 }
 
@@ -1034,55 +1011,6 @@ fn update_time_settings_after_region_change(region: String) {
             "Failed to update first_day_of_week after region change"
         );
     }
-}
-
-/// Builds a colon-separated language list for the LANGUAGE environment variable.
-/// Converts locales like ["zh_CN.UTF-8", "en_US.UTF-8"] to "zh_CN:zh:en_US:en".
-///
-/// Important: The list stops at English locales since English is typically the
-/// source language and doesn't need translation files. This prevents fallback
-/// to other languages when English is selected.
-fn build_language_list(locales: &[String]) -> String {
-    let mut parts = Vec::new();
-
-    for locale in locales {
-        // Parse locale: language_TERRITORY[.CODESET][@MODIFIER]
-        // We want to extract "language_TERRITORY" without codeset or modifier
-        let base = strip_locale_suffix(locale);
-
-        // Get the language-only code (e.g., "zh" from "zh_CN")
-        let lang = base.split('_').next().unwrap_or(&base);
-
-        // Add the full locale code (e.g., "zh_CN")
-        parts.push(base.clone());
-
-        // Add the language-only code as fallback if different
-        if lang != base {
-            parts.push(lang.to_string());
-        }
-
-        // Stop after English - it's the source language and needs no translation
-        if lang == "en" {
-            break;
-        }
-    }
-
-    parts.join(":")
-}
-
-/// Strips the codeset (.UTF-8) and modifier (@latin) from a locale string.
-/// "de_DE.UTF-8" -> "de_DE"
-/// "sr_RS@latin" -> "sr_RS"
-/// "sr_RS.UTF-8@latin" -> "sr_RS"
-fn strip_locale_suffix(locale: &str) -> String {
-    // First strip the codeset (everything from '.' onwards)
-    let without_codeset = locale.split('.').next().unwrap_or(locale);
-    // Then strip the modifier (everything from '@' onwards)
-    without_codeset
-        .split('@')
-        .next()
-        .unwrap_or(without_codeset)
-        .to_string()
 }
 
 /// Parses the output from `locale -a` command and returns a vector of locale strings.

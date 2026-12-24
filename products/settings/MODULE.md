@@ -27,9 +27,9 @@ system76-power), and saves AC/battery lid-close and power-button choices in `com
 the Hyprland session config performs the selected action. Accessibility uses AT-SPI, the
 COSMIC accessibility Wayland protocol and the Settings Daemon config. Date,
 time zone and NTP use
-timedated, and the automatic time zone switch `yu __system-settings`; locale and
-the login keyboard layout use localed; the per-user
-language uses AccountsService; the hostname uses hostnamed. Users use
+timedated, and the automatic time zone switch `yu __system-settings`; the
+language, the region and the login keyboard layout use localed; the hostname
+uses hostnamed. The first preferred language is the system language. Users use
 AccountsService, which asks for the current password to change the person's own
 and for an administrator's password otherwise. Closing a password prompt leaves
 the setting as it was and is not shown as an error. Displays read Hyprland's JSON monitor IPC and apply monitor tables through
@@ -136,7 +136,7 @@ the system-level Remove action is shown only for system-managed models.
 | `native/yuos-settings/` | Entire independent GPL workspace, lock, all page/subscription crates and resource/config/translation inputs |
 | `native/yuos-settings/yuos-settings/src/mcp.rs` | Static page catalog/search and `settings.open`, which starts `/usr/bin/yuos-settings <page>` |
 | `native/yuos-settings/yuos-settings/src/permissions.rs`, `src/pages/applications/permissions.rs` | OS permission client and Applications UI for lasting owner choices |
-| `native/yuos-settings/yuos-settings/src/pages/time/`, `src/pages/system/about.rs` | timedated, localed, AccountsService language and hostnamed |
+| `native/yuos-settings/yuos-settings/src/pages/time/`, `src/pages/system/about.rs` | timedated, localed and hostnamed |
 | `native/yuos-settings/yuos-settings/src/pages/system/users/`, `src/pages/system/machine.rs` | AccountsService users and automatic login; PackageKit updates |
 | `native/yuos-settings/yuos-settings/src/pages/system/notifications.rs` | Owner-scoped notification channels and scheduled quiet hours |
 | `native/yuos-settings/subscriptions/network-manager/`, `yuos-settings/src/pages/networking/` | NetworkManager D-Bus, secret agent, `nm-connection-editor` and `nmcli` |

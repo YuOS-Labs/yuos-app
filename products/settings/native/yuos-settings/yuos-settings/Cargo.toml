@@ -184,7 +184,6 @@ page-region = [
     "dep:locales-rs",
     "dep:locale1",
     "dep:zbus",
-    "dep:accounts-zbus",
 ]
 page-sound = ["dep:yuos-settings-sound-subscription"]
 page-users = ["xdg-portal", "dep:accounts-zbus", "dep:zbus"]
