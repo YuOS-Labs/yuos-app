@@ -88,7 +88,9 @@ localized AppStream views for APT sources (PackageKit) and Flatpak remotes
 **Check for updates** refreshes the PackageKit cache and Flatpak metadata, then
 reloads the installed and candidate versions and the Yu App catalog.
 The Updates view separates Yu App releases from Linux and system updates.
-Update All applies to the Linux and system section. Yu App upgrades are selected individually. The Agent
+Each section has its own Update All. The Yu Apps one makes one request per App; requests
+reach the OS one at a time and then download on their own. An update the OS refuses or
+does not apply opens the failed-operation dialog with the reason. The Agent
 Web Store remains a separate Web-only catalog and does not present Linux packages.
 
 The separate clean-CI Store lane at OS source

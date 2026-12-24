@@ -482,6 +482,8 @@ pub struct App {
     pub pending_operations: BTreeMap<u64, (Operation, f32)>,
     pub progress_operations: BTreeSet<u64>,
     pub root_operations: BTreeMap<String, package::Tracked>,
+    /// The operation behind each request in `root_operations` made by this window.
+    pub handed_off: BTreeMap<String, (u64, Operation)>,
     pub root_refreshing: BTreeSet<String>,
     pub package_history_error: Option<String>,
     pub failed_operations: BTreeMap<u64, (Operation, f32, String)>,
@@ -626,6 +628,7 @@ impl App {
                 self.dialog_pages.push_back(DialogPage::FailedOperation(id));
                 return;
             }
+            self.failed_operations.retain(|_, (op, _, _)| op.package_ids != operation.package_ids);
         }
         match &operation.kind {
             OperationKind::RepositoryAdd(adds) => {
@@ -2143,6 +2146,7 @@ impl Application for App {
             pending_operations: BTreeMap::new(),
             progress_operations: BTreeSet::new(),
             root_operations: BTreeMap::new(),
+            handed_off: BTreeMap::new(),
             root_refreshing: BTreeSet::new(),
             package_history_error: None,
             failed_operations: BTreeMap::new(),

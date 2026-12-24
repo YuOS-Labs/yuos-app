@@ -5,6 +5,7 @@ use std::{
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::PathBuf,
+    sync::Mutex,
 };
 
 use serde::{Deserialize, Serialize};
@@ -14,6 +15,10 @@ use crate::{Operation, fl};
 
 const HISTORY_LIMIT: usize = 128;
 const INTENT_BYTES: u64 = 64 * 1024;
+
+/// The OS serves only a few package calls at once, and Update All makes one
+/// per App. Each call returns once the OS has the request, not when it is done.
+static OS_CALL: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -212,9 +217,20 @@ impl Tracked {
                 && record["completion"]["status"] == "applied")
     }
 
+    /// Why the OS finished this request without applying it.
+    pub fn failure(&self) -> Option<String> {
+        match &self.state {
+            State::Transaction(record) if record["phase"] == "not_applied" => Some(
+                record["error"]
+                    .as_str()
+                    .map_or_else(|| fl!("package-not-applied"), str::to_string),
+            ),
+            _ => None,
+        }
+    }
+
     pub fn terminal(&self) -> bool {
-        self.confirmed_applied()
-            || matches!(&self.state, State::Transaction(record) if record["phase"] == "not_applied")
+        self.confirmed_applied() || self.failure().is_some()
     }
 
     pub fn message(&self) -> String {
@@ -336,6 +352,7 @@ pub fn refresh(intent: &Intent, mode: Mode) -> Tracked {
         if intent.clone().canonical()? != *intent {
             return Err(io::Error::other("package intent is not canonical"));
         }
+        let _call = OS_CALL.lock().unwrap();
         let value = yuos_sdk::yu_call_json_with_binary(
             "/usr/local/bin/yu", "package", "intent", intent.argv(mode),
         ).map_err(io::Error::other)?;

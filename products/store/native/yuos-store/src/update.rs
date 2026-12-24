@@ -503,7 +503,9 @@ impl App {
                 return Task::batch(tasks);
             }
             Message::PendingHandoff(id, request) => {
-                self.pending_operations.remove(&id);
+                if let Some((op, _)) = self.pending_operations.remove(&id) {
+                    self.handed_off.insert(request.intent.invocation_id.clone(), (id, op));
+                }
                 self.root_operations.insert(request.intent.invocation_id.clone(), request);
                 if self.pending_operations.is_empty() {
                     self.progress_operations.clear();
@@ -536,13 +538,26 @@ impl App {
                 }, |message| message);
             }
             Message::PackageIntentUpdated(request) => {
+                use crate::package::State;
                 let id = request.intent.invocation_id.clone();
                 self.root_refreshing.remove(&id);
                 let applied = request.confirmed_applied();
+                let failure = request.failure();
                 let finished = request.terminal()
-                    || matches!(request.state, crate::package::State::PermissionReady);
+                    || matches!(request.state, State::PermissionReady);
                 if finished {
-                    self.root_operations.remove(&id);
+                    let previous = self.root_operations.remove(&id);
+                    let error = match (request.state, previous.map(|request| request.state)) {
+                        // The call failed and the OS has no record of it: it was refused.
+                        (State::PermissionReady, Some(State::Unconfirmed(error))) => Some(error),
+                        _ => failure,
+                    };
+                    if let Some((op_id, op)) = self.handed_off.remove(&id)
+                        && let Some(error) = error
+                    {
+                        self.failed_operations.insert(op_id, (op, 0.0, error));
+                        self.dialog_pages.push_back(DialogPage::FailedOperation(op_id));
+                    }
                 } else {
                     self.root_operations.insert(id, request);
                 }
