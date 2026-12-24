@@ -570,12 +570,61 @@ YuOsApp.ready.then(() => {
   });
   $("#search input").addEventListener("compositionend", search);
 
+  // ---- Columns ----------------------------------------------------------
+
+  // Dragging a column nearly shut hides it. Without the list there is only the note.
+  const columns = {
+    side: { width: 216, min: 160, max: 360, hides: "folded" },
+    list: { width: 284, min: 200, max: 520, hides: "alone" },
+  };
+  const layout = { side: columns.side.width, list: columns.list.width, folded: false, alone: false, ...native?.layout };
+
+  function arrange(change) {
+    Object.assign(layout, change);
+    for (const [name, { hides }] of Object.entries(columns)) {
+      document.documentElement.style.setProperty(`--${name}-width`, `${layout[name]}px`);
+      app.classList.toggle(hides, layout[hides]);
+    }
+  }
+
+  document.querySelectorAll(".grip").forEach((grip) => {
+    const name = grip.dataset.column;
+    const { width, min, max, hides } = columns[name];
+    grip.addEventListener("mousedown", (event) => event.preventDefault());
+    grip.addEventListener("pointerdown", (event) => {
+      if (event.button) return;
+      const before = layout[name];
+      const start = $(`#${name}`).offsetWidth - event.clientX;
+      grip.setPointerCapture(event.pointerId);
+      grip.onpointermove = ({ clientX }) => {
+        const wanted = start + clientX;
+        if (wanted < min * 0.6) arrange({ [hides]: true, [name]: before });
+        else arrange({ [hides]: false, [name]: Math.min(max, Math.max(min, wanted)) });
+      };
+    });
+    grip.addEventListener("lostpointercapture", () => {
+      grip.onpointermove = null;
+      native?.keep(layout);
+    });
+    grip.addEventListener("dblclick", () => {
+      arrange({ [name]: width, [hides]: false });
+      native?.keep(layout);
+    });
+  });
+
+  function toggleSide() {
+    if (layout.alone) arrange({ alone: false });
+    else if (innerWidth <= 900) return app.classList.toggle("over");
+    else arrange({ folded: !layout.folded });
+    return native?.keep(layout);
+  }
+
   // ---- Buttons and keys -------------------------------------------------
 
   const actions = {
     new: compose,
     folder: () => nameFolder(),
-    side: () => app.classList.toggle(innerWidth <= 900 ? "over" : "folded"),
+    side: toggleSide,
     back: () => {
       app.classList.remove("reading");
       return save();
@@ -618,7 +667,7 @@ YuOsApp.ready.then(() => {
     const key = event.key.toLowerCase();
     if (event.ctrlKey && !event.shiftKey && !event.altKey) {
       if (key === "n") return event.preventDefault(), compose();
-      if (key === "f") return event.preventDefault(), $("#search input").focus();
+      if (key === "f") return event.preventDefault(), arrange({ alone: false }), $("#search input").focus();
       if (key === "k" && open && !open.readOnly) return event.preventDefault(), linkMenu($('[data-do="link"]'));
     }
     if (key === "escape" && event.target.matches("#search input")) {
@@ -650,6 +699,7 @@ YuOsApp.ready.then(() => {
 
   attempt(async () => {
     app.classList.toggle("solo", !!solo);
+    if (!solo) arrange();
     app.classList.add("empty");
     refreshSpaces().catch(() => {});
     await refresh();

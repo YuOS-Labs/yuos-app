@@ -24,13 +24,20 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: var(--faint) content-box; }
 
-#app { display: grid; grid-template-columns: 216px 284px minmax(0, 1fr); height: 100%; user-select: none; -webkit-user-select: none; }
+:root { --side-width: 216px; --list-width: 284px; }
+#app { display: grid; grid-template-columns: minmax(0, var(--side-width)) minmax(0, var(--list-width)) minmax(376px, 1fr); height: 100%; user-select: none; -webkit-user-select: none; }
 #app > * { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #side { background: var(--side); }
 #list { background: var(--list); border-inline: 1px solid var(--line); }
-#app.folded { grid-template-columns: 0 284px minmax(0, 1fr); }
+#app.folded { --side-width: 0px; }
 #app.folded #side { visibility: hidden; }
-#app:not(.folded) .unfold, #app .back { display: none; }
+#app:not(.folded) .unfold, #app:not(.alone) .reopen, #app .back { display: none; }
+#app.alone { --side-width: 0px; --list-width: 0px; }
+
+#list, #page { position: relative; }
+#list { grid-column: 2; }
+#page { grid-column: -2; }
+.grip { position: absolute; z-index: 1; top: 0; bottom: 0; left: -3px; width: 7px; cursor: col-resize; touch-action: none; }
 
 .bar { display: flex; flex: none; align-items: center; gap: 2px; height: 52px; padding: 0 10px; }
 .bar button { display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; border-radius: 8px; color: var(--muted); transition: background .12s, color .12s; }
@@ -130,17 +137,22 @@ dialog.ask button.danger { background: var(--danger); color: #fff; }
 
 /* One note in its own window. */
 #app.solo { grid-template-columns: minmax(0, 1fr); }
-#app.solo #side, #app.solo #list { display: none; }
+#app.solo #side, #app.solo #list, #app.solo .grip { display: none; }
 #app.solo #paper { padding: 0 24px; }
 
 @media (max-width: 900px) {
-  #app { grid-template-columns: 0 264px minmax(0, 1fr); }
+  #app { --side-width: 0px; }
   #app #side { visibility: hidden; }
   #app .unfold.unfold { display: flex; }
+  #list .grip { display: none; }
   #app.over #side { visibility: visible; position: fixed; z-index: 2; inset: 0 auto 0 0; width: 236px; box-shadow: var(--shadow); }
   #paper { padding: 0 28px; }
 }
+#app.alone #side, #app.alone #list { visibility: hidden; }
+#app.alone #list .grip { display: none; }
 @media (max-width: 620px) {
+  .grip { display: none; }
+  #list { grid-column: 1; }
   #app { grid-template-columns: minmax(0, 1fr); }
   #app #side, #app #page, #app.reading #list { display: none; }
   #app.over #side, #app.reading #page { display: flex; }

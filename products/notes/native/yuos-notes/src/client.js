@@ -40,6 +40,8 @@
     },
     window: Object.freeze({
       first: new URLSearchParams(location.search).get("first"),
+      layout: JSON.parse(new URLSearchParams(location.search).get("layout")),
+      keep: (layout) => bridge.keepLayout(JSON.stringify(layout)),
       act: (action) => bridge.act(new URLSearchParams(location.search).get("window"), action),
       note: (id) => bridge.openNote(id),
       open: (href) => bridge.openLink(href),

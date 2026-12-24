@@ -13,6 +13,7 @@
 #include <QMainWindow>
 #include <QMimeDatabase>
 #include <QProcess>
+#include <QSettings>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
@@ -193,6 +194,9 @@ public:
         m_worker.write(QJsonDocument(request).toJson(QJsonDocument::Compact) + '\n');
     }
 
+    Q_INVOKABLE void keepLayout(const QString &layout) { m_settings.setValue("layout", layout); }
+    QString layout() const { return m_settings.value("layout").toString(); }
+
     Q_INVOKABLE void openNote(const QString &note) { show(note); }
 
     Q_INVOKABLE void openLink(const QString &href) {
@@ -215,6 +219,7 @@ signals:
 private:
     QWebEngineProfile *m_profile;
     QProcess m_worker;
+    QSettings m_settings{qEnvironmentVariable("YUOS_DATA_DIR") + "/window.ini", QSettings::IniFormat};
     QHash<QString, QMainWindow *> m_windows;
     int m_count = 0;
 };
@@ -240,6 +245,7 @@ Window::Window(QWebEngineProfile *profile, Bridge *bridge, const QString &id, co
     QUrlQuery query{{"window", id}};
     if (!note.isEmpty()) query.addQueryItem("note", note);
     if (!first.isEmpty()) query.addQueryItem("first", first);
+    if (!bridge->layout().isEmpty()) query.addQueryItem("layout", bridge->layout());
     QUrl url(QString("%1://app/index.html").arg(kScheme));
     url.setQuery(query);
     m_view->load(url);
