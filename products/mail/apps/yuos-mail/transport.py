@@ -416,8 +416,10 @@ class _Imap:
 
     def folders(self) -> list[dict[str, Any]]:
         status, lines = self.client.list()
+        if status != "OK":
+            raise self.client.error("LIST")
         found = []
-        for line in lines if status == "OK" else []:
+        for line in lines:
             if isinstance(line, tuple):
                 line = re.sub(rb"\{\d+\}$", b"", line[0]) + _quoted(line[1].decode("utf-8", "replace")).encode()
             match = re.match(

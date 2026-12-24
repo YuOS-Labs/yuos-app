@@ -1966,11 +1966,22 @@ def _save_folders(account_id: str, folders: list[dict]) -> None:
                     order.get(folder["id"], 100), folder["remote"],
                 ),
             )
-        kept = {folder["id"] for folder in folders} | set(order)
-        for row in conn.execute("SELECT id FROM folders WHERE account_id = ?", (account_id,)).fetchall():
-            if row["id"] not in kept:
+        kept = {folder["id"] for folder in folders}
+        for row in conn.execute("SELECT id, remote FROM folders WHERE account_id = ?", (account_id,)).fetchall():
+            key = (account_id, row["id"])
+            if row["id"] in kept:
+                continue
+            if row["id"] not in order:
                 for table, column in (("messages", "folder_id"), ("attachments", "folder_id"), ("copies", "folder_id"), ("folders", "id")):
-                    conn.execute(f"DELETE FROM {table} WHERE account_id = ? AND {column} = ?", (account_id, row["id"]))
+                    conn.execute(f"DELETE FROM {table} WHERE account_id = ? AND {column} = ?", key)
+            elif row["remote"]:
+                # Its messages went with it. The next one put here creates the folder again.
+                for item in conn.execute(
+                    "SELECT rfc_message_id FROM messages WHERE account_id = ? AND folder_id = ? AND remote_id != ''", key
+                ).fetchall():
+                    _forget(conn, *key, item["rfc_message_id"])
+                conn.execute("DELETE FROM copies WHERE account_id = ? AND folder_id = ?", key)
+                conn.execute("UPDATE folders SET remote = '', validity = '' WHERE account_id = ? AND id = ?", key)
 
 
 def _announce(account_id: str) -> tuple[int, str | None]:

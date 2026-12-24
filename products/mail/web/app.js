@@ -6,6 +6,8 @@ YuOsApp.ready.then((app) => {
   const has = (name) => Boolean(YuOsApp.tool(app, name));
   const takes = (name, argument) => YuOsApp.tool(app, name)?.args?.some((item) => item.name === argument);
   const EVERY = "*";
+  const STARRED = "\u2605";
+  const PAGE = 50;
 
   let accounts = [];
   let account = null;
@@ -16,6 +18,10 @@ YuOsApp.ready.then((app) => {
   let draft = null;
   let query = "";
   let unreadOnly = false;
+  let limit = PAGE;
+  let exhausted = false;
+  let extending = false;
+  let everywhere = false;
   let listing = 0;
   let reading = 0;
   let writing = null;
@@ -56,16 +62,21 @@ YuOsApp.ready.then((app) => {
   }
 
   function accountAvatar(item) {
-    if (item.id !== EVERY) return avatar(item.email || item.name, item.email || item.id);
+    if (item.id !== EVERY) return avatar(item.name || item.email, item.email || item.id);
     const element = avatar("", "");
     element.replaceChildren(icon("inbox"));
     element.style.cssText = "--tint:#0a84ff24;--tint-ink:#0a84ff;--tint-dark:#0a84ff33;--tint-ink-dark:#0a84ff";
     return element;
   }
 
-  function toast(text) {
-    $("toast").textContent = text;
+  function toast(text, undo) {
+    $("toast").firstElementChild.textContent = text;
     $("toast").hidden = !text;
+    $("undo").hidden = !undo;
+    $("undo").onclick = () => {
+      $("toast").hidden = true;
+      void undo();
+    };
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { $("toast").hidden = true; }, 6000);
   }
@@ -106,7 +117,7 @@ YuOsApp.ready.then((app) => {
 
   /* Menus */
 
-  const menus = [["account", "account-menu"], ["ai", "ai-menu"]];
+  const menus = [["account", "account-menu"], ["ai", "ai-menu"], ["more", "more-menu"]];
   function toggleMenu(opener) {
     for (const [trigger, menu] of menus) {
       const open = trigger === opener && $(menu).hidden;
@@ -127,6 +138,7 @@ YuOsApp.ready.then((app) => {
   /* Folders */
 
   function folderKind(item) {
+    if (item.id === STARRED) return "star";
     const names = { inbox: "inbox", drafts: "drafts", sent: "sent", archives: "archive", archive: "archive", trash: "trash", junk: "junk", spam: "junk" };
     return names[(item.special_use || []).find((use) => names[use])] || names[item.id.toLowerCase()] || "folder";
   }
@@ -167,6 +179,10 @@ YuOsApp.ready.then((app) => {
       else merged.set(item.id, { ...item });
     }
     folders = [...merged.values()];
+    if (takes("list", "starred")) {
+      const after = folders.findIndex((item) => item.id === "INBOX") + 1;
+      folders.splice(after, 0, { id: STARRED, name: localized("Starred"), unread_count: 0 });
+    }
     if (!activeFolder() && folders.length) folder = folders[0].id;
     const problem = results.map((result) => result.sync_error).filter(Boolean).join("\n");
     $("offline").hidden = !problem;
@@ -182,31 +198,58 @@ YuOsApp.ready.then((app) => {
     closeReader();
     messages = [];
     renderFolders();
-    await loadMessages();
+    await restartList();
   }
 
   /* Messages */
 
+  const restartList = () => {
+    limit = PAGE;
+    exhausted = extending = everywhere = false;
+    return loadMessages();
+  };
+
+  function listCall(owner) {
+    const base = { account: owner, "max-results": limit };
+    if (query) return ["search", { ...base, query, ...(everywhere && { remote: true }) }];
+    return ["list", { ...base, ...(folder === STARRED ? { starred: true } : { folder }), ...(unreadOnly && { unread: true }) }];
+  }
+
   async function loadMessages() {
     const request = ++listing;
-    const tool = query ? "search" : "list";
-    if (!has(tool)) return;
+    if (!has(query ? "search" : "list")) return;
     try {
-      const results = await Promise.all(chosenAccounts().map((item) => call(tool, {
-        account: item.id, "max-results": 50,
-        ...(query ? { query } : { folder, ...(unreadOnly && { unread: true }) }),
-      }).catch((error) => {
+      const results = await Promise.all(chosenAccounts().map((item) => call(...listCall(item.id)).catch((error) => {
         // One mailbox can lack a folder that another has.
         if (account === EVERY) return { messages: [] };
         throw error;
       })));
       if (request !== listing) return;
       messages = results.flatMap((result) => rows(result, ["messages"]))
-        .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 50);
+        .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, limit);
       renderMessages();
+      const problem = results.map((result) => result.sync_error).find(Boolean);
+      if (problem) toast(problem);
     } catch (error) {
       if (request === listing) toast(error.message);
     }
+  }
+
+  /** Show more once the list ends: first what is here, then older mail from the service. */
+  async function extendList() {
+    if (extending || exhausted || !messages.length) return;
+    extending = true;
+    const [shown, request] = [messages.length, listing];
+    if (shown < limit) {
+      if (query || folder === STARRED || !takes("sync", "older")) exhausted = true;
+      else await Promise.all(chosenAccounts().map((item) => call("sync", { account: item.id, folder, older: true }).catch(() => {})));
+    }
+    if (!exhausted && request === listing) {
+      limit += PAGE;
+      await loadMessages();
+      exhausted = messages.length <= shown;
+    }
+    extending = false;
   }
 
   function renderMessages() {
@@ -222,17 +265,36 @@ YuOsApp.ready.then((app) => {
         node("span", other.name, { class: "name" }),
         node("span", subjectOf(message), { class: "title" }),
         node("span", message.snippet || "", { class: "snippet" }),
-        ...(message.has_attachments ? [icon("clip", "clip")] : []),
+        marks(message),
         node("span", daysAgo(date) <= 1 ? clock(date) : shortDate(date), { class: "date" }),
       ], () => openMessage(message));
       row.dataset.id = message.id;
       row.setAttribute("aria-current", String(message.id === current?.id));
       children.push(row);
     }
-    $("messages").replaceChildren(...children);
+    const elsewhere = query && !everywhere && takes("search", "remote")
+      ? [button("soft everywhere", [icon("search"), node("span", localized("Search the mail server"))], searchEverywhere)] : [];
+    $("messages").replaceChildren(...children, ...(messages.length ? elsewhere : []));
+    $("empty").querySelector(".everywhere")?.remove();
+    if (!messages.length) $("empty").append(...elsewhere);
     $("messages").hidden = !messages.length;
     $("empty").hidden = Boolean(messages.length);
-    $("empty").lastElementChild.textContent = query ? localized("No results") : localized("No messages");
+    $("empty").querySelector("span").textContent = query ? localized("No results") : localized("No messages");
+  }
+
+  function marks(message) {
+    const element = node("span", null, { class: "marks" });
+    if (message.starred) element.append(icon("star-full", "starred"));
+    if (message.has_attachments) element.append(icon("clip"));
+    return element;
+  }
+
+  async function searchEverywhere() {
+    if (!query || everywhere) return;
+    everywhere = true;
+    $("sync").disabled = true;
+    await loadMessages();
+    $("sync").disabled = false;
   }
 
   function markCurrent() {
@@ -262,14 +324,96 @@ YuOsApp.ready.then((app) => {
       renderMessage();
       $("page").scrollTop = 0;
       if (matchMedia("(max-width: 959px)").matches) $("reader").focus();
-      if (summary.unread && has("move")) {
-        await call("move", { account: message.account, id: message.id, folder: message.folder, "mark-read": true });
-        summary.unread = false;
-        renderMessages();
-        await loadFolders();
-      }
+      if (message.unread) await mark("read");
     } catch (error) {
       if (request === reading) toast(error.message);
+    }
+  }
+
+  /** Change a flag here at once, then store it. */
+  async function mark(state) {
+    if (!has("mark")) return;
+    const { id, account: owner } = current;
+    const change = { read: { unread: false }, unread: { unread: true }, starred: { starred: true }, unstarred: { starred: false } }[state];
+    for (const item of [current, ...messages.filter((listed) => listed.id === id)]) Object.assign(item, change);
+    renderStar();
+    renderMessages();
+    try {
+      const result = await call("mark", { account: owner, id, state });
+      if (result.sync_error) toast(result.sync_error);
+      await loadFolders();
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  function renderStar() {
+    const label = localized(current.starred ? "Remove star" : "Star");
+    $("star").replaceChildren(icon(current.starred ? "star-full" : "star", current.starred ? "starred" : ""));
+    $("star").setAttribute("aria-pressed", String(Boolean(current.starred)));
+    $("star").setAttribute("aria-label", label);
+    $("star").title = label;
+    $("star").hidden = !has("mark");
+  }
+
+  function renderMore() {
+    const item = (name, label, run) => button("", [icon(name), node("span", label)], () => { toggleMenu(null); void run(); });
+    const fixed = [STARRED, "Drafts", "Sent", current.folder];
+    const targets = has("move") && current.folder !== "Drafts" ? folders.filter((target) => !fixed.includes(target.id)) : [];
+    $("more-menu").replaceChildren(
+      ...(has("mark") ? [item("unread", localized("Mark as unread"), async () => { const done = mark("unread"); closeReader(); await done; })] : []),
+      ...(targets.length ? [node("hr"), node("small", localized("Move to"))] : []),
+      ...targets.map((target) => item(folderKind(target), folderName(target), () => move(target.id))),
+    );
+    $("more").hidden = !$("more-menu").childElementCount;
+  }
+
+  function renderConversation() {
+    const others = current.conversation || [];
+    $("conversation").hidden = !others.length;
+    $("conversation").replaceChildren(...others.map((message) => {
+      const sender = parsePerson(message.from);
+      const date = new Date(message.date);
+      return button("", [
+        avatar(sender.name, sender.address || sender.name), node("strong", sender.name),
+        node("span", message.snippet || "", { class: "muted" }),
+        node("time", daysAgo(date) <= 1 ? clock(date) : shortDate(date), { class: "muted" }),
+      ], () => openMessage(message));
+    }));
+  }
+
+  function renderInvitation() {
+    const event = current.invitation;
+    $("invitation").hidden = !event;
+    if (!event) return;
+    const [start, end] = [new Date(event.start), new Date(event.end)];
+    let when = event.all_day ? event.start : `${shortDate(start)} ${clock(start)} – ${start.toDateString() === end.toDateString() ? "" : `${shortDate(end)} `}${clock(end)}`;
+    if (event.repeats) when += ` · ${localized("Repeats")}`;
+    const what = node("div");
+    what.append(node("strong", event.title || localized("(No subject)")), node("span", when, { class: "muted" }));
+    if (event.location) what.append(node("span", event.location, { class: "muted" }));
+    if (event.method === "CANCEL") what.append(node("span", localized("This event was cancelled."), { class: "problem" }));
+    if (event.method === "REQUEST" && has("invite_reply")) {
+      const answers = node("div", null, { class: "answers" });
+      answers.append(...[["accept", "Accept"], ["tentative", "Maybe"], ["decline", "Decline"]].map(([response, label]) =>
+        button(event.response === response ? "solid capsule" : "soft", [node("span", localized(label))], () => answerInvitation(response))));
+      what.append(answers);
+    }
+    $("invitation").replaceChildren(icon("calendar"), what);
+  }
+
+  async function answerInvitation(response) {
+    const { id, account: owner, invitation } = current;
+    if (invitation.response === response) return;
+    try {
+      const result = await call("invite_reply", { account: owner, id, response, "request-id": crypto.randomUUID() });
+      if (current?.id === id) {
+        current.invitation = result.invitation;
+        renderInvitation();
+      }
+      toast(localized("Your answer was sent."));
+    } catch (error) {
+      toast(error.message);
     }
   }
 
@@ -281,12 +425,17 @@ YuOsApp.ready.then((app) => {
     avatar(sender.name, sender.address || sender.name, $("avatar"));
     $("from-name").textContent = sender.name;
     $("from-address").textContent = sender.address === sender.name ? "" : sender.address;
-    $("to-line").textContent = list(message.to).join(", ");
-    $("to-line").parentElement.hidden = !list(message.to).length;
+    $("to-line").textContent = [...list(message.to), ...list(message.cc)].join(", ");
+    $("to-line").parentElement.hidden = !$("to-line").textContent;
     $("date").textContent = `${shortDate(date)} ${clock(date)}`;
     $("assistant").hidden = true;
-    $("archive").hidden = !has("move") || message.folder === "Archive";
-    $("delete").hidden = !has("move") || message.folder === "Trash";
+    $("archive").hidden = !has("move") || ["Archive", "Drafts"].includes(message.folder);
+    $("delete").hidden = !has(forGood() ? "delete" : "move");
+    $("delete").title = localized(forGood() ? "Delete forever" : "Delete");
+    renderStar();
+    renderMore();
+    renderConversation();
+    renderInvitation();
 
     const inline = (message.attachments || []).some((file) => file.inline);
     const web = message.remote_images > 0;
@@ -367,12 +516,31 @@ YuOsApp.ready.then((app) => {
     return card;
   }
 
+  const forGood = () => ["Trash", "Junk", "Drafts"].includes(current.folder);
+  const reload = () => Promise.all([loadFolders(), loadMessages()]);
+
   async function move(target) {
+    const { account: owner, id, folder: from } = current;
+    try {
+      const moved = await call("move", { account: owner, id, folder: target });
+      closeReader();
+      toast(localized("Message moved."), async () => {
+        await call("move", { account: owner, id: moved.id, folder: from }).catch((error) => toast(error.message));
+        await reload();
+      });
+      await reload();
+    } catch (error) {
+      toast(error.message);
+    }
+  }
+
+  async function remove() {
+    if (!forGood()) return move("Trash");
     const { account: owner, id } = current;
     try {
-      await call("move", { account: owner, id, folder: target, "mark-read": true });
+      await call("delete", { account: owner, id, confirm: true });
       closeReader();
-      await Promise.all([loadFolders(), loadMessages()]);
+      await reload();
     } catch (error) {
       toast(error.message);
     }
@@ -386,7 +554,7 @@ YuOsApp.ready.then((app) => {
       if (current?.id !== id || !result.draft) return;
       draft = result.draft;
       const edit = button("soft", [icon("compose"), node("span", localized("Edit draft"))], () => compose({
-        to: list(draft.message.to).join(", "), cc: list(draft.message.cc).join(", "),
+        to: list(draft.message.to).join(", "), cc: list(draft.message.cc).join(", "), bcc: list(draft.message.bcc).join(", "),
         subject: draft.message.subject, text: draft.message.body, account: draft.account, draft,
         inReplyTo: draft.message.in_reply_to, references: draft.message.references,
       }));
@@ -456,28 +624,31 @@ YuOsApp.ready.then((app) => {
 
   /* Composer */
 
-  const threaded = (message) => {
-    const known = (message.references || "").split(/\s+/).filter(Boolean);
-    const id = message.rfc_message_id;
-    return { inReplyTo: id, references: (known.includes(id) ? known : [...known, id]).join(" ") };
-  };
-
   function reply(all, text = "") {
-    const sender = parsePerson(current.from).address;
     const own = accounts.find((item) => item.id === current.account)?.email || "";
+    const sender = parsePerson(current.from);
+    // Answering one's own message goes to the people it was sent to.
+    const mine = same(sender.address, own);
+    const to = mine ? list(current.to) : [current.from];
+    const known = [own, ...to.map((person) => parsePerson(person).address)];
     const cc = [];
-    for (const { address } of all ? [...list(current.to), ...list(current.cc)].map(parsePerson) : []) {
-      if (address && ![own, sender, ...cc].some((known) => same(known, address))) cc.push(address);
+    for (const person of all ? [...(mine ? [] : list(current.to)), ...list(current.cc)] : []) {
+      const { address } = parsePerson(person);
+      if (address && !known.some((item) => same(item, address))) {
+        known.push(address);
+        cc.push(person);
+      }
     }
     compose({
-      to: sender || current.from, cc: cc.join(", "), text, account: current.account, ...threaded(current),
+      to: to.join(", "), cc: cc.join(", "), text, account: current.account, replyTo: current.id, quote: `${sender.name}: ${current.snippet || ""}`,
+      inReplyTo: current.rfc_message_id, references: `${current.references || ""} ${current.rfc_message_id}`.trim(),
       subject: /^re:/i.test(current.subject || "") ? current.subject : `Re: ${current.subject || ""}`,
     });
   }
 
   function forward() {
     compose({
-      account: current.account, text: `\n\n--- ${localized("Forwarded")} ---\n${current.body || ""}`,
+      account: current.account, forward: current.id, quote: `${parsePerson(current.from).name}: ${current.snippet || ""}`,
       subject: /^fwd:/i.test(current.subject || "") ? current.subject : `Fwd: ${current.subject || ""}`,
     });
   }
@@ -487,18 +658,31 @@ YuOsApp.ready.then((app) => {
     $("help").setAttribute("aria-expanded", String(visible));
   }
 
+  function showCopies(visible) {
+    $("cc-line").hidden = $("bcc-line").hidden = !visible;
+    $("add-cc").hidden = visible;
+  }
+
+  function signature() {
+    const text = accounts.find((item) => item.id === $("sender").value)?.signature;
+    return text ? `\n\n-- \n${text}` : "";
+  }
+
   function compose(message = {}) {
-    writing = message;
+    writing = { ...message };
     const senders = accounts.filter((item) => item.id !== EVERY && item.can_send !== false);
     $("sender").replaceChildren(...senders.map((item) => node("option", item.email || item.name, { value: item.id })));
     $("sender").value = message.account || (account !== EVERY && account) || senders.find((item) => item.default)?.id || senders[0]?.id || "";
     $("sender-line").hidden = senders.length < 2;
     $("to").value = message.to || "";
     $("cc").value = message.cc || "";
-    $("cc-line").hidden = !message.cc;
-    $("add-cc").hidden = Boolean(message.cc);
+    $("bcc").value = message.bcc || "";
+    showCopies(Boolean(message.cc || message.bcc));
     $("subject-line").value = message.subject || "";
-    $("text").value = message.text || "";
+    writing.signature = message.draft ? "" : signature();
+    $("text").value = `${message.text || ""}${writing.signature}`;
+    $("quote").hidden = !message.quote;
+    $("quote").firstElementChild.textContent = message.quote || "";
     $("intent").value = "";
     $("composer-error").textContent = "";
     showHelper(false);
@@ -511,34 +695,68 @@ YuOsApp.ready.then((app) => {
     }
   }
 
+  const isBlank = () => !["to", "cc", "bcc", "subject-line"].some((id) => $(id).value.trim()) && $("text").value.trim() === writing.signature.trim();
+
   async function finish(asDraft) {
-    const [to, cc, subject] = ["to", "cc", "subject-line"].map((id) => $(id).value.trim());
-    const body = $("text").value;
-    if (!to || !subject || (!asDraft && !body.trim())) {
-      $("composer-error").textContent = asDraft
-        ? localized("To and Subject are required.")
-        : localized("To, Subject, and message body are required.");
+    const [to, cc, bcc, subject] = ["to", "cc", "bcc", "subject-line"].map((id) => $(id).value.trim().replace(/,$/, ""));
+    if (!asDraft && !to && !cc && !bcc) {
+      $("composer-error").textContent = localized("Add at least one recipient.");
       return;
     }
-    const tool = asDraft ? "draft_save" : "send";
-    const args = { account: $("sender").value, to, subject, body, "request-id": crypto.randomUUID(), ...(cc && { cc }) };
-    if (writing.inReplyTo && takes(tool, "in-reply-to")) args["in-reply-to"] = writing.inReplyTo;
-    if (writing.references && takes(tool, "references")) args.references = writing.references;
-    if (asDraft && writing.draft) Object.assign(args, { id: writing.draft.id, "source-account": writing.draft.account });
-    $("send").disabled = $("save").disabled = true;
+    const args = {
+      account: $("sender").value, subject, body: $("text").value.trimEnd(), "request-id": crypto.randomUUID(),
+      ...(to && { to }), ...(cc && { cc }), ...((bcc || writing.draft) && { bcc }),
+    };
+    if (writing.replyTo) args["reply-to"] = writing.replyTo;
+    else if (writing.forward) args.forward = writing.forward;
+    else {
+      if (writing.inReplyTo) args["in-reply-to"] = writing.inReplyTo;
+      if (writing.references) args.references = writing.references;
+    }
+    $("send").disabled = $("composer-close").disabled = $("discard").disabled = true;
     $("composer-error").textContent = "";
     try {
-      await call(tool, args);
+      if (asDraft || writing.draft) {
+        const { draft: saved } = await call("draft_save", {
+          ...args, ...(writing.draft && { id: writing.draft.id, "source-account": writing.draft.account }),
+        });
+        writing.draft = saved;
+        delete writing.replyTo;
+        delete writing.forward;
+        if (!asDraft) {
+          await call("draft_send", {
+            account: saved.account, id: saved.id, "sender-account": saved.account,
+            review: saved.review, confirm: true, "request-id": crypto.randomUUID(),
+          });
+        }
+        closeReader();
+      } else {
+        await call("send", args);
+      }
       $("composer").close();
       toast(asDraft ? localized("Draft saved.") : localized("Message sent."));
-      if (writing.draft) closeReader();
-      await Promise.all([loadFolders(), loadMessages()]);
+      await reload();
     } catch (error) {
       $("composer-error").textContent = error.message;
     } finally {
       $("send").disabled = !has("send");
-      $("save").disabled = !has("draft_save");
+      $("composer-close").disabled = $("discard").disabled = false;
     }
+  }
+
+  /** Close the composer; what the owner wrote stays as a draft. */
+  function closeComposer() {
+    if (isBlank() || !has("draft_save")) $("composer").close();
+    else void finish(true);
+  }
+
+  async function discard() {
+    const { draft: saved } = writing;
+    $("composer").close();
+    if (!saved || !has("delete")) return;
+    closeReader();
+    await call("delete", { account: saved.account, id: saved.id, confirm: true }).catch((error) => toast(error.message));
+    await reload();
   }
 
   async function write() {
@@ -551,7 +769,7 @@ YuOsApp.ready.then((app) => {
         intent, lang, style: $("tone").querySelector('[aria-pressed="true"]').dataset.tone,
         subject: $("subject-line").value.trim(), recipient: $("to").value.trim(), draft: $("text").value,
       });
-      if (result.body) $("text").value = result.body;
+      if (result.body) $("text").value = `${result.body}${writing.signature}`;
       if (result.subject && !$("subject-line").value.trim()) $("subject-line").value = result.subject;
     } catch (error) {
       $("composer-error").textContent = error.message;
@@ -637,14 +855,56 @@ YuOsApp.ready.then((app) => {
     }
   }
 
+  function editAccount(item) {
+    toggleMenu(null);
+    avatar(item.name || item.email, item.email, $("settings-avatar"));
+    $("settings-address").textContent = item.email;
+    $("settings-name").value = item.name;
+    $("settings-signature").value = item.signature || "";
+    $("settings-error").textContent = "";
+    const removal = $("remove-account");
+    removal.textContent = localized("Remove account");
+    removal.hidden = !has("account_remove");
+    let sure = false;
+    const store = async (tool, args) => {
+      try {
+        await call(tool, { account: item.id, ...args });
+        $("settings-dialog").close();
+        await loadAccounts(tool === "account_remove" ? undefined : account);
+      } catch (error) {
+        $("settings-error").textContent = error.message;
+      }
+    };
+    removal.onclick = () => {
+      if (sure) return void store("account_remove", { confirm: true });
+      sure = true;
+      removal.textContent = localized("Remove it and its mail from this computer");
+    };
+    $("settings-form").onsubmit = (event) => {
+      event.preventDefault();
+      void store("account_update", { name: $("settings-name").value.trim(), signature: $("settings-signature").value });
+    };
+    $("settings-dialog").showModal();
+  }
+
   function renderAccount() {
     const active = accounts.find((item) => item.id === account);
     $("account").replaceChildren(accountAvatar(active), node("span", active.name || active.email), icon("down"));
     $("account-menu").replaceChildren(
-      ...accounts.map((item) => button("", [
-        accountAvatar(item), node("span", item.id === EVERY ? item.name : item.email || item.name),
-        ...(item.id === account ? [icon("check", "check")] : []),
-      ], () => { toggleMenu(null); void openAccount(item.id); })),
+      ...accounts.map((item) => {
+        const line = node("div", null, { class: "entry" });
+        line.append(button("", [
+          accountAvatar(item), node("span", item.id === EVERY ? item.name : item.email || item.name),
+          ...(item.id === account ? [icon("check", "check")] : []),
+        ], () => { toggleMenu(null); void openAccount(item.id); }));
+        if (item.id !== EVERY && has("account_update")) {
+          const settings = button("ghost square", [icon("settings")], () => editAccount(item));
+          settings.title = localized("Account settings");
+          settings.setAttribute("aria-label", settings.title);
+          line.append(settings);
+        }
+        return line;
+      }),
       node("hr"),
       button("", [icon("plus"), node("span", localized("Add account"))], () => {
         toggleMenu(null);
@@ -694,12 +954,17 @@ YuOsApp.ready.then((app) => {
 
   $("account").onclick = () => toggleMenu("account");
   $("ai").onclick = () => toggleMenu("ai");
+  $("more").onclick = () => toggleMenu("more");
+  $("star").onclick = () => mark(current.starred ? "unstarred" : "starred");
+  $("messages").onscroll = ({ target }) => {
+    if (target.scrollHeight - target.scrollTop - target.clientHeight < 200) void extendList();
+  };
   $("drawer").onclick = () => $("mail").classList.toggle("folders-open");
   $("compose").onclick = () => compose();
   $("compose").disabled = !has("send") && !has("draft_save");
   $("close").onclick = closeReader;
   $("archive").onclick = () => move("Archive");
-  $("delete").onclick = () => move("Trash");
+  $("delete").onclick = remove;
   $("assistant-close").onclick = () => { $("assistant").hidden = true; };
   $("show-images").onclick = () => {
     $("show-images").hidden = true;
@@ -711,14 +976,17 @@ YuOsApp.ready.then((app) => {
     element.onclick = () => {
       pressed("filter", element);
       unreadOnly = value;
-      void loadMessages();
+      void restartList();
     };
   }
   let typing = 0;
   $("query").oninput = () => {
     query = $("query").value.trim();
     clearTimeout(typing);
-    typing = setTimeout(() => { renderFolders(); void loadMessages(); }, 200);
+    typing = setTimeout(() => { renderFolders(); void restartList(); }, 200);
+  };
+  $("query").onkeydown = (event) => {
+    if (event.key === "Enter" && !event.isComposing) void searchEverywhere();
   };
   async function sync() {
     $("sync").disabled = $("offline").disabled = true;
@@ -733,11 +1001,23 @@ YuOsApp.ready.then((app) => {
   }
   $("sync").onclick = $("offline").onclick = sync;
 
-  $("composer-close").onclick = () => $("composer").close();
+  $("composer-close").onclick = closeComposer;
+  $("discard").onclick = discard;
   $("add-cc").onclick = () => {
-    $("cc-line").hidden = false;
-    $("add-cc").hidden = true;
+    showCopies(true);
     $("cc").focus();
+  };
+  $("drop-quote").onclick = () => {
+    // The reply still belongs to its conversation.
+    delete writing.replyTo;
+    delete writing.forward;
+    $("quote").hidden = true;
+  };
+  $("sender").onchange = () => {
+    if (writing.draft || !$("text").value.endsWith(writing.signature)) return;
+    const text = $("text").value.slice(0, $("text").value.length - writing.signature.length);
+    writing.signature = signature();
+    $("text").value = `${text}${writing.signature}`;
   };
   for (const element of $("tone").children) element.onclick = () => pressed("tone", element);
   $("help").hidden = !has("smart_compose");
@@ -751,13 +1031,12 @@ YuOsApp.ready.then((app) => {
     event.preventDefault();
     void write();
   };
-  $("save").onclick = () => finish(true);
-  $("save").disabled = !has("draft_save");
   $("send").disabled = !has("send");
   // Only this button sends: Enter in a field must never do so.
   $("send").onclick = () => finish(false);
   $("composer").oncancel = (event) => {
-    if ($("to").value || $("subject-line").value || $("text").value.trim()) event.preventDefault();
+    event.preventDefault();
+    closeComposer();
   };
 
   $("address").oninput = renderService;
@@ -766,7 +1045,14 @@ YuOsApp.ready.then((app) => {
     void connect();
   };
   $("account-close").onclick = () => $("account-dialog").close();
+  $("settings-close").onclick = () => $("settings-dialog").close();
   new ResizeObserver(() => YuLetter.fit($("body"))).observe($("page"));
+
+  // Mail also changes in the background and at the Agent's hands.
+  setInterval(() => {
+    if (document.hidden || !accounts.length || extending || $("sync").disabled) return;
+    void loadFolders().then(loadMessages).catch(() => {});
+  }, 30000);
 
   void loadAccounts();
 });
