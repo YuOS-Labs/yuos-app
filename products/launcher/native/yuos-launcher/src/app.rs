@@ -8,6 +8,7 @@ use cosmic::cctk::sctk;
 use cosmic::cctk::sctk::shell::wlr_layer;
 use cosmic::cosmic_theme::palette::WithAlpha;
 use cosmic::dbus_activation::Details;
+use cosmic::desktop::fde;
 use cosmic::iced::alignment::{Horizontal, Vertical};
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::event::Status;
@@ -2558,13 +2559,14 @@ impl cosmic::Application for YuOsLauncher {
                         gpu_preference,
                         action_name,
                     } => {
-                        if let Some(entry) = cosmic::desktop::load_desktop_file(&[], path) {
-                            let exec = if let Some(action_name) = action_name {
-                                entry
-                                    .desktop_actions
-                                    .into_iter()
-                                    .find(|action| action.name == action_name)
-                                    .map(|action| action.exec)
+                        if let Some(entry) =
+                            cosmic::desktop::load_desktop_file(&[], path.clone())
+                        {
+                            // The backend sends the action's key, not its label.
+                            let exec = if let Some(action) = action_name {
+                                fde::DesktopEntry::from_path(path, None::<&[String]>)
+                                    .ok()
+                                    .and_then(|file| file.action_exec(&action).map(str::to_owned))
                             } else {
                                 entry.exec
                             };

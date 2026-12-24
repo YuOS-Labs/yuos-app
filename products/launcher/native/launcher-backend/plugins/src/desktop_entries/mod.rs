@@ -325,11 +325,13 @@ impl<W: AsyncWrite + Unpin> App<W> {
 
         let options_offset = self.gpus.as_ref().map(|gpus| gpus.len()).unwrap_or(0);
         for (i, action) in entry.actions().unwrap_or_default().iter().enumerate() {
+            // `Actions=` may end in `;`, which reads as one more, unnamed action.
+            let Some(name) = entry.action_name(action, &self.locales) else {
+                continue;
+            };
             options.push(ContextOption {
                 id: (i + options_offset) as u32,
-                name: entry
-                    .action_name(action, &self.locales)
-                    .map_or_else(|| action.to_string(), Cow::into_owned),
+                name: name.into_owned(),
             });
         }
 
