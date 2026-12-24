@@ -1,23 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
   <defs>
-    <linearGradient id="paper" x1="128" y1="90" x2="128" y2="232" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#F6F3EA"/>
+    <linearGradient id="note" x1="128" y1="24" x2="128" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD84D"/>
+      <stop offset="1" stop-color="#FFB300"/>
     </linearGradient>
-    <linearGradient id="band" x1="128" y1="24" x2="128" y2="92" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FFD84A"/>
-      <stop offset="1" stop-color="#F3B200"/>
+    <linearGradient id="corner" x1="160" y1="160" x2="196" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFF0B8"/>
+      <stop offset="1" stop-color="#FFD35C"/>
     </linearGradient>
-    <clipPath id="tile"><rect x="24" y="24" width="208" height="208" rx="52"/></clipPath>
   </defs>
-  <g clip-path="url(#tile)">
-    <rect x="24" y="24" width="208" height="208" fill="url(#paper)"/>
-    <rect x="24" y="92" width="208" height="7" fill="#7A5600" opacity=".1"/>
-    <rect x="24" y="24" width="208" height="68" fill="url(#band)"/>
-  </g>
-  <circle cx="72" cy="134" r="15" fill="#F3B200"/>
-  <path d="m65 134.500 5 5 9-10.500" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="72" cy="183" r="13" stroke="#CFC9BA" stroke-width="4.500"/>
-  <path d="M106 134h78M106 183h52" stroke="#CFC9BA" stroke-width="9" stroke-linecap="round"/>
-  <rect x="25" y="25" width="206" height="206" rx="51" stroke="#5C4300" stroke-opacity=".1" stroke-width="2"/>
+  <path d="M76 24H180C208.700 24 232 47.300 232 76V146L146 232H76C47.300 232 24 208.700 24 180V76C24 47.300 47.300 24 76 24Z" fill="url(#note)"/>
+  <path d="M232 138H176C155 138 138 155 138 176V232H146L232 146Z" fill="#8A5200" fill-opacity=".22"/>
+  <path d="M232 146L146 232V184C146 163 163 146 184 146Z" fill="url(#corner)"/>
+  <path d="M70 84H176M70 124H126" stroke="#5B3A00" stroke-width="15" stroke-linecap="round"/>
 </svg>
