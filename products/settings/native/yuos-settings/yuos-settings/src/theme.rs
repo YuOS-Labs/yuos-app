@@ -26,9 +26,9 @@ fn canvas_bg(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().background.base.into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0x1E, 0x1E, 0x20)
+        Color::from_rgb8(0x20, 0x20, 0x20)
     } else {
-        Color::WHITE
+        Color::from_rgb8(0xF3, 0xF3, 0xF3)
     }
 }
 
@@ -36,9 +36,9 @@ fn sidebar_bg(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().background.base.into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0x25, 0x25, 0x27)
+        Color::from_rgb8(0x20, 0x20, 0x20)
     } else {
-        Color::from_rgb8(0xF8, 0xF8, 0xF8)
+        Color::from_rgb8(0xF3, 0xF3, 0xF3)
     }
 }
 
@@ -46,9 +46,9 @@ fn card_bg(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().background.base.into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0x28, 0x28, 0x2B)
+        Color::from_rgb8(0x2B, 0x2B, 0x2B)
     } else {
-        Color::from_rgb8(0xF6, 0xF6, 0xF6)
+        Color::from_rgb8(0xFB, 0xFB, 0xFB)
     }
 }
 
@@ -56,9 +56,9 @@ fn fg_primary(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().on_bg_color().into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0xF5, 0xF5, 0xF7)
+        Color::WHITE
     } else {
-        Color::from_rgb8(0x1D, 0x1D, 0x1F)
+        Color::from_rgb8(0x1B, 0x1B, 0x1B)
     }
 }
 
@@ -66,9 +66,9 @@ fn fg_secondary(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().on_bg_color().into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0x98, 0x98, 0x9D)
+        Color::from_rgb8(0xC5, 0xC5, 0xC5)
     } else {
-        Color::from_rgb8(0x6E, 0x6E, 0x73)
+        Color::from_rgb8(0x61, 0x61, 0x61)
     }
 }
 
@@ -76,9 +76,9 @@ fn fg_tertiary(theme: &Theme) -> Color {
     if is_hc(theme) {
         theme.cosmic().on_bg_color().into()
     } else if is_dark(theme) {
-        Color::from_rgb8(0x6E, 0x6E, 0x73)
+        Color::from_rgb8(0x9D, 0x9D, 0x9D)
     } else {
-        Color::from_rgb8(0x8E, 0x8E, 0x93)
+        Color::from_rgb8(0x8A, 0x8A, 0x8A)
     }
 }
 
@@ -88,7 +88,7 @@ fn border_subtle(theme: &Theme) -> Color {
     } else if is_dark(theme) {
         Color::from_rgba(1.0, 1.0, 1.0, 0.08)
     } else {
-        Color::from_rgba(0.0, 0.0, 0.0, 0.045)
+        Color::from_rgba(0.0, 0.0, 0.0, 0.08)
     }
 }
 
@@ -138,7 +138,7 @@ pub fn section_card() -> theme::Container<'static> {
         background: Some(Background::Color(card_bg(theme))),
         border: Border {
             color: border_subtle(theme),
-            radius: 12.0.into(),
+            radius: 4.0.into(),
             width: 1.0,
         },
         shadow: Shadow::default(),
@@ -185,7 +185,7 @@ pub fn rule() -> theme::Rule {
 pub fn sidebar_icon(selected: bool) -> theme::Svg {
     theme::Svg::custom(move |theme| cosmic::iced::widget::svg::Style {
         color: Some(if selected {
-            Color::WHITE
+            fg_primary(theme)
         } else {
             fg_secondary(theme)
         }),
@@ -223,22 +223,22 @@ pub fn tertiary_text() -> theme::Text {
 #[must_use]
 pub fn navigation_button(selected: bool, sub: bool) -> theme::Button {
     let style = move |focused: bool, theme: &Theme, hovered: bool| {
-        let fg = if selected {
-            Color::WHITE
-        } else if sub && !hovered {
+        let fg = if sub && !selected && !hovered {
             fg_secondary(theme)
         } else {
             fg_primary(theme)
         };
+        let wash = if is_dark(theme) { 1.0 } else { 0.0 };
+        let alpha = match (selected, hovered) {
+            (true, true) => Some(if is_dark(theme) { 0.04 } else { 0.024 }),
+            (true, false) | (false, true) => Some(if is_dark(theme) { 0.061 } else { 0.037 }),
+            (false, false) => None,
+        };
         cosmic::widget::button::Style {
-            background: Some(Background::Color(if selected {
-                accent_color(theme)
-            } else if hovered {
-                hover_wash(theme)
-            } else {
-                Color::TRANSPARENT
-            })),
-            border_radius: 8.0.into(),
+            background: Some(Background::Color(
+                alpha.map_or(Color::TRANSPARENT, |a| Color::from_rgba(wash, wash, wash, a)),
+            )),
+            border_radius: 4.0.into(),
             outline_color: accent_color(theme),
             outline_width: if focused { 1.5 } else { 0.0 },
             text_color: Some(fg),
@@ -770,7 +770,7 @@ enum Push {
     Destructive,
 }
 
-/// macOS push button: a capsule that stands out from the card it sits on.
+/// Fluent push button: a 4px rectangle that stands out from the card it sits on.
 fn push_button(kind: Push) -> theme::Button {
     let style = move |focused: bool, theme: &Theme, hovered: bool, pressed: bool, disabled: bool| {
         let dark = is_dark(theme);
@@ -787,9 +787,9 @@ fn push_button(kind: Push) -> theme::Button {
                 (true, true, _) => Color::from_rgba(1.0, 1.0, 1.0, 0.22),
                 (true, false, true) => Color::from_rgba(1.0, 1.0, 1.0, 0.18),
                 (true, false, false) => Color::from_rgba(1.0, 1.0, 1.0, 0.13),
-                (false, true, _) => Color::from_rgb8(0xE8, 0xE8, 0xEA),
-                (false, false, true) => Color::from_rgb8(0xF3, 0xF3, 0xF5),
-                (false, false, false) => Color::WHITE,
+                (false, true, _) => Color::from_rgb8(0xF5, 0xF5, 0xF5),
+                (false, false, true) => Color::from_rgb8(0xF6, 0xF6, 0xF6),
+                (false, false, false) => Color::from_rgb8(0xFB, 0xFB, 0xFB),
             };
             let border = if dark {
                 Color::from_rgba(1.0, 1.0, 1.0, 0.06)
@@ -809,7 +809,7 @@ fn push_button(kind: Push) -> theme::Button {
         }
         cosmic::widget::button::Style {
             background: Some(Background::Color(background)),
-            border_radius: 999.0.into(),
+            border_radius: 4.0.into(),
             border_width: if border.a > 0.0 { 1.0 } else { 0.0 },
             border_color: border,
             outline_color: Color { a: 0.5, ..accent },

@@ -285,12 +285,22 @@ impl SettingsApp {
                     .align_y(Alignment::Center),
             )
             .push(label);
+        let indicator = container(cosmic::widget::space())
+            .width(Length::Fixed(3.0))
+            .height(Length::Fixed(16.0));
+        let indicator = if selected {
+            indicator.class(crate::theme::accent_bar(1.5))
+        } else {
+            indicator
+        };
         button::custom(
-            container(content)
-                .width(Length::Fill)
-                .height(Length::Fixed(29.0))
-                .padding([0, 10, 0, 10])
-                .align_y(Alignment::Center),
+            row::with_capacity(2).align_y(Alignment::Center).push(indicator).push(
+                container(content)
+                    .width(Length::Fill)
+                    .height(Length::Fixed(29.0))
+                    .padding([0, 10, 0, 7])
+                    .align_y(Alignment::Center),
+            ),
         )
         .padding(0)
         .width(Length::Fill)
@@ -1538,9 +1548,8 @@ impl cosmic::Application for SettingsApp {
         .height(Length::Fill)
         .class(crate::theme::page());
 
-        row::with_capacity(3)
+        row::with_capacity(2)
             .push(self.sidebar())
-            .push(cosmic::iced::widget::rule::vertical(1).class(crate::theme::rule()))
             .push(main_pane)
             .width(Length::Fill)
             .height(Length::Fill)

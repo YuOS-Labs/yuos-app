@@ -549,7 +549,6 @@ workspaces-navigation = 导航
 
 display = 显示器
     .arrangement = 显示器排列
-    .arrangement-desc = 拖动显示器来重新排列
     .built-in = 内建显示器
     .apply = 应用
     .discard = 撤销
@@ -572,7 +571,7 @@ display-error-changed = 显示器已发生变化。请撤销排列后重试。
 display-error-restore = { $error }无法恢复之前的排列：{ $reason }
 
 mirroring = 镜像
-    .dont = 不镜像
+    .dont = 扩展这些显示器
     .mirror = 镜像到 { $display }
     .project =
         投影到 { $display ->

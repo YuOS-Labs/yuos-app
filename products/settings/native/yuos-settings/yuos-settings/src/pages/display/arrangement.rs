@@ -6,7 +6,7 @@ use cosmic::iced::core::renderer::Quad;
 use cosmic::iced::core::widget::{Tree, tree};
 use cosmic::iced::core::{
     self, Border, Clipboard, Element, Layout, Length, Point, Rectangle, Renderer as IcedRenderer,
-    Shell, Size, Widget, alignment, layout, mouse, renderer, text, touch,
+    Shell, Size, Widget, alignment, layout, mouse, renderer, text::{self, Paragraph as _}, touch,
 };
 use cosmic::widget::segmented_button::{self, SingleSelectModel};
 use cosmic_randr_shell::{self as randr, OutputKey, Transform};
@@ -328,6 +328,19 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
     ) {
         let state = tree.state.downcast_ref::<State>();
         let theme = theme.cosmic();
+        let (block, ink, dim) = if theme.is_dark {
+            (
+                core::Color::from_rgb8(0x45, 0x45, 0x48),
+                core::Color::from_rgb8(0xF5, 0xF5, 0xF7),
+                core::Color::from_rgb8(0xA0, 0xA0, 0xA5),
+            )
+        } else {
+            (
+                core::Color::from_rgb8(0xDA, 0xDA, 0xDA),
+                core::Color::from_rgb8(0x1D, 0x1D, 0x1F),
+                core::Color::from_rgb8(0x5D, 0x5D, 0x62),
+            )
+        };
         let active = self.tab_model.active_data::<OutputKey>();
         let mut regions: Vec<_> = self
             .tab_model
@@ -336,10 +349,10 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
             .filter_map(|(index, id)| {
                 let &key = self.tab_model.data::<OutputKey>(id)?;
                 let region = logical_region(self.list, key)?;
-                Some((index + 1, key, region))
+                Some((index + 1, key, self.tab_model.text(id).unwrap_or_default(), region))
             })
             .collect();
-        regions.sort_by_key(|(_, key, _)| {
+        regions.sort_by_key(|(_, key, _, _)| {
             state.dragging.as_ref().is_some_and(|(dragged, _)| {
                 self.list
                     .outputs
@@ -347,7 +360,7 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
                     .is_some_and(|output| output.name.as_str() == dragged.as_str())
             })
         });
-        for (number, key, mut region) in regions {
+        for (number, key, label, mut region) in regions {
             if let Some((dragged, preview)) = state.dragging.as_ref()
                 && self
                     .list
@@ -357,31 +370,61 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
             {
                 region = *preview;
             }
-            let region = state.view.project(region, layout.bounds());
+            // Inset so neighbouring displays read as separate tiles.
+            let region = state.view.project(region, layout.bounds()).shrink(1.0);
+            let Some(clip) = region.intersection(viewport) else {
+                continue;
+            };
+            let selected = Some(&key) == active;
+            let (fill, number_color, label_color): (core::Color, core::Color, core::Color) = if selected {
+                let on_accent: core::Color = theme.on_accent_color().into();
+                (
+                    theme.accent_color().into(),
+                    on_accent,
+                    core::Color { a: 0.85, ..on_accent },
+                )
+            } else {
+                (block, ink, dim)
+            };
             renderer.fill_quad(
                 Quad {
                     bounds: region,
                     border: Border {
-                        color: theme.palette.neutral_7.into(),
-                        radius: 8.0.into(),
-                        width: 2.0,
+                        radius: 4.0.into(),
+                        ..Border::default()
                     },
                     shadow: Default::default(),
                     snap: true,
                 },
-                core::Background::Color(if Some(&key) == active {
-                    theme.accent_color().into()
-                } else {
-                    theme.palette.neutral_4.into()
-                }),
+                core::Background::Color(fill),
             );
+            let number_size = 28.0_f32.min(region.height * 0.4);
+            // `fill_text` always word-wraps to `bounds`, so draw the name on one
+            // unbounded line and only when it fits inside the tile.
+            let label = core::Text {
+                content: label,
+                size: core::Pixels(12.0),
+                line_height: core::text::LineHeight::Relative(1.2),
+                font: cosmic::font::default(),
+                bounds: Size::new(f32::INFINITY, 16.0),
+                align_x: text::Alignment::Center,
+                align_y: alignment::Vertical::Center,
+                shaping: text::Shaping::Advanced,
+                wrapping: text::Wrapping::None,
+                ellipsize: text::Ellipsize::None,
+            };
+            let show_label = region.height >= 56.0
+                && <Renderer as core::text::Renderer>::Paragraph::with_text(label).min_width()
+                    <= region.width - 12.0;
+            let center = region.center();
+            let number_y = if show_label { center.y - 8.0 } else { center.y };
             core::text::Renderer::fill_text(
                 renderer,
                 core::Text {
                     content: number.to_string(),
-                    size: core::Pixels(24.0_f32.min(region.height * 0.4)),
+                    size: core::Pixels(number_size),
                     line_height: core::text::LineHeight::Relative(1.2),
-                    font: cosmic::font::bold(),
+                    font: cosmic::font::default(),
                     bounds: region.size(),
                     align_x: text::Alignment::Center,
                     align_y: alignment::Vertical::Center,
@@ -389,14 +432,19 @@ impl<Message: Clone> Widget<Message, cosmic::Theme, Renderer> for Arrangement<'_
                     wrapping: text::Wrapping::None,
                     ellipsize: text::Ellipsize::None,
                 },
-                region.center(),
-                if Some(&key) == active {
-                    theme.on_accent_color().into()
-                } else {
-                    theme.palette.neutral_10.into()
-                },
-                *viewport,
+                Point::new(center.x, number_y),
+                number_color,
+                clip,
             );
+            if show_label {
+                core::text::Renderer::fill_text(
+                    renderer,
+                    label.with_content(label.content.to_string()),
+                    Point::new(center.x, number_y + number_size * 0.6 + 10.0),
+                    label_color,
+                    clip,
+                );
+            }
         }
     }
 }

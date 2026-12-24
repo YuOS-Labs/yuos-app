@@ -556,7 +556,6 @@ workspaces-navigation = Navigation
 
 display = Displays
     .arrangement = Display arrangement
-    .arrangement-desc = Drag displays to rearrange them
     .built-in = Built-in display
     .apply = Apply
     .discard = Discard
@@ -579,7 +578,7 @@ display-error-changed = The displays have changed. Discard the arrangement and t
 display-error-restore = { $error } The previous arrangement couldn't be restored: { $reason }
 
 mirroring = Mirroring
-    .dont = Don't mirror
+    .dont = Extend these displays
     .mirror = Mirror { $display }
     .project = Project to { $display ->
         [all] all displays

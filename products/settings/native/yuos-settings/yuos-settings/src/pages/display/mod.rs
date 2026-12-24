@@ -7,9 +7,8 @@ pub mod night_light;
 use crate::widget::text;
 use crate::{app, pages};
 use arrangement::Arrangement;
-use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::{Alignment, Length, stream, time};
-use cosmic::widget::{self, column, container, dropdown, segmented_button, tab_bar};
+use cosmic::widget::{self, column, container, dropdown, segmented_button};
 use cosmic::{Apply, Element, Task, surface};
 use cosmic_randr_shell::{
     AdaptiveSyncAvailability, AdaptiveSyncState, List, Output, OutputKey, Transform,
@@ -814,11 +813,13 @@ impl Page {
                 }
             }
 
-            let text = format!(
-                "{} · {}",
-                pos + 1,
-                crate::utils::display_name(&output.name, &output.model)
-            );
+            let text = if is_internal(&output.name) {
+                fl!("display", "built-in")
+            } else if output.model.trim().is_empty() {
+                output.name.clone()
+            } else {
+                output.model.trim().to_owned()
+            };
 
             if Some(&output.name) == active_display_name.as_ref() {
                 active_tab_pos = pos as u16;
@@ -1302,7 +1303,7 @@ fn clean_scale(scale: f64, width: u32, height: u32) -> f64 {
 pub fn display_arrangement() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         _display_arrangement = fl!("display", "arrangement");
-        display_arrangement_desc = fl!("display", "arrangement-desc");
+        _mirroring = fl!("mirroring");
     });
 
     Section::default()
@@ -1310,54 +1311,57 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         // Show section when there is more than 1 display
         .show_while::<Page>(|page| page.list.outputs.len() > 1)
-        .view::<Page>(move |_binder, page, section| {
-            let descriptions = &section.descriptions;
+        .view::<Page>(move |_binder, page, _section| {
             let cosmic::cosmic_theme::Spacing {
-                space_xxs, space_m, ..
+                space_s, space_m, ..
             } = cosmic::theme::spacing();
+            let ready = !page.arrangement_busy && page.dialog.is_none();
 
-            column::with_capacity(3)
-                .push(
-                    text::body(&descriptions[display_arrangement_desc])
-                        .apply(container)
-                        .padding([space_xxs, space_m]),
-                )
+            let mut actions = widget::row::with_capacity(4)
+                .spacing(space_s)
+                .align_y(Alignment::Center);
+            if page.arrangement_dirty() {
+                actions = actions
+                    .push(
+                        crate::widget::suggested_button(fl!("display", "apply")).on_press_maybe(
+                            ready.then_some(pages::Message::Displays(Message::ApplyArrangement)),
+                        ),
+                    )
+                    .push(
+                        crate::widget::standard_button(fl!("display", "discard")).on_press_maybe(
+                            ready.then_some(pages::Message::Displays(Message::DiscardArrangement)),
+                        ),
+                    );
+            }
+            actions = actions.push(widget::space().width(Length::Fill));
+            if page.list.outputs.get(page.active_display).is_some_and(|active| {
+                !active.enabled
+                    || page.list.outputs.values().filter(|output| output.enabled).count() > 1
+            }) {
+                actions = actions.push(
+                    Element::from(widget::dropdown::multi::dropdown(
+                        &page.mirror_menu,
+                        Message::Mirroring,
+                    ))
+                    .map(pages::Message::Displays),
+                );
+            }
+
+            column::with_capacity(2)
                 .push({
                     Arrangement::new(&page.list, &page.display_tabs)
                         .on_select(|id| pages::Message::Displays(Message::Display(id)))
                         .on_drag(|dragging| {
                             pages::Message::Displays(Message::ArrangementDragging(dragging))
                         })
-                        .interactive(!page.arrangement_busy && page.dialog.is_none())
+                        .interactive(ready)
                         .on_placement(|name, x, y| {
                             pages::Message::Displays(Message::Position(name, x, y))
                         })
                         .apply(container)
                         .center_x(Length::Fill)
                 })
-                .push(
-                    widget::row::with_capacity(3)
-                        .push(widget::space().width(Length::Fill))
-                        .push(
-                            crate::widget::standard_button(fl!("display", "discard")).on_press_maybe(
-                                (page.arrangement_dirty()
-                                    && !page.arrangement_busy
-                                    && page.dialog.is_none())
-                                .then_some(pages::Message::Displays(Message::DiscardArrangement)),
-                            ),
-                        )
-                        .push(
-                            crate::widget::suggested_button(fl!("display", "apply")).on_press_maybe(
-                                (page.arrangement_dirty()
-                                    && !page.arrangement_busy
-                                    && page.dialog.is_none())
-                                .then_some(pages::Message::Displays(Message::ApplyArrangement)),
-                            ),
-                        )
-                        .spacing(space_m)
-                        .apply(container)
-                        .padding(space_m),
-                )
+                .push(actions.apply(container).padding([0, space_m, space_m, space_m]))
                 .apply(container)
                 .class(crate::theme::section_card())
                 .width(Length::Fill)
@@ -1378,7 +1382,6 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
         enable_label = fl!("display", "enable");
         primary_label = fl!("display", "primary");
         options_label = fl!("display", "options");
-        mirroring_label = fl!("mirroring");
     });
 
     Section::default()
@@ -1408,11 +1411,56 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
             let display_options = (page.show_display_options && active_output.enabled).then(|| {
                 let mut items = vec![
                     widget::settings::item(
+                        &descriptions[scale],
+                        dropdown::popup_dropdown(
+                            DPI_SCALE_LABELS.as_slice(),
+                            page.cache.scale_selected,
+                            Message::Scale,
+                            cosmic::iced::window::Id::RESERVED,
+                            Message::Surface,
+                            |a| {
+                                crate::app::Message::PageMessage(crate::pages::Message::Displays(a))
+                            },
+                        ),
+                    ),
+                    widget::settings::item(
+                        &descriptions[additional_scale_options],
+                        widget::spin_button(
+                            format!("{}%", page.adjusted_scale),
+                            &descriptions[additional_scale_options],
+                            page.adjusted_scale,
+                            5,
+                            0,
+                            20,
+                            Message::AdjustScale,
+                        ),
+                    ),
+                    widget::settings::item(
                         &descriptions[resolution],
                         dropdown::popup_dropdown(
                             &page.cache.resolutions,
                             page.cache.resolution_selected,
                             Message::Resolution,
+                            cosmic::iced::window::Id::RESERVED,
+                            Message::Surface,
+                            |a| {
+                                crate::app::Message::PageMessage(crate::pages::Message::Displays(a))
+                            },
+                        ),
+                    ),
+                    widget::settings::item(
+                        &descriptions[orientation],
+                        dropdown::popup_dropdown(
+                            &page.cache.orientations,
+                            page.cache.orientation_selected,
+                            |id| {
+                                Message::Orientation(match id {
+                                    0 => Transform::Normal,
+                                    1 => Transform::Rotate90,
+                                    2 => Transform::Rotate180,
+                                    _ => Transform::Rotate270,
+                                })
+                            },
                             cosmic::iced::window::Id::RESERVED,
                             Message::Surface,
                             |a| {
@@ -1451,103 +1499,38 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                     ));
                 }
 
-                items.extend(vec![
-                    widget::settings::item(
-                        &descriptions[scale],
-                        dropdown::popup_dropdown(
-                            DPI_SCALE_LABELS.as_slice(),
-                            page.cache.scale_selected,
-                            Message::Scale,
-                            cosmic::iced::window::Id::RESERVED,
-                            Message::Surface,
-                            |a| {
-                                crate::app::Message::PageMessage(crate::pages::Message::Displays(a))
-                            },
-                        ),
-                    ),
-                    widget::settings::item(
-                        &descriptions[additional_scale_options],
-                        widget::spin_button(
-                            format!("{}%", page.adjusted_scale),
-                            &descriptions[additional_scale_options],
-                            page.adjusted_scale,
-                            5,
-                            0,
-                            20,
-                            Message::AdjustScale,
-                        ),
-                    ),
-                    widget::settings::item(
-                        &descriptions[orientation],
-                        dropdown::popup_dropdown(
-                            &page.cache.orientations,
-                            page.cache.orientation_selected,
-                            |id| {
-                                Message::Orientation(match id {
-                                    0 => Transform::Normal,
-                                    1 => Transform::Rotate90,
-                                    2 => Transform::Rotate180,
-                                    _ => Transform::Rotate270,
-                                })
-                            },
-                            cosmic::iced::window::Id::RESERVED,
-                            Message::Surface,
-                            |a| {
-                                crate::app::Message::PageMessage(crate::pages::Message::Displays(a))
-                            },
-                        ),
-                    ),
-                ]);
-
                 items
             });
 
-            let mut content = column::with_capacity(2).spacing(cosmic::theme::spacing().space_xs);
+            let mut content = column::with_capacity(2).spacing(cosmic::theme::spacing().space_m);
 
             if page.list.outputs.len() > 1 {
-                let display_switcher = tab_bar::horizontal(&page.display_tabs)
-                    .button_alignment(Alignment::Center)
-                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-                    .on_activate(Message::Display);
-
-                let mut display_enable = if page
-                    // Don't allow disabling display if it's the only active
-                    .list
-                    .outputs
-                    .values()
-                    .filter(|display| display.enabled)
-                    .count()
-                    > 1
+                let mut display = crate::widget::yuos_list_column();
+                // Don't allow disabling display if it's the only active
+                if page.list.outputs.values().filter(|display| display.enabled).count() > 1
                     || !active_output.enabled
                 {
-                    let mut column = crate::widget::yuos_list_column().add(
+                    display = display.add(
                         widget::settings::item::builder(&descriptions[enable_label])
                             .toggler(active_output.enabled, Message::DisplayToggle),
                     );
-                    if active_output.enabled {
-                        column = column.add(
-                            widget::settings::item::builder(&descriptions[primary_label]).radio(
-                                active_id,
-                                primary_id,
-                                Message::PrimaryDisplay,
-                            ),
-                        );
-                    }
-                    column.add(widget::settings::item(
-                        &descriptions[mirroring_label],
-                        widget::dropdown::multi::dropdown(&page.mirror_menu, Message::Mirroring),
-                    ))
-                } else {
-                    crate::widget::yuos_list_column()
-                };
-
-                if let Some(items) = display_options {
-                    for item in items {
-                        display_enable = display_enable.add(item);
-                    }
                 }
-
-                content = content.push(display_switcher).push(display_enable);
+                if active_output.enabled {
+                    let is_primary = primary_id == Some(active_id);
+                    display = display.add(
+                        widget::settings::item::builder(&descriptions[primary_label]).checkbox_maybe(
+                            is_primary,
+                            (!is_primary).then_some(move |_: bool| Message::PrimaryDisplay(active_id)),
+                        ),
+                    );
+                }
+                content = content.push(display).push_maybe(display_options.map(|items| {
+                    let mut column = crate::widget::yuos_list_column();
+                    for item in items {
+                        column = column.add(item);
+                    }
+                    column
+                }));
             } else {
                 content = content
                     .push(text::heading(&descriptions[options_label]))
