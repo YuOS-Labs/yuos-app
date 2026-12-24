@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use yuos_sdk::mcp::{App, CallContext, Tool, ToolResult};
 
+use crate::fl;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct City {
     label: String,
@@ -58,8 +60,45 @@ fn save_state(state: &Persisted) -> Result<(), String> {
     fs::write(&path, raw).map_err(|e| format!("write clock state: {e}"))
 }
 
+fn widget_alarms() -> Result<Value, String> {
+    let state = load_state();
+    let now = Command::new("/usr/bin/date")
+        .arg("+%H:%M")
+        .output()
+        .map_err(|e| format!("date failed: {e}"))?;
+    let now = String::from_utf8_lossy(&now.stdout).trim().to_string();
+    let time = |alarm: &Alarm| format!("{:02}:{:02}", alarm.hour, alarm.minute);
+    // An alarm added over MCP without a label is stored as "Alarm".
+    let label = |alarm: &Alarm| {
+        if alarm.label.is_empty() || alarm.label == "Alarm" {
+            fl!("alarm")
+        } else {
+            alarm.label.clone()
+        }
+    };
+    let on = || state.alarms.iter().filter(|alarm| alarm.enabled);
+    let next = on().find(|alarm| time(alarm) > now).or_else(|| on().next());
+    Ok(json!({
+        "title": next.map_or_else(|| fl!("alarms"), time),
+        "detail": next.map_or_else(|| fl!("widget-no-alarms"), label),
+        "symbol": "alarm",
+        "tint": "#ff9f0a",
+        "items": state.alarms.iter().take(12).map(|alarm| json!({
+            "title": time(alarm),
+            "detail": label(alarm),
+            "toggle": {
+                "id": "toggle",
+                "arguments": {"id": alarm.id, "enabled": !alarm.enabled},
+                "on": alarm.enabled,
+            },
+        })).collect::<Vec<_>>(),
+        "refresh_seconds": 60,
+    }))
+}
+
 fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
     match name {
+        "clock.widget_alarms" => widget_alarms(),
         "clock.alarms_list" => {
             let state = load_state();
             Ok(json!({"alarms": state.alarms, "cities": state.cities}))
@@ -158,6 +197,7 @@ pub fn run() -> Result<(), String> {
     rt.block_on(async {
         let mut app = App::from_environment().map_err(|e| e.to_string())?;
         for name in [
+            "clock.widget_alarms",
             "clock.alarms_list",
             "clock.alarm_add",
             "clock.alarm_toggle",

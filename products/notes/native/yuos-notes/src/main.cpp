@@ -273,11 +273,12 @@ int main(int argc, char *argv[]) {
     QApplication::setQuitOnLastWindowClosed(false);
     QApplication::setWindowIcon(QIcon::fromTheme("com.yuos.Notes"));
 
-    // app://yuos-notes/note?id=ID opens Notes at that note.
+    // app://yuos-notes/note?id=ID opens Notes at that note, yuos-app://yuos-notes/new-note at a new one.
     QString first;
     for (const QString &argument : QApplication::arguments().mid(1)) {
         const QUrl url(argument);
         if (url.scheme() == "app") first = QUrlQuery(url).queryItemValue("id");
+        else if (argument == "yuos-app://yuos-notes/new-note") first = "new";
     }
 
     QWebEngineProfile profile;

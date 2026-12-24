@@ -19,6 +19,7 @@ from yuos_sdk import workspaces as os_workspaces
 from yuos_sdk.app import data_dir
 from yuos_sdk.gui import owner_home
 from yuos_sdk.i18n import localized
+from yuos_sdk.objects import format_reference
 
 APP_ID = "yuos-notes"
 KEEP_DELETED = timedelta(days=30)
@@ -167,6 +168,31 @@ def list_notes(version: int | None = None) -> dict:
                 for row in connection.execute(f"SELECT {_SUMMARY} FROM notes ORDER BY pinned DESC, updated DESC")
             ],
         }
+
+
+def widget_recent() -> dict:
+    live = "FROM notes WHERE deleted IS NULL"
+    with _db() as connection:
+        count = connection.execute(f"SELECT COUNT(*) {live}").fetchone()[0]
+        rows = connection.execute(f"SELECT {_SUMMARY} {live} ORDER BY pinned DESC, updated DESC LIMIT 8").fetchall()
+    return {
+        "title": localized("Notes"),
+        "detail": localized("1 note") if count == 1 else localized("{count} notes", count=count),
+        "symbol": "sticky_note_2",
+        "tint": "#f5a800",
+        "items": [
+            {
+                "title": (row["title"] or localized("New Note"))[:120],
+                "detail": row["snippet"],
+                "time": int(datetime.fromisoformat(row["updated"]).timestamp()),
+                "symbol": "keep" if row["pinned"] else "image" if row["image"] else "notes",
+                "link": format_reference({"app_id": APP_ID, "object_type": "note", "object_id": row["id"]}),
+            }
+            for row in rows
+        ],
+        "actions": [{"id": "new-note", "arguments": {}}],
+        "refresh_seconds": 60,
+    }
 
 
 def read(id: str) -> dict:
@@ -356,6 +382,7 @@ def import_markdown(root: Path) -> None:
 
 TOOLS = {
     "list": list_notes,
+    "widget_recent": widget_recent,
     "read": read,
     "search": search,
     "create": create,

@@ -155,27 +155,37 @@ def forget(adapter: str, device: str) -> dict:
 def widget_devices() -> dict:
     current = status()
     adapter = current["adapters"][0] if current["adapters"] else None
-    devices = sorted(
-        (device for device in current["devices"] if device.get("paired")),
-        key=lambda device: not device.get("connected"),
-    )
-    items = [
-        {
-            "title": (device.get("alias") or device.get("name") or device["address"])[:120],
-            "detail": localized("Connected") if device.get("connected") else localized("Not connected"),
-        }
-        for device in devices[:12]
-    ]
     snapshot = {
         "title": localized("Bluetooth"),
-        "detail": (localized("On") if adapter["powered"] else localized("Off")) if adapter
-        else localized("No adapter"),
-        "items": items,
+        "detail": localized("No adapter"),
+        "symbol": "bluetooth",
+        "tint": "#0a84ff",
         "refresh_seconds": 60,
     }
     if adapter:
-        snapshot["actions"] = [{
-            "id": "power",
-            "arguments": {"adapter": adapter["address"], "state": "off" if adapter["powered"] else "on"},
-        }]
+        powered = adapter["powered"]
+        batteries = {item["path"]: item["percentage"] for item in _inventory("org.bluez.Battery1")}
+        devices = sorted(
+            (device for device in current["devices"] if device.get("paired")),
+            key=lambda device: not device.get("connected"),
+        )
+        snapshot |= {
+            "detail": localized("On") if powered else localized("Off"),
+            "items": [
+                {
+                    "title": (device.get("alias") or device.get("name") or device["address"])[:120],
+                    **({"detail": f"{batteries[device['path']]}%"} if device["path"] in batteries else {}),
+                    "toggle": {
+                        "id": "disconnect" if device.get("connected") else "connect",
+                        "arguments": {"adapter": adapter["address"], "device": device["address"]},
+                        "on": bool(device.get("connected")),
+                    },
+                }
+                for device in devices[:12]
+            ] if powered else [],
+            "actions": [{
+                "id": "power",
+                "arguments": {"adapter": adapter["address"], "state": "off" if powered else "on"},
+            }],
+        }
     return snapshot

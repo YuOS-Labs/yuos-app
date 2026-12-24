@@ -81,12 +81,13 @@
   "widgets": {
     "today": {
       "label": {
-        "en": "Today's agenda",
-        "zh-CN": "今日日程"
+        "en": "Agenda",
+        "zh-CN": "日程"
       },
       "sizes": [
         "small",
-        "medium"
+        "medium",
+        "large"
       ],
       "provider": "calendar.widget_agenda",
       "desktop_id": "com.yuos.Calendar",
@@ -108,7 +109,8 @@
       },
       "sizes": [
         "small",
-        "medium"
+        "medium",
+        "large"
       ],
       "provider": "calendar.widget_tasks",
       "desktop_id": "com.yuos.Calendar",
@@ -120,6 +122,13 @@
             "zh-CN": "新建任务"
           },
           "uri": "yuos-app://calendar/new-task"
+        },
+        "complete": {
+          "label": {
+            "en": "Complete",
+            "zh-CN": "完成"
+          },
+          "tool": "calendar.task_complete"
         }
       }
     }

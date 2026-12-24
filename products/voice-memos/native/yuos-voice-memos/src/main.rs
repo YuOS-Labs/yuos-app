@@ -8,6 +8,7 @@ use cosmic::app::Settings;
 use cosmic::iced::{Limits, Size};
 
 fn main() -> cosmic::iced::Result {
+    localize::localize();
     if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
         if let Err(error) = mcp::run() {
             eprintln!("yuos-voice-memos MCP error: {error}");
@@ -19,7 +20,6 @@ fn main() -> cosmic::iced::Result {
         .skip(1)
         .skip_while(|arg| arg == "--gui")
         .collect();
-    localize::localize();
     let settings = Settings::default()
         .antialiasing(true)
         .client_decorations(true)

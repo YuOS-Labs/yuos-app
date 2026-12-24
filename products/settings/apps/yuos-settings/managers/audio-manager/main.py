@@ -163,26 +163,22 @@ def profile(device_id: int, profile_index: int) -> dict:
 
 
 def widget_sound() -> dict:
-    current = status()
-
-    def default(nodes: list[dict]) -> dict | None:
-        return next((node for node in nodes if node["default"]), None)
-
-    output = default(current["outputs"])
-    source = default(current["inputs"])
-    items = [
-        {
-            "title": (node["description"] or node["name"] or localized("Unknown"))[:120],
-            "detail": f"{label} · {localized('Muted') if node['muted'] else str(node['volume']) + '%'}",
-        }
-        for label, node in ((localized("Output"), output), (localized("Input"), source))
-        if node
-    ]
-    return {
+    output = next((node for node in status()["outputs"] if node["default"]), None)
+    snapshot = {
         "title": localized("Sound"),
-        "detail": (localized("Muted") if output["muted"] else f"{output['volume']}%") if output
-        else localized("No output"),
-        "items": items,
-        "actions": [{"id": "mute", "arguments": {"state": "toggle"}}],
+        "detail": localized("No output"),
+        "symbol": "volume_off",
+        "tint": "#ff5fa2",
         "refresh_seconds": 30,
     }
+    if output:
+        volume = output["volume"]
+        snapshot |= {
+            "title": localized("Muted") if output["muted"] else f"{volume}%",
+            "detail": (output["description"] or output["name"] or localized("Unknown"))[:120],
+            "percent": 0 if output["muted"] else min(volume, 100),
+            "actions": [{"id": "mute", "arguments": {"state": "toggle"}}],
+        }
+        if not output["muted"]:
+            snapshot["symbol"] = "volume_up" if volume >= 50 else "volume_down"
+    return snapshot

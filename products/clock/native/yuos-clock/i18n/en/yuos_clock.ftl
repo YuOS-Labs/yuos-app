@@ -31,3 +31,4 @@ start = Start
 pause = Pause
 reset = Reset
 lap = Lap
+widget-no-alarms = No alarm set

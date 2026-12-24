@@ -1,6 +1,5 @@
 {
   "Recent files": "最近的文件",
   "No files yet": "还没有文件",
-  "{count} recently modified": "最近修改了 {count} 个文件",
-  "%b %d %H:%M": "%-m月%-d日 %H:%M"
+  "Recently used": "最近使用"
 }

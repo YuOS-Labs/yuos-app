@@ -10,6 +10,8 @@ use async_trait::async_trait;
 use serde_json::{Value, json};
 use yuos_sdk::mcp::{App, CallContext, Tool, ToolResult};
 
+use crate::fl;
+
 const SAMPLE_RATE: f32 = 16_000.0;
 
 fn memos_dir() -> PathBuf {
@@ -93,10 +95,39 @@ fn list_all(dir: &Path) -> Vec<Value> {
     list
 }
 
+fn widget_recent(dir: &Path) -> Value {
+    let memos = list_all(dir);
+    let items = memos.iter().take(8).map(|memo| {
+        let id = memo["id"].as_str().unwrap_or_default();
+        let seconds = memo["duration_secs"].as_f64().unwrap_or(0.0).round() as u64;
+        let mut item = json!({
+            "title": memo["title"].as_str().unwrap_or_default().chars().take(120).collect::<String>(),
+            "detail": format!("{}:{:02}", seconds / 60, seconds % 60),
+            "time": memo["created_secs"],
+            "symbol": "play_arrow",
+        });
+        // Only the names this App gives its recordings fit in a link.
+        if id.strip_prefix("memo-").is_some_and(|rest| rest.bytes().all(|byte| byte.is_ascii_digit())) {
+            item["link"] = json!(format!("yuos-app://yuos-voice-memos/play/{id}"));
+        }
+        item
+    });
+    json!({
+        "title": fl!("app-title"),
+        "detail": if memos.is_empty() { fl!("widget-empty") } else { fl!("widget-count", count = memos.len()) },
+        "symbol": "graphic_eq",
+        "tint": "#ff3b5c",
+        "items": items.collect::<Vec<_>>(),
+        "actions": [{"id": "record", "arguments": {}}],
+        "refresh_seconds": 60,
+    })
+}
+
 async fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
     let dir = memos_dir();
     let _ = fs::create_dir_all(&dir);
     match name {
+        "voice_memos.widget_recent" => Ok(widget_recent(&dir)),
         "voice_memos.list" => Ok(json!({"memos": list_all(&dir)})),
         "voice_memos.read" => {
             let id = safe_id(input.get("id").and_then(Value::as_str).ok_or("id is required")?)?;
@@ -213,6 +244,7 @@ pub fn run() -> Result<(), String> {
     rt.block_on(async {
         let mut app = App::from_environment().map_err(|e| e.to_string())?;
         for name in [
+            "voice_memos.widget_recent",
             "voice_memos.list",
             "voice_memos.read",
             "voice_memos.search",

@@ -28,6 +28,5 @@ python3 tools/stage.py diagnostics --root build/diagnostics-stage
 ## Desktop widgets
 
 The `hardware-center` `status` desktop widget uses read-only
-`hardware-center.widget_status`: load average, memory, root disk usage and the
-hottest thermal zone. It returns a bounded declarative snapshot that the OS
-validates and renders. Selecting its title opens Settings → System.
+`hardware-center.widget_status`: processor load, memory and root disk usage as
+gauges, and the highest temperature. Selecting it opens Settings → System.

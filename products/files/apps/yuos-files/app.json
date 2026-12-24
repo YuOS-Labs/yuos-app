@@ -1154,6 +1154,7 @@
         "zh-CN": "最近的文件"
       },
       "sizes": [
+        "small",
         "medium",
         "large"
       ],

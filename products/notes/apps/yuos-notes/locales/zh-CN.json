@@ -5,5 +5,9 @@
   "Enter something to search for.": "请输入要搜索的内容。",
   "A folder name has 1 to 100 characters.": "文件夹名称须为 1 到 100 个字符。",
   "A folder with this name already exists.": "已有同名的文件夹。",
-  "The Notes folder can't be deleted.": "不能删除“备忘录”文件夹。"
+  "The Notes folder can't be deleted.": "不能删除“备忘录”文件夹。",
+  "Notes": "备忘录",
+  "New Note": "新备忘录",
+  "1 note": "1 个备忘录",
+  "{count} notes": "{count} 个备忘录"
 }

@@ -18,11 +18,42 @@
   "desktop": {
     "exec": "--gui"
   },
+  "widgets": {
+    "alarms": {
+      "label": {
+        "en": "Alarms",
+        "zh-CN": "闹钟"
+      },
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "provider": "clock.widget_alarms",
+      "desktop_id": "com.yuos.Clock",
+      "home_uri": "yuos-app://yuos-clock/alarms",
+      "actions": {
+        "toggle": {
+          "label": {
+            "en": "Turn an alarm on or off",
+            "zh-CN": "打开或关闭闹钟"
+          },
+          "tool": "clock.alarm_toggle"
+        }
+      }
+    }
+  },
   "mcp": {
     "entry": "bin/yuos-clock",
     "transport": "stdio",
     "lifecycle": "lazy",
     "tools": [
+      {
+        "name": "clock.widget_alarms",
+        "summary": {"en": "Read alarms for the desktop widget", "zh-CN": "读取闹钟，供桌面小组件使用"},
+        "args": [],
+        "effects": [{"kind": "read", "label": {"en": "Read alarms for the desktop widget", "zh-CN": "读取闹钟，供桌面小组件使用"}, "recovery": "not_applicable"}]
+      },
       {
         "name": "clock.alarms_list",
         "summary": { "en": "List configured alarms and world cities.", "zh-CN": "列出已设置的闹钟和世界城市。" },

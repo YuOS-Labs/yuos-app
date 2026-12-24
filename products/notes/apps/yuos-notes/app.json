@@ -32,6 +32,30 @@
       }
     }
   },
+  "widgets": {
+    "recent": {
+      "label": {
+        "en": "Notes",
+        "zh-CN": "备忘录"
+      },
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "provider": "yuos-notes.widget_recent",
+      "desktop_id": "com.yuos.Notes",
+      "actions": {
+        "new-note": {
+          "label": {
+            "en": "New note",
+            "zh-CN": "新建备忘录"
+          },
+          "uri": "yuos-app://yuos-notes/new-note"
+        }
+      }
+    }
+  },
   "mcp": {
     "entry": "bin/yuos-notes",
     "transport": "stdio",
@@ -447,6 +471,24 @@
               "zh-CN": "更改备忘录所属的工作区"
             },
             "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "yuos-notes.widget_recent",
+        "summary": {
+          "en": "Read pinned and recent notes for the desktop widget",
+          "zh-CN": "读取置顶和最近的备忘录，供桌面小组件使用"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read pinned and recent notes for the desktop widget",
+              "zh-CN": "读取置顶和最近的备忘录，供桌面小组件使用"
+            },
+            "recovery": "not_applicable"
           }
         ]
       }

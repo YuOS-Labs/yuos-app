@@ -18,11 +18,32 @@
   "desktop": {
     "exec": "--gui"
   },
+  "widgets": {
+    "processes": {
+      "label": {
+        "en": "Activity",
+        "zh-CN": "活动"
+      },
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "provider": "monitor.widget_processes",
+      "desktop_id": "com.yuos.Monitor"
+    }
+  },
   "mcp": {
     "entry": "bin/yuos-monitor",
     "transport": "stdio",
     "lifecycle": "lazy",
     "tools": [
+      {
+        "name": "monitor.widget_processes",
+        "summary": {"en": "Read the busiest Apps for the desktop widget", "zh-CN": "读取占用最高的 App，供桌面小组件使用"},
+        "args": [],
+        "effects": [{"kind": "read", "label": {"en": "Read the busiest Apps for the desktop widget", "zh-CN": "读取占用最高的 App，供桌面小组件使用"}, "recovery": "not_applicable"}]
+      },
       {
         "name": "monitor.summary",
         "summary": { "en": "Read live CPU, memory, disk, network, energy, and GPU summary telemetry.", "zh-CN": "读取 CPU、内存、磁盘、网络、能耗和 GPU 的实时汇总数据。" },

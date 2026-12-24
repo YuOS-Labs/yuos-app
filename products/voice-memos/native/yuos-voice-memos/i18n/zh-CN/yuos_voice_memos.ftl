@@ -10,3 +10,6 @@ delete = 删除
 transcribe = 转写
 transcribing = 正在转写…
 transcription-failed = 转写失败
+app-title = 语音备忘录
+widget-empty = 没有录音
+widget-count = { $count } 个录音

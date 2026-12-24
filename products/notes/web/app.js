@@ -654,7 +654,8 @@ YuOsApp.ready.then(() => {
     refreshSpaces().catch(() => {});
     await refresh();
     const first = solo ?? native?.first ?? (innerWidth > 620 ? shown()[0]?.id : null);
-    if (first) await show(first);
+    if (first === "new") await compose();
+    else if (first) await show(first);
     setInterval(() => document.hidden || refresh().catch(() => {}), native ? 1500 : 5000);
     window.addEventListener("focus", () => refreshSpaces().catch(() => {}));
     window.addEventListener("pagehide", save);

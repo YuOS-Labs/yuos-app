@@ -2,7 +2,5 @@
   "Bluetooth": "蓝牙",
   "On": "开",
   "Off": "关",
-  "No adapter": "没有蓝牙适配器",
-  "Connected": "已连接",
-  "Not connected": "未连接"
+  "No adapter": "没有蓝牙适配器"
 }

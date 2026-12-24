@@ -283,8 +283,19 @@ impl Application for VoiceMemosApp {
     fn init(core: Core, _flags: ()) -> (Self, Task<Message>) {
         let dir = memos_dir();
         let memos = load_memos(&dir);
-        let selected = memos.first().map(|m| m.id.clone());
-        let title_draft = memos.first().map(|m| m.title.clone()).unwrap_or_default();
+        // The desktop widget opens the App to record, or to play one memo.
+        let route = std::env::args()
+            .find_map(|arg| arg.strip_prefix("yuos-app://yuos-voice-memos/").map(str::to_owned))
+            .unwrap_or_default();
+        let play = route.strip_prefix("play/").and_then(|id| memos.iter().find(|m| m.id == id));
+        let start = if route == "record" {
+            Some(Message::ToggleRecord)
+        } else {
+            play.map(|_| Message::TogglePlay)
+        };
+        let shown = play.or_else(|| memos.first());
+        let selected = shown.map(|m| m.id.clone());
+        let title_draft = shown.map(|m| m.title.clone()).unwrap_or_default();
         (
             Self {
                 core,
@@ -298,7 +309,7 @@ impl Application for VoiceMemosApp {
                 transcribing: None,
                 error: None,
             },
-            Task::none(),
+            start.map_or_else(Task::none, cosmic::task::message),
         )
     }
 

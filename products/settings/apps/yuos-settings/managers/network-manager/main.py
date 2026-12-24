@@ -123,30 +123,43 @@ def deactivate_vpn(profile: str) -> dict:
 
 
 def widget_status() -> dict:
-    # NetworkManager's own words, such as "ethernet" and "full", are also keys in locales/zh-CN.json.
     current = status()
+    enabled = current["wifi"] == "enabled"
     signal = {
         network["ssid"]: network["signal"]
         for network in list_wifi()["networks"]
         if network["in_use"] == "*"
-    } if current["wifi"] == "enabled" else {}
-    items = [
+    } if enabled else {}
+    kinds = {
+        "wifi": ("wifi", "Wi-Fi"),
+        "ethernet": ("lan", "Ethernet"),
+        "gsm": ("signal_cellular_alt", "Mobile network"),
+        "wireguard": ("vpn_key", "VPN"),
+        "tun": ("vpn_key", "VPN"),
+    }
+    online = {"full": "Online", "limited": "No internet access", "portal": "Sign-in needed", "none": "Offline"}
+    links = [
         {
             "title": device["connection"][:120],
-            "detail": " · ".join(
-                value for value in (
-                    localized(device["type"]), device["device"],
-                    f"{signal[device['connection']]}%" if device["connection"] in signal else "",
-                ) if value
-            ),
+            "detail": " · ".join(filter(None, [
+                localized(kinds[device["type"]][1]),
+                f"{signal[device['connection']]}%" if device["connection"] in signal else "",
+            ])),
+            "symbol": kinds[device["type"]][0],
         }
         for device in current["devices"]
-        if device["connection"] and device["type"] != "loopback"
+        if device["connection"] and device["type"] in kinds
     ][:12]
-    return {
+    snapshot = {
         "title": localized("Network"),
-        "detail": f"{localized(current['connectivity'])} · {localized('Wi-Fi ' + current['wifi'])}",
-        "items": items,
-        "actions": [{"id": "wifi", "arguments": {"state": "off" if current["wifi"] == "enabled" else "on"}}],
+        "detail": localized(online.get(current["connectivity"], "Connection unknown")),
+        "symbol": "wifi" if enabled else "wifi_off",
+        "tint": "#0a84ff",
+        "actions": [{"id": "wifi", "arguments": {"state": "off" if enabled else "on"}}],
         "refresh_seconds": 60,
     }
+    if links:
+        snapshot |= links[0]
+    if len(links) > 1:
+        snapshot["items"] = links
+    return snapshot

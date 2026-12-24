@@ -3117,6 +3117,20 @@
             "zh-CN": "打开或关闭蓝牙"
           },
           "tool": "bluetooth-manager.power"
+        },
+        "connect": {
+          "label": {
+            "en": "Connect",
+            "zh-CN": "连接"
+          },
+          "tool": "bluetooth-manager.connect"
+        },
+        "disconnect": {
+          "label": {
+            "en": "Disconnect",
+            "zh-CN": "断开连接"
+          },
+          "tool": "bluetooth-manager.disconnect"
         }
       }
     },

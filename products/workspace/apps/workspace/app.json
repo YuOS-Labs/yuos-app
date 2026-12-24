@@ -53,7 +53,7 @@
   "widgets": {
     "recent": {
       "label": {"en": "Recent workspace items", "zh-CN": "最近的工作区项目"},
-      "sizes": ["medium", "large"],
+      "sizes": ["small", "medium", "large"],
       "provider": "workspace.widget_recent",
       "desktop_id": "com.yuos.Workspace"
     }

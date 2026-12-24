@@ -106,23 +106,27 @@ def widget_status() -> dict:
 
     memory = _memory()
     total = int(memory["MemTotal"].split()[0])
-    available = int(memory["MemAvailable"].split()[0])
+    used = total - int(memory["MemAvailable"].split()[0])
     disk = shutil.disk_usage("/")
+    load = min(100, round(os.getloadavg()[0] * 100 / os.cpu_count()))
     temperatures = [sensor["celsius"] for sensor in _thermal()]
-    items = [
-        {"title": localized("CPU load"), "detail": " / ".join(f"{load:.2f}" for load in os.getloadavg())},
-        {"title": localized("Memory"), "detail": f"{(total - available) / 1048576:.1f} / {total / 1048576:.1f} GiB"},
-        {"title": localized("Disk /"), "detail": f"{disk.used / 2**30:.0f} / {disk.total / 2**30:.0f} GiB"},
-    ]
-    if temperatures:
-        items.append({"title": localized("Temperature"), "detail": f"{max(temperatures):.0f} °C"})
     return {
         "title": localized("System status"),
-        "detail": localized(
-            "Memory {memory}% · Disk {disk}%",
-            memory=round((total - available) * 100 / total),
-            disk=round(disk.used * 100 / disk.total),
-        ),
-        "items": items,
+        "detail": f"{max(temperatures):.0f} °C" if temperatures else localized("CPU {percent}%", percent=load),
+        "symbol": "monitor_heart",
+        "tint": "#ff5a4f",
+        "items": [
+            {"title": "CPU", "detail": f"{load}%", "percent": load},
+            {
+                "title": localized("Memory"),
+                "detail": f"{used / 2**20:.1f} / {total / 2**20:.0f} GiB",
+                "percent": round(used * 100 / total),
+            },
+            {
+                "title": localized("Disk"),
+                "detail": f"{disk.used / 2**30:.0f} / {disk.total / 2**30:.0f} GiB",
+                "percent": round(disk.used * 100 / disk.total),
+            },
+        ],
         "refresh_seconds": 30,
     }

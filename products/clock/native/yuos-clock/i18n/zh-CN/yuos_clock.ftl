@@ -31,3 +31,4 @@ start = 开始
 pause = 暂停
 reset = 重置
 lap = 计次
+widget-no-alarms = 没有开启的闹钟

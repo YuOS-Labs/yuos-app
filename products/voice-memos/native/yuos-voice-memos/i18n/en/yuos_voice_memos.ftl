@@ -10,3 +10,9 @@ delete = Delete
 transcribe = Transcribe
 transcribing = Transcribing…
 transcription-failed = Transcription failed
+app-title = Voice memos
+widget-empty = No recordings
+widget-count = { $count ->
+    [one] { $count } recording
+   *[other] { $count } recordings
+    }

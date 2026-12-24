@@ -61,30 +61,35 @@ def eject(device: str) -> dict:
 def widget_volumes() -> dict:
     import shutil
 
-    volumes = []
+    # A device can be mounted in several places; its shortest path names it.
+    volumes = {}
 
     def walk(devices: list[dict]) -> None:
         for device in devices:
-            for mountpoint in device.get("mountpoints") or []:
-                if mountpoint and mountpoint != "[SWAP]" and not mountpoint.startswith("/snap/"):
-                    volumes.append((device, mountpoint))
+            mounts = [
+                path for path in device.get("mountpoints") or []
+                if path and not path.startswith(("[", "/snap/", "/boot"))
+            ]
+            if mounts:
+                volumes[device["path"]] = (min(mounts, key=len), device.get("label"))
             walk(device.get("children") or [])
 
     walk(status()["devices"])
     items = []
-    for device, mountpoint in volumes[:12]:
-        usage = shutil.disk_usage(mountpoint)
+    for path, label in sorted(volumes.values())[:12]:
+        usage = shutil.disk_usage(path)
         items.append({
-            "title": (device.get("label") or mountpoint)[:120],
-            "detail": localized(
-                "{free} GiB free of {total} GiB · {device}",
-                free=f"{usage.free / 2**30:.0f}", total=f"{usage.total / 2**30:.0f}", device=device["path"],
-            ),
+            "title": (label or path)[:120],
+            "detail": f"{usage.used / 2**30:.0f} / {usage.total / 2**30:.0f} GiB",
+            "percent": round(usage.used * 100 / usage.total),
         })
+    root = shutil.disk_usage("/")
     return {
         "title": localized("Storage"),
-        "detail": localized("1 mounted volume") if len(volumes) == 1
-        else localized("{count} mounted volumes", count=len(volumes)),
+        "detail": localized("{free} GiB free", free=f"{root.free / 2**30:.0f}"),
+        "symbol": "hard_drive_2",
+        "tint": "#8b7bff",
+        "percent": round(root.used * 100 / root.total),
         "items": items,
         "refresh_seconds": 120,
     }

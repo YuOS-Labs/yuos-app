@@ -1,5 +1,7 @@
 """MCP tools for the Workspace Project Studio."""
 
+from datetime import datetime
+
 from yuos_sdk import ai
 from yuos_sdk.i18n import localized
 from yuos_sdk.mcp import App, ToolResult
@@ -8,6 +10,11 @@ import main as workspace
 
 
 app = App.from_manifest()
+
+SYMBOLS = {
+    "mail": "mail", "event": "event", "note": "sticky_note_2", "doc": "article",
+    "deck": "co_present", "sheet": "table", "widget": "widgets",
+}
 
 
 def _run(handler, *args, **kwargs):
@@ -24,7 +31,7 @@ def widget_recent() -> dict:
         for space in workspace._active():
             view = workspace._space(space["id"])
             entries += [
-                (item["added"], item["title"], f"{space['name']} · {localized(item['kind'])}")
+                (item["added"], item["title"], space["name"], item["kind"])
                 for item in workspace._items(space["id"], view, connection)
             ]
     entries.sort(reverse=True)
@@ -32,9 +39,16 @@ def widget_recent() -> dict:
     return {
         "title": localized("Recent workspace items"),
         "detail": localized("{n} item" if count == 1 else "{n} items", n=count) if count else localized("Nothing added yet"),
+        "symbol": "workspaces",
+        "tint": "#7a5cff",
         "items": [
-            {"title": (title or localized("Untitled"))[:120], "detail": detail[:240]}
-            for _, title, detail in entries[:8]
+            {
+                "title": (title or localized("Untitled"))[:120],
+                "detail": space[:240],
+                "time": int(datetime.fromisoformat(added).timestamp()),
+                "symbol": SYMBOLS.get(kind, "description"),
+            }
+            for added, title, space, kind in entries[:8]
         ],
         "refresh_seconds": 300,
     }

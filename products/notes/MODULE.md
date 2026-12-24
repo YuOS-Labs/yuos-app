@@ -20,6 +20,10 @@ A Workspace holds a note as `app://yuos-notes/note?id=ID`. The OS keeps that
 membership; Notes stores no copy of it. `yuos-notes 'app://yuos-notes/note?id=ID'`
 opens Notes at a note.
 
+The `recent` desktop widget lists pinned and recent notes through
+`yuos-notes.widget_recent`; `yuos-app://yuos-notes/new-note` opens Notes at a
+new note.
+
 A change sent with the `revision` it was based on never overwrites a newer one:
 the newer text stays and the change becomes a note of its own.
 

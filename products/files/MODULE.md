@@ -174,8 +174,8 @@ path to the managed Settings launcher with `--set-wallpaper`. Settings imports
 and applies the image without opening a page. Files reports the process result
 in a toast; it never writes Settings or desktop-shell state itself.
 
-The `fs` `recent` desktop widget uses read-only `fs.widget_recent`: the eight
-most recently modified files under `/workspace`. It returns a bounded
-declarative snapshot that the OS validates and renders. Each row links to its
-file in the native Files app; opening it still uses the normal GUI filesystem
-authority.
+The `recent` desktop widget uses read-only `fs.widget_recent`: the eight files
+Apps opened or saved last, from `~/.local/share/recently-used.xbel`, which the
+Files App shows as Recents. It returns a bounded declarative snapshot that the
+OS validates and renders. Each row links to its file in the native Files app;
+opening it still uses the normal GUI filesystem authority.

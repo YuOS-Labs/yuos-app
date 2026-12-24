@@ -69,22 +69,26 @@ def _duration(text: str) -> str:
 def widget_battery() -> dict:
     # UPower's own words, such as "charging" and "hours", are also keys in locales/zh-CN.json.
     batteries = [device for device in status()["devices"] if "/battery_" in device["object"]]
-    items = [
-        {
-            "title": f"{battery.get('native_path', localized('Battery'))} {battery.get('percentage', '')}".strip(),
-            "detail": " · ".join(
-                value for value in (
-                    localized(battery.get("state", "")),
-                    _duration(battery.get("time_to_empty") or battery.get("time_to_full") or ""),
-                ) if value
-            ),
-        }
-        for battery in batteries[:12]
-    ]
-    return {
+    snapshot = {
         "title": localized("Battery"),
-        "detail": batteries[0].get("percentage", "") if batteries else localized("No battery"),
-        "items": items,
+        "detail": localized("No battery"),
+        "symbol": "battery_full",
+        "tint": "#2fbf71",
         "actions": [{"id": "sleep", "arguments": {"confirm": True}}],
         "refresh_seconds": 60,
     }
+    if batteries:
+        battery = batteries[0]
+        percent = int(battery.get("percentage", "0").partition("%")[0])
+        state = battery.get("state", "unknown")
+        left = _duration(battery.get("time_to_empty") or battery.get("time_to_full") or "")
+        snapshot |= {
+            "title": f"{percent}%",
+            "detail": " · ".join(filter(None, [localized(state).replace("-", " ").capitalize(), left])),
+            "percent": percent,
+        }
+        if state == "charging":
+            snapshot["symbol"] = "battery_charging_full"
+        elif percent <= 20:
+            snapshot |= {"symbol": "battery_alert", "tint": "#ff453a"}
+    return snapshot

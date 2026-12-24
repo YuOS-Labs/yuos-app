@@ -112,6 +112,7 @@ pub struct ClockApp {
     cities: Vec<City>,
     city_offsets: Vec<i64>,
     alarms: Vec<Alarm>,
+    state_changed: Option<std::time::SystemTime>,
     alarm_hour: String,
     alarm_minute: String,
     alarm_label: String,
@@ -277,6 +278,27 @@ impl canvas::Program<Message, cosmic::Theme, cosmic::Renderer> for TimerRing {
 }
 
 impl ClockApp {
+    /// Picks up alarms changed outside this window, such as from the desktop widget.
+    fn reload_alarms(&mut self) {
+        let changed = fs::metadata(state_path()).and_then(|meta| meta.modified()).ok();
+        if changed == self.state_changed {
+            return;
+        }
+        self.state_changed = changed;
+        let saved = fs::read_to_string(state_path())
+            .ok()
+            .and_then(|raw| serde_json::from_str::<Persisted>(&raw).ok());
+        if let Some(saved) = saved {
+            let before = std::mem::replace(&mut self.alarms, saved.alarms);
+            for alarm in &mut self.alarms {
+                alarm.last_fired_minute = before
+                    .iter()
+                    .find(|old| old.id == alarm.id)
+                    .and_then(|old| old.last_fired_minute);
+            }
+        }
+    }
+
     fn save(&self) {
         let path = state_path();
         if let Some(parent) = path.parent() {
@@ -341,12 +363,17 @@ impl Application for ClockApp {
             });
         let mut app = Self {
             core,
-            tab: Tab::World,
+            tab: if std::env::args().any(|arg| arg == "yuos-app://yuos-clock/alarms") {
+                Tab::Alarms
+            } else {
+                Tab::World
+            },
             now_unix: unix_now(),
             local_offset_secs: 0,
             cities: saved.cities,
             city_offsets: Vec::new(),
             alarms: saved.alarms,
+            state_changed: None,
             alarm_hour: "08".into(),
             alarm_minute: "00".into(),
             alarm_label: String::new(),
@@ -381,6 +408,7 @@ impl Application for ClockApp {
             Message::Tick => {
                 let now = Instant::now();
                 self.now_unix = unix_now();
+                self.reload_alarms();
                 let (lh, lm, _) = hms_for_offset(self.now_unix, self.local_offset_secs);
                 let minute_key = (self.now_unix as i64 + self.local_offset_secs).div_euclid(60) as u64;
                 for alarm in &mut self.alarms {

@@ -1,16 +1,20 @@
 """Filesystem behavior for the manifest-bound fs MCP tools."""
 
 import base64
+from datetime import datetime
 import json
+import mimetypes
 import os
 import shutil
 import stat as file_stat
 import subprocess
-import time
 import sys
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 from yuos_sdk.atomic import atomic_write_bytes, atomic_write_json  # noqa: E402
 from yuos_sdk.env_scrub import scrub_env  # noqa: E402
+from yuos_sdk.gui import owner_home  # noqa: E402
 from yuos_sdk.i18n import localized  # noqa: E402
 from yuos_sdk.paths import safe_realpath  # noqa: E402
 from yuos_sdk.objects import format_reference  # noqa: E402
@@ -439,27 +443,36 @@ def _open_desktop_gui():
 
 
 def widget_recent() -> dict:
-    root = _abs(WORKSPACE)
-    files = recent(8)["files"]
+    """The files Apps opened or saved last, from the list the Files App shows as Recents."""
+    kinds = {
+        "image": "image", "video": "movie", "audio": "music_note", "pdf": "picture_as_pdf",
+        "zip": "folder_zip", "tar": "folder_zip", "sheet": "table", "presentation": "co_present",
+    }
+    listing = os.path.join(owner_home() or os.path.expanduser("~"), ".local/share/recently-used.xbel")
+    files = {}
+    if os.path.exists(listing):
+        for bookmark in ElementTree.parse(listing).iter("bookmark"):
+            path = unquote(urlsplit(bookmark.get("href", "")).path)
+            if os.path.isfile(path):
+                stamps = [datetime.fromisoformat(bookmark.get(key)) for key in ("modified", "visited") if bookmark.get(key)]
+                files[path] = int(max(stamps).timestamp())
+    recent_files = sorted(files.items(), key=lambda entry: entry[1], reverse=True)[:8]
     return {
         "title": localized("Recent files"),
-        "detail": localized("{count} recently modified", count=len(files)) if files else localized("No files yet"),
+        "detail": localized("Recently used") if recent_files else localized("No files yet"),
+        "symbol": "folder",
+        "tint": "#2e90fa",
         "items": [
             {
-                "title": os.path.basename(entry["path"])[:120],
-                "detail": " · ".join(
-                    part for part in (
-                        time.strftime(localized("%b %d %H:%M"), time.localtime(entry["modified"])),
-                        os.path.relpath(os.path.dirname(entry["path"]), root).lstrip("."),
-                    ) if part
-                )[:240],
-                "link": format_reference({
-                    "app_id": "yuos-files",
-                    "object_type": "file",
-                    "object_id": entry["path"],
-                }),
+                "title": os.path.basename(path)[:120],
+                "detail": os.path.basename(os.path.dirname(path))[:240],
+                "time": used,
+                "symbol": next(
+                    (kinds[kind] for kind in kinds if kind in (mimetypes.guess_type(path)[0] or "")), "description",
+                ),
+                "link": format_reference({"app_id": "yuos-files", "object_type": "file", "object_id": path}),
             }
-            for entry in files
+            for path, used in recent_files
         ],
-        "refresh_seconds": 300,
+        "refresh_seconds": 120,
     }

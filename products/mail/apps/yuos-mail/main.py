@@ -6,7 +6,7 @@ import argparse
 import base64
 from contextlib import contextmanager
 from datetime import datetime, timezone
-from email.utils import getaddresses, make_msgid
+from email.utils import getaddresses, make_msgid, parseaddr
 import hashlib
 import json
 import os
@@ -814,17 +814,20 @@ def widget_unread() -> dict:
         count = conn.execute(f"SELECT COUNT(*) {unread}").fetchone()[0]
         rows = conn.execute(
             "SELECT account_id, folder_id, rfc_message_id, seq, sender, recipients, "
-            "cc, subject, snippet, date_iso, unread "
+            "cc, subject, snippet, html, date_iso, date_ms, unread "
             f"{unread} ORDER BY date_ms DESC, seq DESC LIMIT 8"
         ).fetchall()
-        messages = [_format_message(conn, row, full=False) for row in rows]
+        messages = [{**_format_message(conn, row, full=False), "time": row["date_ms"] // 1000} for row in rows]
     return {
         "title": localized("Unread mail"),
         "detail": localized("{count} unread", count=count) if count else localized("Inbox zero"),
+        "symbol": "mail",
+        "tint": "#0a84ff",
         "items": [
             {
                 "title": (message["subject"] or localized("(no subject)"))[:120],
-                "detail": message["from"][:240],
+                "detail": (parseaddr(message["from"])[0] or message["from"])[:240],
+                "time": message["time"],
                 "link": message["object"],
             }
             for message in messages

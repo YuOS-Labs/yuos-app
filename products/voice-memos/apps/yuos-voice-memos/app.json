@@ -18,11 +18,41 @@
   "desktop": {
     "exec": "--gui"
   },
+  "widgets": {
+    "recent": {
+      "label": {
+        "en": "Voice memos",
+        "zh-CN": "语音备忘录"
+      },
+      "sizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "provider": "voice_memos.widget_recent",
+      "desktop_id": "com.yuos.VoiceMemos",
+      "actions": {
+        "record": {
+          "label": {
+            "en": "Record",
+            "zh-CN": "录音"
+          },
+          "uri": "yuos-app://yuos-voice-memos/record"
+        }
+      }
+    }
+  },
   "mcp": {
     "entry": "bin/yuos-voice-memos",
     "transport": "stdio",
     "lifecycle": "lazy",
     "tools": [
+      {
+        "name": "voice_memos.widget_recent",
+        "summary": {"en": "Read recent recordings for the desktop widget", "zh-CN": "读取最近的录音，供桌面小组件使用"},
+        "args": [],
+        "effects": [{"kind": "read", "label": {"en": "Read recent recordings for the desktop widget", "zh-CN": "读取最近的录音，供桌面小组件使用"}, "recovery": "not_applicable"}]
+      },
       {
         "name": "voice_memos.list",
         "summary": { "en": "List recorded voice memos with id, title, duration, and transcript preview.", "zh-CN": "列出已录制的语音备忘录，包括 ID、标题、时长和转写文本预览。" },

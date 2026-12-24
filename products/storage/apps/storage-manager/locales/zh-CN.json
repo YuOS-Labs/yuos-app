@@ -1,6 +1,4 @@
 {
   "Storage": "存储",
-  "1 mounted volume": "1 个已挂载的卷",
-  "{count} mounted volumes": "{count} 个已挂载的卷",
-  "{free} GiB free of {total} GiB · {device}": "{free} GiB 可用，共 {total} GiB · {device}"
+  "{free} GiB free": "{free} GiB 可用"
 }

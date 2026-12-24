@@ -19,8 +19,38 @@ fn parse_signal(name: &str) -> Result<Signal, String> {
     }
 }
 
+/// The Apps using most of the processor, each with all of its processes.
+fn widget_processes() -> Result<Value, String> {
+    // Usage is measured between two snapshots.
+    process::snapshot(None).map_err(|e| e.to_string())?;
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let snap = process::snapshot(None).map_err(|e| e.to_string())?;
+    let mut usage = std::collections::HashMap::<String, f32>::new();
+    for process in snap.processes {
+        *usage.entry(process.app_name.unwrap_or(process.name)).or_default() += process.cpu_pct;
+    }
+    let mut usage: Vec<_> = usage.into_iter().collect();
+    usage.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let share = |percent: f32| (percent / snap.cpu.cores.max(1) as f32).round().clamp(0.0, 100.0) as u8;
+    let total = (snap.cpu.user_pct + snap.cpu.system_pct).round().clamp(0.0, 100.0) as u8;
+    Ok(json!({
+        "title": format!("{total}%"),
+        "detail": "CPU",
+        "symbol": "speed",
+        "tint": "#12b76a",
+        "percent": total,
+        "items": usage.iter().take(6).map(|(name, percent)| json!({
+            "title": name.chars().take(120).collect::<String>(),
+            "detail": format!("{}%", share(*percent)),
+            "percent": share(*percent),
+        })).collect::<Vec<_>>(),
+        "refresh_seconds": 30,
+    }))
+}
+
 fn handle_tool(name: &str, input: Value) -> Result<Value, String> {
     match name {
+        "monitor.widget_processes" => widget_processes(),
         "monitor.summary" => {
             let snap = process::snapshot(None).map_err(|e| e.to_string())?;
             Ok(json!({
@@ -99,7 +129,7 @@ pub fn run() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     rt.block_on(async {
         let mut app = App::from_environment().map_err(|e| e.to_string())?;
-        for name in ["monitor.summary", "monitor.processes", "monitor.kill"] {
+        for name in ["monitor.widget_processes", "monitor.summary", "monitor.processes", "monitor.kill"] {
             app.bind(Arc::new(MonitorTool(name))).map_err(|e| e.to_string())?;
         }
         app.serve_stdio().await.map_err(|e| e.to_string())

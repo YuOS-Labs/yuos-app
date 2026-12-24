@@ -288,7 +288,7 @@ ics-error-duration = 日程时长无效：{ $value }
 ics-error-end = 日程的结束时间超出范围。
 
 ## Desktop widgets
-widget-agenda = 今日日程
+widget-agenda = 日程
 widget-agenda-empty = 今天没有日程
 widget-agenda-count = 今天有 { $count } 个日程
 widget-tasks = 今日任务

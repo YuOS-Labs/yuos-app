@@ -81,7 +81,8 @@
       },
       "sizes": [
         "small",
-        "medium"
+        "medium",
+        "large"
       ],
       "provider": "email.widget_unread",
       "desktop_id": "com.yuos.Mail",

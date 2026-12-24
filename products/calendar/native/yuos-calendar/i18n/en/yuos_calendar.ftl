@@ -309,7 +309,7 @@ ics-error-duration = Invalid event duration: { $value }
 ics-error-end = The end of an event is out of range.
 
 ## Desktop widgets
-widget-agenda = Today's agenda
+widget-agenda = Agenda
 widget-agenda-empty = No events today
 widget-agenda-count = { $count ->
         [one] { $count } event today
