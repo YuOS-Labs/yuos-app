@@ -628,7 +628,7 @@ fn profiles() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let mut section = crate::widget::yuos_section()
                 .title(&section.title)
-                .add_maybe(page.error.as_deref().map(text::body));
+                .add_maybe(page.error.as_deref().map(text::error));
 
             if page.backend.is_some() {
                 let profiles = backend::get_power_profiles();

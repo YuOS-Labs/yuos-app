@@ -229,7 +229,7 @@ fn device() -> Section<crate::pages::Message> {
 
             let mut content = crate::widget::yuos_list_column().add(device_name);
             if let Some(error) = page.error.as_deref() {
-                content = content.add(text::body(error));
+                content = content.add(text::error(error));
             }
             content
                 .apply(cosmic::Element::from)

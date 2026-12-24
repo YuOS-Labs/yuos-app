@@ -282,6 +282,7 @@ impl page::Page<crate::pages::Message> for Page {
         };
 
         let description = crate::widget::text::body(fl!("scan-to-connect-description"))
+            .class(crate::theme::secondary_text())
             .apply(widget::container)
             .center_x(Length::Fill);
 
@@ -289,11 +290,14 @@ impl page::Page<crate::pages::Message> for Page {
 
         info_items = info_items.add(widget::settings::item(
             fl!("network-name"),
-            drawer.ssid.as_ref(),
+            crate::widget::text::body(drawer.ssid.as_ref()).class(crate::theme::secondary_text()),
         ));
 
         if let Some(ref pass) = drawer.password {
-            info_items = info_items.add(widget::settings::item(fl!("password"), pass.unsecure()));
+            info_items = info_items.add(widget::settings::item(
+                fl!("password"),
+                crate::widget::text::body(pass.unsecure()).class(crate::theme::secondary_text()),
+            ));
         }
 
         let content = column::with_capacity(3)

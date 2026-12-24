@@ -207,7 +207,7 @@ impl Trim {
         widget::column::with_children(vec![
             preview.into(),
             strip.into(),
-            widget::text::body(format!("{} – {}", clock(self.start), clock(self.end))).into(),
+            crate::widget::text::body(format!("{} – {}", clock(self.start), clock(self.end))).into(),
         ])
         .spacing(16)
         .align_x(Alignment::Center)

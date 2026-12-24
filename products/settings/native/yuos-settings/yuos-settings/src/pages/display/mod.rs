@@ -1392,7 +1392,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
             if page.list.outputs.is_empty()
                 && let Some(error) = page.error.as_deref()
             {
-                return text::body(error)
+                return text::error(error)
                     .apply(Element::from)
                     .map(crate::pages::Message::Displays);
             }
@@ -1544,7 +1544,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
             }
 
             content
-                .push_maybe(page.error.as_deref().map(text::body))
+                .push_maybe(page.error.as_deref().map(text::error))
                 .apply(Element::from)
                 .map(pages::Message::Displays)
         })

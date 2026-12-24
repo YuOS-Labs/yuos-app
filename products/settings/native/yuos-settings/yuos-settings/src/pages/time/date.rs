@@ -460,7 +460,7 @@ fn date() -> Section<crate::pages::Message> {
                         .description(fl!("time-date", "auto-ntp"))
                         .control(crate::widget::text::body(&page.formatted_date)),
                 )
-                .add_maybe(page.error.as_deref().map(crate::widget::text::body))
+                .add_maybe(page.error.as_deref().map(crate::widget::text::error))
                 .apply(cosmic::Element::from)
                 .map(crate::pages::Message::DateAndTime)
         })

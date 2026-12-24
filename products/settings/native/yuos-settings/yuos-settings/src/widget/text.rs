@@ -24,6 +24,10 @@ pub fn caption<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
         .line_height(LineHeight::Absolute(16.0.into()))
 }
 
+pub fn error<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
+    caption(content).class(crate::theme::danger_text())
+}
+
 pub fn heading<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
     text(content).font(cosmic::font::semibold())
 }
