@@ -1627,7 +1627,7 @@
   "Lightroom catalogs import into the open library; no separate catalog folder is created.": "Lightroom 目录会导入到当前打开的图库中，不会创建单独的目录文件夹。",
   "Lightroom import cancelled": "已取消 Lightroom 导入",
   "Lightroom inspection cancelled": "已取消 Lightroom 检查",
-  "Lights": "高光",
+  "Lights": "亮部",
   "Lights Out": "关灯模式",
   "Limit": "上限",
   "Limit file size (KB, 0 = off)": "限制文件大小（KB，0 = 关闭）",

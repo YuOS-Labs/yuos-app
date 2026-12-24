@@ -2,778 +2,778 @@
 
 ## 未发布
 
-### The Before view no longer shows your edits while it renders
-- Switching to an edited photo with Before showing (the Before view, Side by Side, Top/Bottom and both wipes) no longer shows the edited photo on the Before side until the Before render arrives. Only a thumbnail rendered from the photo as it is, while that is its Before state, stands in for it; otherwise the Before side says it is rendering, or shows why its render failed and how to try again (Reload from Disk, or Locate Missing File when the original is offline). In the wipes the edited view stays on its side of the line (issue #2248).
+### “修改前”视图在渲染时不再显示你的编辑
+- 显示“修改前”时（“修改前”视图、左右排列、上下排列和两种分屏视图）切换到已编辑的照片，在“修改前”渲染完成之前，“修改前”一侧不再显示编辑后的照片。只有根据照片当前状态渲染、且该状态正是其“修改前”状态的缩略图，才会暂时代替它；否则，“修改前”一侧会说明正在渲染，或显示渲染失败的原因以及如何重试（“从磁盘重新读取”；原始文件离线时则用“定位缺失的文件”）。在分屏视图中，编辑后的视图只留在分界线属于它的一侧（issue #2248）。
 
-### Library files are never read or locked through a link
-- Opening or checking a library no longer reads or locks a file through a symbolic link at a catalog file's name (issues #2552, #2122). Links at `catalog.snap`, `catalog.log` and the settings files such as `prefs.json` are no longer read, so a private file can't be copied into the library as a damaged settings file, and a link at `catalog.lock` is no longer locked or, when dangling, created. Appending to `catalog.log` and cutting it back, which already refused a link, now also refuse one put there while the file is being opened. A link, or anything else that isn't a regular file, at a catalog file's name keeps the library from opening, with a message naming it, until it is removed. At a settings file's name it is left alone: the defaults are used with a warning, and that file isn't overwritten until the link is removed. At `catalog.lock` the library still opens, but without its lock, so a second program could open it too until the entry is removed; a warning names the file and says to remove it. A hard link is a regular file and is used as before.
+### 绝不通过链接读取或锁定图库文件
+- 打开或检查图库时，不再通过以目录文件命名的符号链接读取或锁定文件（issue #2552、#2122）。位于 `catalog.snap`、`catalog.log` 以及 `prefs.json` 等设置文件处的链接不再被读取，因此私密文件不会被当作损坏的设置文件复制到图库中；位于 `catalog.lock` 处的链接不再被锁定，链接目标不存在时也不再创建目标文件。向 `catalog.log` 追加内容和截短它时，原本就会拒绝链接，现在也会拒绝在打开该文件期间放到那里的链接。如果以目录文件命名的是链接或其他任何非普通文件，图库将无法打开，并显示指明该项的消息，直到将其移除。如果以设置文件命名，则保持原样：使用默认值并发出警告，在移除链接之前不会覆盖该文件。如果位于 `catalog.lock` 处，图库仍会打开，但没有锁，因此在移除该项之前，另一个程序也可能打开它；警告会指明该文件并提示将其移除。硬链接属于普通文件，仍像以前一样使用。
 
-### Preset groups of your own
-- ⋯ → New Group… makes a group without moving a preset: it stays listed while empty, and is saved with the library.
-- A group of your own has Rename… and Delete Group… on its header. A group with built-in presets offers neither.
-- Add to Favorites on any group's header, built-in ones included, stars it and lists it above the other groups.
+### 你自己的预设组
+- ⋯ → 新建组… 无需移动预设即可新建组：组为空时也会列出，并随图库一起保存。
+- 你自己的组在标题上提供“重命名…”和“删除组…”。含有内置预设的组两者都不提供。
+- 任意组（包括内置组）标题上的“添加到收藏夹”会为该组加上星标，并将其列在其他组上方。
 
-### Exposure no longer burns out JPEGs (process 22)
-- Raising Exposure on a JPEG, PNG or TIFF used to turn every tone it lifted past white flat white, so a small move could ruin the highlights. It now brightens the shadows and midtones by the full amount and eases the highlights towards white, keeping their detail. Raws and darkening are unchanged. This is rendering process 22: photos you already edited keep their look until you choose Photo ▸ Update to Current Process.
+### “曝光度”不再使 JPEG 过曝（处理版本 22）
+- 过去，在 JPEG、PNG 或 TIFF 上提高“曝光度”时，凡是被提亮到超出白色的色调都会变成一片纯白，因此小幅调整就可能毁掉高光。现在，它会以完整幅度提亮阴影和中间调，并让高光平缓地趋近白色，保留其中的细节。RAW 和调暗的效果不变。这是渲染处理版本 22：已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。
 
-### Quieter date headings in the photo grid
-- With Group by Date set to Automatic, days with only one or two photos that sit next to each other in the same month now share one heading instead of each getting their own, such as "September 2026" or "September 2026, 1–18". Days with more photos keep their own heading, and choosing Day, Month or Year yourself works as before.
+### 照片网格中的日期标题更简洁
+- “按日期分组”设为“自动”时，同一个月内相邻、且各自只有一两张照片的日期现在共用一个标题，不再各占一个，例如“2026 年 9 月”或“2026 年 9 月 1–18 日”。照片较多的日期仍有自己的标题；自行选择“日”、“月”或“年”时与以前一样。
 
-### `library.groups` follows the grid in Recently Added and Recently Deleted
-- In Recently Added the command now returns import-date headings, as the grid shows, and in Recently Deleted it returns none (issue #5926).
+### `library.groups` 在“最近添加”和“最近删除”中与网格一致
+- 在“最近添加”中，该命令现在返回导入日期标题，与网格显示的一致；在“最近删除”中则不返回任何标题（issue #5926）。
 
-### Canon RF 24–240mm lens profile corrections at 24 mm
-- A raw taken at 24 mm with the Canon RF24-240mm F4-6.3 IS USM could show "No lens profile found" even with the matching lens database installed, because the distortion and the shading did not fit the correction's error limits at f/4 and f/8. The distortion fit now tries a second fit weighted toward the largest errors (the same fit for all three colour planes), and strong shading that a gain curve cannot follow is kept as the measured attenuation instead. LightCraft retries missed profiles when the original is available. If an automatic profile has only distortion or only shading and the database offers both, it also checks for the missing correction (part of #329).
-- Catalog format 20 stores strong lens shading as attenuation. Older versions can no longer open a library after it has been upgraded to format 20. If LightCraft cannot make the backup, it defers the upgrade and older versions can still open the unchanged library. While the upgrade is deferred, strong shading found automatically waits for it, so the library stays readable by the previous version as far as lens shading goes.
+### Canon RF 24–240mm 在 24 mm 端的镜头配置文件校正
+- 使用 Canon RF24-240mm F4-6.3 IS USM 在 24 mm 端拍摄的 RAW，即使已安装匹配的镜头数据库，过去也可能显示“未找到镜头配置文件”，因为在 f/4 和 f/8 时，畸变和暗角不符合校正的误差限制。现在，畸变拟合会再尝试一次侧重最大误差的拟合（三个颜色平面使用同一拟合），而增益曲线无法跟随的较强暗角会改为保留实测的衰减值。原始文件可用时，LightCraft 会重试之前未找到的配置文件。如果自动配置文件只有畸变或只有暗角，而数据库两者都提供，LightCraft 还会检查缺少的那项校正（#329 的一部分）。
+- 目录格式 20 将较强的镜头暗角存储为衰减值。图库升级到格式 20 后，旧版本将无法再打开它。如果 LightCraft 无法创建备份，则会推迟升级，旧版本仍可打开未更改的图库。推迟升级期间，自动找到的较强暗角会等待升级，因此就镜头暗角而言，上一版本仍可读取该图库。
 
-### Highlights adapts to each photo's tonal range (process 18)
-- Highlights now adapts to the photo: on a photo with a wide range from its darkest to its brightest tones it recovers more and reaches further into the upper midtones, and on a flat photo it acts more gently. A zoomed-in view, a preview and an export of the same photo get the same result. A black border or backdrop no longer makes it overreach.
-- Shadows takes its full amount again: process 13 eased it off at large amounts, which on process 18's Lightroom base curve left Shadows +50 and +100 too weak.
-- This is part of rendering process 18: photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [Highlights relative to the frame's range](hs-range.md).
+### “高光”适应每张照片的色调范围（处理版本 18）
+- “高光”现在会适应照片：在从最暗到最亮的色调范围较宽的照片上，它的恢复力度更大，并进一步延伸到较亮的中间调；在反差较低的照片上，它的作用更柔和。同一张照片放大后的视图、预览和导出会得到相同的结果。黑色边框或背景不再使它作用过度。
+- “阴影”重新按完整数量生效：处理版本 13 会在数量较大时减弱它，而在处理版本 18 的 Lightroom 基础曲线上，这使“阴影”为 +50 和 +100 时的效果过弱。
+- 这是渲染处理版本 18 的一部分：已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[相对于画面范围的高光](hs-range.md)。
 
-### A default base curve for camera profiles without one (process 18)
-- A raw developed with an imported camera profile that has no tone curve of its own, such as Adobe Standard, now gets a default base tone curve, applied hue preserving, instead of the tone of the camera's JPEG. Panasonic Lumix S9, S5, S5 II and S5 IIX raws (RW2) have a measured exposure offset; other cameras get the same curve without one, so they can come out a little lighter or darker. This is part of rendering process 18: photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [The default base curve](default-tone.md).
+### 为没有基础曲线的相机配置文件提供默认基础曲线（处理版本 18）
+- 如果使用导入的相机配置文件显影 RAW，而该配置文件没有自己的色调曲线（例如 Adobe Standard），现在会采用默认的基础色调曲线，并以保持色相的方式应用，而不再采用相机 JPEG 的色调。Panasonic Lumix S9、S5、S5 II 和 S5 IIX 的 RAW（RW2）有实测的曝光偏移；其他相机使用同一曲线但没有该偏移，因此结果可能略亮或略暗。这是渲染处理版本 18 的一部分：已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[默认基础曲线](default-tone.md)。
 
-### Colour Grading wheels reach different tones and spare colours already leaning their way (process 18)
-- The colour grading wheels now tint with a strength and direction that depend on the wheel's hue, reach different tones (the shadows wheel spares the deepest blacks and reaches into the midtones, the global wheel acts most on the midtones), and give less tint to colours that already lean its way, so a warm grade no longer oversaturates warm colours. Blending, Balance and Luminance change with them. This is part of rendering process 18: photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [Colour Grading](grading-stage.md).
+### “颜色分级”色轮影响的色调有所变化，并避开已偏向其色相的颜色（处理版本 18）
+- 颜色分级色轮现在的着色强度和方向取决于色轮的色相，影响的色调也有所不同（阴影色轮避开最深的黑色并延伸到中间调，全局色轮对中间调的作用最强），对已偏向其色相的颜色则减少着色，因此暖色调的分级不再使暖色过饱和。“混合”、“平衡”和“明亮度”也随之变化。这是渲染处理版本 18 的一部分：已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[颜色分级](grading-stage.md)。
 
-### Colour mixer bands in new places, stronger at large amounts (process 18)
-- Each band of the colour mixer now covers different colours (a red-orange such as skin answers to Orange, Blue reaches further towards aqua and purple), and Hue, Saturation and Luminance act more strongly at large amounts than at small ones. The mixer now works before Whites, as in Lightroom, where it used to come after it. This is part of rendering process 18: photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [The colour mixer](mixer-stage.md).
+### 颜色混合器的色带位置改变，数量较大时作用更强（处理版本 18）
+- 颜色混合器的每个色带现在覆盖不同的颜色（肤色这类红橙色由“橙色”控制，“蓝色”则进一步延伸到浅绿色和紫色），“色相”、“饱和度”和“明亮度”在数量较大时的作用比数量较小时更强。混合器现在在“白色色阶”之前生效，与 Lightroom 一致；过去则在其之后。这是渲染处理版本 18 的一部分：已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[颜色混合器](mixer-stage.md)。
 
-### Convert Negative
-- Photo ▸ Convert Negative renders a scan of a film negative as a positive, with a Simple and an Advanced panel, film presets, film base and gray point selectors, and a choice of whether the measurement balances the scene to grey or keeps its colour. The conversion is part of the photo's edit, so it can be copied to the other frames of a roll, synced, saved in a preset and undone. See [Convert Negative](convert-negative.md).
-- Convert Negative acts on the selection: every selected frame that is not yet converted, shown and measured is converted and measured on its own scan, in one undo step, and the app says how many frames could not be measured. A frame already converted, shown and measured is left as it is.
-- Copy Settings, Sync and Create Preset list **Negative Measurement** apart from **Convert Negative**, both ticked by default. Pasting the conversion alone keeps each frame's own measurement and measures a frame that has none.
-- **Measure Selection as a Roll** measures the selected frames together and gives every frame that gave pixels that one measurement (`develop.negativeRoll`).
+### 转换负片
+- 照片 → 转换负片 会将胶片负片的扫描件渲染为正像，提供“简单”和“高级”面板、胶片预设、片基和灰点选择器，并可选择测量时将场景平衡为灰色还是保留其颜色。转换是照片编辑的一部分，因此可以复制到同一卷的其他底片、同步、保存到预设中，也可以撤销。请参阅[转换负片](convert-negative.md)。
+- “转换负片”作用于所选照片：所选底片中尚未转换、显示并测量的每一张，都会根据各自的扫描件进行转换和测量，全部作为一个撤销步骤；应用会说明有多少张底片无法测量。已转换、显示并测量的底片保持不变。
+- “复制设置”、“同步”和“创建预设”将 **负片测量** 与 **转换负片** 分开列出，两者默认都已勾选。只粘贴转换时，每张底片会保留自己的测量结果，没有测量结果的底片则会进行测量。
+- **将所选照片作为整卷测量** 会将所选底片放在一起测量，并将这一个测量结果赋予每张提供了像素的底片（`develop.negativeRoll`）。
 
-### Close or group panels from their tool icons
-- Right-click Presets or a tool icon to close its panel or move it into the other panel's tab group. Click the icon to reopen its panel at its saved place.
+### 通过工具图标关闭面板或将其分组
+- 右键点按“预设”或工具图标，可关闭其面板，或将其移到另一个面板的标签页组中。点按该图标，可在保存的位置重新打开其面板。
 
-### Lightroom catalogs import into libraries on exFAT drives
-- Importing a Lightroom catalog into a library on an exFAT or FAT drive (or a network share without hard links) no longer fails with "cannot atomically publish archive: Operation not supported": the recovery archive in the library's `Interop` folder is saved another way that still never replaces an existing archive. When the archive can't be saved at all, the import goes on and warns, naming the folder, as documented. An `Interop` folder that can't be written to at all (or is a link) is refused before any photo is imported, naming it, since the import index must be saved there; a failed import-index write now names the file instead of reporting "invalid parameters".
+### Lightroom 目录可导入到 exFAT 磁盘上的图库
+- 将 Lightroom 目录导入到 exFAT 或 FAT 磁盘（或不支持硬链接的网络共享）上的图库时，不再因“cannot atomically publish archive: Operation not supported”而失败：图库 `Interop` 文件夹中的恢复归档会以另一种方式保存，同样绝不会替换现有的归档。如果归档完全无法保存，导入会继续进行，并按文档所述发出警告、指明该文件夹。如果 `Interop` 文件夹完全无法写入（或是一个链接），则会在导入任何照片之前拒绝导入，并指明该文件夹，因为导入索引必须保存在那里；导入索引写入失败时，现在会指明该文件，而不是报告“参数无效”。
 
-### A taller filmstrip
-- Drag the filmstrip's top edge up to make it taller, with bigger thumbnails and easier-to-read stars, as in Lightroom; double-click the edge for the usual height. From the keyboard, Tab to the edge and use Up and Down, Home for the usual height and End for the tallest. LightCraft remembers the height (issue #4110).
+### 更高的胶片窗格
+- 向上拖动胶片窗格的上边缘可使其更高，缩略图更大，星级也更易看清，与 Lightroom 一致；连按该边缘可恢复默认高度。使用键盘时，按 Tab 移到该边缘，再按上、下方向键调整，按 Home 恢复默认高度，按 End 调到最高。LightCraft 会记住该高度（issue #4110）。
 
 ## 0.23.0 (2026-12-13)
 
-### The loupe stays smooth in a big library
-- Opening the loupe and stepping through photos no longer freezes the window for seconds in a library of many photos (about 2.4 s at 100,000 photos). The filmstrip and the photos prepared ahead used to copy and search the whole view on every frame, and the first steps started the background preparation (Settings ▸ Performance), which planned every photo in view in one go. They now work on what the filmstrip shows, and the preparation plans a few hundred photos per frame (LRC-PERF-PREP). The "Preparing photos in the background" row shows while they are planned, with no count until the photos are planned and the build starts, and its ✕ stops the planning.
+### 放大视图在大型图库中保持流畅
+- 在照片很多的图库中，打开放大视图并逐张切换照片时，窗口不再冻结数秒（100,000 张照片时约 2.4 秒）。过去，胶片窗格和预先准备的照片会在每一帧复制并搜索整个视图，而最初几次切换会启动后台准备（设置 → 性能），一次性规划视图中的所有照片。现在，它们只处理胶片窗格显示的内容，后台准备则每帧规划几百张照片（LRC-PERF-PREP）。规划期间会显示“正在后台准备照片”一行，在照片规划完毕、开始构建之前不显示数量；点按该行的 × 可停止规划。
 
-### Broader Whites and parametric curve, hue-preserving tone curves (process 18)
-- Whites now reaches into the upper midtones, and the Highlights, Lights, Darks and Shadows regions of the parametric curve are broader, overlap and add up when several are set. A contrast curve no longer turns orange towards red: the point curve keeps colours' hue, and the red, green and blue curves act on their channel after it. This is rendering process 18: new photos (and Reset) get it, photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [Whites and the tone curves](curve-stage.md).
+### “白色色阶”和参数曲线的范围更宽，色调曲线保持色相（处理版本 18）
+- “白色色阶”现在会延伸到较亮的中间调；参数曲线的“高光”、“亮部”、“暗部”和“阴影”区域更宽、相互重叠，同时设置多个时效果会叠加。对比度曲线不再使橙色偏向红色：点曲线会保持颜色的色相，红色、绿色和蓝色曲线则在其之后作用于各自的通道。这是渲染处理版本 18：新照片（以及“重置”）会使用它，已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[白色色阶和色调曲线](curve-stage.md)。
 
-### Folders sits right under Albums
-- The sidebar now lists Albums, Folders, Local, By Date and Keywords: the folders your photos were imported from come right after Albums, ahead of Local, which stays the way to browse any folder on this computer. A sidebar still in the previous usual order is moved once, the first time this version opens it, keeping what you hid or folded; one you arranged yourself is left as it is, and a Folders you drag back below Local stays there. Reset Sidebar Sections gives the new order.
+### “文件夹”紧接在“相册”下方
+- 边栏现在依次列出“相册”、“文件夹”、“本地”、“按日期”和“关键字”：你导入照片的来源文件夹紧接在“相册”之后，位于“本地”之前；“本地”仍用于浏览这台电脑上的任何文件夹。仍采用以前默认顺序的边栏，会在此版本首次打开它时调整一次，并保留你隐藏或折叠的分区；你自己排列过的边栏保持不变，如果你将“文件夹”拖回“本地”下方，它会留在那里。“重置边栏分区”会采用新的顺序。
 
-### Zoom to 1600 %
-- The detail view now zooms to 1600 % instead of stopping at 800 %: zoom in, pinch, the wheel, the bottom bar's zoom menu (which now offers 800 % and 1600 %) and `view.navigate` all reach it, so you can check single pixels (issue #2652).
+### 缩放到 1600 %
+- 详细视图现在可缩放到 1600 %，不再止于 800 %：放大、双指张合、滚轮、底部栏的缩放菜单（现在提供 800 % 和 1600 %）以及 `view.navigate` 都能达到这一比例，因此你可以检查单个像素（issue #2652）。
 
-### Untouched raws keep their camera's preview
-- A raw you haven't edited that was imported before its camera's white balance moved to Kelvin shows the camera's preview again, as its thumbnail and as the loupe's first picture, instead of a render of the whole raw (issue #4259).
-- A raw whose as-shot white balance LightCraft hasn't read from its file yet no longer counts as edited, and Reset Edits gives it a raw's sharpening, colour noise reduction and Remove Hot Pixels.
+### 未改动的 RAW 保留相机的预览
+- 如果 RAW 在其相机的白平衡改用开尔文之前导入，且你尚未编辑，其缩略图和放大视图首先显示的图像会重新采用相机的预览，而不是整个 RAW 的渲染结果（issue #4259）。
+- 如果 LightCraft 尚未从文件中读取 RAW 拍摄时设置的白平衡，该 RAW 不再算作已编辑；“重置编辑”会为它应用 RAW 的锐化、颜色降噪和“移除热像素”。
 
-### The tool strip's buttons no longer overlap in a short window
-- In a short window or at a large interface zoom, Keywords and Info on the right-hand tool strip were drawn over More and History & Activity, and More could disappear under the Keywords icon. When there isn't room for both groups, Keywords and Info now follow More and the strip scrolls, so every button stays whole and clickable (issue #4711).
+### 在较矮的窗口中，工具栏的按钮不再重叠
+- 过去，在较矮的窗口中或界面缩放较大时，右侧工具栏上的“关键字”和“信息”会盖住“更多”与“历史记录和活动”，“更多”还可能消失在“关键字”图标下方。现在，空间不足以容纳两组按钮时，“关键字”和“信息”会排在“更多”之后，工具栏可以滚动，因此每个按钮都保持完整且可以点按（issue #4711）。
 
-### Synchronize Folder after resizing or removing a face box
-- Resizing or removing a face box the detector found, or undoing that, no longer lets Synchronize Folder act on an older scan of the folder: what it does now matches what a fresh scan shows (issue #5160). A manual Detect Faces on a photo of the folder also makes the saved scan out of date, so Synchronize Folder scans the folder again; faces found in the background still leave it current.
+### 调整人脸框大小或将其移除后的“同步文件夹”
+- 调整检测到的人脸框的大小、将其移除，或撤销这些操作后，“同步文件夹”不再按较早的文件夹扫描结果执行：它现在所做的与重新扫描显示的内容一致（issue #5160）。对该文件夹中的照片手动执行“检测人脸”，也会使已保存的扫描结果过期，因此“同步文件夹”会重新扫描该文件夹；在后台找到的人脸仍不会使其过期。
 
-### Show in File Manager selects the photos on Linux
-- On Linux, **Show in File Manager** now selects the photo, or every selected photo, in a file manager that offers the freedesktop `FileManager1` service, instead of opening only its folder. Without that service the active photo's folder opens, as before; when the selected photos are in several folders, a message says how many of them that folder doesn't show.
-- The window no longer freezes while the file manager starts or stays open: Show in File Manager, Help ▸ Open Log Folder and **Show in File Manager** on a sidebar folder now run in the background. A sidebar folder now opens itself, not the folder above it. When the folder opener fails within a moment of starting, an error says so; a failure after that is not reported (issue #4652, #4658).
+### 在 Linux 上，“在文件管理器中显示”会选中照片
+- 在 Linux 上，**在文件管理器中显示** 现在会在提供 freedesktop `FileManager1` 服务的文件管理器中选中该照片或所有选定的照片，而不只是打开其所在的文件夹。没有该服务时，与以前一样打开当前照片所在的文件夹；如果所选照片位于多个文件夹中，会显示消息，说明其中有多少张未显示在该文件夹中。
+- 文件管理器启动或保持打开时，窗口不再冻结：“在文件管理器中显示”、帮助 → 打开日志文件夹，以及边栏文件夹的 **在文件管理器中显示** 现在都在后台运行。边栏文件夹现在会打开该文件夹本身，而不是它的上一级文件夹。如果用于打开文件夹的程序在启动后片刻内失败，会显示错误提示；此后的失败则不会报告（issue #4652、#4658）。
 
-### Setting for how face regions in files are drawn
-- Settings ▸ Import has a new "Face regions in files are drawn on" choice. Some applications draw their face boxes on the photo as stored, before its orientation turns it, but don't say so in a way LightCraft can tell from the box size, so the faces landed beside the people on rotated photos. Choose "The photo as stored, before it is turned" to turn those boxes by the file's orientation; the default still tells from the region size. It applies to photos imported or read again with Read Metadata from File afterwards (`library.xmpPreferences` `regionFrame`, issue #4935).
+### 文件中人脸区域标记方式的设置
+- 设置 → 导入 新增“文件中的人脸区域标记于”选项。有些应用在保存时的照片上（即按方向信息旋转之前）绘制人脸框，却没有以 LightCraft 能从框的大小判断的方式注明，因此在旋转过的照片上，人脸框曾落在人物旁边。选择“保存时的照片（旋转之前）”，可按文件的方向信息旋转这些框；默认选项仍根据区域大小判断。它适用于之后导入的照片，以及之后用“从文件读取元数据”重新读取的照片（`library.xmpPreferences` `regionFrame`，issue #4935）。
 
-### Export warns when {album} has no album
-- A Subfolder with `{album}` is left empty while the library isn't showing an album, or when the album's name has nothing usable in a folder name. When `{album}` is all there is, the files go straight into the export folder (with Same folder as original photo, into each original's folder); with other parts (`deliveries/{album}`) the rest of the subfolder still applies. The Export dialog now says so under the field, Export with Previous and Export with Preset say so when the export ends, and `app.export` returns a `warning` (issue #5182).
+### {album} 没有相册时，导出会发出警告
+- 当图库未显示相册，或相册名称中没有可用于文件夹名称的内容时，“子文件夹”中的 `{album}` 会留空。如果只有 `{album}`，文件会直接放入导出文件夹（选择“与原始照片相同的文件夹”时，则放入各原始照片的文件夹）；如果还有其他部分（`deliveries/{album}`），子文件夹的其余部分仍然有效。“导出”对话框现在会在该字段下方说明这一点，“使用上次设置导出”和“使用预设导出”会在导出结束时说明，`app.export` 则返回 `warning`（issue #5182）。
 
-### Apple ProRAW no longer opens far too dark
-- Apple ProRAW photos you add now start with Profile ▸ Camera local tone mapping on, so they open looking as the iPhone shows them. Apple's tone curve in these files is made to work together with the camera's local tone map; with the map off, the curve alone closed the shadows and midtones, and recent iPhones' ProRAW (JPEG XL compressed) opened about 1.5 stops too dark. Lightroom's default look for ProRAW applies the map as well. Photos already in your library keep their settings: turn the option on in the Profile panel.
+### Apple ProRAW 打开时不再严重偏暗
+- 你添加的 Apple ProRAW 照片现在默认开启 配置文件 → 相机局部色调映射，因此打开时的外观与 iPhone 上显示的一致。这些文件中 Apple 的色调曲线是为与相机的局部色调映射配合使用而设计的；关闭该映射时，单凭曲线会压暗阴影和中间调，近期 iPhone 的 ProRAW（JPEG XL 压缩）打开时会暗约 1.5 档。Lightroom 的 ProRAW 默认外观也会应用该映射。图库中已有的照片保留其设置：请在“配置文件”面板中开启该选项。
 
-### Gradients go where you drag
-- Picking Linear or Radial with the pointer, under Create New Mask or in a mask's Add, Subtract and Intersect menus, no longer drops a gradient at a fixed spot (issue #2311). You drag on the photo, as in Lightroom: a linear gradient runs from the press to the release, a radial one is centred on the press. ⇧ keeps a linear gradient horizontal or vertical and makes a radial one a circle, and ⌥ (Alt) draws a linear one out both ways or a radial one from a corner. Esc puts the tool down, and one Undo removes the drawn gradient. By keyboard, and with L and R, a gradient is still placed at once.
+### 渐变绘制在你拖动的位置
+- 用指针选择“线性”或“径向”时（在“创建新蒙版”下，或在蒙版的“添加”、“减去”和“相交”菜单中），不再将渐变放置在固定位置（issue #2311）。你可以在照片上拖动绘制，与 Lightroom 一致：线性渐变从按下处延伸到松开处，径向渐变以按下处为中心。按住 ⇧ 可使线性渐变保持水平或垂直，使径向渐变成为圆形；按住 ⌥（Alt）可使线性渐变向两侧延伸，或从一角开始绘制径向渐变。按 Esc 可放下工具，撤销一次即可移除绘制的渐变。使用键盘操作以及按 L 和 R 键时，仍会立即放置渐变。
 
-### Rights metadata per export
-- Exports from the command line, automation and saved presets can set the creator, copyright notice and status, usage terms and copyright URL written into the files, for a client delivery or a publication's credit, without changing the library (issue #5067). An Original export leaves the copied file's embedded metadata as it is and writes the override only to its XMP sidecar. The creator also feeds the `{creator}` file-name token, and a TIFF carries the override in its XMP only, not in the Artist and Copyright tags.
+### 每次导出可单独设置版权元数据
+- 通过命令行、自动化和已保存的预设导出时，可以设置写入文件的创建者、版权声明和版权状态、使用条款以及版权 URL，用于交付客户或出版物署名，而不更改图库（issue #5067）。“原始文件”导出会保持所复制文件的内嵌元数据不变，只将覆盖值写入其 XMP 附属文件。创建者也会用于 `{creator}` 文件名标记；TIFF 只在其 XMP 中带有覆盖值，而不写入 Artist 和 Copyright 标签。
 
-### A second 6, 7, 8 or 9 takes the colour label off
-- Pressing a colour label key again takes the label off, as in Lightroom: 6 on a red photo clears its label. Photo ▸ Set Color Label does the same for the colour the photo has. With several photos selected, the active photo decides, as the Info panel's colour circles do. Shift+6 to Shift+9 still set the label and go on (issue #3081).
+### 再按一次 6、7、8 或 9 可取消颜色标签
+- 再次按颜色标签键会取消该标签，与 Lightroom 一致：在红色标签的照片上按 6 会清除其标签。在 照片 → 设置颜色标签 中选择照片已有的颜色，效果相同。选择了多张照片时，由当前照片决定，与“信息”面板中的颜色圆圈一样。Shift+6 至 Shift+9 仍会设置标签并前进（issue #3081）。
 
-### Delete in Recently Deleted deletes permanently
-- In Recently Deleted, the Delete key deletes the selected photos permanently, as Photo ▸ Delete Permanently does. It used to ask to move them to Recently Deleted, where they already were, and then do nothing. The files stay on disk, and Undo brings the photos back (issue #4425).
+### 在“最近删除”中按 Delete 会永久删除
+- 在“最近删除”中，Delete 键会永久删除所选照片，与 照片 → 永久删除 相同。过去，它会询问是否将照片移到“最近删除”（它们本来就在那里），然后什么也不做。文件会保留在磁盘上，“撤销”可恢复照片（issue #4425）。
 
-### Albums sort by capture date again
-- An album sorted by Capture Date, with no filter on, listed its photos in the order they were added to the album, and descending only reversed that. It now lists them by capture date, as All Photos, folders and smart albums do (issues #4411 and #5143).
+### 相册重新按拍摄日期排序
+- 过去，按“拍摄日期”排序且未开启筛选的相册，会按照片添加到相册的顺序列出照片，降序也只是将该顺序反转。现在，它会按拍摄日期列出照片，与“所有照片”、文件夹和智能相册一致（issue #4411 和 #5143）。
 
-### AI agents in the open window
-- While the open LightCraft window accepts agents, an AI app's plain `lightcraft-cli mcp` works in it by itself: no port, token or flag to configure. A window started with `--control PORT` keeps that port open for the whole run, and `lightcraft-cli mcp --connect PORT` reaches it as before. LightCraft Nightly takes no agents in its window this way. The new Settings ▸ AI Agents page shows the connection and sets the port, the folders the agent is told to use and what happens while LightCraft is closed (issue #5139).
+### 在已打开的窗口中使用 AI 智能体
+- 已打开的 LightCraft 窗口接受智能体时，AI 应用只需运行不带参数的 `lightcraft-cli mcp`，即可自动在该窗口中工作：无需配置端口、令牌或标志。使用 `--control PORT` 启动的窗口会在整个运行期间保持该端口开放，`lightcraft-cli mcp --connect PORT` 仍像以前一样连接到它。LightCraft Nightly 的窗口不以这种方式接受智能体。新的 设置 → AI 智能体 页面会显示连接信息，并可设置端口、告知智能体使用的文件夹，以及 LightCraft 关闭时的行为（issue #5139）。
 
-### Local folders forget untouched raws again
-- Raws you only browsed under Local with LightCraft 0.2.0 or older, and never changed, are forgotten again once their folder hasn't been browsed for the days set in Settings ▸ Performance ▸ Forget unchanged photos (issue #4255): since Remove Hot Pixels existed, each of them counted as changed and was kept. This is for raws whose white balance isn't shown in Kelvin; raws whose white balance is shown in Kelvin, DNGs among them, are still kept. Files and sidecars are never touched.
+### 本地文件夹重新开始忘记未更改的 RAW
+- 对于你只用 LightCraft 0.2.0 或更早版本在“本地”下浏览过、从未更改的 RAW，当其文件夹超过 设置 → 性能 → 忘记未更改的照片 中设定的天数未被浏览时，现在会重新被忘记（issue #4255）：自从有了“移除热像素”，这些 RAW 每一张都算作已更改，因而一直保留。这适用于白平衡不以开尔文显示的 RAW；白平衡以开尔文显示的 RAW（包括 DNG）仍会保留。文件和附属文件绝不会被改动。
 
-### No more flat grey in some unedited raws
-- A raw whose camera JPEG is darker toward the frame's edges than in its middle could open posterised, before any edit: a white sheet filling the frame came out as a flat grey with contour bands, a dark ring around the subject and pale colours turned into orange blobs. On those frames the starting look learned the JPEG's darker edges as a tone curve that held over a stop of the scene at one grey. Such a curve is no longer used, and those frames start the way other photos whose camera JPEG can't be followed do: a partial look when it fits, else the camera's measured colour, or a neutral starting colour for a camera without one. The ILCE-7M3 frames that showed it now render smooth, though darker and cooler than their camera JPEG. Thumbnails and smart previews of affected raws are redrawn.
+### 部分未编辑的 RAW 不再变成一片平灰
+- 如果 RAW 的相机 JPEG 在画面边缘比中间更暗，过去即使未作任何编辑，打开时也可能出现色调分离：占满画面的白纸变成带有等高线状条带的平灰，主体周围出现暗环，浅色变成橙色色块。在这些照片上，初始外观将 JPEG 较暗的边缘学成了一条色调曲线，使场景中超过一档的范围停留在同一灰度。现在不再使用这样的曲线，这些照片的起点与其他无法跟随其相机 JPEG 的照片相同：适合时采用部分外观，否则采用相机的实测颜色；没有实测颜色的相机则采用中性的初始颜色。出现过此问题的 ILCE-7M3 照片现在渲染平滑，但比其相机 JPEG 更暗、更冷。受影响 RAW 的缩略图和智能预览会重新绘制。
 
-### Lens profiles are no longer looked up again at every start
-- Opening a library ran "Looking up lens profiles" over the same raws every time, reading every file again (minutes on a large library on a network share), for photos it had already looked up (issue #3767). The quick check that picks the photos only asks whether the lens database knows the lens by name, while the lookup itself is stricter: a Nikon DSLR raw names only its lens's range ("50.0 mm f/1.8"), which matches some maker's profile by name, but its file gets only a profile named exactly by that range. Such a photo found nothing and was picked again at the next start. A lookup that found nothing is now remembered with the database it used, so the photo is read again only when the database changes (a download or update), when Enable Lens Corrections is ticked on it, when an agent asks for every photo (`library.refreshLensProfiles` with `all`), or when its file changed or was replaced (Reload from Disk, relinking, Find Missing Photos, Locate Folder, Convert to DNG).
-- The catalog format is now version 16 (`Photo.lens_checked`, `Op::SetLensChecked`). Once this version has opened a library, older versions refuse it, as with every format change.
+### 每次启动时不再重新查找镜头配置文件
+- 过去，每次打开图库都会对相同的 RAW 运行“正在查找镜头配置文件”，重新读取每个文件（对于网络共享上的大型图库需要数分钟），而这些照片早已查找过（issue #3767）。挑选照片的快速检查只询问镜头数据库是否认识该镜头的名称，而查找本身更严格：Nikon 单反的 RAW 只注明其镜头范围（“50.0 mm f/1.8”），按名称可与某个厂商的配置文件匹配，但其文件只会获得名称与该范围完全相同的配置文件。这样的照片什么也没找到，下次启动时又会被挑中。现在，未找到结果的查找会与所用的数据库一起记住，因此只有在以下情况下才会重新读取照片：数据库发生变化（下载或更新），在该照片上勾选“启用镜头校正”，智能体要求处理所有照片（`library.refreshLensProfiles` 配合 `all`），或者其文件已更改或被替换（“从磁盘重新读取”、重新链接、“查找缺失的照片”、“定位文件夹”、“转换为 DNG”）。
+- 目录格式现为版本 16（`Photo.lens_checked`、`Op::SetLensChecked`）。本版本打开过图库后，旧版本会拒绝打开它，与每次格式更改时一样。
 
-### Reload and Locate keep a photo's file facts current
-- Reload from Disk and Locate Missing File now update what the catalog knows about a photo's file from the file itself: whether it is a raw or a rendered image, its file type, its lens data and the As Shot white balance. A raw replaced by a JPEG (or the other way round) no longer keeps the old type, and a photo whose camera was read wrongly at import edits white balance on the right scale. Your edits survive, a lens profile you chose is kept, and locating the same file at a new place keeps a camera or lens name you corrected. Undo restores the facts the photo had before.
-- The catalog format is now version 18 (the file kind of a relink, the stored white balance scale). Once this version has opened a library, older versions refuse it, as with every format change.
+### 重新读取和定位让照片的文件信息保持最新
+- “从磁盘重新读取”和“定位缺失的文件”现在会根据文件本身，更新目录中记录的照片文件信息：它是 RAW 还是渲染后的图像、文件类型、镜头数据，以及“拍摄时设置”白平衡。被 JPEG 替换的 RAW（或反过来）不再保留旧的类型；导入时相机信息读取有误的照片，会以正确的刻度编辑白平衡。你的编辑会保留，你选择的镜头配置文件也会保留；在新位置定位同一文件时，你更正过的相机或镜头名称同样会保留。“撤销”会恢复照片之前的文件信息。
+- 目录格式现为版本 18（重新链接的文件类型、存储的白平衡刻度）。本版本打开过图库后，旧版本会拒绝打开它，与每次格式更改时一样。
 
-### Renaming one photo of a pair no longer gives it the other's metadata
-- When two photos in the library share a name apart from the extension (a raw and its JPEG, or `IMG_0001.jpg` and `IMG_0001.tif`), Rename Photos and Move to Folder now move the shared `IMG_0001.xmp` only with the photo it belongs to. A photo whose same-named sibling is not in the library still copies the shared sidecar, leaving the sibling's. Renaming or moving the other photo used to put a copy of that sidecar under its new name, and renaming the owner left a copy behind; either way one photo later read the other's rating, metadata and edits. Undo and redo do the same (issue #4713). Renaming a photo to a name whose shared sidecar another photo in the library comes first for (a raw of that name, or else the file whose name sorts first) keeps its edits under its own `<file>.xmp` name rather than in that photo's sidecar.
+### 重命名一对照片中的一张，不再使其带上另一张的元数据
+- 如果图库中的两张照片除扩展名外名称相同（RAW 及其 JPEG，或 `IMG_0001.jpg` 和 `IMG_0001.tif`），“重命名照片”和“移动到文件夹”现在只会将共享的 `IMG_0001.xmp` 随其所属的照片一起移动。如果同名的另一张照片不在图库中，照片仍会复制共享的附属文件，将原来的留给另一张。过去，重命名或移动另一张照片会以其新名称放置该附属文件的副本，而重命名附属文件所属的照片会留下一份副本；无论哪种情况，之后都会有一张照片读取到另一张的星级、元数据和编辑。撤销和重做也采用同样的处理方式（issue #4713）。如果将照片重命名为某个名称，而图库中有另一张照片对该名称的共享附属文件享有优先权（同名的 RAW，没有时则为名称排序最靠前的文件），则该照片的编辑会保存在其自己的 `<file>.xmp` 名称下，而不是那张照片的附属文件中。
 
-### macOS: the traffic lights are centred on the top bar
-- The red, yellow and green window buttons now sit in the middle of the top bar's height, in line with its buttons and search field. Before, they kept macOS's own title-bar position and sat about 4 points higher. They stay centred when the window is resized, leaves full screen or changes appearance.
+### macOS：“红绿灯”窗口按钮在顶栏中居中
+- 红色、黄色和绿色的窗口按钮现在位于顶栏高度的正中，与顶栏的按钮和搜索框对齐。过去，它们保持 macOS 自身的标题栏位置，高出约 4 点。调整窗口大小、退出全屏或更改外观时，它们仍保持居中。
 
-### Skip the update check at startup
-- In Stable, turn off **Check for updates at start** under Settings ▸ General ▸ Startup. Use `--no-update-check` to skip it for one launch. **Help ▸ Check for Updates…** still checks on request.
+### 跳过启动时的更新检查
+- 在稳定版中，可在 设置 → 常规 → 启动 下关闭 **启动时检查更新**。使用 `--no-update-check` 可在单次启动时跳过检查。**帮助 → 检查更新…** 仍可按需检查。
 
-### Filter for originals or virtual copies
-- The filter bar has an Originals and copies menu next to Edited or not: Virtual copies shows only the virtual copies, Originals only the photos they were made from and the others, and it combines with the type and the other filters, so you can find the alternate edits of a shoot quickly (issue #5029).
+### 筛选原始照片或虚拟副本
+- 筛选栏的“不限是否编辑”旁有“原始照片和副本”菜单：“虚拟副本”只显示虚拟副本，“原图”只显示用来创建它们的照片以及其余照片；它可与类型和其他筛选条件组合使用，因此你可以快速找到一次拍摄中的不同编辑版本（issue #5029）。
 
-### Filter for photos without a colour label
-- The filter bar's Label group has a No label button after the colour swatches: on its own it shows the photos without a colour label, and with colours on it shows those photos too, so you can find what you haven't labelled yet while culling (issue #5028).
+### 筛选没有颜色标签的照片
+- 筛选栏的“标签”组在颜色色块之后有“无标签”按钮：单独使用时，显示没有颜色标签的照片；与颜色一起开启时，也会显示这些照片，因此你可以在挑选照片时找到尚未加标签的照片（issue #5028）。
 
-### Apple ProRAW tone chain fitted to Lightroom (process 17)
-- On Apple ProRAW files with a profile tone curve, the Light sliders now run through a tone chain fitted to Lightroom Classic exports of an iPhone 12 Pro ProRAW, applying the profile curve to colour as well as brightness (issue #4195, #613). New photos (and Reset) get it; photos you already edited keep their look until Photo ▸ Update to Current Process.
-- A source without the curve, including an older offline smart preview, keeps V16 rendering.
+### Apple ProRAW 色调处理链按 Lightroom 拟合（处理版本 17）
+- 对于带有配置文件色调曲线的 Apple ProRAW 文件，“亮度”中的滑块现在通过一条色调处理链生效，该处理链根据 iPhone 12 Pro ProRAW 的 Lightroom Classic 导出结果拟合，并将配置文件曲线同时应用于颜色和明暗（issue #4195、#613）。新照片（以及“重置”）会使用它；已编辑的照片保持原有外观，直到使用 照片 → 更新到当前处理版本。
+- 没有该曲线的来源（包括较旧的离线智能预览）仍使用 V16 渲染。
 
-### File names sort by their numbers
-- Sorting by File Name now reads the numbers in a name as numbers, so `IMG_2.jpg` comes before `IMG_10.jpg` instead of after it. Letters still ignore case. The import list, Recently Added and Auto-Stack use the same order (#4881).
+### 文件名按其中的数字排序
+- 按“文件名”排序时，现在会将名称中的数字作为数值读取，因此 `IMG_2.jpg` 排在 `IMG_10.jpg` 之前，而不是之后。字母仍不区分大小写。导入列表、“最近添加”和自动堆叠使用相同的顺序（#4881）。
 
-### JPEG brackets merge in linear light
-- Photo ▸ Photo Merge ▸ HDR… now works out the tone curve the camera applied to JPEG brackets, from the bracket itself, and undoes it before merging, so the frames agree more closely about each part of the scene. It needs the photos' exposure times and a bracket with a range of tones; when the curve can't be worked out, the bracket merges as before and the dialog says why. An HDR panorama's brackets share one curve (#4853).
+### JPEG 包围曝光在线性光下合并
+- 照片 → 照片合并 → HDR… 现在会根据包围曝光本身，推算相机对 JPEG 包围曝光应用的色调曲线，并在合并前消除该曲线的影响，因此各张照片对场景每个部分的记录更加一致。这需要照片的曝光时间，以及包含一定色调范围的包围曝光；如果无法推算出曲线，则与以前一样合并，对话框会说明原因。HDR 全景的各组包围曝光共用一条曲线（#4853）。
 
-### Brush Feather works on strokes (process 16)
-- A brush stroke's edge now fades over the Feather you set. Overlapping dabs used to pile their soft edges up into an almost hard one: at Feather 100 and Flow 100, halfway out from a stroke's centre line was 90 % covered, and is now 50 %, as one dab is. Below Flow 100 a soft brush's centre builds up as a hard one's does, and Feather shapes only the edge. Auto Mask strokes, whose edge follows the photo's, are unchanged. New photos (and Reset) get it; photos you already edited keep their brushes until Photo ▸ Update to Current Process.
+### 画笔“羽化”作用于描边（处理版本 16）
+- 画笔描边的边缘现在会按你设置的“羽化”逐渐淡出。过去，重叠的笔点会将各自的柔和边缘累积成几乎硬的边缘：“羽化”为 100、“流量”为 100 时，从描边中心线向外一半处的覆盖率为 90 %，现在为 50 %，与单个笔点一样。“流量”低于 100 时，柔边画笔的中心会像硬边画笔一样累积，“羽化”只决定边缘的形状。“自动蒙版”描边的边缘跟随照片中的边缘，因此不变。新照片（以及“重置”）会使用它；已编辑的照片保留其画笔效果，直到使用 照片 → 更新到当前处理版本。
 
-### Brush Flow as in Lightroom (process 15)
-- Flow now builds up the way it does in Lightroom: one stroke at Flow 25 covers a little under half, at Flow 50 about three quarters, where it used to cover 90 % and more, and a slow stroke covers the same as a fast one (issue #4045). New photos (and Reset) get it; photos you already edited keep their brushes until Photo ▸ Update to Current Process.
+### 画笔“流量”与 Lightroom 一致（处理版本 15）
+- “流量”现在按 Lightroom 的方式累积：“流量”为 25 时，一次描边覆盖略少于一半，“流量”为 50 时约四分之三，而过去会覆盖 90 % 及以上；慢速描边与快速描边的覆盖程度相同（issue #4045）。新照片（以及“重置”）会使用它；已编辑的照片保留其画笔效果，直到使用 照片 → 更新到当前处理版本。
 
-### The White Balance Selector picks the spot you click on a corrected photo
-- With lens or perspective correction on, the White Balance Selector read the photo's colour at another spot than the one under the pointer: the correction moves pixels, and the click wasn't moved back with them. Near the edges of a strongly corrected photo that was often the colour next to the one you clicked. It now samples the pixel you click.
+### 在经过校正的照片上，“白平衡选择器”会选取你点按的位置
+- 过去，开启镜头或透视校正时，“白平衡选择器”读取的是照片上另一处的颜色，而不是指针下方的颜色：校正会移动像素，而点按位置没有随之移回。在校正幅度较大的照片边缘附近，读取的往往是你所点按颜色旁边的颜色。现在，它会对你点按的像素取样。
 
-### Lens profiles for compact cameras that name no lens
-- Raws from compact cameras that record no lens name, such as the Canon PowerShot G7 X or the Sony RX100 II, now get their lens profile when the lens database has one for that camera (issue #3855). The lens is built in, so the camera tells which lens it is. Photos already in the library pick it up the next time the library is opened with the lens database installed, when the database is downloaded, or when Enable Lens Corrections is ticked: untouched photos get the correction switched on, edited photos keep their settings. A camera with interchangeable lenses whose file records neither a lens name nor a lens specification still gets no profile, since any lens could have been on it.
+### 为未记录镜头名称的便携相机提供镜头配置文件
+- 对于不记录镜头名称的便携相机（例如 Canon PowerShot G7 X 或 Sony RX100 II），如果镜头数据库中有该相机的镜头配置文件，其 RAW 现在会使用它（issue #3855）。镜头是内置的，因此由相机即可得知是哪支镜头。图库中已有的照片，会在下次打开图库且已安装镜头数据库时、下载数据库时，或勾选“启用镜头校正”时获得该配置文件：未改动的照片会开启校正，已编辑的照片保留其设置。如果可换镜头相机的文件既没有记录镜头名称，也没有记录镜头规格，则仍不会获得配置文件，因为当时装的可能是任何镜头。
 
-### Choose a lens profile by hand
-- When LightCraft finds no lens profile for a raw (the file names no lens, or names it in a way the lens database doesn't know), pick it yourself: Optics ▸ Lens Profile lists the lenses that fit your camera's mount, and typing narrows the list. The photo's Lens field takes the profile's name, and the choice stays when the file is read again (issue #1049).
+### 手动选择镜头配置文件
+- 当 LightCraft 找不到 RAW 的镜头配置文件时（文件未注明镜头，或镜头数据库不认识其写法），你可以自行选择：镜头校正 → 镜头配置文件 会列出适合你相机卡口的镜头，键入文字可缩小列表范围。照片的“镜头”字段会采用该配置文件的名称，重新读取文件时也会保留该选择（issue #1049）。
 
 ## 2026-12-02
 
-### Lightroom catalogs with undated photos import again
-- A Lightroom Classic catalog with photos of unknown date (stored as `0000-00-00T00:00:00`) no longer stops the whole import with "not a date". Those photos keep the capture time their file gives them, and the import report lists each one under its warnings (issue #5001).
+### 含有无日期照片的 Lightroom 目录恢复正常导入
+- 如果 Lightroom Classic 目录中有日期未知的照片（存储为 `0000-00-00T00:00:00`），不再因“不是日期”错误而中止整个导入。这些照片保留其文件给出的拍摄时间，导入报告会在警告下逐一列出（issue #5001）。
 
 ## 2026-12-01
 
-### LUT profiles move with their library
-- A library moved or restored to another folder lost its imported LUT profiles without a word: they were still listed and set on their photos, but every render came out as if no profile were set. They are now found in the moved library's Profiles folder, as camera profiles already were. A LUT profile whose file is gone stays in the list, and choosing it says the file is missing instead of quietly rendering with no profile (#4902).
+### LUT 配置文件随图库一起移动
+- 过去，图库移动或恢复到另一个文件夹后，会在毫无提示的情况下丢失导入的 LUT 配置文件：它们仍在列表中，也仍设置在照片上，但每次渲染的结果都像没有设置配置文件一样。现在，会在移动后图库的 Profiles 文件夹中找到它们，相机配置文件早已如此。文件已不存在的 LUT 配置文件会留在列表中，选择它时会提示文件缺失，而不是悄悄地以没有配置文件的方式渲染（#4902）。
 
-### A new preset no longer takes another preset's place
-- Create Preset could give a new preset the id of one already in the list once a preset had been deleted. The two then acted as one, and the second was lost when the library was opened again. A new preset now always gets an id of its own, and a library whose preset file already holds two presets with one id keeps both when it opens, the second under a new id (#4903).
+### 新预设不再占用另一个预设的位置
+- 过去，删除过预设后，“创建预设”可能会为新预设分配列表中已有预设的 ID。这两个预设随后会被当作同一个，再次打开图库时，第二个就会丢失。现在，新预设始终会获得自己的 ID；如果图库的预设文件中已有两个 ID 相同的预设，打开时两者都会保留，第二个使用新的 ID（#4903）。
 
-### Importing a LUT profile again keeps the one there is
-- Importing a `.cube` profile that was already imported added it a second time, with a second copy in the library's Profiles folder and a second entry of the same name in the profile browser. The same LUT (same profile name, group and table) now returns the profile already there, as camera profiles do; a changed table under the same name is still imported as a new profile (#4901).
+### 再次导入 LUT 配置文件时，保留已有的配置文件
+- 过去，导入已导入过的 `.cube` 配置文件会再添加一次，在图库的 Profiles 文件夹中多出一份副本，在配置文件浏览器中也多出一个同名条目。现在，相同的 LUT（配置文件名称、组和表均相同）会返回已有的配置文件，与相机配置文件一样；名称相同但表已更改的，仍会作为新配置文件导入（#4901）。
 
-### Print shows the photo with its latest edits
-- The Print dialog's page could show a photo as it was before its latest edits, for example still in colour after switching it to black and white in Develop, when no grid or filmstrip had shown the photo since. The page now updates each photo to its current edits, as the grid does; the printed PDF was already right (#4849).
+### “打印”显示照片的最新编辑
+- 过去，如果编辑后没有在网格或胶片窗格中显示过照片，“打印”对话框的页面可能会显示照片在最新编辑之前的样子，例如在“修改照片”中切换为黑白后仍显示为彩色。现在，页面会将每张照片更新为其当前编辑，与网格一样；打印的 PDF 原本就是正确的（#4849）。
 
 ## 2026-10-31
 
-### Filter for unrated photos
-- In the filter bar, Rating "= exactly" or "≤ at most" with no stars now shows the photos without a rating, as in Lightroom. Before, it switched the rating rule off and showed every photo. "≥ at least" with no stars still shows everything, and the chip above the grid reads "Unrated" (issue #3417).
+### 筛选未评级的照片
+- 在筛选栏中，“星级”设为“= 正好”或“≤ 至多”且不选星星时，现在会显示没有星级的照片，与 Lightroom 一致。过去，这会关闭星级规则并显示所有照片。“≥ 至少”且不选星星时仍显示所有照片；网格上方的标签显示为“未评级”（issue #3417）。
 
 ## 2026-10-29
 
-### Select by a single star rating
-- Edit ▸ Select by now lists each rating on its own (★ only through ★★★★★ only) below the “and higher” rows, next to Unrated. Choosing ★★★ only selects the photos in view rated exactly three stars, where before the menu could only select three stars and up (#3311).
+### 按单个星级选择
+- 编辑 → 选择方式 现在会在“及以上”各行下方、“未评级”旁边单独列出每个星级（“仅限 ★”至“仅限 ★★★★★”）。选择“仅限 ★★★”会选中视图中正好为三星的照片，而过去该菜单只能选择三星及以上（#3311）。
 
 ## 0.22.0 (2026-11-28)
 
-### ISO for Panasonic and Leica raws
-- Panasonic and Leica raws (RW2, RWL and the older RAW files) now import with their ISO. Many bodies used to show none (issue #3508). Photos imported earlier get it with Photo ▸ Reload from Disk.
+### Panasonic 和 Leica RAW 的 ISO
+- Panasonic 和 Leica 的 RAW（RW2、RWL 和较旧的 RAW 文件）现在导入时会带有 ISO。过去，许多机身不显示 ISO（issue #3508）。之前导入的照片可通过 照片 → 从磁盘重新读取 获得 ISO。
 
-### Brush Density
-- The brush has a Density slider beside Size, Feather and Flow, as in Lightroom: the most a stroke covers, however many times you paint over it (issue #4005). Effect presets carry it with the other brush settings.
+### 画笔密度
+- 画笔在“大小”、“羽化”和“流量”旁有“密度”滑块，与 Lightroom 一致：它是描边的最大覆盖程度，无论你涂抹多少次（issue #4005）。效果预设会将它与其他画笔设置一起包含在内。
 
-### Scripted imports say what they skipped
-- `library.import` now reports what its folder walk left out, `skipped: {unreadable, unsupported}`, as `library.importPreview` already did, so a script or MCP client can tell a skipped file from a missing one (#4319).
+### 脚本导入会说明跳过的内容
+- `library.import` 现在会报告遍历文件夹时略过的内容 `skipped: {unreadable, unsupported}`，`library.importPreview` 早已如此，因此脚本或 MCP 客户端可以区分跳过的文件和缺失的文件（#4319）。
 
-### The crop shows its size in pixels
-- The Crop panel shows the size the crop leaves, in pixels (as a full-size export makes it, such as 2160 × 2700 px), and dragging a crop handle shows it beside the pointer as it changes, so you can keep a minimum resolution while you crop (issue #4106).
+### 裁剪时以像素显示大小
+- “裁剪”面板会以像素显示裁剪后的大小（即完整尺寸导出时的大小，例如 2160 × 2700 px）；拖动裁剪控制点时，该大小会显示在指针旁并随之变化，因此你可以在裁剪时保持最低分辨率（issue #4106）。
 
-### Shift+Tab hides all the panels
-- Window ▸ Hide All Panels (Shift+Tab, Lightroom Classic's Toggle All Panels) hides the left sidebar, the right panel, the Presets column and the filmstrip; the next press brings back exactly what was shown, so a panel that was already hidden stays hidden. Showing a panel by hand in between starts over, and with no panel shown and nothing to bring back it shows the usual panels. A keymap that gives Shift+Tab to another command keeps it, and in a text field Shift+Tab still moves the keyboard focus (carries #1195).
+### Shift+Tab 隐藏所有面板
+- 窗口 → 隐藏所有面板（Shift+Tab，即 Lightroom Classic 的“切换所有面板”）会隐藏左侧边栏、右侧面板、“预设”栏和胶片窗格；再按一次会准确恢复之前显示的内容，因此原本已隐藏的面板仍保持隐藏。如果其间手动显示了某个面板，则重新开始；如果没有显示任何面板，也没有可恢复的内容，则显示默认的面板。如果快捷键方案已将 Shift+Tab 分配给其他命令，则保留该分配；在文本字段中，Shift+Tab 仍用于移动键盘焦点（承接 #1195）。
 
-### AI Defringe
-- Optics ▸ Defringe has an AI Defringe switch with an Amount. It removes colour fringes of every hue (purple, blue-violet and green edges from the lens) with a trained model and leaves real colours alone. Install a model of your own in Settings ▸ AI Defringe: LightCraft comes with none. Each photo's correction is made once in the background and kept, so switching it off and on or moving Amount is instant, and an export makes it if it is missing. See [AI Defringe](ai-defringe.md).
+### AI 去边
+- 镜头校正 → 去边 提供“AI 去边”开关及其“数量”。它使用经过训练的模型移除各种色相的彩色边缘（由镜头产生的紫色、蓝紫色和绿色边缘），而不影响真实的颜色。请在 设置 → AI 去边 中安装你自己的模型：LightCraft 不附带任何模型。每张照片的校正会在后台生成一次并保留，因此关闭再开启或调整“数量”都会立即生效；如果缺少校正，导出时会生成。请参阅 [AI 去边](ai-defringe.md)。
 
-### Space opens a photo from the grid
-- In the Grid and the Square Grid, Space opens the active photo in Detail, fitted to the window, as in Lightroom Classic (issue #4417). There, Space toggles the zoom as before.
+### 按空格键从网格打开照片
+- 在“网格视图”和“正方形网格”中，按空格键会在详细视图中打开当前照片，并适合窗口大小，与 Lightroom Classic 一致（issue #4417）。在详细视图中，空格键仍像以前一样切换缩放。
 
-### Face suggestions match the same person more often
-- Each face is now read both as it is and mirrored, and the two are averaged before it is compared with the faces you have named. On the LFW benchmark with AuraFace, about 1 in 6 of a person's photos that used to miss the match bar now reach it, and more for small faces in group photos, with no more strangers matched (issue #1920). Recognising a face takes about twice as long, and the faces already scanned are scanned once more, in the background.
+### 人脸建议更常匹配到同一人物
+- 现在，每张人脸会以原样和镜像各读取一次，取两者的平均值后，再与你已命名的人脸比较。在使用 AuraFace 的 LFW 基准测试中，同一人物的照片里过去达不到匹配标准的，现在约每 6 张中有 1 张可以达到，合影中的小人脸则更多，而匹配到的陌生人没有增加（issue #1920）。识别一张人脸所需的时间约为原来的两倍，已扫描的人脸会在后台再扫描一次。
 
-### Pressing at the search box's edge no longer moves the window
-- On macOS the top bar is the window's title bar, and the search box's padding around its text still belonged to it: a press there, where a text selection often starts, dragged the whole window instead. The whole box is now the search field's. A click anywhere in it puts the cursor in the field, and only the bar's empty space moves the window (#2807).
+### 在搜索框边缘按下时不再移动窗口
+- 在 macOS 上，顶栏就是窗口的标题栏，而搜索框内文字周围的留白过去仍属于标题栏：在那里按下（选择文字时常从此处开始）会拖动整个窗口。现在，整个框都属于搜索栏。点按其中任意位置，都会将光标置于搜索栏中，只有顶栏的空白处才会移动窗口（#2807）。
 
-### One capture time for several photos
-- Edit Capture Time with several photos selected moves them all by the same amount, as before; tick "Give every selected photo this time" under Set date & time to give each of them exactly the time you type instead (issue #4205).
+### 为多张照片设置同一拍摄时间
+- 选择多张照片时，“编辑拍摄时间”与以前一样将它们全部移动相同的时间量；如果要让每张照片都使用你键入的确切时间，请在“设置日期和时间”下勾选“为所选的每张照片使用此时间”（issue #4205）。
 
-### Import several Lightroom catalogs at once
-- File ▸ Import Lightroom Catalog… now takes several catalogs. The first asks where it goes, as before; the others are imported after it, one by one, into the same library, so two catalogs end up in one library without starting each import by hand. Each catalog's result is shown in turn. If an import is cancelled or fails, the rest of the batch is not imported, and closing the destination window without importing drops it.
+### 一次导入多个 Lightroom 目录
+- 文件 → 导入 Lightroom 目录… 现在可接受多个目录。第一个目录与以前一样会询问导入位置；其余目录会在其后逐个导入到同一图库，因此两个目录最终会进入一个图库，无需手动开始每次导入。每个目录的结果会依次显示。如果某次导入被取消或失败，这一批中的其余目录不会导入；关闭目标位置窗口而不导入，则会放弃这一批。
 
-### Export subfolder variables
-- The Export dialog's Subfolder field now supports `{album}` (active album name sanitized for filesystem safety, empty outside an album view), `{date}` (batch export date in `YYYYMMDD`, local time), and `{hour}` (batch export time in `HHMM`, local time). An **Insert…** dropdown next to the field inserts tokens at the cursor. Tokens are stored in presets and expanded at export time, so the same preset produces dated subfolders on every use.
+### 导出子文件夹变量
+- “导出”对话框的“子文件夹”字段现在支持 `{album}`（当前相册的名称，经过清理以确保文件系统安全；不在相册视图中时为空）、`{date}`（该批导出的日期，格式为 `YYYYMMDD`，本地时间）和 `{hour}`（该批导出的时间，格式为 `HHMM`，本地时间）。该字段旁边的 **插入…** 下拉菜单可在光标处插入标记。标记保存在预设中，并在导出时展开，因此同一预设每次使用都会生成带日期的子文件夹。
 
-### Edit in Other Editor works again on a photo whose copy was never changed
-- Running Edit in Other Editor a second time on a photo, with its first copy left as LightCraft rendered it (the editor didn't open, or was closed without saving), failed with "invalid parameters for `photo.editExternal`", never opened the editor, and left another full-size `-Edit-N.tif` on disk each time. The render is the same bytes as the existing copy, so the library skipped it as a duplicate. The editor now opens that existing copy, and the file just written is removed.
+### 对于副本从未更改的照片，“在其他编辑器中编辑”恢复正常
+- 过去，如果第一份副本仍是 LightCraft 渲染时的样子（编辑器没有打开，或未保存就关闭了），再次对照片执行“在其他编辑器中编辑”会失败，提示“`photo.editExternal` 的参数无效”，编辑器始终不会打开，并且每次都会在磁盘上留下另一个完整尺寸的 `-Edit-N.tif`。渲染结果与现有副本的字节完全相同，因此图库将其作为重复项跳过。现在，编辑器会打开现有的副本，刚写入的文件则会被移除。
 
-### Heal meets its surroundings (process 14)
-- A healed spot is now pinned to the photo around its edge: on a gradient (a sky, a shaded wall, a cheek) it no longer leaves a faint disc or ring, and a dark line a few pixels or more beyond the spot's edge no longer smudges into it. Texture taken from a brighter or darker area keeps its contrast relative to the light where it lands, instead of turning blotchy in shadows or flat in highlights, and Heal and Remove scale the patch's grain to the area around it. Heal, Remove and Clone read their source at whole pixels, so the patch is no longer softened by blending between pixels. Very large spots keep the previous heal. This is rendering process 14: new photos (and Reset) get it, photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [process versions](process-versions.md).
+### “修复”与周围自然衔接（处理版本 14）
+- 修复的污点现在会在边缘处与周围的照片严密衔接：在渐变区域（天空、有明暗过渡的墙面、脸颊）上，不再留下淡淡的圆斑或圆环；污点边缘之外几个像素或更远处的深色线条，也不再晕染到污点中。取自较亮或较暗区域的纹理，会相对于放置处的光线保持其对比度，而不是在阴影中变得斑驳或在高光中变得平淡；“修复”和“移除”会将补丁的颗粒调整到与周围区域相称。“修复”、“移除”和“仿制”按整像素读取来源，因此补丁不再因像素之间的混合而变柔。非常大的污点仍使用以前的修复方式。这是渲染处理版本 14：新照片（以及“重置”）会使用它，已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[处理版本](process-versions.md)。
 
-### Cleaner edges in raw exports
-- Exports of raw photos and the 1:1 view no longer draw thin yellow, green or cyan outlines along sharp white edges (a white boat against the sky, window frames), green and cyan rims around small bright reflections such as sunlit wet rock or water, or magenta and green rims around blown-out lights and sky (issue #1328). The colours were made while the sensor's red, green and blue samples were filled in to full pixels: that happened before white balance, and the pixels next to blown-out samples were not recognised as blown out. Both are fixed.
-- Dark twigs, wires and leaf edges against a blown-out sky keep their brightness.
-- Bright coloured highlights (a setting sun, neon tubes) keep their brightness right up to their blown-out centre.
-- Previews of most cameras never showed it and don't change. Previews of cameras with smaller sensors (Bayer sensors under about 4600 pixels on the long side; Fujifilm X-Trans under about 5760 pixels, such as the 16 megapixel X-E1) were filled in the same way and are fixed too. Smart previews of raws that are out of date are rebuilt from their originals once, in the background, when the library is next opened; ones whose original is offline keep theirs until Build Smart Previews runs with it online. Exports and 1:1 views of photos you have already edited change along such edges and in fine detail. Even areas change by about 0.5 ΔE on average (their noise grain is rendered slightly differently), with no shift in colour.
+### RAW 导出的边缘更干净
+- RAW 照片的导出结果和 1:1 视图不再沿锐利的白色边缘（天空前的白船、窗框）出现黄色、绿色或青色的细线，不再在小块明亮反光（例如阳光下的湿岩石或水面）周围出现绿色和青色的边，也不再在过曝的灯光和天空周围出现洋红色和绿色的边（issue #1328）。这些颜色是在将传感器的红、绿、蓝采样补全为完整像素时产生的：这一步在白平衡之前进行，而且过曝采样旁边的像素没有被识别为过曝。这两个问题都已修复。
+- 过曝天空前的深色细枝、电线和树叶边缘会保持原有亮度。
+- 明亮的彩色高光（落日、霓虹灯管）直至过曝的中心都会保持原有亮度。
+- 大多数相机的预览从未出现过这种现象，也没有变化。传感器较小的相机（长边约 4600 像素以下的拜耳传感器；约 5760 像素以下的 Fujifilm X-Trans，例如 16 MP 的 X-E1），其预览也以同样方式补全，现已一并修复。已过时的 RAW 智能预览会在下次打开图库时，在后台根据原始文件重新构建一次；原始文件离线的，会保留现有的智能预览，直到原始文件在线时运行“构建智能预览”。已编辑照片的导出结果和 1:1 视图会在此类边缘和精细细节处发生变化。均匀区域平均变化约 0.5 ΔE（其噪点颗粒的渲染略有不同），颜色没有偏移。
 
-### Synchronize Folder finds new photos in folders beside the catalog
-- When a library was made inside a folder of photos (the catalog files next to folders such as `misc/` or `2026/`), Synchronize Folder on one of those folders said the library was up to date however many photos had been added: the scan never looked inside the library's folder, only at the photos already imported from it. It now walks those folders like any other, and so do importing a folder and browsing it in Local. LightCraft's own folders there (`thumbs/`, `Originals/`, `Smart Previews/`, `Profiles/`, `Interop/`, `denoise/`) are still never read as photos, nor is the library reached through a link to it.
+### “同步文件夹”可找到目录旁边各文件夹中的新照片
+- 如果图库建在照片文件夹内（目录文件与 `misc/` 或 `2026/` 等文件夹并列），过去对其中某个文件夹使用“同步文件夹”时，无论添加了多少照片，都会提示图库已是最新：扫描从不查看图库所在文件夹的内部，只查看已从中导入的照片。现在它会像遍历其他文件夹一样遍历这些文件夹，导入文件夹和在“本地”中浏览文件夹也是如此。其中 LightCraft 自己的文件夹（`thumbs/`、`Originals/`、`Smart Previews/`、`Profiles/`、`Interop/`、`denoise/`）仍然绝不会当作照片读取，通过链接访问到的图库本身也不会。
 
-### Flatpak updates
-- Help ▸ Check for Updates can now reach the release service and update standalone Flatpak bundles. This permissions repair must first arrive through your existing host-side update method. Flatpaks managed by a software repository continue to use its package manager, and launcher-pinned versions keep their selected version.
+### Flatpak 更新
+- 帮助 → 检查更新 现在可以连接发布服务，并更新独立的 Flatpak 包。你需要先通过现有的主机端更新方式获得这项权限修复。由软件源管理的 Flatpak 继续使用其软件包管理器，由启动器固定的版本则保持所选版本。
 
-### Export Effect Presets leaves your originals alone
-- Export Effect Presets… (`mask.exportEffects`) now refuses a path that is a photo's original or its XMP sidecar, as the other exports do, and writes the file atomically. It used to write the presets over whatever file it was given, and a failed write (a full disk) could leave a cut-off file where an earlier export was.
+### “导出效果预设”不再改动你的原始文件
+- “导出效果预设…”（`mask.exportEffects`）现在会像其他导出一样，拒绝指向照片原始文件或其 XMP 附属文件的路径，并以原子方式写入文件。过去，无论给出什么文件，它都会用预设直接覆盖；如果写入失败（磁盘已满），还可能在之前导出文件的位置留下不完整的文件。
 
-### A Channel Mixer in the Edit panel
-- The Edit panel has a new Channel Mixer section, above Calibration: three output rows — Red, Green and Blue — each with three sliders saying in per cent how much of each colour goes into it (−200 to +200). It starts neutral, each row taking only its own colour, so existing photos render exactly as before until you move a slider. It is mainly for infrared photography: swap red and blue, or pull down a channel that white balance can't reach (issue #2158). For the usual infrared workflow, click the section's eyedropper and then click foliage — the photo turns neutral there — and press Swap Red and Blue beside it for the classic false-colour look. The spot you click keeps the brightness it has with no mix, whatever mix you start from, and the eyedropper never changes Exposure: when a mix has to be scaled down to fit the sliders, it tells you how much darker the photo came out instead. A spot it can't use (too dark or too saturated) leaves the eyedropper on, so you can click another one straight away. Lightroom has no channel mixer, so these settings travel only with LightCraft.
-- Channel Mixer is its own entry in Copy Settings, Sync Settings and Create Preset, separate from Color Mixer: copying the Color Mixer onto an infrared photo leaves its swap alone. With Auto Sync on, the other selected photos get the whole mixer, never a part of it.
+### 编辑面板中的“通道混合器”
+- 编辑面板在“校准”上方新增“通道混合器”分区：共三个输出行（“红”、“绿色”和“蓝色”），每行有三个滑块，以百分比表示每种颜色在其中占多少（−200 至 +200）。初始状态为中性，每行只取自己的颜色，因此在你移动滑块之前，现有照片的渲染与以前完全相同。它主要用于红外摄影：交换红色和蓝色，或压低白平衡调整不到的通道（issue #2158）。按照常见的红外处理流程，先点按该分区的吸管，再点按树叶（照片在该处会变为中性色），然后按旁边的“交换红色和蓝色”，即可获得经典的假彩色效果。无论从哪种混合开始，你点按的位置都会保持未混合时的亮度，而且吸管绝不会更改“曝光度”：如果混合必须按比例缩小才能符合滑块范围，它只会告诉你照片因此变暗了多少。如果点按的位置无法使用（太暗或饱和度太高），吸管会保持开启，你可以立即点按另一处。Lightroom 没有通道混合器，因此只有 LightCraft 能沿用这些设置。
+- “通道混合器”在“复制设置”、“同步设置”和“创建预设”中是单独的一项，与“颜色混合器”分开：将“颜色混合器”复制到红外照片时，不会影响该照片的红蓝交换。开启“自动同步”时，其他所选照片会获得完整的通道混合器设置，绝不会只获得其中一部分。
 
-### Film grain that looks like film (process V7)
-- Grain now comes from a simulated emulsion of crystal layers (after Aurélien Pierre's model): dense, soft and cloudy rather than dots on top of the photo. It fades out towards black and white as on a print, so shadows keep their depth and blown highlights stay clean, and the fit-to-window preview shows the grain you will export. Amount, Size and Roughness keep their meaning and Lightroom Classic's strength and grain size. This is rendering process 7: new photos (and Reset) get it, photos you already edited keep their grain until you choose Photo ▸ Update to Current Process. See [film grain](grain.md).
+### 更像胶片的胶片颗粒（处理版本 7）
+- 颗粒现在由模拟的多层晶体感光乳剂生成（参照 Aurélien Pierre 的模型）：密实、柔和、呈云雾状，而不是浮在照片上的小点。它会像冲印照片那样向黑色和白色逐渐淡出，因此阴影保持深度，过曝的高光保持干净；适合窗口的预览显示的就是你将导出的颗粒。“数量”、“大小”和“粗糙度”的含义不变，强度和颗粒大小也仍与 Lightroom Classic 一致。这是渲染处理版本 7：新照片（以及“重置”）会使用它，已编辑的照片保持原有颗粒，直到你选择 照片 → 更新到当前处理版本。请参阅[胶片颗粒](grain.md)。
 
-### Shadows, Texture and the Global wheel closer to Lightroom (process V13)
-- Global Shadows eases off at large amounts as Lightroom's does (issue #523): +100 acts at 0.43 of what it did, +52 at 0.6, and small amounts less so (about 12 % less at +10). Strong Shadows no longer lift the darkest tones about 6 L* above Lightroom's render of the same edit. Highlights keeps its amounts, and masks keep theirs. New photos get it; photos edited before keep their look until Update to Current Process.
-- A negative Texture smooths at two thirds of what it did: at −27 it took about 8 % more fine detail than Lightroom does. The global colour-grading wheel tints at 0.45 of what it did: a Global tint of 16 made a photo visibly pinker and warmer than Lightroom's (+2.8 a*, +2.2 b*). The shadows, midtones and highlights wheels are unchanged.
-- Fitted to 56 Lightroom exports of real portrait edits (Canon EOS R6 and R5 raws): mean ΔE to the exports 9.5 → 9.0, and on the 16 landscape photos the sidecar fixes of #2239 don't touch, 8.4 → 7.8.
+### “阴影”、“纹理”和“全局”色轮更接近 Lightroom（处理版本 13）
+- 全局“阴影”现在会像 Lightroom 一样，在数量较大时减弱（issue #523）：+100 的作用为过去的 0.43，+52 为 0.6，数量较小时减弱得较少（+10 时约少 12%）。较强的“阴影”不再使最暗的色调比 Lightroom 对相同编辑的渲染亮约 6 L*。“高光”各数量的效果不变，蒙版中的也不变。新照片会使用它；之前编辑过的照片保持原有外观，直到使用“更新到当前处理版本”。
+- “纹理”为负值时，平滑程度为过去的三分之二：过去在 −27 时，它去除的精细细节比 Lightroom 多约 8%。全局颜色分级色轮的着色强度为过去的 0.45：过去“全局”着色为 16 时，照片明显比 Lightroom 的更粉、更暖（+2.8 a*，+2.2 b*）。阴影、中间调和高光色轮不变。
+- 根据 56 张真实人像编辑的 Lightroom 导出照片拟合（Canon EOS R6 和 R5 的 RAW）：与导出照片的平均 ΔE 为 9.5 → 9.0；在 #2239 的附属文件修复未涉及的 16 张风景照片上，为 8.4 → 7.8。
 
-### Colour noise reduction (process V6)
-- Colour noise reduction removes colour noise at the raw default 25, where it used to leave most of it, and keeps colour edges at high values instead of bleeding them into fringes (issue #815). It filters the colour differences R−Y and B−Y, leaving brightness exactly as it was, along edges found in a denoised guide, and takes isolated coloured specks out. New photos get it; photos edited before keep their look until Update to Current Process. A zoomed view is smoothed like the same part of the whole photo and the export.
+### 颜色降噪（处理版本 6）
+- 颜色降噪在 RAW 默认值 25 时就能去除颜色噪点（过去大部分会残留），并在数值较高时保留颜色边缘，而不会使其渗开形成彩边（issue #815）。它沿着在降噪后的引导图中找到的边缘，对色差 R−Y 和 B−Y 进行滤波，亮度完全保持不变，并会去除孤立的彩色斑点。新照片会使用它；之前编辑过的照片保持原有外观，直到使用“更新到当前处理版本”。放大后的画面，其平滑效果与整张照片的同一部分以及导出结果一致。
 
-### The web build can be embedded
-- A page framing LightCraft in an iframe can open it with `?host=parent` and speak to it over `postMessage`, the protocol PdfCraft, GridCraft and DeckCraft share: it hands photos in, receives exports and backups instead of downloads, runs commands and hears whether closing would lose unsaved changes (issue #2270; `docs/web.md`). A parent on another origin, or a page with an opaque origin, keeps the normal downloads.
-- A page can also run LightCraft in its own document, with no iframe: `data-host="page"` on the canvas carries the same messages as `CustomEvent`s on the canvas instead of `postMessage` (issue #2270; `docs/web.md`). `?host=parent` wins when a page asks for both.
+### 网页版可以嵌入其他网页
+- 在 iframe 中嵌入 LightCraft 的网页可以用 `?host=parent` 打开它，并通过 `postMessage` 与它通信，使用的是 PdfCraft、GridCraft 和 DeckCraft 共用的协议：网页可以传入照片，接收导出文件和备份（而不是下载），运行命令，并得知关闭时是否会丢失未保存的更改（issue #2270；`docs/web.md`）。如果父页面位于其他源，或网页的源为不透明源，则仍使用正常的下载方式。
+- 网页也可以不使用 iframe，直接在自己的文档中运行 LightCraft：在 canvas 上设置 `data-host="page"` 后，会以 canvas 上的 `CustomEvent` 传递相同的消息，而不使用 `postMessage`（issue #2270；`docs/web.md`）。如果网页同时要求这两种方式，以 `?host=parent` 为准。
 
-### A library is written only to the folder it was opened from
-- LightCraft wrote a library's files to wherever the library's path led at that moment, not to the folder it had opened. When a share was mounted over the library's folder, or the folder was moved away and another put in its place while the library was open, it wrote into that other folder: it could replace another library's catalog (`catalog.snap` and `catalog.log`) with its own, and closing the library removed the note another program had left in `catalog.lock.owner` to say that it has the library open (issue #3240).
-- LightCraft now remembers the folder it opened (its device and inode number) and, before every save, checks that the library's path still leads to it. If it doesn't, nothing is written: not the catalog, its log, the library's settings, the lock note or a thumbnail. The not-saved warning says why, names the path and asks you to put the original folder back; your changes are kept in memory, quitting asks first as it does for any unsaved change, and saving goes on by itself once the original folder is at its path again. That holds for photos, albums and presets; a preference that could not be saved is reported where you changed it, and is written with the next preference you save. Opening the library at that path again takes the lock of the folder that is there now, so it is refused while another program has that library open.
-- Saving keeps working after a drive or share is mounted again. A volume that is mounted again gets a new device number, and some file systems number their folders anew at every mount (FAT and exFAT drives on Linux, sshfs). The folder at the path still counts as the one that was opened when it holds exactly the lock note this session wrote into the folder it opened (the note holds a value no other lock's note has), or when it is the same volume mounted again: the same inode number and the same creation time under another device number (a system that doesn't know when a folder was created can't tell that from another folder). On the same device an inode number is given again to a folder made later, so two creation times that are known and differ are two folders. A copy of the library's folder made while the library was open holds that note too and counts as the library, and so does a clone of its volume; a share mounted over the folder, with another library in it or with nothing, never does. A copy lacks the changes made after it was made: they are written to it by the next snapshot, which holds them all, and until then they are kept in memory and reported as not saved. If neither tells, the folder counts as another one and nothing is written.
-- Dropping the lock removes the lock note only if it is the one this session wrote, with the bytes it wrote, in the folder it locked or one that holds that note; another program's note is left alone.
-- Import ▸ Move removes the originals from the card only after the library's catalog is on disk, not just handed over to be written: when the library can't be saved, the originals stay on the card.
-- On Windows a folder's identity isn't available to the program yet (Rust's standard library offers it only on its nightly builds), so there the check notices a path that no longer leads to a folder, not one that leads to another folder; the lock note is protected there too.
-- On every system, files outside the library's catalog and settings are still written by path, some of them over what is there: originals copied into the library (always under a new name), Smart Previews, profiles, the face-scan record (`focus-scanned.bin`), the Lightroom import's `Interop` folder, and what is done to the photos stored in the library's `Originals` folder (their sidecars, Save Metadata to File, rename, delete from disk, duplicate and conversion to DNG).
+### 图库只会写入打开它时所在的文件夹
+- 过去，LightCraft 会将图库的文件写入图库路径当时指向的位置，而不是它所打开的文件夹。如果在图库打开期间，有共享挂载到图库文件夹上，或者该文件夹被移走、原处换成了另一个文件夹，它就会写入那个文件夹：可能会用自己的目录替换另一个图库的目录（`catalog.snap` 和 `catalog.log`），关闭图库时还会移除另一个程序留在 `catalog.lock.owner` 中、表明它已打开该图库的记录（issue #3240）。
+- LightCraft 现在会记住它打开的文件夹（设备号和 inode 编号），并在每次保存前检查图库路径是否仍指向该文件夹。如果不是，则不会写入任何内容：目录、目录日志、图库设置、锁记录和缩略图都不会写入。未保存警告会说明原因、给出路径，并请你将原来的文件夹放回去；你的更改会保留在内存中，退出时会先询问，与有任何未保存的更改时一样；等原来的文件夹回到该路径后，保存会自动继续。这适用于照片、相册和预设；无法保存的偏好设置会在你更改它的地方提示，并在你下次保存偏好设置时一起写入。再次打开该路径处的图库时，获取的是现在位于那里的文件夹的锁，因此如果另一个程序已打开该图库，打开会被拒绝。
+- 磁盘或共享重新挂载后，仍可继续保存。重新挂载的卷会获得新的设备号，有些文件系统每次挂载时还会为文件夹重新编号（Linux 上的 FAT 和 exFAT 磁盘、sshfs）。在以下情况下，该路径处的文件夹仍视为当初打开的文件夹：其中的锁记录与本次会话写入所打开文件夹的锁记录完全相同（该记录含有其他锁记录都没有的值），或者它是重新挂载的同一个卷，即设备号不同，但 inode 编号和创建时间相同（如果系统不知道文件夹的创建时间，就无法将它与另一个文件夹区分开）。在同一设备上，inode 编号会重新分配给之后创建的文件夹，因此如果两个创建时间都已知且不同，就是两个不同的文件夹。图库打开期间为图库文件夹制作的副本也含有该记录，因此视为该图库，其所在卷的克隆也是如此；挂载到该文件夹上的共享，无论其中是另一个图库还是空的，都绝不会视为该图库。副本缺少制作之后所做的更改：这些更改会由下一个快照写入副本（该快照包含所有更改），在此之前会保留在内存中，并提示为未保存。如果两者都无法确认，则视为另一个文件夹，不会写入任何内容。
+- 释放锁时，只有当锁记录是本次会话写入的、字节与写入时相同，并且位于它锁定的文件夹或含有该记录的文件夹中时，才会将其移除；其他程序的记录不会改动。
+- 导入 → 移动 只有在图库的目录已存入磁盘后，才会从存储卡中移除原始文件，而不是刚将目录交付写入就移除：如果图库无法保存，原始文件会留在存储卡上。
+- 在 Windows 上，程序目前还无法获取文件夹的标识（Rust 标准库只在 nightly 版本中提供），因此在该系统上，检查只能发现路径不再指向文件夹的情况，而不能发现路径指向另一个文件夹的情况；锁记录在该系统上同样受到保护。
+- 在所有系统上，图库的目录和设置以外的文件仍按路径写入，其中一些会覆盖该处已有的内容：复制到图库中的原始文件（始终使用新名称）、智能预览、配置文件、人脸扫描记录（`focus-scanned.bin`）、Lightroom 导入的 `Interop` 文件夹，以及对保存在图库 `Originals` 文件夹中的照片所做的操作（其附属文件、“将元数据保存到文件”、重命名、从磁盘删除、创建副本和转换为 DNG）。
 
-### Remove Hot Pixels
-- Detail ▸ Noise Reduction has a new box, Remove Hot Pixels (raws only), on for newly imported raws (issue #1345). At high ISO single photosites read far brighter than all their neighbours and turn into small red, green or blue dots that noise reduction only makes fainter. They are now replaced before the raw is developed. A point of light spread over neighbouring photosites, such as a star, is kept; untick the box for star fields that need every single-photosite point. Photos edited earlier keep their look: the box is off for them.
-- Raws you haven't edited that were imported before the box existed show their camera's preview again, as their thumbnail and as the loupe's first picture, instead of being developed from the raw for the thumbnail (issue #4255). The box doesn't count either way: a raw whose only change is Remove Hot Pixels switched on or off keeps its camera preview too.
-- A raw that would have more than 0.2 % of its photosites replaced is left unchanged: such a photo doesn't look like hot pixels on a sensor. Stars and other points of light that are kept don't count, so a dense star field still loses its hot pixels. Settings ▸ Performance ▸ Hot pixel limit sets the share (0.05 % to 1 %).
-- Raws you haven't edited that were imported before the box existed no longer count as edited (issue #4255): they lose the edited badge in the grid and filmstrip, the Edited filter and smart albums with a Has Edits rule leave them out, leaving one no longer saves an automatic version, and lens data read later (Reload from Disk, a lens database update) turns their lens correction on, as for other unedited raws. The box doesn't count either way: switching only Remove Hot Pixels on or off isn't an edit, unless the raw has a recorded import look (a default preset records one only when it changes the settings, so a raw imported with a preset that leaves the camera defaults has none).
+### 移除热像素
+- 细节 → 降噪 新增复选框“移除热像素”（仅限 RAW），新导入的 RAW 默认开启（issue #1345）。在高 ISO 下，个别感光单元的读数远远亮于周围所有感光单元，会变成红色、绿色或蓝色的小点，而降噪只能使其变淡。现在，它们会在 RAW 显影之前被替换。分布在相邻感光单元上的光点（例如星星）会保留；如果星空照片需要保留每个仅占单个感光单元的光点，请取消勾选该复选框。之前编辑过的照片保持原有外观：该复选框对它们是关闭的。
+- 在该复选框推出之前导入、且你未编辑过的 RAW，会重新显示相机的预览，用作缩略图和放大视图最先显示的图像，而不再为缩略图显影 RAW（issue #4255）。该复选框无论开启还是关闭都不计入编辑：如果 RAW 唯一的更改是开启或关闭“移除热像素”，也会保留其相机预览。
+- 如果 RAW 中需要替换的感光单元超过 0.2%，则保持不变：这样的照片看起来不像是传感器上的热像素。会保留的星星和其他光点不计算在内，因此密集的星空照片仍会移除热像素。设置 → 性能 → 热像素上限 可设定这一比例（0.05% 至 1%）。
+- 在该复选框推出之前导入、且你未编辑过的 RAW，不再算作已编辑（issue #4255）：它们在网格和胶片窗格中不再带有已编辑标记，“已编辑”筛选和带有“有编辑”规则的智能相册会将其排除，离开这类照片时不再保存自动版本，之后读取的镜头数据（“从磁盘重新读取”、镜头数据库更新）会为其开启镜头校正，与其他未编辑的 RAW 相同。该复选框无论开启还是关闭都不计入编辑：仅开启或关闭“移除热像素”不算编辑，除非该 RAW 有已记录的导入外观（默认预设只有在更改设置时才会记录导入外观，因此使用保留相机默认设置的预设导入的 RAW 没有导入外观）。
 
-### Raising Exposure keeps raw highlights (process 5)
-- Raising Exposure on a raw no longer turns the brightest tones the sensor recorded white (issue #1632). The tone curve now eases into white a stop at a time instead of reaching it within about a stop of the sensor's white: at Exposure +1 and +2 a sky, a lit wall or a face keeps its detail where it used to go flat white. At Exposure 0 the brightest tones render a few codes darker (on average 1 code or less on the photos measured), and fully clipped areas such as a blown sky stay slightly below pure white until Exposure lifts them further. A DNG whose own tone curve already reaches white at the sensor's white renders as before. This is rendering process 5: new photos (and Reset) get it, photos you already edited keep their look until you choose Photo ▸ Update to Current Process. See [process versions](process-versions.md).
+### 提高“曝光度”时保留 RAW 高光（处理版本 5）
+- 提高 RAW 的“曝光度”，不再使传感器记录的最亮色调变成白色（issue #1632）。色调曲线现在会一档一档地逐渐过渡到白色，而不是在距传感器的白电平约一档之内就达到白色：“曝光度”为 +1 和 +2 时，天空、受光的墙面或人脸会保留细节，而过去会变成一片死白。“曝光度”为 0 时，最亮的色调会渲染得暗几个色阶（在测量过的照片上平均为 1 个色阶或更少），而完全溢出的区域（例如过曝的天空）会略低于纯白，直到“曝光度”将其进一步提亮。如果 DNG 自身的色调曲线在传感器的白电平处已达到白色，则渲染与以前相同。这是渲染处理版本 5：新照片（以及“重置”）会使用它，已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[处理版本](process-versions.md)。
 
-### A synchronize canceled at the very end says it finished
-- Canceling Synchronize Folder when it had already handed over its last piece of work still showed "Stopped · Imported N", although every photo had come in. "Stopped" now appears only when something was left undone; a Cancel that arrives too late to stop anything shows the normal result.
+### 在最后一刻取消的同步会显示已完成
+- 如果在“同步文件夹”已交出最后一项工作后才取消，过去仍会显示“已停止 · 已导入 N”，尽管所有照片都已导入。现在，只有在还有工作未完成时才会显示“已停止”；如果取消得太晚，已没有可停止的内容，则显示正常结果。
 
-### No point added on top of another on the point curve
-- Clicking the point curve's graph level with a point, but away from it, added a second point at the same spot in the input range, and the curve fell off a cliff between the two. A drag already kept a point at least 1 % of the graph from its neighbours (neighbours less than 2 % apart, as in a curve stored before this change or read from a file, leave no room: the dragged point stays midway between them); adding a point now keeps the same distance from every point, so a click or a drag that begins that close to a point adds nothing.
+### 点曲线上不再添加重叠的点
+- 过去，在点曲线的图表中，如果点按的位置与某个点对齐但离它有一段距离，会在输入范围的同一位置添加第二个点，曲线在这两点之间会断崖式下跌。此前，拖动时已会让点与相邻点保持至少图表 1% 的距离（如果相邻两点相距不足 2%，例如在此更改之前保存的曲线或从文件读取的曲线，则没有足够的空间：被拖动的点会停在两者正中间）；现在，添加点时也会与每个点保持同样的距离，因此在离某个点这么近的位置点按或开始拖动，不会添加任何点。
 
-### The targeted-adjustment button is a plain ring with a dot
-- The Tone Curve's targeted-adjustment button (and the label before the Color Mixer's Hue / Saturation / Luminance tabs) drew a ring with a pair of arrows jammed against it, which looked like one blob and sat off-centre in its button. It is now a ring with a dot, centred, as the tool looks in Lightroom Classic. The tooltip and the message shown when the tool is on still say to drag up or down on the photo.
+### 目标调整按钮改为带圆点的简洁圆环
+- “色调曲线”的目标调整按钮（以及“颜色混合器”的“色相”/“饱和度”/“明亮度”标签页前的标识），过去画的是一个圆环，旁边紧挤着一对箭头，看起来像一团，而且在按钮中没有居中。现在是一个居中的圆环，中间有圆点，与该工具在 Lightroom Classic 中的样子一致。工具提示和工具开启时显示的消息仍会提示在照片上向上或向下拖动。
 
 ## 2026-11-02
 
-### The Windows title bar is readable from the moment the window opens
-- When LightCraft's appearance differs from the one set in Windows (the dark default on a light Windows, for one), the title bar kept the system's colour with the title in LightCraft's, so the title looked blank until focus moved to another window. It now takes LightCraft's colours as soon as the window has focus.
+### Windows 标题栏从窗口打开的那一刻起就清晰可读
+- 当 LightCraft 的外观与 Windows 中设置的外观不同时（例如在浅色 Windows 上使用默认的深色外观），过去标题栏保持系统的颜色，标题却使用 LightCraft 的颜色，因此标题看起来是空白的，直到焦点移到另一个窗口。现在，窗口一获得焦点，标题栏就会使用 LightCraft 的颜色。
 
 ## 2026-11-01
 
-### Moving photos to a network share is about nine times faster
-- Moving photos to a folder on another disk or a network share (dropping them on a folder in Folders, Move to Folder…) and importing with Copy or Move to another disk now write each file in 1 MiB pieces instead of 8 KiB ones. On a network share every write waits for the server: a 24 MB raw took about 13 s to copy over gigabit Ethernet to an SMB share, and now takes about 1.4 s (issue #3561). Each copy is still synced to disk and compared with the original, and a move removes the original only after that.
+### 将照片移动到网络共享的速度约为原来的九倍
+- 将照片移动到其他磁盘或网络共享上的文件夹（拖放到“文件夹”中的某个文件夹，或使用“移动到文件夹…”），以及以“复制”或“移动”方式导入到其他磁盘时，现在以 1 MiB 的块写入每个文件，而不再是 8 KiB 的块。在网络共享上，每次写入都要等待服务器：过去通过千兆以太网将一个 24 MB 的 RAW 复制到 SMB 共享约需 13 秒，现在约需 1.4 秒（issue #3561）。每个副本仍会同步到磁盘并与原始文件比较，移动时只有在此之后才会移除原始文件。
 
-### Korean and Vietnamese text in exports draws whole
-- macOS often stores Korean file names decomposed (NFD), each syllable as its jamo. Contact-sheet captions, export watermarks, slideshow overlays and print page text drew those as loose jamo (`ㅈㅔㅈㅜㄷㅗ` for `제주도`), and decomposed Vietnamese letters lost their stacked marks. Text is now composed before it is laid out, so both draw as they do in the app (issue #3480, #3277).
+### 导出中的韩文和越南文可完整显示
+- macOS 经常以分解形式（NFD）保存韩文文件名，将每个音节拆成字母（jamo）。过去，照片小样的说明文字、导出水印、幻灯片放映叠加和打印页面文字会将其绘制成零散的字母（`제주도` 显示为 `ㅈㅔㅈㅜㄷㅗ`），分解形式的越南文字母则会丢失叠加的符号。现在，文字会先组合再排版，因此两者的显示都与应用中一致（issue #3480、#3277）。
 
 ## 2026-10-31
 
-### Find Similar Photos no longer freezes the window
-- The first search reads every photo in the library, and it did that on the thread that draws the window, so in a large library the app stopped responding and Windows offered to close it (issue #3468). The photos are now read in the background: a "Find Similar Photos" row in the activity stack counts them, you can keep working meanwhile, and its ✕ stops the search. A stopped search leaves the view as it was, and the next one goes on from what was read. The menu item is off while a search runs, and opening another library stops it. When a search ends the grid shows the photos it found, also from the Photo menu, and a message says how many. `library.findSimilar` from the control channel and `mcp --connect` still gets `{photos}`, now when the search ends; a caller that stops waiting (the control server gives a request 60 s) can ask again once that search has ended (while it runs, a new request is refused as already running), and what was read isn't read again.
+### “查找相似照片”不再让窗口卡住
+- 首次搜索会读取图库中的每张照片，而过去这是在绘制窗口的线程上进行的，因此在大型图库中，应用会停止响应，Windows 会提示关闭它（issue #3468）。现在，照片在后台读取：活动列表中的“查找相似照片”一行会显示已读取的数量，其间你可以继续工作，点按该行的 × 可停止搜索。停止搜索后，视图保持原样，下一次搜索会从已读取的位置继续。搜索运行时，该菜单项不可用；打开另一个图库会停止搜索。搜索结束时，网格会显示找到的照片（从“照片”菜单启动时也是如此），并有消息说明共有多少张。通过控制通道和 `mcp --connect` 调用 `library.findSimilar` 仍会得到 `{photos}`，现在是在搜索结束时返回；停止等待的调用方（控制服务器给每个请求 60 秒）可以在该搜索结束后再次请求（搜索运行时，新请求会因已有搜索在运行而被拒绝），已读取的内容不会再次读取。
 
 ## 2026-11-01
 
-### Import a Lightroom catalog backup as it is
-- File ▸ Import Lightroom Catalog… also takes the `.zip` backups Lightroom Classic writes in its `Backups` folder (issue #2592), for when Lightroom and its catalog are gone and only the backups and the photos are left. LightCraft unpacks the catalog into a temporary folder in the library, imports it and deletes the copy; the zip is not changed. Open Library given a `Backups` folder, or one of its dated folders, offers to import the backup.
-- Importing a backup of a catalog you already imported no longer adds every collection a second time: collections are matched by the catalog's own id, which its backups keep, instead of by the catalog file's path.
+### 直接导入 Lightroom 目录备份
+- 文件 → 导入 Lightroom 目录… 现在也接受 Lightroom Classic 写入其 `Backups` 文件夹的 `.zip` 备份（issue #2592），适用于 Lightroom 及其目录已不存在、只剩备份和照片的情况。LightCraft 会将目录解压到图库中的临时文件夹，导入后删除该副本；zip 文件不会更改。如果为“打开图库”指定 `Backups` 文件夹或其中某个以日期命名的文件夹，会提示导入该备份。
+- 如果目录已导入过，再导入它的备份时，不再将每个收藏夹重复添加一次：收藏夹现在按目录自身的 ID 匹配（其备份保留该 ID），而不是按目录文件的路径匹配。
 
 ## 2026-11-04
-### Remote SAM worker recovers from accept errors
-- A transient connection-accept error is logged and retried after a short pause, so one failed accept no longer stops the remote Metal worker (#2574). Startup validation and bind failures still report an error.
-### Reference View's empty state paints on every platform
-- Its instruction now uses the supported menu arrow symbol, avoiding a missing-glyph panic while the view is drawn.
-### Opening an image at launch honors the Detail startup view
-- When LightCraft starts with a new or already-catalogued image path, an explicit Startup View → Detail View opens the selected image in Detail after the asynchronous import completes. Grid and Last continue to open launch files in Photo Grid. Populated-library launches without image arguments keep their saved view. (#3028)
+### 远程 SAM 工作进程在接受连接出错后可恢复运行
+- 接受连接时的暂时性错误会记录到日志，并在短暂停顿后重试，因此一次接受失败不再使远程 Metal 工作进程停止（#2574）。启动时的验证失败和绑定失败仍会报告错误。
+### 参考视图的空状态在所有平台上都能正常绘制
+- 其中的说明现在使用受支持的菜单箭头符号，避免在绘制该视图时因缺少字形而崩溃。
+### 启动时打开图像会遵循“详细视图”启动视图设置
+- 当 LightCraft 以新的或已编入目录的图像路径启动时，如果明确设置了 启动视图 → 详细视图，会在异步导入完成后在详细视图中打开所选图像。设为“网格视图”或“最近”时，仍会在照片网格中打开启动时指定的文件。图库中已有照片且启动时未指定图像参数时，会保持其保存的视图。（#3028）
 ## 2026-10-30
 
-### The pointer stays visible in the Flatpak on GNOME Wayland when its cursor theme loads by name
-- In the Flatpak on a Wayland desktop without the cursor-shape protocol (GNOME 46, for one), the mouse pointer could vanish for good after Crop & Rotate or a brush hid it: the sandbox couldn't see any cursor theme. The Flatpak now points at the host's cursor themes, as VectorCraft's does (issue #1657). Where the host's default theme is a symlink the sandbox can't follow (Ubuntu's `/etc/alternatives`), name a theme once: `flatpak override --user --env=XCURSOR_THEME=Adwaita ai.storyteller.lightcraft`, with in place of `Adwaita` any cursor theme installed in `/usr/share/icons` or `~/.local/share/icons` (a theme in `~/.icons` also needs `flatpak override --user --filesystem=~/.icons:ro ai.storyteller.lightcraft`).
+### 在 GNOME Wayland 上，光标主题按名称加载时，Flatpak 中的指针保持可见
+- 在没有 cursor-shape 协议的 Wayland 桌面上（例如 GNOME 46）使用 Flatpak 时，“裁剪和旋转”或画笔隐藏鼠标指针后，指针可能再也不出现：沙盒看不到任何光标主题。现在，Flatpak 会指向主机的光标主题，与 VectorCraft 的 Flatpak 相同（issue #1657）。如果主机的默认主题是沙盒无法跟随的符号链接（Ubuntu 的 `/etc/alternatives`），请指定一次主题：`flatpak override --user --env=XCURSOR_THEME=Adwaita ai.storyteller.lightcraft`，其中 `Adwaita` 可换成安装在 `/usr/share/icons` 或 `~/.local/share/icons` 中的任何光标主题（`~/.icons` 中的主题还需要 `flatpak override --user --filesystem=~/.icons:ro ai.storyteller.lightcraft`）。
 
-### ↑ and ↓ keep the Survey together
-- In Survey (N) and Compare (C), ↑ and ↓ now step through the photos on screen, as → and ← do. Before, they ran the grid's Photo Below and Photo Above, which selected a single photo, so the survey shrank to that one photo (issue #3640).
+### 按 ↑ 和 ↓ 时，筛选视图保持完整
+- 在“筛选视图（N）”和“比较（C）”中，↑ 和 ↓ 现在会在屏幕上的照片之间逐张切换，与 → 和 ← 相同。过去，它们执行的是网格的“下方照片”和“上方照片”，只会选中一张照片，因此筛选视图会缩减到只剩这一张（issue #3640）。
 
-### The web version no longer offers a Lightroom catalog import it can't do
-- In LightCraft in the browser, File ▸ Import Lightroom Catalog… did nothing when chosen: the browser build can't read a Lightroom catalog and has no dialog to pick one. The item is now greyed out there, as Import from Folder… already is without a folder dialog (the empty library already left the button out). Run any other way (a key you gave it, the command palette, an agent) without a path, it and the folder and tracklog imports and Find Missing Photos… say there is no file or folder dialog instead of doing nothing (issue #3655). The desktop app is unchanged.
+### 网页版不再提供它无法执行的 Lightroom 目录导入
+- 在浏览器中使用 LightCraft 时，过去选择 文件 → 导入 Lightroom 目录… 没有任何反应：浏览器版本无法读取 Lightroom 目录，也没有用来选取目录的对话框。现在，该菜单项在浏览器中显示为灰色，与没有文件夹对话框时的“从文件夹导入…”一样（空图库界面原本就没有导入目录的按钮）。如果以其他方式（你为它设置的按键、命令面板、智能体）运行且未提供路径，它以及文件夹导入、轨迹日志导入和“查找缺失的照片…”都会提示没有文件或文件夹对话框，而不是毫无反应（issue #3655）。桌面应用不变。
 
-### Lightroom catalogs with a print inside a collection import their collections
-- Lightroom Classic can keep a saved print, book, slideshow or web gallery inside a plain collection, but a LightCraft album sits only inside a folder. Importing such a catalog stopped at the end with "parent must be an existing folder" and brought over no collections, and photos whose originals were offline were lost with them (issues #2165, #2532). Such a collection now joins the nearest collection set above it, or the top level, and the import result names it under warnings; so does one whose parent is system-only or gone from the catalog.
+### 收藏夹中含有已保存的打印时，Lightroom 目录也能导入其收藏夹
+- Lightroom Classic 可以将已保存的打印、画册、幻灯片放映或 Web 画廊放在普通收藏夹中，而 LightCraft 的相册只能位于文件夹中。过去，导入此类目录会在最后停止，并提示“父级必须是现有文件夹”，不会导入任何收藏夹，原始文件离线的照片也会随之丢失（issue #2165、#2532）。现在，这样的收藏夹会归入其上方最近的收藏夹集，或归入顶层，导入结果会在警告中列出它；如果收藏夹的父级仅供系统使用或已不在目录中，也会同样处理。
 
-### Lens distortion correction for the Sony A7 III
-- Raws from the Sony A7 III (ILCE-7M3) now get the camera's own distortion correction, read from the file, like the A7R IVA's: straight lines stay straight at wide angles (the FE 16–35 F4 ZA at 16 mm shifts detail near the corners by up to about 40 px on a 24 MP photo) and at long ones (the FE 28–70 at 70 mm). Measured against the camera's JPEG, the median error is well under a pixel (up to about 1.5 px in the 16 mm corners). Optics ▸ Enable Lens Corrections turns it off and Profile Distortion scales it; photos imported before this pick it up with Photo ▸ Reload from Disk. Vignetting and chromatic aberration from Sony files are not applied yet.
+### Sony A7 III 镜头畸变校正
+- Sony A7 III (ILCE-7M3) 的 RAW 现在会应用相机自带的畸变校正，该校正从文件中读取，与 A7R IVA 相同：直线在广角端（FE 16–35 F4 ZA 在 16 mm 时，会使 24 MP 照片边角附近的细节偏移最多约 40 px）和长焦端（FE 28–70 在 70 mm 时）都保持笔直。与相机的 JPEG 对比测量，误差中位数远小于一个像素（16 mm 时边角最多约 1.5 px）。镜头校正 → 启用镜头校正 可将其关闭，“配置文件扭曲”可调整其强度；在此之前导入的照片可通过 照片 → 从磁盘重新读取 获得该校正。Sony 文件中的暗角和色差数据目前尚未应用。
 
-### Lens corrections without grey corners
-- Lens profiles, the camera's own distortion correction, manual Distortion and Chromatic Aberration now crop just inside the corrected photo, as in Lightroom, so no grey corners or edge marks show. Perspective corrections still need Constrain Crop to do the same.
+### 镜头校正不再出现灰色边角
+- 镜头配置文件、相机自带的畸变校正、手动“扭曲”和“色差”现在会沿校正后照片的边缘内侧裁剪，与 Lightroom 一致，因此不再显示灰色边角或边缘痕迹。透视校正仍需使用“限制裁剪”才能达到同样的效果。
 
-### The Flatpak may talk to the accessibility bus
-- The Flatpak package now has access to the accessibility bus (`org.a11y.Bus`) and no other new permission; its network, Pictures folder and GPU access are unchanged. Without it the sandbox hid the bus, which AccessKit needs to reach a screen reader such as Orca; this has not been tried with Orca yet. The Flatpak build is the only one affected.
+### Flatpak 可以访问辅助功能总线
+- Flatpak 软件包现在可以访问辅助功能总线（`org.a11y.Bus`），没有其他新增权限；其网络、“图片”文件夹和 GPU 访问权限不变。没有这项权限时，沙盒会隐藏该总线，而 AccessKit 需要通过它才能连接 Orca 等屏幕阅读器；目前尚未用 Orca 试过。只有 Flatpak 版本受影响。
 
-### A keyboard shortcut for Clear Color Label
-- Clear Color Label is now a command of its own in Help ▸ Keyboard Shortcuts, so it can have a key like Set Rating or Set Flag; before, only the red, yellow, green and blue labels (6–9) had keys and clearing a label was menu-only. It has no key until you give it one. Photo ▸ Set Color Label ▸ None runs it and shows its key. The key clears the label of the selected photos as one undo step, only the active photo in Compare and Survey, and moves on with Auto Advance, as the other label keys do.
+### “清除颜色标签”的键盘快捷键
+- “清除颜色标签”现在是 帮助 → 键盘快捷键 中的独立命令，因此可以像“设置星级”或“设置旗标”一样为其设置按键；过去，只有红色、黄色、绿色和蓝色标签（6–9）有按键，清除标签只能通过菜单。在你设置之前，它没有按键。照片 → 设置颜色标签 → 无 会运行该命令，并显示其按键。该按键会清除所选照片的标签，并作为一个撤销步骤；在比较视图和筛选视图中只清除活动照片的标签；开启“自动前进”时会前进到下一张，与其他标签按键相同。
 
-### Samsung panoramas import
-- Some panoramas from Samsung phones were refused as truncated ("the image data doesn't end with an end-of-image marker"), although other apps open them whole: their image data runs straight into the Samsung (SEF) block at the end of the file, with no end-of-image marker in between. When the file ends with a valid SEF block, the image now ends where that block begins, so these photos import, show and build previews. A JPEG that is really cut short is still refused.
+### 可以导入 Samsung 全景照片
+- 过去，Samsung 手机拍摄的部分全景照片会被当作已截断的文件而拒绝（“图像数据未以图像结束标记结尾”），尽管其他应用可以完整打开它们：其图像数据直接连着文件末尾的 Samsung (SEF) 数据块，中间没有图像结束标记。现在，如果文件以有效的 SEF 数据块结尾，图像会在该数据块开始处结束，因此这些照片可以导入、显示和构建预览。真正被截断的 JPEG 仍会被拒绝。
 
-### Photos waiting for a library wait for a running import too
-- Photos given on the command line or dropped on the launch list are imported once a library opens. If another import or a Synchronize Folder is still running then, they now wait for it to end instead of being dropped, and a message says so (issue #2779).
+### 等待图库打开的照片，也会等待正在运行的导入
+- 在命令行中给出或拖放到启动列表上的照片，会在图库打开后导入。如果那时另一个导入或“同步文件夹”仍在运行，这些照片现在会等待其结束，而不会被丢弃，并有消息说明这一点（issue #2779）。
 
-### Export sizes keep the pixels typed
-- Export ▸ Image Sizing kept pixel sizes only in steps of 16, so a typed 1080 became 1088 and 3000 became 3008. The long edge, short edge, width and height fields now keep any whole number of pixels.
+### 导出尺寸保留键入的像素数
+- 过去，导出 → 调整图像大小 只能以 16 为步长保存像素尺寸，因此键入的 1080 会变成 1088，3000 会变成 3008。现在，长边、短边、宽度和高度栏可保留任意整数像素值。
 
-### The control channel refuses pointer positions that aren't on any screen
-- `ui.click`, `ui.move`, `ui.drag`, `ui.dragWidget`, `ui.pointer` and `ui.scroll` with a coordinate or delta far past any screen (such as `1e308`) used to queue an infinite or NaN position. A debug build panicked on it and a release build handed it to every widget. Numbers outside ±1,000,000 are now an error, and nothing is queued.
+### 控制通道会拒绝不在任何屏幕上的指针位置
+- 过去，如果 `ui.click`、`ui.move`、`ui.drag`、`ui.dragWidget`、`ui.pointer` 和 `ui.scroll` 的坐标或增量远远超出任何屏幕（例如 `1e308`），会将无穷大或 NaN 的位置加入队列。调试版本会因此崩溃，发布版本则会将其传给每个控件。现在，超出 ±1,000,000 的数值会报错，且不会将任何内容加入队列。
 
-### The histogram stays SDR when HDR is switched off
-- After an HDR edit was dragged and HDR was then switched off, dragging a slider showed the old HDR histogram (with its SDR / HDR colour bar) again until the drag ended. The histogram now follows the edit: an SDR edit shows the SDR histogram while you drag, too.
+### 关闭 HDR 后，直方图保持 SDR
+- 过去，拖动调整 HDR 编辑后再关闭 HDR，拖动滑块时会再次显示旧的 HDR 直方图（带有 SDR/HDR 颜色条），直到拖动结束。现在，直方图会跟随编辑：SDR 编辑在拖动时也显示 SDR 直方图。
 
-### At most 64 red eye corrections per photo
-- Every pixel of a render goes through every red eye correction, so a sidecar, preset or agent with thousands of them could stall a preview or export for hours. A photo now renders its first 64, and Red Eye refuses a 65th.
-
-### 可靠性
-- A damaged or crafted Olympus ORF, Samsung SRW, Sony ARW or Pentax PEF whose strip sizes add up past the largest 64-bit number no longer crashes LightCraft (debug builds) when it is read: the file is refused, or read as far as its data go.
-
-### A colour-range mask keeps at most 64 samples, however it arrives
-- A colour-range mask compares every pixel with every colour it has sampled, so a mask with thousands of samples could stall a render or export, or lose the GPU for the rest of the session. `mask.add` and `mask.update` already kept the first 64; a sidecar's `lc:settings`, a preset, `develop.merge`, `render --settings` and the catalog and edit history now keep the first 64 too, in order, and the extra ones are skipped as they are read. Masks made in the app (up to 5 samples) are unchanged.
-
-### A SAM 3 model in the wrong format says so
-- Object and Describe need `model.safetensors` from `facebook/sam3` in the Hugging Face format. The `sam3.safetensors` on community mirrors is Meta's original checkpoint, with other tensor names; installed in its place, AI masks failed with "unsupported dtype C64". LightCraft now says that the file is Meta's original checkpoint and which file it needs instead.
+### 每张照片最多 64 个红眼校正
+- 渲染的每个像素都要经过每个红眼校正，因此如果附属文件、预设或智能体带有数千个红眼校正，可能使预览或导出停滞数小时。现在，照片只渲染前 64 个，“红眼”会拒绝添加第 65 个。
 
 ### 可靠性
-- A photo with a mask id at the 32-bit limit (from a damaged or hand-edited sidecar, a paste or an agent) no longer breaks the masks added after it: new masks, duplicates and the masks of a preset each get an id no other mask has. Before, the next id wrapped around to 0, so a second new mask shared the first one's id (debug builds crashed).
+- 损坏或特制的 Olympus ORF、Samsung SRW、Sony ARW 或 Pentax PEF，如果其条带大小之和超过最大的 64 位数值，读取时不再使 LightCraft（调试版本）崩溃：该文件会被拒绝，或只读取到其数据所及之处。
+
+### 无论来源如何，颜色范围蒙版最多保留 64 个取样
+- 颜色范围蒙版会将每个像素与其取样的每种颜色比较，因此含有数千个取样的蒙版可能使渲染或导出停滞，或导致本次会话余下时间无法再使用 GPU。`mask.add` 和 `mask.update` 此前已只保留前 64 个；现在，附属文件的 `lc:settings`、预设、`develop.merge`、`render --settings` 以及目录和编辑历史记录也会按顺序保留前 64 个，多余的会在读取时跳过。在应用中创建的蒙版（最多 5 个取样）不变。
+
+### SAM 3 模型格式错误时会明确提示
+- “对象”和“描述”需要 `facebook/sam3` 中 Hugging Face 格式的 `model.safetensors`。社区镜像上的 `sam3.safetensors` 是 Meta 的原始检查点，其中的张量名称不同；过去，如果安装它来代替，AI 蒙版会失败并提示“unsupported dtype C64”。现在，LightCraft 会说明该文件是 Meta 的原始检查点，以及需要改用哪个文件。
+
+### 可靠性
+- 照片中如有蒙版的 ID 达到 32 位上限（来自损坏或手动编辑的附属文件、粘贴或智能体），不再影响之后添加的蒙版：新蒙版、蒙版副本和预设中的蒙版都会各自获得其他蒙版没有的 ID。过去，下一个 ID 会回绕到 0，因此第二个新蒙版会与第一个新蒙版共用同一 ID（调试版本会崩溃）。
 
 ## 2026-10-29
 
-### A person's page opens in seconds in a large library
-- Finding the unnamed faces that look like a person (a person's page, and again after each face confirmed there) now runs on every processor core, and each comparison of two faces uses the processor's vector instructions. In a library of 92 000 unnamed faces, a person with 4 100 named ones is estimated to have taken about 2 minutes 40 seconds on one core of an Apple M1 Pro, with the window frozen, and now about 3 seconds (both measured on 3 000 of those faces, 5.3 s and 0.1 s, and scaled up). Name suggestions and the order of the unnamed faces get the faster comparison too.
+### 在大型图库中，人物页面几秒内即可打开
+- 查找与某个人物相似的未命名人脸（打开人物页面时，以及每次在其中确认人脸之后），现在会在所有处理器核心上运行，并且每次比较两张人脸都会使用处理器的向量指令。在含有 92 000 张未命名人脸的图库中，对于已命名 4 100 张人脸的人物，据估计过去在 Apple M1 Pro 的一个核心上约需 2 分 40 秒，期间窗口卡住，而现在约需 3 秒（两者均在其中 3 000 张人脸上测得，分别为 5.3 秒和 0.1 秒，再按比例推算）。名称建议和未命名人脸的排序也会使用这种更快的比较。
 
-### Move Folder To… no longer freezes the window
-- Move Folder To…, in the menu of a folder in Folders or Local, now opens its folder dialog the way Import and Move to Folder… do: the window keeps drawing and answering while you choose, and the folder moves when the dialog closes, with the same "Moved; N photo(s) relinked" message. Before, the dialog held up the whole window until it closed; on Linux with X11 the app could stop responding altogether. While the dialog is open, another library can't be opened (the move belongs to the library it was started in), and while Open Library… or New Library… waits for its folder, Move Folder To… is unavailable.
+### “将文件夹移动到…”不再让窗口卡住
+- 在“文件夹”或“本地”中，文件夹菜单里的“将文件夹移动到…”现在以与“导入”和“移动到文件夹…”相同的方式打开文件夹对话框：你选择时，窗口仍会继续绘制和响应；对话框关闭后，文件夹就会移动，并显示同样的“已移动；已重新链接 N 张照片”消息。过去，对话框会让整个窗口停住，直到关闭对话框；在使用 X11 的 Linux 上，应用可能完全停止响应。对话框打开时，无法打开其他图库（移动操作属于启动它的图库）；而在“打开图库…”或“新建图库…”等待选择文件夹时，“将文件夹移动到…”不可用。
 
-### A library on a disconnected drive is reported at launch, not replaced
-- When the library LightCraft last opened is missing at launch, because its drive or network share isn't connected yet or it was moved, the window now says it couldn't open the library and offers Try Again, Choose Another Library…, Continue Without Saving and Quit. Before, LightCraft quietly made a new, empty library at that path, filled it with the demo photos and opened it, so it looked as if the photos and edits were gone. Nothing is written there now, and Try Again opens the library once its drive or share is back: on an empty folder left in its place, such as a share's mount point, it says so again instead of making a new library there. A library folder LightCraft isn't allowed to read is reported as unreadable, with the system's reason, not as gone. A library given with `--library` or `LIGHTCRAFT_LIBRARY`, and the default location on first launch, are still created as before.
+### 启动时会报告位于未连接磁盘上的图库，而不会将其替换
+- 如果启动时找不到 LightCraft 上次打开的图库（因为其磁盘或网络共享尚未连接，或图库已被移动），窗口现在会提示无法打开图库，并提供“重试”、“选择其他图库…”、“不保存继续”和“退出”。过去，LightCraft 会悄悄在该路径新建一个空图库，放入演示照片并打开它，看起来就像照片和编辑都丢失了。现在不会在该处写入任何内容，等磁盘或共享恢复后，“重试”会打开图库：如果原处只有一个空文件夹（例如共享的挂载点），它会再次提示无法打开，而不会在那里新建图库。如果 LightCraft 无权读取图库文件夹，会报告为无法读取，并附上系统给出的原因，而不是报告为已消失。通过 `--library` 或 `LIGHTCRAFT_LIBRARY` 指定的图库，以及首次启动时的默认位置，仍会像以前一样创建。
 
-### The histogram's clipping buttons read in light themes
-- The two buttons at the histogram's top corners (shadow and highlight clipping) are no longer near-black tiles with a grey chevron. They take the theme's own raised fill, and the chevron stands out from it in Charcoal, Midnight, Silver and Paper alike.
+### 直方图的溢出警告按钮在浅色主题中清晰可见
+- 直方图左上角和右上角的两个按钮（阴影和高光溢出警告）不再是带有灰色箭头的近黑色方块。它们采用主题自身的凸起填充色，无论在“炭灰”、“午夜”、“银色”还是“纸张”中，箭头都与填充色清楚区分。
 
-### Object and Describe masks show their pins
-- With Show Pins on, an Object mask now has a pin where you first clicked the object, and a Describe mask has one in the middle of what its description found. Before, these masks had no pin on the photo, so they couldn't be picked there. Clicking a pin selects its mask; dragging it changes nothing, as these masks follow what they selected. With the Object tool on, a click on another mask's pin selects that mask too, instead of adding a click to the selected Object mask, and a click on the selected mask's own pin adds nothing. Subject, Sky, Background and the range masks still have no pin.
+### “对象”和“描述”蒙版会显示图钉
+- 开启“显示图钉”时，“对象”蒙版现在会在你首次点按对象的位置显示图钉，“描述”蒙版会在其描述所找到内容的中央显示图钉。过去，这些蒙版在照片上没有图钉，因此无法在照片上选取。点按图钉会选择对应的蒙版；拖动图钉不会有任何改变，因为这些蒙版跟随其选中的内容。使用“对象”工具时，点按另一个蒙版的图钉也会选择该蒙版，而不是为所选的“对象”蒙版添加一次点按；点按所选蒙版自己的图钉则不会添加任何内容。“主体”、“天空”、“背景”和范围蒙版仍没有图钉。
 
-### A dialog no longer dims the macOS title bar
-- On macOS the top bar is the window's title bar, and the window buttons drawn over it stayed bright while a dialog dimmed the bar under them. As under a macOS sheet, the dialog's backdrop now leaves the bar alone: its buttons are inactive, a click on it does not close the dialog, and dragging its empty space still moves the window. Windows, Linux and full screen are unchanged.
+### 对话框不再使 macOS 标题栏变暗
+- 在 macOS 上，顶部栏就是窗口的标题栏；过去，对话框会使顶部栏变暗，而绘制在其上方的窗口按钮仍然明亮。现在，与 macOS 的表单（sheet）一样，对话框的背景遮罩不再影响顶部栏：其中的按钮不可用，点按顶部栏不会关闭对话框，拖动其空白处仍可移动窗口。Windows、Linux 和全屏模式不变。
 
 ## 2026-10-28
 
-### The empty photo grid names Import Photos' shortcut as it is bound
-- When a view is empty and the way in is File ▸ Import Photos…, the message under "No photos" used a fixed "Cmd+Shift+I" (or a translation's fixed copy of it) whatever the platform or the binding. It now shows the key as the menu bar writes it (on a Mac its glyphs, elsewhere Ctrl+Shift+I) on its own line under the sentence, follows a remapped key, and names no key when Import Photos has none. The sentence now wraps in a narrow window instead of running off its edge.
+### 空的照片网格会显示“导入照片”实际绑定的快捷键
+- 如果视图为空，且添加照片的途径是 文件 → 导入照片…，过去无论平台或绑定如何，“没有照片”下方的消息都使用固定的“Cmd+Shift+I”（或译文中同样固定的写法）。现在，该消息会在句子下方单独一行显示快捷键，写法与菜单栏相同（在 Mac 上为符号，在其他平台上为 Ctrl+Shift+I），并跟随重新映射的按键；如果“导入照片”没有快捷键，则不显示按键。窗口较窄时，句子现在会换行，而不会超出窗口边缘。
 
-### The photo in Detail is named with its file for screen readers
-- With VoiceOver, the photo in Detail view is now announced with its file name, rating, flag and colour label ("Photo: IMG_0042.JPG, rating 4 of 5, picked") instead of only "Photo", as the grid names the same photo.
+### 屏幕阅读器会读出详细视图中照片的文件名
+- 使用 VoiceOver 时，详细视图中的照片现在会读出文件名、星级、旗标和颜色标签（“照片：IMG_0042.JPG，星级 4/5，留用”），而不只是“照片”，与网格对同一照片的读法相同。
 
-### The grid's thumbnail size slider is a slider to screen readers
-- With VoiceOver, the Thumbnail size control at the right of the grid's bottom bar is now announced as a slider with its value and range, instead of a button with no value. Increment and Decrement (VoiceOver's Control-Option-Up and Down) and, while it has the keyboard focus, the Up and Down arrow keys change it by one step, as the `=` and `-` keys do.
+### 屏幕阅读器会将网格的缩略图大小滑块识别为滑块
+- 使用 VoiceOver 时，网格底部栏右侧的“缩略图大小”控件现在会读作滑块，并读出数值和范围，而不再读作没有数值的按钮。递增和递减（VoiceOver 的 Control-Option-Up 和 Down），以及在该控件具有键盘焦点时按上、下方向键，都会将其更改一级，与 `=` 和 `-` 键相同。
 
-### Local's standard places can't be renamed by mistake
-- The Pictures, Desktop, Downloads and Home rows of Local no longer offer Rename Folder… or Move Folder To…. Before, the Rename prompt began with the row's translated label rather than the folder's name, so in German pressing OK on “Bilder” renamed your real Pictures folder to “Bilder”, and Home could be renamed the same way. Folders inside them, and folders you keep in Local with Browse Folder…, rename as before, starting from their real name. The `folder.rename` and `folder.move` commands now refuse the home folder and its Pictures, Desktop and Downloads too, so a script or an agent can't do it either.
+### “本地”中的标准位置不会被误重命名
+- “本地”中的“图片”、“桌面”、“下载”和“个人文件夹”行不再提供“重命名文件夹…”或“将文件夹移动到…”。过去，重命名提示框中最初填入的是该行翻译后的标签，而不是文件夹的名称，因此在德语界面中对“Bilder”按“确定”，会将你真正的 Pictures 文件夹重命名为“Bilder”，“个人文件夹”也可能同样被重命名。这些文件夹中的文件夹，以及你通过“浏览文件夹…”保留在“本地”中的文件夹，仍像以前一样重命名，提示框中最初填入的是其真实名称。`folder.rename` 和 `folder.move` 命令现在也会拒绝个人文件夹及其中的“图片”、“桌面”和“下载”，因此脚本或智能体也无法这样做。
 
-### The window's parts are named for screen readers
-- The top bar, the tool strip and the bottom bar are now announced as toolbars (Top bar, Tool strip, Bottom bar), and the sidebar (Library), the photos, the Tools panel (or Presets) and the filmstrip as landmarks, so a screen reader can list them and jump to one instead of walking every control. Nothing on screen changes. Not yet tried with a real VoiceOver session.
+### 窗口的各个部分有了供屏幕阅读器使用的名称
+- 顶部栏、工具栏和底部栏现在会以工具栏角色读出（“顶部栏”、“工具栏”、“底部栏”），边栏（“图库”）、照片、“工具”面板（或“预设”）和胶片窗格则以地标角色读出，因此屏幕阅读器可以列出它们并直接跳转到其中之一，而不必逐个经过每个控件。屏幕上的显示没有变化。尚未在真实的 VoiceOver 会话中试过。
 
-### Dialogs are exposed to screen readers as dialogs
-- Export, Settings and the other dialogs, the library chooser and the prompts that stop the window (the quit question, a library that could not be opened, a settings file problem) are now exposed to screen readers as dialogs: modal ones, so the rest of the window is marked as blocked while one is open, and an alert dialog for the prompts. The answer to Check for Updates is a dialog too, but not a modal one. Before, each was a plain group that only carried the dialog's title.
-- An alert dialog also carries what it says as its description: a screen reader can read the library problem's path, error and explanation, or a prompt's text, together with the dialog.
+### 屏幕阅读器会将对话框识别为对话框
+- “导出”、“设置”和其他对话框、图库选择器，以及会让窗口停下的提示（退出询问、图库无法打开、设置文件问题），现在都会作为对话框提供给屏幕阅读器：它们是模态对话框，因此其中任何一个打开时，窗口的其余部分都会标记为已阻止；其中的提示为警告对话框。“检查更新”的结果也是对话框，但不是模态对话框。过去，它们都只是普通的组，仅带有对话框的标题。
+- 警告对话框还会将其内容作为描述提供：屏幕阅读器可以将图库问题的路径、错误和说明，或提示的文字，与对话框一起读出。
 
-### Screen readers no longer read the shortcut with every button name
-- Icon-only buttons (the tool strip, the view buttons and Before/After and Filmstrip in the bottom bar, the top bar's Import Photos…, the mask overlay and White Balance Selector buttons, the slideshow controls) are now announced by their label alone ("Edit", "Presets", "Photo Grid"), and the shortcut is the button's description ("E", "Shift+P", "G"), which VoiceOver reads after a pause or on request. Before, it read "Edit (E)" every time it landed on the button. This holds in every language, including Japanese and Traditional Chinese, which write the shortcut in full-width brackets. The tooltip you see on hover is unchanged.
+### 屏幕阅读器不再在每个按钮名称后读出快捷键
+- 只有图标的按钮（工具栏、底部栏中的视图按钮以及“修改前/修改后”和“胶片窗格”、顶部栏的“导入照片…”、蒙版叠加和“白平衡选择器”按钮、幻灯片放映控件）现在只读出其标签（“编辑”、“预设”、“照片网格”），快捷键则作为按钮的描述（“E”、“Shift+P”、“G”），VoiceOver 会在停顿后或应要求读出。过去，每次移到该按钮时都会读出“编辑（E）”。这适用于每种语言，包括以全角括号书写快捷键的日语和繁体中文。悬停时看到的工具提示不变。
 
 ## 2026-10-27
 
-### One feedback row in the macOS Help menu
-- On macOS the Help menu showed macOS's own "Send LightCraft Feedback" row above LightCraft's Send Feedback…. Only LightCraft's row is left; it opens a new issue on the project's GitHub. (A `--memory` session doesn't change that setting, so on a Mac where LightCraft only ever ran that way macOS's row stays.)
+### macOS 的“帮助”菜单中只有一个反馈项
+- 过去，在 macOS 上，“帮助”菜单会在 LightCraft 的“发送反馈…”上方显示 macOS 自带的“发送 LightCraft 反馈”。现在只保留 LightCraft 的这一项；它会在项目的 GitHub 上新建 issue。（`--memory` 会话不会更改该设置，因此如果 Mac 上的 LightCraft 一直只以这种方式运行，macOS 的那一项仍会保留。）
 
-### The Edit menu loses its Language submenu
-- Choose the interface language in Settings ▸ General ▸ Language, which already lists every language. Edit no longer carries 18 more rows for it, on any platform.
+### “编辑”菜单不再有“语言”子菜单
+- 请在 设置 → 常规 → 语言 中选择界面语言，那里已列出所有语言。在任何平台上，“编辑”菜单都不再为此多出 18 行。
 
-### The Edit menu groups Select Only Active Photo and Paste Settings from Previous with their kin
-- Select Only Active Photo now sits under Deselect All, and Paste Settings from Previous under Paste Selected Settings…, instead of both after Settings…, near the end of the Edit menu. On macOS, where Settings… lives in the application menu, the Edit menu no longer shows two separator lines in a row.
+### “编辑”菜单将“仅选择当前照片”和“粘贴上一张照片的设置”与同类命令放在一起
+- “仅选择当前照片”现在位于“取消全选”下方，“粘贴上一张照片的设置”位于“粘贴所选设置…”下方，而不再一起排在“编辑”菜单末尾附近的“设置…”之后。在 macOS 上，“设置…”位于应用程序菜单中，“编辑”菜单不再连续显示两条分隔线。
 
-### Screen readers name the sidebar's disclosure triangles
-- Each triangle in the left sidebar (album folders, local folders, By Date, imported folders, keywords) and in the keyword list now says which row it opens or closes: "Expand Travel", "Collapse 2026". They were all named just "Expand" or "Collapse", so VoiceOver read a list of identical buttons.
+### 屏幕阅读器会读出边栏中各个展开三角形的名称
+- 左边栏（相册文件夹、本地文件夹、“按日期”、导入的文件夹、关键字）和关键字列表中的每个三角形，现在都会说明它展开或折叠的是哪一行：“展开 Travel”、“折叠 2026”。过去它们的名称都只是“展开”或“折叠”，因此 VoiceOver 读出的是一串相同的按钮。
 
-### Screen readers and Voice Control name the grid's date headers as they read
-- A date header in the photo grid is now named with the text it shows ("Sunday, 20 September 2026 · 1 photo"), where it was named with the bare date key ("2026-09-20"). VoiceOver reads what a sighted person reads, and Voice Control's "click Sunday" finds the header.
+### 屏幕阅读器和语音控制使用网格日期标题上显示的文字
+- 照片网格中的日期标题，现在以其显示的文字命名（“2026 年 9 月 20 日 星期日 · 1 张照片”），过去则只以日期键值命名（“2026-09-20”）。VoiceOver 读出的内容与视力正常的人看到的一致，语音控制的“点按星期日”也能找到该标题。
 
-### Reading a photo from a network share asks the server less
-- Checking a photo (before an import, and for Reload, Recheck, Relink and Convert) asked for the file's size, then opened it, then asked for its modification time as a question of its own. It now opens the file once and reads both from the open file, so each photo costs the server fewer round trips (about a quarter less time to read a set of photos from an SMB share, in one measurement on one share). What is imported and the messages for a file that can't be read are the same.
+### 从网络共享读取照片时，减少对服务器的请求
+- 过去，检查照片时（导入之前，以及使用“重新读取”、“重新检查”、“重新链接”和“转换”时）会先询问文件大小，再打开文件，然后再单独询问修改时间。现在只打开一次文件，并从打开的文件中读取这两项信息，因此每张照片所需的服务器往返次数更少（在一个共享上的一次测量中，从 SMB 共享读取一组照片的时间减少了约四分之一）。导入的内容，以及文件无法读取时的消息，都与以前相同。
 
-### A refused name prompt stays open and says why
-- A one-line prompt (Rename Folder, New Folder on Disk, the preset and version names, New Library for a name it can't use, Auto-Tag from Tracklog) that the app refuses, for example a folder name that is taken, now stays open with what you typed and shows the reason, so you can change the name. Before, it closed without a word. A New Folder on Disk that works now says so: “Created folder “Selects” in “2026/Shoot””. Cancel and Esc still close the prompt.
+### 输入的名称被拒绝时，输入框保持打开并说明原因
+- 单行输入框（“重命名文件夹”、“在磁盘上新建文件夹”、预设和版本名称、名称无法使用时的“新建图库”、“从轨迹日志自动标记”）的内容被应用拒绝时，例如文件夹名称已被占用，现在会保持打开，保留你键入的内容并显示原因，以便你更改名称。过去，它会直接关闭，没有任何说明。“在磁盘上新建文件夹”成功后，现在也会告知：“已在‘2026/Shoot’中创建文件夹‘Selects’”。“取消”和 Esc 仍会关闭输入框。
 
-### The macOS menu bar shows every row
-- File ▸ Export… no longer reads “Custom…”, File ▸ Export with Preset keeps its Custom… row, and Photo ▸ Add to Album keeps New Album…. When two menu rows ran the same command, the menu bar left the second one out and gave the first one its label; now each row is its own item and a click on either one runs the command. The View menu now also lists its second Layout Image row (without a key), as the in-window menu does.
+### macOS 菜单栏会显示每一个菜单项
+- 文件 → 导出… 不再显示为“自定义…”，文件 → 使用预设导出 保留其中的“自定义…”一行，照片 → 添加到相册 保留“新建相册…”。过去，当两个菜单行运行同一命令时，菜单栏会略去第二行，并把第二行的标签用在第一行上；现在每一行都是独立的菜单项，点按其中任意一行都会运行该命令。“视图”菜单现在也会列出第二个“布局图像”行（不带快捷键），与窗口内菜单一致。
 
-### Shortcuts read the same way everywhere on macOS
-- Wherever LightCraft shows a shortcut (the menu bar's labels, a button's tooltip, the empty-library hint, the line under "No photos" in an empty album, the Keyboard Shortcuts dialog and its search) it lists the modifiers in the order macOS menus use, Control, Option, Shift, Command: `⇧⌘I` where it used to say `⌘⇧I`. The line under "No photos" also shows the shortcut as it is bound now, and as Ctrl+Shift+I on Windows and Linux, where it always said Cmd+Shift+I. Windows and Linux otherwise keep the order a shortcut is written in.
+### 在 macOS 上，快捷键的写法处处一致
+- 凡是 LightCraft 显示快捷键的地方（菜单栏标签、按钮的工具提示、空图库的提示、空相册中“没有照片”下方的一行、“键盘快捷键”对话框及其搜索），修饰键都按 macOS 菜单使用的顺序排列，即 Control、Option、Shift、Command：现在显示 `⇧⌘I`，过去则显示 `⌘⇧I`。“没有照片”下方的一行还会显示当前绑定的快捷键，在 Windows 和 Linux 上显示为 Ctrl+Shift+I，而过去始终显示 Cmd+Shift+I。除此之外，Windows 和 Linux 仍保持快捷键原有的书写顺序。
 
-### Screen readers name a slider's value field "value"
-- The number beside a slider is now named "Exposure value" (the slider's name and "value"), and "Click to type a value, drag to change it" is its description. It was named "Exposure: Click to type a value, drag to change it", so VoiceOver read the whole sentence each time it reached the field, once for every slider in the Edit panel.
+### 屏幕阅读器将滑块的数值字段称为“数值”
+- 滑块旁的数字现在名为“曝光度数值”（滑块名称加上“数值”），“点按以输入数值，拖动以更改”则作为其说明。过去，它的名称是“曝光度：点按以输入数值，拖动以更改”，因此 VoiceOver 每次移到该字段都会读出整句话，“编辑”面板中的每个滑块都要读一遍。
 
-### The Window menu lists the open windows
-- On macOS the Window menu now shows a row for each open window (the main window, and the second one from Window ▸ Second Window while it is open), below Bring All to Front. Before, the menu ended at Bring All to Front and listed no window. macOS also adds its own window items there: Fill, Center, Move & Resize and Full Screen Tile on macOS 15 and later, and Minimize All, Zoom All and Arrange in Front while Option is held.
+### “窗口”菜单会列出打开的窗口
+- 在 macOS 上，“窗口”菜单现在会在“全部置于顶层”下方，为每个打开的窗口显示一行（主窗口，以及通过 窗口 → 第二个窗口 打开的第二个窗口，在它打开期间显示）。过去，菜单到“全部置于顶层”为止，没有列出任何窗口。macOS 还会在其中添加自己的窗口菜单项：在 macOS 15 及更高版本上有“填满”、“中间”、“移动和调整大小”和“全屏幕平铺”，按住 Option 时有“全部最小化”、“全部缩放”和“在最前排列”。
 
 ## 2026-10-26
 
-### Panels come back as they were
-- Close Masking, Crop, Remove or Red Eye and the panel you came from is there again, at the same width and scroll position, and the photo doesn't move; if the panel was hidden, it stays hidden. Pressing a panel key a second time (I for Info, M for Masking, C for Crop, H for Remove) or its tool-strip button puts back exactly what the right column showed before: Edit → I → I is Edit again, Masks → I → I is Masks, and a closed panel stays closed.
+### 面板会恢复到之前的样子
+- 关闭“蒙版”、“裁剪”、“移除”或“红眼”后，之前的面板会重新出现，宽度和滚动位置不变，照片也不会移动；如果该面板原本隐藏，则保持隐藏。再次按下面板按键（I 为“信息”，M 为“蒙版”，C 为“裁剪”，H 为“移除”）或再次点按其工具栏按钮，会原样恢复右栏之前显示的内容：编辑 → I → I 会回到“编辑”，蒙版 → I → I 会回到“蒙版”，已关闭的面板则保持关闭。
 
 ## 2026-10-25
 
-### Import from Folder… offers the photos you browsed in Local
-- A folder you browsed in Local no longer shows its photos as "In library" and out of reach in the Import review: they are offered, checked, and importing them brings the browsed photos (with their edits) into the library where they are. Copy and Move still leave them out, since they can't be copied from where they already are, and the review says keywords and presets apply to new files only when they are set for such photos.
-- A copy you only browsed in Local (another path with the same content) no longer makes the import report "already in the library", even after the library photo was permanently deleted and the library reopened, and a library photo with the same content is matched before a browsed copy is promoted. Several browsed copies of one file import once.
-- Files with the same content as a browsed photo are listed as identical copies in the folder, not as already in the library, which doesn't have them. With Copy or Move, which leave the browsed photo out, the first of those files that isn't browsed itself is offered and checked instead, so that content can still be copied in from the folder.
-- A browsed file that another application replaced since (its size on disk is no longer the one that was browsed) is read again: it is compared with the library by what it is now, and importing it brings its record up to date (size, dimensions, content) as it joins the library.
+### “从文件夹导入…”可以导入你在“本地”中浏览过的照片
+- 你在“本地”中浏览过的文件夹，其照片在导入检查中不再显示为“在图库中”而无法选择：现在会提供这些照片并已勾选，导入后，浏览过的照片（连同其编辑）会在原位置加入图库。“复制”和“移动”仍会略过它们，因为无法从它们当前所在的位置复制；如果为这类照片设置了关键字或预设，导入检查会说明关键字和预设只应用于新文件。
+- 仅在“本地”中浏览过的副本（内容相同但路径不同）不再使导入报告“已在图库中”，即使图库中的照片已被永久删除且图库已重新打开也是如此；并且会先匹配图库中内容相同的照片，然后才会将浏览过的副本转入图库。同一文件有多个浏览过的副本时，只导入一次。
+- 与浏览过的照片内容相同的文件，会列为文件夹中的相同副本，而不是列为已在图库中，因为图库中并没有它们。使用“复制”或“移动”时会略过浏览过的照片，因此改为提供并勾选这些文件中第一个本身未被浏览过的文件，这样仍可从该文件夹复制这一内容。
+- 浏览过的文件如果后来被其他应用替换（磁盘上的大小不再是浏览时的大小），会重新读取：按其现在的内容与图库比较；导入时，会在它加入图库的同时更新其记录（文件大小、尺寸、内容）。
 
-### A one-field white balance edit no longer shifts the other one
-- Settings that name only a white balance temperature, or only a tint — `develop.merge`, `lightcraft-cli render --settings <partial JSON>`, an MCP `set_develop {settings: …}` call, or a hand-written preset naming one of the two — used to change the colour balance of photos they never mentioned. On a raw edited in Kelvin the field the partial left out was re-read on the other scale: `wb {temp: 5800}` on a photo at 5000 K / +12 tint came back at 5800 K with the +12 read as a relative shift, moving the green–magenta balance by a visible amount. The kept field now carries the look the photo had, and the result is stored on the scale that photo is edited on.
-- The same partial on a photo still on As Shot — or on a named white balance preset, on a raw with a Kelvin scale — stored the number without any render ever reading it: those modes answer their own white, so the panel showed 5800 K over a picture still at the file's white. That white is now written out as Custom values before the partial lands; a partial that names a mode itself still gets that mode.
-- Presets made from a photo and the crs / XMP and Luminar importers name mode, temperature, tint and scale together, and partials naming both fields (or neither) behave exactly as before; a partial that says `"scale": "kelvin"` is still read in Kelvin.
+### 只设置白平衡的一项时，不再改变另一项
+- 过去，只指定白平衡色温或只指定色调的设置（`develop.merge`、`lightcraft-cli render --settings <partial JSON>`、MCP 的 `set_develop {settings: …}` 调用，或只写了两者之一的手写预设），会改变照片中它们并未提及的色彩平衡。对于以开尔文编辑的 RAW，设置中省略的那个字段会按另一种刻度重新解读：对一张 5000 K / +12 色调的照片应用 `wb {temp: 5800}`，结果为 5800 K，而 +12 被读作相对偏移，使绿色与洋红之间的平衡发生明显变化。现在，保留的字段会保持照片原有的外观，结果则按编辑该照片所用的刻度保存。
+- 过去，将同样的设置用于仍为“拍摄时设置”的照片（或者在带开尔文刻度的 RAW 上，用于仍为某个具名白平衡预设的照片）时，会保存数值，但渲染从不读取它：这些模式使用自己的白点，因此面板显示 5800 K，而画面仍采用文件自身的白点。现在，会先将该白点写为“自定义”数值，再应用这类设置；如果设置自身指定了模式，则仍采用该模式。
+- 由照片创建的预设，以及 crs / XMP 和 Luminar 导入器，会同时指定模式、色温、色调和刻度；同时指定两个字段（或两个都不指定）的设置，行为与以前完全相同；注明 `"scale": "kelvin"` 的设置仍按开尔文读取。
 
-### JPEG ICC chunks are validated before colour conversion
-- JPEG ICC profiles are assembled only when every chunk is present exactly once, the sequence numbers and declared totals agree, and every APP2 segment is complete. Reordered valid chunks still work. An invalid sequence uses the existing unsupported-profile sRGB fallback, including when the JPEG is a raw preview.
+### 颜色转换前会验证 JPEG 的 ICC 数据块
+- 只有当每个数据块都恰好出现一次、序号与声明的总数相符，且每个 APP2 段都完整时，才会组合 JPEG 的 ICC 配置文件。顺序被打乱的有效数据块仍可使用。序列无效时，会采用现有的“不支持的配置文件”处理方式，退回到 sRGB，JPEG 作为 RAW 预览时也是如此。
 
 ## 2026-10-26
 
-### Pushed shadows of raws no longer turn magenta
-- Raw decoding no longer clips each colour channel at zero. Near black, sensor noise through the camera's colour matrix has negative values, and clipping kept only the positive half of each channel's noise, so dark areas pushed up came out purple or magenta, most visibly with saturating camera profiles. In the fitted view, thumbnails and other views smaller than the photo, where neighbouring pixels are averaged first, pushed shadows now keep their real colour (a lens-cap frame pushed 4 EV rendered magenta; it is now black), and cached thumbnails are rendered again. At 100% and in full-size exports white balance still clips each channel before noise reduction (#840).
+### 提亮 RAW 的阴影时不再变成洋红色
+- RAW 解码不再将各颜色通道在零处截断。在接近黑色的地方，传感器噪点经过相机的颜色矩阵后会出现负值，而截断只保留了每个通道噪点的正半部分，因此提亮后的暗部会呈紫色或洋红色，使用会提高饱和度的相机配置文件时最为明显。在适合窗口的视图、缩略图和其他小于照片的视图中，会先对相邻像素取平均，提亮的阴影现在能保持真实颜色（盖着镜头盖拍摄的画面提亮 4 EV 后，过去渲染为洋红色，现在为黑色），缓存的缩略图也会重新渲染。在 100% 视图和完整尺寸的导出中，白平衡仍会在降噪之前截断每个通道（#840）。
 
-### `>=` and `<=` work in the search box
-- Fielded search tokens now take inclusive comparisons: `rating:>=3`, `iso:<=400`, `f:>=2.8`, `focal:<=50`. Before, the `=` was read as part of the number, so such a search quietly showed no photos at all.
+### 搜索框支持 `>=` 和 `<=`
+- 按字段搜索的条件现在支持包含等于的比较：`rating:>=3`、`iso:<=400`、`f:>=2.8`、`focal:<=50`。过去，`=` 会被当作数字的一部分，因此这类搜索不会显示任何照片，也没有任何提示。
 
-### Keywords
-- **No more ghost text in the Keywords list.** Some cameras write their whole keyword list as one metadata entry, a keyword a line; LightCraft now reads it as one keyword a line, and repairs libraries that already hold such a keyword when they open. A name with a line break in it is drawn on one line in the sidebar and the Keyword List.
+### 关键字
+- **“关键字”列表中不再出现重影文字。** 有些相机会把整个关键字列表写成一个元数据条目，每行一个关键字；LightCraft 现在会按每行一个关键字来读取，并在打开图库时修复其中已有的这类关键字。名称中含有换行符的关键字，在边栏和“关键字列表”中会显示为一行。
 
-### The mask overlay shows when it helps
-- One rule now decides when a mask's overlay covers the photo: when you switch it on with **O** (or the eye by the Masks title), while the pointer is on one of the mask's parts (the rows under its name) or its pin, or by itself for a mask that has no settings yet, so you see what it selects. The pointer on the mask's own row shows nothing, so its eye switches the effect on and off with nothing over the photo. A mask with settings (its own or a preset's) never shows the overlay by itself, so you can judge its effect: picking, creating, duplicating or adding to such a mask no longer covers the photo. While a slider is at work nothing covers the photo, not even an overlay switched on with O; it comes back when you let go. During a mask drag or a brush stroke, hovering shows no overlay; an overlay switched on with O, or a mask without settings, keeps showing what it selects. While an Object click or a description is still being computed, no stand-in overlay shows.
-### Color Mixer: HSL
-- **Color Mixer: HSL**, laid out as in Lightroom Classic: **Mixer | Point Color** tabs, then **Adjust: HSL / Color**. HSL shows **Hue, Saturation, Luminance** or **All** (the three stacked, each with its heading): eight colour sliders each, with coloured tracks, and a targeted adjustment per group. HSL is the default and your choice is remembered. Point Color is now the Color Mixer's second tab.
-### Import rename numbering stops safely at its limit
-- Copy and Move imports can use the last representable rename number once. If more renamed files remain, each is reported as failed with guidance to lower `renameStart` or leave `rename` blank; completed transfers stay accounted for and catalogued. A `renameStart` value outside this platform's range is rejected before setup.
+### 蒙版叠加会在有用时显示
+- 现在由一条规则决定蒙版叠加何时覆盖照片：你用 **O**（或“蒙版”标题旁的眼睛图标）将其开启时；指针位于蒙版的某个组成部分（其名称下方的各行）或其图钉上时；或者蒙版尚无任何设置时自动显示，让你看到它选中的范围。指针位于蒙版自身的行上时，不会显示叠加，因此用该行的眼睛图标开关效果时，照片上没有任何遮挡。带有设置（自身的或来自预设的）的蒙版绝不会自动显示叠加，方便你判断其效果：选取、创建、复制此类蒙版或向其添加内容，都不再遮住照片。调整滑块时，照片上不会有任何遮挡，即使是用 O 开启的叠加也不显示；松手后会重新出现。拖动蒙版或绘制画笔描边时，悬停不会显示叠加；用 O 开启的叠加，或没有设置的蒙版，会继续显示其选中的范围。“对象”点按或描述仍在计算时，不会显示临时替代的叠加。
+### 颜色混合器：HSL
+- **颜色混合器：HSL**，布局与 Lightroom Classic 相同：先是 **混合器 | 点颜色** 标签页，然后是 **调整：HSL / 颜色**。HSL 可显示 **色相、饱和度、明亮度** 或 **全部**（三组上下排列，各有标题）：每组有八个颜色滑块，带彩色轨道，并各有一个目标调整工具。默认为 HSL，你的选择会被记住。“点颜色”现在是“颜色混合器”的第二个标签页。
+### 导入重命名的编号达到上限时会安全停止
+- 以“复制”或“移动”方式导入时，最后一个可表示的重命名编号可以使用一次。如果还有更多要重命名的文件，每个都会报告为失败，并提示调低 `renameStart` 或将 `rename` 留空；已完成的传输仍会计入并编入目录。超出此平台范围的 `renameStart` 值会在导入准备工作开始之前被拒绝。
 
-### Incomplete timestamps no longer become plausible photo times
-- An ISO date ending in `T`, a clock with extra components, or a malformed fractional second is no longer read as a different valid time. XMP keeps the original property available and can use the next valid capture-time field; GPX treats an invalid point time as untimed, so it cannot tag a photo at a fabricated time.
+### 不完整的时间戳不再变成看似合理的照片时间
+- 以 `T` 结尾的 ISO 日期、含有多余部分的时刻或格式错误的小数秒，不再被读作另一个有效时间。XMP 会保持原始属性可用，并可使用下一个有效的拍摄时间字段；GPX 会将时间无效的点视为没有时间，因此它不会按虚构的时间来标记照片。
 
-### Invalid EXIF capture clocks no longer become plausible dates
-- An EXIF capture time with extra clock components is ignored as a whole. LightCraft can use a valid DateTimeDigitized, IFD0 DateTime or embedded XMP value instead, while All Metadata continues to show the original tag. This also keeps malformed timestamps from creating false matches when geotagging from a track log.
+### 无效的 EXIF 拍摄时刻不再变成看似合理的日期
+- 时刻中含有多余部分的 EXIF 拍摄时间会被整体忽略。LightCraft 可以改用有效的 DateTimeDigitized、IFD0 DateTime 或内嵌的 XMP 值，“所有元数据”则会继续显示原始标签。这也能防止格式错误的时间戳在根据轨迹日志添加地理位置时产生错误匹配。
 
-### Drags reach the screen a frame sooner
-- The window queues one frame ahead of the display again instead of two, as eframe does by default (since #136 it used egui-wgpu's high-throughput setting). Sliders, crop handles, brushes and every other drag show up one display frame sooner: 8.3 ms at 120 Hz, 16.7 ms at 60 Hz. On a MacBook Pro at 120 Hz, a heavy develop drag went from about 18 ms to about 10 ms between a frame being handed to macOS and macOS compositing it, with the same 120 frames a second. On a Mac the window also holds one drawable less: its width × height × 4 bytes, 15–22 MB for a 1200–1500-point-wide window on a Retina display.
+### 拖动操作提前一帧显示在屏幕上
+- 窗口重新改为只比显示器提前排队一帧，而不是两帧，与 eframe 的默认行为一致（自 #136 起曾使用 egui-wgpu 的高吞吐量设置）。滑块、裁剪控制点、画笔和其他所有拖动操作都会提前一个显示帧出现：120 Hz 时为 8.3 毫秒，60 Hz 时为 16.7 毫秒。在 120 Hz 的 MacBook Pro 上，进行负载较重的编辑拖动时，一帧交给 macOS 到 macOS 将其合成的间隔由约 18 毫秒缩短到约 10 毫秒，帧率同样为每秒 120 帧。在 Mac 上，窗口还会少占用一个可绘制对象：大小为其宽 × 高 × 4 字节，在 Retina 显示屏上，宽 1200–1500 点的窗口为 15–22 MB。
 
 ## 2026-10-24
 
-### Reduce motion
-- **Settings ▸ Interface ▸ Reduce motion** (`view.reduceMotion` for scripts and agents) turns off the animations that move or turn: a click on the photo or Z zooms at once instead of easing in, the interface's own small easing stops, every spinner (a busy button's too) becomes a still dot, and every sweeping progress bar becomes a still segment, and scrolling to a photo (the grid and the filmstrip following the active photo) jumps instead of gliding. Fades that tell you something changed (toasts, the slideshow's crossfade and its control bar) stay. On macOS it follows System Settings ▸ Accessibility ▸ Display ▸ Reduce motion until you change it in Settings; **Use the system setting** beside the tick box hands the choice back. On Windows, Linux and the web version it is manual for now (off by default). Pinch and scroll zoom were never animated.
+### 减少动态效果
+- **设置 → 界面 → 减少动态效果**（脚本和智能体使用 `view.reduceMotion`）会关闭移动或旋转的动画：点按照片或按 Z 会立即缩放，而不是逐渐过渡；界面自身的细微缓动会停止；每个旋转指示器（包括忙碌按钮上的）都变为静止的圆点；每个滑动的进度条都变为静止的一段；滚动到某张照片时（网格和胶片窗格跟随当前照片）会直接跳转，而不是滑动。用来提示变化的淡入淡出（提示消息、幻灯片放映的交叉淡化及其控制栏）会保留。在 macOS 上，它会跟随 系统设置 → 辅助功能 → 显示 → 减少动态效果，直到你在“设置”中更改；复选框旁的 **使用系统设置** 会将选择权交还给系统。在 Windows、Linux 和网页版上，目前需手动设置（默认关闭）。双指缩放和滚动缩放从来没有动画。
 
-### Settings has a filter that finds a section on whatever tab it is
-- Settings has a filter above its tabs. Type a word, or part of one, and the sections that have it are listed with the tab each is on, whichever tab was open: the names of tabs and sections, labels, buttons and explanations are all looked through, and every word typed has to be there. Click a section (or press Return for the first, or ↓ to go down to them) and its tab opens at it. Esc empties the filter; a second Esc closes Settings. The choices of a closed list and tooltips are not looked through. Scripts: `field:settingsFilter`, `settingsFound:<tab>:<section>` for each section found, and `heading:<its English name>` for where a section starts, whatever the interface language.
-### AI Denoise follows the photo's real noise
-- The built-in denoiser used to read a photo's fine texture as noise, so it always believed a photo was at least as noisy as about ISO 12800 and over-smoothed quiet photos while under-cleaning noisy ones. It now measures each colour channel separately, ignores texture, and sets its strength from the noise it actually finds. On clean photos from a Canon EOS R and an R6 Mark III with noise added at real ISO levels, the result at ISO 25600 is 2.2 to 2.7 dB closer to the original, and at ISO 51200 about 5.5 dB closer; at ISO 6400 it is 0.6 to 1.0 dB closer, and quiet photos are no longer smoothed needlessly. Photos denoised before are denoised again when they are next needed. See [AI Denoise](denoise.md).
+### “设置”新增筛选框，分区在哪个标签页都能找到
+- “设置”的标签页上方有一个筛选框。键入一个词或词的一部分，无论之前打开的是哪个标签页，都会列出包含该词的分区及其所在的标签页：标签页和分区的名称、标签、按钮和说明都会查找，并且键入的每个词都必须出现。点按某个分区（或按 Return 选择第一个，或按 ↓ 向下移到各分区），其标签页会打开并定位到该分区。按 Esc 清空筛选框；再按一次 Esc 关闭“设置”。收起的列表中的选项和工具提示不在查找范围内。脚本：`field:settingsFilter`；`settingsFound:<tab>:<section>` 对应找到的每个分区；`heading:<its English name>` 对应分区的起始位置，与界面语言无关。
+### AI 降噪以照片的实际噪点为准
+- 过去，内置降噪器会把照片的细腻纹理当作噪点，因此总认为照片的噪点至少相当于约 ISO 12800，结果噪点少的照片被过度平滑，噪点多的照片却清理不足。现在，它会分别测量每个颜色通道，忽略纹理，并根据实际检测到的噪点设定强度。在以 Canon EOS R 和 R6 Mark III 拍摄的干净照片上按真实 ISO 级别添加噪点后，ISO 25600 的结果比以前更接近原图 2.2 至 2.7 dB，ISO 51200 约更接近 5.5 dB；ISO 6400 更接近 0.6 至 1.0 dB，噪点少的照片也不再被不必要地平滑。以前已降噪的照片会在下次需要时重新降噪。请参阅 [AI 降噪](denoise.md)。
 
-### Better built-in AI Denoise
-- The built-in denoiser now cleans with block-matching collaborative filtering: similar blocks of the picture are grouped, transformed together and thresholded, so more fine detail survives at the same level of cleaning. On a public raw with added noise it scores 0.25 to 0.6 dB higher than before at every noise level and keeps more texture at medium to extreme noise (medium: 44 % of it against 42 %; extreme: 12 % against 9 %), a little less at light noise (58 % against 62 %), with no colour blotches or isolated specks. It is as fast as the old filter on the processor, and when the computer has a graphics card that is faster it runs there: on an RTX 4080 SUPER a photo's tiles go about 6 to 10 times faster, with the same picture (Settings ▸ AI Denoise ▸ Run on chooses; Automatic times both). Photos denoised before are denoised again the next time they are needed. See [AI Denoise](denoise.md).
+### 更好的内置 AI 降噪
+- 内置降噪器现在采用块匹配协同滤波来清理噪点：将画面中相似的块分组，一起变换并进行阈值处理，因此在同等清理程度下能保留更多精细细节。在一张添加了噪点的公开 RAW 照片上，它在每个噪点级别的得分都比以前高 0.25 至 0.6 dB，在中等至极重噪点下保留更多纹理（中等：44 %，以前为 42 %；极重：12 %，以前为 9 %），在轻微噪点下略少（58 %，以前为 62 %），并且没有彩色斑块或孤立的斑点。在处理器上，它与旧滤镜一样快；如果电脑的显卡更快，则在显卡上运行：在 RTX 4080 SUPER 上，照片图块的处理速度约快 6 至 10 倍，画面相同（可在 设置 → AI 降噪 → 运行位置 中选择；“自动”会对两者计时）。以前已降噪的照片会在下次需要时重新降噪。请参阅 [AI 降噪](denoise.md)。
 
-### Imports and moves on a network share ask it less
-- Import no longer asks a network share about each photo's `.xmp` sidecar (up to nine names, each a round trip) when the folder's listing, which the import or the Add Photos review has already read, shows there is none. A sidecar in any letter case (`.xmp`, `.XMP`, `.Xmp`, or `<file name>.xmp`) is still found and read. A folder that changed since it was listed, or was too recently changed to tell, is asked about photo by photo. For the folders that have not changed since the review listed them, importing the photos picked in the review also stops asking the share whether each one is a file or a folder before the first one is handled.
-- Renaming photos, moving them to another folder, and undoing either look for their sidecars in one listing of each folder that eight or more photos leave, instead of asking for four names per photo. Sidecars the listing shows still move with their photos (`.xmp` or `.XMP`, as before).
-- Folders that could not be listed completely or whose time can't be read, and files you add one by one, are checked as before.
+### 在网络共享上导入和移动照片时，减少对共享的请求
+- 如果文件夹的列表（导入或“添加照片”检查已读取过）显示照片没有 `.xmp` 附属文件，导入时就不再为每张照片的附属文件询问网络共享（最多九个名称，每个都是一次往返）。任何大小写形式的附属文件（`.xmp`、`.XMP`、`.Xmp` 或 `<file name>.xmp`）仍会找到并读取。如果文件夹在列出后有过更改，或更改时间太近而无法判断，则会逐张照片询问。对于检查列出之后没有变化的文件夹，导入在检查中选取的照片时，也不再先逐一询问共享每一项是文件还是文件夹，然后才处理第一张。
+- 重命名照片、将照片移到其他文件夹，以及撤销这两种操作时，对于每个有八张或更多照片离开的文件夹，现在只列出一次文件夹来查找附属文件，而不是为每张照片询问四个名称。列表中显示的附属文件仍会随照片移动（`.xmp` 或 `.XMP`，与以前一样）。
+- 无法完整列出或无法读取其时间的文件夹，以及你逐个添加的文件，仍按以前的方式检查。
 
-### Drag and drop says what a drop will do
-- Photos dragged over an album now say how many a drop adds ("Add 2 photos to “Garden”"), or "Already in “Garden”" when it holds them all, in which case letting go does nothing at all (no undo step, no message). When some are there already, the message after the drop says how many. Over the Keyword List, the label says how many photos get the keyword, or that they all have it.
-- Rows that can't take photos now show it instead of staying silent: a smart album, an album folder and the Keywords in the sidebar show the not-allowed cursor while photos are over them, and letting go says why and where to drop instead (Edit Smart Album…, an album inside the folder, the Keyword List).
-- A keyword dragged over itself or over a keyword inside it shows the not-allowed cursor and says "Can't go inside itself".
-- Esc gives up a drag of photos, as it already did for albums, sidebar sections and keywords: that press ends the drag and does nothing else (it does not also close a dialog, leave full screen or light back on). A drag started before entering full screen or a slideshow now ends with the mouse button, so Esc works there again.
-### A library keeps a copy of itself before it is upgraded
-- Opening a library saved in an older catalog format upgrades it, and versions that don't know the new format can't open it afterward. In the desktop app, the library as it was is now kept beside it (`catalog.snap.v<format>-<seq>`, `catalog.log.v<format>-<seq>`), and LightCraft says where once: to go back, see `docs/catalog-persistence.md`. A library that can't be kept is not upgraded. The browser build keeps no copy (it always runs the newest version).
-### A right-click on a text field while you carry photos opens no menu
-- While you drag photos from the grid, a right-click on a text field, such as the search box, opens no Cut, Copy and Paste menu. Before, the menu opened over the field the photos were on. Right-clicking a field without a drag works as before.
+### 拖放时会说明放下后的结果
+- 将照片拖到相册上时，现在会说明放下后会添加多少张（“将 2 张照片添加到‘Garden’”）；如果相册已包含所有这些照片，则显示“已在‘Garden’中”，此时松手不会执行任何操作（没有撤销步骤，也没有消息）。如果其中一些照片已在相册中，放下后的消息会说明有多少张。拖到“关键字列表”上时，标签会说明有多少张照片会获得该关键字，或说明它们都已有该关键字。
+- 无法接收照片的行现在会明确提示，而不是毫无反应：将照片拖到边栏中的智能相册、相册文件夹和“关键字”上时，指针会变为禁止标志，松手后会说明原因以及应改为放到哪里（“编辑智能相册…”、该文件夹中的相册、“关键字列表”）。
+- 将关键字拖到自身或其内部的关键字上时，指针会变为禁止标志，并显示“不能放入自身”。
+- 按 Esc 可放弃照片拖动，拖动相册、边栏分区和关键字时早已如此：这次按键只会结束拖动，不做其他任何事（不会同时关闭对话框、退出全屏或关灯模式）。在进入全屏或幻灯片放映之前开始的拖动，现在会随鼠标按钮松开而结束，因此 Esc 在那里重新有效。
+### 图库升级前会保留一份自身的副本
+- 打开以较旧目录格式保存的图库时会将其升级，此后，不支持新格式的版本无法再打开它。在桌面应用中，升级前的图库现在会保留在原图库旁边（`catalog.snap.v<format>-<seq>`、`catalog.log.v<format>-<seq>`），LightCraft 会提示一次其位置：要恢复到升级前，请参阅 `docs/catalog-persistence.md`。无法保留副本的图库不会升级。浏览器版本不保留副本（它始终运行最新版本）。
+### 拖着照片右键点按文本字段时不会打开菜单
+- 从网格拖动照片时，右键点按文本字段（例如搜索框）不会打开“剪切”、“复制”和“粘贴”菜单。过去，菜单会在照片停留的字段上打开。不拖动时，右键点按字段的行为与以前相同。
 
-### Typed GPS coordinates are validated before editing metadata
+### 编辑元数据前会验证键入的 GPS 坐标
 
-- Entered coordinates must contain a complete decimal or degrees/minutes/seconds value. Unknown text, exponent notation, wrong-axis or conflicting hemispheres, and minutes or seconds outside [0,60) are rejected instead of being silently ignored and reinterpreted. A rejected GPS value also leaves the other fields in the same metadata edit unchanged.
+- 输入的坐标必须包含完整的十进制值，或完整的度/分/秒值。无法识别的文本、指数记数法、与坐标轴不符或相互冲突的半球，以及超出 [0,60) 范围的分或秒，都会被拒绝，而不是被悄悄忽略并重新解读。GPS 值被拒绝时，同一次元数据编辑中的其他字段也会保持不变。
 
-### The Slideshow settings page stays put while the preview renders
+### 渲染预览时，“幻灯片放映”设置页面保持不动
 
-- In Settings ▸ Slideshow, the line under the slide preview ("The selected photo as a slide…") now shows from the first frame instead of only once the preview has finished rendering. Before, it appeared with the render, pushing the page below it down by a line, so a click made in that moment could land beside the control you aimed at.
+- 在 设置 → 幻灯片放映 中，幻灯片预览下方的一行文字（“所选照片的幻灯片效果…”）现在从第一帧起就会显示，而不是等预览渲染完成后才出现。过去，它随渲染结果一起出现，将下方的页面内容向下推一行，因此在那一刻点按，可能会落在目标控件旁边。
 
-### A refused move no longer switches the Move Photos question off
-- Ticking Don't ask again in the question that appears when you drop photos on a Folders row used to be remembered even when the move was then refused (for example because a file of the same name is already in that folder). The choice is now kept only once the move has started, so a refused move leaves the question on.
+### 移动被拒绝时，不再关闭“移动照片”询问
+- 将照片放到“文件夹”中的某一行时会出现询问。过去，在其中勾选“不再询问”后，即使随后移动被拒绝（例如该文件夹中已有同名文件），该选择也会被记住。现在只有移动开始后才会保留该选择，因此移动被拒绝时，询问仍保持开启。
 
-### Importing a folder from a network share waits less
-- After the import review, the import used to check that each photo was still as the review had seen it by asking the disk about one photo after another, so on a network share every photo waited for a round trip to the server. It now asks about up to 16 photos at a time, the same wait for every 16 instead of for each one. Reading the photos in the review is unchanged.
-- Looking for each photo's `.xmp` sidecar, which asks the disk several names for every photo, also goes up to 16 photos at a time.
+### 从网络共享导入文件夹时等待更少
+- 过去，在导入检查之后，导入会逐张询问磁盘，以确认每张照片仍与检查时看到的一致，因此在网络共享上，每张照片都要等待一次到服务器的往返。现在最多同时询问 16 张照片，因此每 16 张照片才等待一次，而不是每张等待一次。在检查中读取照片的方式不变。
+- 查找每张照片的 `.xmp` 附属文件（每张照片需向磁盘询问多个名称）时，现在也会最多同时处理 16 张照片。
 
-### Original export checks embedded place names when removing location
-- Original copies are refused when “Remove Location Info” is enabled and the source contains GPS or a nonblank sublocation, city, state or country. Use JPEG or TIFF for rendered output; DNG is available for raw photos.
+### 导出原始文件并移除位置信息时，会检查内嵌的地名
+- 启用“移除位置信息”后，如果源文件包含 GPS，或含有非空的具体位置、城市、省/州或国家，则会拒绝导出原始文件的副本。需要渲染输出时，请使用 JPEG 或 TIFF；RAW 照片可使用 DNG。
 
-### Auto straighten finds the horizon and plumb lines
-- Auto straighten (Auto in the crop panel, or a double-click with the Straighten tool) now finds a sea or landscape horizon among waves and clouds, and levels buildings by where their verticals converge, so a photo shot upward is no longer turned by the lean of its walls. Measured on 113 photos straightened by hand in Lightroom Classic, it straightens 50 of them instead of 29, without making more of them worse.
-- It turns a photo by at most 5° (before: 10°); only two of those photos needed more.
+### 自动拉直能找到地平线和铅垂线
+- 自动拉直（裁剪面板中的“自动”，或用“拉直”工具连按）现在能在波浪和云层中找到海平面或地平线，并根据建筑物垂直线的汇聚点将其摆正，因此仰拍的照片不再因墙面倾斜而被旋转。在 113 张已在 Lightroom Classic 中手动拉直的照片上测量，它能拉直其中 50 张，而过去为 29 张，变得更差的照片也没有增多。
+- 它最多将照片旋转 5°（过去为 10°）；这些照片中只有两张需要更大的角度。
 
-### Sidecar keywords stay searchable in other applications
-- Saving an XMP sidecar wrote each keyword's path into `dc:subject`, so after any change, even a star rating, a photo keyworded `Places|Italy|Rome` listed `Places|Italy|Rome` there instead of `Places`, `Italy` and `Rome`, and a search for "Rome" in Lightroom, darktable, digiKam or another DAM no longer found it. Sidecars now get the names in `dc:subject` and the paths in `lr:hierarchicalSubject`, as Lightroom Classic writes them, and LightCraft reads them back as the same keywords. A sidecar written by an earlier version is put right the next time it is saved.
+### 附属文件中的关键字在其他应用中仍可搜索
+- 过去，保存 XMP 附属文件时会将每个关键字的路径写入 `dc:subject`，因此在任何更改（哪怕只是星级）之后，关键字为 `Places|Italy|Rome` 的照片，在其中列出的是 `Places|Italy|Rome`，而不是 `Places`、`Italy` 和 `Rome`，在 Lightroom、darktable、digiKam 或其他 DAM 中搜索“Rome”也不再能找到它。现在，附属文件会将名称写入 `dc:subject`，将路径写入 `lr:hierarchicalSubject`，与 Lightroom Classic 的写法一致，LightCraft 读回时仍是相同的关键字。早期版本写入的附属文件会在下次保存时修正。
 
-### A change that could only be partly taken back is saved and can be undone
-- When a change made of several steps (such as deleting photos that sit in stacks) failed part-way and LightCraft could not put everything back, what it had changed stayed in the open library but was neither saved nor undoable, so a restart brought back the old state and Undo could not finish the job. Such a change is now saved as it stands, the error says it was only partly taken back, and Undo finishes taking it back once whatever stopped the rollback (such as a file that could not be moved back) is gone. While that remains, Undo reports it and keeps the rest of the change.
+### 只能部分撤回的更改会被保存，并且可以撤销
+- 过去，由多个步骤组成的更改（例如删除位于堆叠中的照片）中途失败，而 LightCraft 无法将一切恢复原状时，已更改的内容会留在打开的图库中，但既没有保存，也无法撤销，因此重新启动后会回到旧状态，“撤销”也无法完成恢复。现在，这样的更改会按现状保存，错误消息会说明只撤回了一部分；等阻止回滚的因素（例如某个文件无法移回）消除后，“撤销”会完成撤回。在该因素仍然存在时，“撤销”会报告它，并保留更改的其余部分。
 
-### Relative-date filters and smart albums follow the clock
-- A current view or source count using “in the last” rules now refreshes when the session clock moves into a new minute, even when no catalog edit occurred. This fixes stale photos remaining in the grid and stale counts for direct or nested smart albums. Held views keep photos that expired until Refresh View while admitting photos that newly match; expiry itself does not create an undo step.
+### 相对日期筛选和智能相册会随时间更新
+- 使用“最近”规则的当前视图或来源计数，现在会在会话时钟进入新的一分钟时刷新，即使没有编辑目录。这修复了过时的照片仍留在网格中，以及直接或嵌套的智能相册计数过时的问题。处于保留状态的视图会留住已过期的照片，直到使用“刷新视图”，同时仍会加入新符合条件的照片；过期本身不会产生撤销步骤。
 
-### The histogram's tonal zones adjust the Basic tones
-- The histogram is a control surface again, as in Lightroom Classic: hovering one of its five zones (Blacks, Shadows, Exposure, Highlights, Whites) tints it and shows its name and value under the plot ("Exposure: +0.45 EV"). Dragging one sideways moves that control — the zone you pressed stays locked while the pointer crosses the others, Shift drags a tenth as far, and the whole drag is one undo step. Double-clicking a zone puts its control back to its default.
+### 直方图的色调区域可调整“基础”色调
+- 与 Lightroom Classic 一样，直方图重新成为可操作的控件：悬停在五个区域（“黑色色阶”、“阴影”、“曝光度”、“高光”、“白色色阶”）之一上时，该区域会着色，并在图形下方显示其名称和数值（“曝光度：+0.45 EV”）。左右拖动某个区域会移动相应的控件——指针经过其他区域时，你按下的区域保持锁定；按住 Shift 拖动，移动幅度为十分之一；整个拖动为一个撤销步骤。连按某个区域会将其控件恢复为默认值。
 
-### Drag the parametric Tone Curve
-- In the Tone Curve's parametric mode the graph is now drawn from the renderer's own curve, so it always matches the photo, and the line can be dragged: pressing it picks the region under the pointer (Highlights, Lights, Darks or Shadows) and moving up or down changes that slider, as one undo step. Hovering the line names the region first.
+### 拖动参数模式的“色调曲线”
+- 在“色调曲线”的参数模式下，图形现在根据渲染器自身的曲线绘制，因此始终与照片一致，并且可以拖动曲线：按下时会选取指针下方的区域（“高光”、“亮部”、“暗部”或“阴影”），上下移动会更改相应的滑块，作为一个撤销步骤。悬停在曲线上时，会先显示该区域的名称。
 ## 2026-10-24
 
-### Virtual-copy numbering stops cleanly at its limit
-- Creating a numbered virtual copy now reports when the `Copy N` sequence is exhausted, before any copies in a batch are created. An explicit name remains available even when the numeric sequence is full.
+### 虚拟副本编号达到上限时会妥善停止
+- 创建带编号的虚拟副本时，如果 `Copy N` 序列已用尽，现在会在创建该批次的任何副本之前报告。即使数字序列已满，仍可使用明确指定的名称。
 
-### A right-click while you carry photos opens no menu
-- While you drag photos from the grid, a right-click opens no context menu, on an album, folder or keyword row in the sidebar or on any other row or thumbnail that has one. Before, the menu opened on the row the photos were over. The menu of a text field (Cut, Copy, Paste) is not held back.
+### 拖着照片右键点按时不会打开菜单
+- 从网格拖动照片时，右键点按不会打开右键菜单，无论是在边栏的相册、文件夹或关键字行上，还是在任何其他带有右键菜单的行或缩略图上。过去，菜单会在照片停留的行上打开。文本字段的菜单（“剪切”、“复制”、“粘贴”）不受此限制。
 
-### Adding photos that are already in an album no longer costs an undo step
-- Add to Album and dragging photos to an album now leave the album, the undo history and Redo alone when every photo was in the album already. Before, they still recorded an undo step, so Redo was lost and Undo had a step that changed nothing. Photos the library no longer has (a selection kept after an Undo took them away) are also left out of a new album made from the selection, out of Add to Album, and out of the target album (B), which does nothing and says nothing when none of them is left, and counts only the photos it changed.
+### 添加已在相册中的照片不再占用撤销步骤
+- 如果每张照片都已在相册中，“添加到相册”和将照片拖到相册，现在都不会改动该相册、撤销历史和“重做”。过去，它们仍会记录一个撤销步骤，因此“重做”会丢失，而“撤销”会多出一个不做任何更改的步骤。图库中已不存在的照片（“撤销”移走它们之后仍留在选择中），也会被排除在由所选照片新建的相册、“添加到相册”和目标相册（B）之外；如果一张也不剩，目标相册不会执行任何操作，也不显示任何消息，并且只统计它更改过的照片。
 
-### Reorder rules and groups in the smart album editor
-- Every rule and every group in the New / Edit Smart Album window has a grip (six dots) at the start of its row. Drag it to move the row: a line shows where it will land, the row's name follows the pointer, and Esc gives the drag up. Drop on a rule inside a group to put it in that group, beside the group's frame to take it out; drag a whole group to nest it in another. A group can't go inside itself or deeper than three levels: the pointer shows a not-allowed cursor and says why, and nothing moves. A group a move leaves empty goes away.
-- With the keyboard, Tab to a grip and press ↑ or ↓ to move the row one place (at the end of a group it moves out of the group), → to move it into the group above it (or below it, if that is the one next to it) and ← to move it out of its group. The focus stays on the moved row's grip, and a screen reader says where the row is: "Rule 2 of 4: Rating is ≥ 3. Move with the arrow keys".
-- OK saves the rules in the order shown, in one undo step like any other change to the rules.
+### 在智能相册编辑器中重新排列规则和组
+- “新建/编辑智能相册”窗口中的每条规则和每个组，行首都有一个拖动手柄（六个点）。拖动它可移动该行：会有一条线显示放置位置，该行的名称会跟随指针，按 Esc 可放弃拖动。放到组内的规则上，可将其放入该组；放到组的边框旁，可将其移出；拖动整个组，可将其嵌套到另一个组中。组不能放入它自己里面，也不能超过三层：此时指针会变为禁止标志并说明原因，不会移动任何内容。因移动而变空的组会消失。
+- 使用键盘时，按 Tab 移到拖动手柄，再按 ↑ 或 ↓ 可将该行移动一个位置（位于组末尾时会移出该组），按 → 可将其移入上方的组（如果相邻的是下方的组，则移入下方的组），按 ← 可将其移出所在的组。焦点会留在被移动行的拖动手柄上，屏幕阅读器会说明该行的位置：“第 2 条规则，共 4 条：星级 ≥ 3。使用方向键移动”。
+- “确定”会按显示的顺序保存规则，与对规则的其他更改一样，作为一个撤销步骤。
 
-### Lightroom catalog import keeps the settings of each history step
-- Importing a Lightroom Classic catalog saves its history steps and snapshots in a recovery archive in the library. For catalogs from Lightroom Classic 13 and later, the archive kept each step's name and date but not its settings, because those versions store them compressed. They are now decoded and kept. A step whose settings can't be read is kept without them, with a warning, and the import goes on.
-- When an archive with the history settings would be too big (over 32 MiB), it is now saved without them, with a warning, instead of not at all.
+### 导入 Lightroom 目录时会保留每个历史记录步骤的设置
+- 导入 Lightroom Classic 目录时，会将其历史记录步骤和快照保存在图库中的恢复归档里。对于 Lightroom Classic 13 及更高版本的目录，归档过去只保留每个步骤的名称和日期，而不保留其设置，因为这些版本以压缩形式存储设置。现在会解码并保留这些设置。如果某个步骤的设置无法读取，则会保留该步骤但不含设置，并发出警告，导入会继续进行。
+- 如果包含历史记录设置的归档过大（超过 32 MiB），现在会保存不含这些设置的归档并发出警告，而不是完全不保存。
 
-### Big libraries take less memory
-- Photos whose develop settings are equal now hold them once in memory: every unedited JPEG, PNG or other rendered file, every raw on the same import look, and the equal history steps, versions and import looks of one photo. (A raw's unedited Kelvin settings carry its own as-shot white balance, so those share only with raws of the very same white balance.) On a test library of 100,000 photos, 90 % unedited JPEGs, 8 % raws with one as-shot white balance and 2 % edited, a photo takes about 2.8 kB where it took 4.4 kB (285 MB instead of 441 MB). Nothing changes on screen, and the library's files are byte for byte what they were, so earlier versions open them as before.
-### An album caught in a loop is empty, and says so
-- A smart album that tests another album, which tests it back (or that tests itself), used to show a share of its photos, and which photos depended on the album you asked about. Now every album on such a loop shows no photos, however you look at it: in the grid, in the count beside it in the sidebar, and in an Album rule of another smart album.
-- The empty album says why instead of "No photos": "This album is in a loop, so it shows nothing", then the album it loops through and where to fix it (Edit Smart Album…). The row in the sidebar keeps its ⚠, and hovering it says the same.
-- An album that only tests a looping album is not on the loop: it keeps working, and sees the looping album as empty (so an Album rule set to "isn't" that album matches every photo). Change the rules of one album on the loop and its albums hold their photos again.
-- A library that already holds such a loop opens as before; only what the albums on it show changes.
+### 大型图库占用更少内存
+- 编辑设置相同的照片，现在只在内存中保存一份设置：所有未编辑的 JPEG、PNG 或其他已渲染文件，所有采用相同导入外观的 RAW，以及同一张照片中相同的历史记录步骤、版本和导入外观。（RAW 未编辑的开尔文设置带有其自身的拍摄时白平衡，因此只与白平衡完全相同的 RAW 共用。）在一个含 100,000 张照片的测试图库中（90 % 为未编辑的 JPEG，8 % 为拍摄时白平衡相同的 RAW，2 % 为已编辑的照片），每张照片占用约 2.8 kB，而过去为 4.4 kB（285 MB，而不是 441 MB）。屏幕上没有任何变化，图库文件也与原来逐字节相同，因此早期版本仍可照常打开。
+### 循环中的相册显示为空，并会说明原因
+- 如果一个智能相册检查另一个相册，而后者又反过来检查它（或者它检查自身），过去会显示其中一部分照片，而具体显示哪些照片取决于你查看的是哪个相册。现在，处于这种循环中的每个相册都不显示任何照片，无论你从哪里查看：网格中、边栏中相册旁的数量，以及其他智能相册的“相册”规则。
+- 空相册会说明原因，而不是显示“没有照片”：先显示“此相册处于循环中，因此不显示任何内容”，再列出它循环经过的相册，以及在哪里修正（“编辑智能相册…”）。边栏中的该行仍保留 ⚠，悬停在上面也会显示同样的说明。
+- 仅检查循环相册的相册本身不在循环中：它会继续正常工作，并将循环相册视为空（因此，设为“不是”该相册的“相册”规则会匹配每张照片）。更改循环中某个相册的规则后，循环中的相册会重新包含各自的照片。
+- 已含有此类循环的图库仍像以前一样打开；变化的只是循环中的相册所显示的内容。
 ## 2026-10-23
 
-### AI Denoise works out of the box
-- Turning on AI Denoise no longer asks for an ONNX model and a `denoise-model.json`: LightCraft's own built-in denoiser runs automatically. Installing a model of your own is optional (Settings ▸ AI Denoise ▸ Your own model); Stop using returns to the built-in one. The set-up prompt and its "resume after installing" flow are gone. See [AI Denoise](denoise.md).
-- The built-in denoiser measures the photo's noise once, cleans the four colour planes together on variance-stabilised data (so colour blotches go too), and cleans harder, with a second pass, the noisier the photo is. Colour noise gets a wider pass of its own, and in heavy noise isolated specks are smoothed away. On a public raw with added noise it scores 3.7 to 10.4 dB higher than the noisy picture, the most at heavy noise, and keeps more fine texture there than before (heavy noise: 22 % of it against 20 %; extreme: 9 % against 7 %).
+### AI 降噪开箱即用
+- 开启 AI 降噪时，不再要求提供 ONNX 模型和 `denoise-model.json`：LightCraft 自带的内置降噪器会自动运行。安装你自己的模型是可选的（设置 → AI 降噪 → 你自己的模型）；“停止使用”会恢复使用内置降噪器。初始设置提示及其“安装后继续”流程已取消。请参阅 [AI 降噪](denoise.md)。
+- 内置降噪器只测量一次照片的噪点，在经过方差稳定化的数据上同时清理四个颜色平面（因此彩色斑块也会消失），并且照片噪点越多，清理力度越大，还会进行第二遍处理。颜色噪点有自己单独的、范围更大的一遍处理；噪点严重时，孤立的斑点会被平滑掉。在一张添加了噪点的公开 RAW 照片上，其得分比带噪点的画面高 3.7 至 10.4 dB，在严重噪点下提升最大，并且在这种情况下比以前保留更多精细纹理（严重噪点：22 %，以前为 20 %；极重噪点：9 %，以前为 7 %）。
 
-### Export subfolders stay inside the export folder
-- An export subfolder (typed in the Export dialog, saved in a preset or passed to `export`) can no longer lead outside the chosen folder (issue #2571). `..` and `.` parts and a leading `/` are dropped, and `\` and `:` become `_`, so a shared preset with `../..` in its subfolder writes inside your folder instead of elsewhere on disk. Nested subfolders such as `Client/Jobs` still work.
+### 导出子文件夹始终位于导出文件夹之内
+- 导出子文件夹（在“导出”对话框中键入、保存在预设中或传给 `export`）不再能指向所选文件夹之外（issue #2571）。`..` 和 `.` 部分以及开头的 `/` 会被去掉，`\` 和 `:` 会变为 `_`，因此，子文件夹中含有 `../..` 的共享预设会写入你的文件夹之内，而不是磁盘上的其他位置。`Client/Jobs` 等嵌套子文件夹仍可使用。
 
-### Place names always download into the settings folder
-- Download Place Names (for Fill Location from GPS) always saves the GeoNames files in the settings folder (issue #2575). An agent or script driving LightCraft could name another folder and another server, and have that server's files written there; it is now refused. Each file is saved complete or not at all, and replaces whatever is in its place instead of writing through a link to somewhere else.
+### 地名始终下载到设置文件夹
+- “下载地名”（供“根据 GPS 填写位置”使用）始终将 GeoNames 文件保存在设置文件夹中（issue #2575）。过去，操控 LightCraft 的智能体或脚本可以指定其他文件夹和其他服务器，并让该服务器的文件写入其中；现在会被拒绝。每个文件要么完整保存，要么完全不保存，并且会替换原位置上的任何内容，而不是通过链接写入其他位置。
 
-### Open or fold a whole branch of the sidebar
-- Hold Option (Alt on Windows and Linux) and click a row's triangle in the left sidebar to open or fold that row and all the rows inside it, however many: a folder of albums with the folders in it, a folder of the library down to its last folder, a keyword with the keywords inside it, a year with its months. A plain click still opens or folds the one row.
-- What you open or fold inside it afterwards holds for that row. A folder that appears inside it later is as the last Option-click on a row above it left the rest.
-- In Local, Option-click folds everything inside the folder; opening opens the one folder (opening them all would read every folder inside from the disk).
-- The sidebar's rows are not remembered between sessions, so a branch opened or folded this way starts again as the sidebar starts.
-- For scripts: `ui.clickWidget` takes `alt: true` for this click.
+### 展开或折叠边栏的整个分支
+- 在左边栏中按住 Option（Windows 和 Linux 上为 Alt）并点按某一行的三角形，可展开或折叠该行及其内部的所有行，无论有多少：相册文件夹及其中的文件夹、图库中的文件夹直至最后一级、关键字及其中的关键字、年份及其各月份。普通点按仍只展开或折叠这一行。
+- 之后你在其中展开或折叠某一行，该行会保持你的选择。日后在其中新出现的文件夹，其状态与上级行最近一次 Option 点按后其余各行的状态一致。
+- 在“本地”中，Option 点按会折叠文件夹内的所有内容；展开时只展开这一个文件夹（全部展开需要从磁盘读取其中的每个文件夹）。
+- 边栏各行的状态不会在会话之间保留，因此以这种方式展开或折叠的分支，下次会恢复为边栏的初始状态。
+- 脚本：`ui.clickWidget` 支持用 `alt: true` 执行此点按。
 
-### Videos in the grid are no longer sent to the image decoders
-- A video in the library (an MP4 or MOV brought in from a Lightroom catalog) no longer asks the image decoders for a grid thumbnail (issue #2682). They can't read one, so each video failed with "unrecognised image format", showed a "!" and was tried again whenever the library changed, filling the log. Its cell now keeps the plain placeholder until LightCraft can show video frames. The background face search skips videos too, instead of failing on each one at every launch. A video is recognised by its type, by the format `VIDEO` that Lightroom catalogs give videos, or by its extension (`.mp4`, `.mov`, `.m4v`, `.avi`, `.mts`, `.m2ts`, `.3gp`, `.mkv`, `.webm`, `.wmv`, `.mpg`, `.mpeg`).
-### Right-button drags no longer pick up photos in the grid
-- Dragging with the right mouse button over a photo in the grid used to pick up the photos and, on a photo that wasn't selected, replace the selection with it. Now only the left button drags photos, and a right-button release while you are dragging photos no longer drops them on an album, folder or keyword. Right-click still opens the photo menu.
+### 网格中的视频不再交给图像解码器
+- 图库中的视频（从 Lightroom 目录导入的 MP4 或 MOV）不再向图像解码器请求网格缩略图（issue #2682）。解码器无法读取视频，因此过去每个视频都会以“无法识别的图像格式”失败，显示“!”，并在图库每次更改时重试，使日志充满这类记录。现在，其单元格会保持普通占位图，直到 LightCraft 能够显示视频画面。后台人脸搜索也会跳过视频，而不是每次启动时都在每个视频上失败。视频按其类型、Lightroom 目录赋予视频的格式 `VIDEO`，或其扩展名（`.mp4`、`.mov`、`.m4v`、`.avi`、`.mts`、`.m2ts`、`.3gp`、`.mkv`、`.webm`、`.wmv`、`.mpg`、`.mpeg`）识别。
+### 用右键拖动不再拾取网格中的照片
+- 过去，在网格中的照片上用鼠标右键拖动会拾取照片；如果该照片未被选中，还会用它替换所选内容。现在只有左键能拖动照片，并且在拖动照片时松开右键，不再将照片放到相册、文件夹或关键字上。右键点按仍会打开照片菜单。
 
-### A damaged GIF or BMP can no longer crash an import
-- A GIF or BMP whose header claims an enormous picture (a file of a few dozen bytes can claim a billion pixels) is now refused with an error when importing or opening it (issue #2553). Before, LightCraft set aside memory for the whole picture, several gigabytes, and could close without warning, losing unsaved work. At import, a GIF or BMP picture larger than 4 megapixels now has its size read from the header instead of being decoded; smaller ones are still decoded, so a damaged file is caught then. A picture that is mostly blank (a run-length-encoded BMP that ends early, or a GIF whose first frame is smaller than the picture) still opens up to 4 megapixels; a larger one is refused, because opening it would still set aside memory for the whole picture.
+### 损坏的 GIF 或 BMP 不再使导入崩溃
+- 如果 GIF 或 BMP 的文件头声明了极大的画面（几十字节的文件就可以声明十亿像素），现在导入或打开时会被拒绝并报错（issue #2553）。过去，LightCraft 会为整个画面预留内存，达数 GB，并可能毫无预警地关闭，丢失未保存的工作。导入时，大于 4 百万像素的 GIF 或 BMP 图片现在从文件头读取尺寸，而不再解码；较小的仍会解码，因此损坏的文件会在此时被发现。大部分为空白的图片（提前结束的行程编码 BMP，或第一帧小于画面的 GIF）在不超过 4 百万像素时仍可打开；更大的会被拒绝，因为打开它仍需为整个画面预留内存。
 
-### Merge previews after a failed one
-- The HDR, Panorama and HDR Panorama dialogs make a new preview each time they open (issue #2708). After a preview had failed once, for example because a photo's file was missing, opening the dialog again with the same options showed neither a preview nor an error until an option was changed.
+### 预览失败后，合并预览可重新生成
+- “HDR”、“全景”和“HDR 全景”对话框现在每次打开时都会生成新的预览（issue #2708）。过去，预览失败一次之后（例如因为某张照片的文件缺失），以相同选项再次打开对话框时，既不显示预览也不显示错误，直到更改某个选项。
 
-### Edits read from a sidecar are kept in range
-- LightCraft edits read back from an XMP sidecar (Read Metadata from File, or at import) are now checked like presets and pasted settings: sliders and curves are kept in their ranges and the straighten angle within ±45° (issue #2555). A turned crop that reaches far past the photo is trimmed to the photo when it is shown or exported. Before, a damaged or hand-edited sidecar could set a crop that made a full-size export ask for trillions of pixels and close the app. Crops made with the crop tool are unchanged.
+### 从附属文件读取的编辑会限制在有效范围内
+- 从 XMP 附属文件读回的 LightCraft 编辑（通过“从文件读取元数据”或在导入时），现在会像预设和粘贴的设置一样接受检查：滑块和曲线会限制在各自的范围内，拉直角度会限制在 ±45° 以内（issue #2555）。远超照片范围的旋转裁剪，会在显示或导出时修剪到照片之内。过去，损坏或手动编辑过的附属文件可能设置一个裁剪，使完整尺寸导出请求数万亿像素，并导致应用关闭。用裁剪工具创建的裁剪不受影响。
 
-### Text boxes in Settings
-- Esc in a text box of Settings (Copyright, Creator, the Auto Import album, the two External Editing boxes) gives the text back and stays in Settings; in the first three it used to save what was typed, and in all of them it closed the window. Those three now have the Cut / Copy / Paste menu too, and what is typed in Copyright or Creator is saved when another tab is clicked, where it used to be dropped.
+### “设置”中的文本框
+- 在“设置”的文本框（“版权”、“创建者”、“自动导入”相册、“外部编辑”的两个文本框）中按 Esc，会恢复原来的文本并留在“设置”中；过去，在前三个文本框中按 Esc 会保存键入的内容，而在所有这些文本框中都会关闭窗口。前三个文本框现在也有“剪切/复制/粘贴”菜单；在“版权”或“创建者”中键入的内容，在点按其他标签页时会保存，而过去会丢弃。
 
-### The histogram stays in view
-- The histogram stays at the top of the Edit panel while its sliders scroll under it (issue #2679). It used to scroll away with them, so it was out of sight while using the sliders further down the panel.
+### 直方图始终可见
+- 直方图现在固定在编辑面板顶部，滑块在其下方滚动（issue #2679）。过去它会随滑块一起滚走，因此使用面板靠下的滑块时看不到直方图。
 
-### No maze pattern in noisy raws
-- Flat areas of high-ISO raws, such as a dim wall or a blurred background, could show short horizontal and vertical strokes instead of grain, often orange and blue under warm light. Noise reduction made them stand out more, because it smooths the grain around them. The demosaic chose between a horizontal and a vertical guess at each pixel, and in a flat area the noise alone decided which. Where neither guess is clearly better it now blends the two, so the noise looks like grain. Edges are as sharp as before. Thumbnails and previews that LightCraft rendered from a raw are redrawn; the camera's own embedded preview, shown for an unedited raw until its render is ready, is unchanged.
+### 高噪点 RAW 不再出现迷宫纹
+- 高 ISO RAW 的平坦区域（例如昏暗的墙面或虚化的背景）过去可能出现短横线和短竖线，而不是颗粒，在暖光下常呈橙色和蓝色。降噪会平滑这些短线周围的颗粒，使它们更加显眼。此前，去马赛克在每个像素上从横向和纵向两种推测中选择一种，而在平坦区域，选哪一种完全由噪点决定。现在，如果两种推测都没有明显优势，就会将两者混合，因此噪点看起来像颗粒。边缘与以前一样锐利。LightCraft 由 RAW 渲染的缩略图和预览会重新绘制；相机自身的内嵌预览（未编辑的 RAW 在渲染完成前显示的就是它）不变。
 
-### Tab leaves the name field in New Album, New Smart Album and the name prompts
-- In New Album, New Smart Album, Save Metadata Preset and the other dialogs with one name field, the field has the keyboard focus when the dialog opens, and Tab now moves on to the check box, Cancel and OK (Shift+Tab goes back). Before, the field took the focus back every frame, so only Return and Esc got you out of it. Return still confirms and Esc still cancels.
+### 在“新建相册”、“新建智能相册”和输入名称的对话框中，Tab 键可离开名称字段
+- 在“新建相册”、“新建智能相册”、“保存元数据预设”和其他只有一个名称字段的对话框中，打开对话框时键盘焦点位于该字段，现在按 Tab 会依次移到复选框、“取消”和“确定”（按 Shift+Tab 则返回）。过去，该字段每一帧都会夺回焦点，因此只有 Return 和 Esc 能让你离开。Return 仍为确认，Esc 仍为取消。
 
-### A thumbnail that can't be read is tried again only when its photo changes
-- A file the grid can't draw (a damaged JPEG, a file the decoders can't read) was decoded again after every change to the library, even a change to another photo: face recognition and metadata reads at launch made each such file fail 20 to 40 times in a few minutes, one log warning each time (issue #2682). It is now tried again when that photo changes (Locate Missing File, Reload, an edit) or when the library can't say which photos changed. A photo whose file is missing, such as one on a drive that is unplugged, is still tried again at every change, so it comes back once the drive does.
+### 无法读取的缩略图只在其照片更改后才会重试
+- 网格无法绘制的文件（损坏的 JPEG、解码器无法读取的文件）过去会在图库每次更改后重新解码，即使更改的是另一张照片：启动时的人脸识别和元数据读取，会使每个这样的文件在几分钟内失败 20 到 40 次，每次都在日志中留下一条警告（issue #2682）。现在，只有当该照片发生更改（“定位缺失的文件”、“重新读取”或编辑），或图库无法判断哪些照片已更改时，才会重试。文件缺失的照片（例如位于已拔出磁盘上的照片）仍会在每次更改时重试，因此磁盘重新连接后，照片也会恢复显示。
 
-### Foreign XMP metadata survives namespace-prefix collisions
-- Saving a sidecar keeps another application's properties even when its namespace uses prefixes such as `lc` or `xmp`. Those foreign properties no longer become LightCraft settings or ratings when imported.
+### 命名空间前缀冲突时，其他应用的 XMP 元数据仍会保留
+- 保存附属文件时会保留其他应用的属性，即使其命名空间使用了 `lc` 或 `xmp` 之类的前缀。导入时，这些外来属性不再变成 LightCraft 的设置或星级。
 
-### The log can show every thumbnail and preview LightCraft asks for
-- With `RUST_LOG=warn,lightcraft*=info,lightcraft_ui_egui::render=debug` (or `LIGHTCRAFT_LOG=debug`), the log has a line for each picture LightCraft asks for, with its file, and one for how it ended: drawn, or dropped and why. Before, only failures were logged, so the log couldn't tell a file asked for 37 times from one asked for once and failing inside (issue #2682). The usual log is unchanged. See [Get help with a problem](user/troubleshooting/get-help.md).
+### 日志可显示 LightCraft 请求的每个缩略图和预览
+- 设置 `RUST_LOG=warn,lightcraft*=info,lightcraft_ui_egui::render=debug`（或 `LIGHTCRAFT_LOG=debug`）后，日志会为 LightCraft 请求的每张图片写入一行，注明其文件，再用一行说明结果：已绘制，或已放弃及其原因。过去只记录失败，因此从日志中无法区分某个文件是请求了 37 次，还是只请求了一次、但在内部失败（issue #2682）。平常的日志不变。请参阅[遇到问题时获取帮助](user/troubleshooting/get-help.md)。
 
-### Find Missing Photos finds the files of a library made on Windows
-- A library made on Windows records its originals with Windows paths. Opened on macOS or Linux, its photos are missing until relinked, and Find Missing Photos found them only by their content, so it missed every photo it had no fingerprint for (such as photos brought in from a Lightroom catalog) or that had been edited since, even in a folder holding every file under the same name. It now matches them by name as it does any other photo: the name after the last `/` or `\`, in any letter case, checked against the size when the library has one. Several files of that name are still reported rather than guessed, and undo puts back the paths as they were.
+### “查找缺失的照片”能找到 Windows 上所建图库的文件
+- 在 Windows 上创建的图库会以 Windows 路径记录原始文件。在 macOS 或 Linux 上打开时，其中的照片在重新链接之前都处于缺失状态，而“查找缺失的照片”过去只能按内容查找它们，因此会漏掉图库没有内容指纹的照片（例如从 Lightroom 目录导入的照片），以及此后被编辑过的照片，即使某个文件夹中就有全部同名文件。现在，它会像对待其他照片一样按名称匹配：取最后一个 `/` 或 `\` 之后的名称，不区分大小写；如果图库记录了文件大小，还会核对大小。有多个同名文件时，仍会报告而不是猜测；撤销会将路径恢复原样。
 
-### Auto straighten leaves straight photos alone
-- Auto straighten (Auto in the crop panel, or a double-click with the Straighten tool) no longer turns a photo by more than 10°, and acts only when at least three lines agree. Before, it often turned photos that were straight: the edges of wooden planks, a branch or a bird's wing were taken for the horizon, sometimes for a 25° turn.
-- When it finds no horizon or vertical lines, it says so instead of doing nothing without a word.
+### 自动拉直不再改动原本端正的照片
+- 自动拉直（裁剪面板中的“自动”，或用“拉直”工具连按）不再将照片旋转超过 10°，并且只有在至少三条线相互一致时才会生效。过去，它经常旋转原本端正的照片：木板边缘、树枝或鸟翼会被当作地平线，有时会旋转 25°。
+- 如果找不到地平线或垂直线，它会加以说明，而不是毫无提示地什么也不做。
 
-### PSD and PSB metadata stays available
-- LightCraft now imports PSD and PSB files with EXIF and XMP image resources. Capture dates, GPS and descriptive fields stay available in All Metadata; PSD edit copies keep their capture date. Original exports with Remove Location Info enabled are refused when a PSD or PSB embeds GPS, since LightCraft cannot strip metadata from a byte-for-byte original copy.
+### PSD 和 PSB 元数据保持可用
+- LightCraft 现在导入 PSD 和 PSB 文件时，会一并导入其 EXIF 和 XMP 图像资源。拍摄日期、GPS 和描述性字段仍可在“所有元数据”中查看；PSD 编辑副本会保留拍摄日期。如果 PSD 或 PSB 内嵌了 GPS，启用“移除位置信息”的“原始文件”导出会被拒绝，因为 LightCraft 无法从逐字节复制的原始文件副本中去除元数据。
 
-### Quitting on macOS leaves no lock note
-- Quitting LightCraft on macOS no longer leaves `catalog.lock.owner` in the library folder. The note, which names the program that has the library open, stayed behind after Quit and the window's close button, pointing at a process that no longer existed. The library's lock is now released as soon as everything is saved, as it already was on the other systems.
+### 在 macOS 上退出后，不再留下锁的占用记录
+- 在 macOS 上退出 LightCraft 后，图库文件夹中不再留下 `catalog.lock.owner`。这份记录会注明是哪个程序打开了图库；过去，选择“退出”或点按窗口的关闭按钮后，它仍会残留，指向一个已不存在的进程。现在，所有内容保存完毕后会立即释放图库的锁，与其他系统上原有的行为相同。
 
-### Asking for the missing photos no longer freezes the window
-- `library.missing` (the control channel and `mcp --connect`) looked at every photo's file on the thread that draws the window, so on a library of hundreds of thousands of photos on a network share the app stopped answering for minutes. The files are now checked in the background: a "Missing Photos" row in the activity stack counts them and its ✕ stops the check, and the request is answered with the same list when the check ends. A second request meanwhile shares the running check. A caller that stops waiting (the control server gives a request 60 s) gets the answer of that check when it asks again within ten minutes, instead of another walk of the share, as long as the photos have not changed since; otherwise the files are checked again. If photos change while the files are being checked (an import adds some, others are removed, moved to Recently Deleted or relinked), the answer leaves out the photos that no longer apply, a photo added meanwhile is not part of that check, and the answer is not kept for a later request.
+### 查询缺失的照片时，窗口不再卡死
+- `library.missing`（控制通道和 `mcp --connect`）过去在绘制窗口的线程上查看每张照片的文件，因此对于网络共享上含数十万张照片的图库，应用会有好几分钟没有响应。现在，文件在后台检查：活动列表中的“缺失的照片”一行会显示文件计数，点按其 × 可停止检查；检查结束后，请求会得到与以前相同的列表。在此期间的第二个请求会共用正在进行的检查。如果调用方不再等待（控制服务器给每个请求 60 秒），只要照片此后没有变化，它在十分钟内再次请求时就会得到那次检查的结果，而不会再次遍历网络共享；否则会重新检查文件。如果在检查文件期间照片发生变化（导入添加了一些，另一些被移除、移到“最近删除”或重新链接），结果会略去不再适用的照片，期间添加的照片不在这次检查之内，并且该结果不会保留给之后的请求。
 
-### Choose where a Lightroom catalog goes
-- File ▸ Import Lightroom Catalog… now asks first: merge the catalog's photos, collections and edits into the library open now, or create a new library for them, named after the catalog and placed next to the open library (both can be changed). LightCraft opens the new library, then imports the catalog into it. Cancel does nothing. Open Library… on a Lightroom catalog goes through the same choice.
-- To import as before without the question, choose Settings ▸ General ▸ When importing a Lightroom catalog ▸ Always merge into the open library, or tick Don't ask again in the window. Ask where to import it brings the question back.
+### 选择 Lightroom 目录导入到哪里
+- 文件 → 导入 Lightroom 目录… 现在会先询问：是将目录中的照片、收藏夹和编辑合并到当前打开的图库，还是为它们新建一个图库。新图库以目录命名，放在当前打开的图库旁边（两者均可更改）。LightCraft 会打开新图库，然后将目录导入其中。“取消”不会执行任何操作。对 Lightroom 目录使用“打开图库…”时，也会经过同样的选择。
+- 如果想像以前一样不经询问直接导入，请选择 设置 → 常规 → 导入 Lightroom 目录时 → 始终合并到当前打开的图库，或在该窗口中勾选“不再询问”。选择“询问导入位置”可恢复询问。
 
-### Choose which library opens at launch
-- Settings ▸ General ▸ **At launch**: *Open the last library* (as before) or *Ask me*. With *Ask me*, LightCraft starts with a window listing your recent libraries: each one's name, the folder it is in and when you last opened it. One that is gone (moved, renamed, on a disconnected drive), can't be read or no longer holds a library is greyed out with the reason. Each one is checked in the background, showing *Checking…* until it answers (and that the drive isn't answering after 5 s), so the list never waits on a network share that is offline or a disk that has to wake up; File ▸ Open Recent Library uses the same answers (it greys out only libraries that are gone). Making the list only looks: it never locks or writes anything in your libraries, so one that another program has open is reported, with who has it, when you press **Open**, and the window stays. The last library is selected; **Open** (or Return, or a double-click) opens it, **Open Another…** asks for a folder, **New Library…** makes one, **Quit** (or Esc) quits. ↑ and ↓ move through the list.
-- Holding Alt (Option on a Mac) as the window appears shows the same list once, over the library that opened: open another one from it, or press Esc to keep working where you were. On a Mac, an Option key held from before LightCraft starts is only noticed once it changes, so press it as the window appears.
-- `--library` and `LIGHTCRAFT_LIBRARY` still decide the library when given, and `lightcraft-cli` never asks.
-- File ▸ Open Recent Library ▸ **Remove from List** forgets one library, and the launch window's **Remove from List** does the same. Only the entry goes: the library and its photos stay where they are. Agents use `app.recentLibraries {remove: path}`; its list now also says when each library was last opened (`lastOpened`).
-- Photos dropped on the window while the list (or the window of a library that couldn't open) is up wait for the library you open and are imported into it, as files given on the command line are; presets dropped then are refused with a note, since they belong to a library.
+### 选择启动时打开哪个图库
+- 设置 → 常规 → **启动时**：*打开上次的图库*（与以前相同）或 *询问我*。选择 *询问我* 时，LightCraft 启动后会显示一个窗口，列出你最近使用的图库：每个图库的名称、所在文件夹和你上次打开它的时间。已不存在（已移动、已重命名、位于已断开的磁盘上）、无法读取或其中不再有图库的项目会显示为灰色，并附原因。每一项都在后台检查，得到响应之前显示 *正在检查…*（超过 5 秒则显示磁盘没有响应），因此列表绝不会等待离线的网络共享或需要唤醒的磁盘；文件 → 打开最近的图库 使用同样的检查结果（它只将已不存在的图库显示为灰色）。生成列表时只会查看：绝不会锁定你的图库，也不会向其中写入任何内容，因此如果某个图库已被其他程序打开，会在你按下 **打开** 时提示，并说明是谁打开了它，窗口则保持打开。上次的图库处于选中状态；**打开**（或按 Return，或连按）会打开它，**打开其他…** 会要求选择文件夹，**新建图库…** 会新建一个图库，**退出**（或按 Esc）会退出。按 ↑ 和 ↓ 可在列表中移动。
+- 窗口出现时按住 Alt（Mac 上为 Option），会在已打开的图库上方显示一次同样的列表：可以从中打开另一个图库，或按 Esc 在原处继续工作。在 Mac 上，如果在 LightCraft 启动前就已按住 Option 键，则要等到该键的状态改变后才会被识别，因此请在窗口出现时再按。
+- 指定了 `--library` 或 `LIGHTCRAFT_LIBRARY` 时，仍由它们决定打开哪个图库；`lightcraft-cli` 绝不会询问。
+- 文件 → 打开最近的图库 → **从列表中移除** 可去掉某个图库的记录，启动窗口中的 **从列表中移除** 作用相同。移除的只是列表中的条目：图库及其照片都留在原处。智能体可使用 `app.recentLibraries {remove: path}`；其列表现在还会给出每个图库上次打开的时间（`lastOpened`）。
+- 在显示该列表（或图库无法打开时的窗口）期间，拖放到窗口中的照片会等到你打开图库后再导入其中，与命令行中指定的文件相同；此时拖放的预设会被拒绝并附说明，因为预设属于图库。
 
-### Editing a smart album made from an album keeps the album
-- A smart album saved from the view of an album stays limited to that album when you edit its rules and press OK. It used to match the whole library afterwards, because the rules dialog has no album field and replaced the album along with the rules.
-### Drag photos from the filmstrip
-- You can now drag a photo from the filmstrip onto the sidebar, as you can from the grid: onto an album, a folder or a keyword. Dragging a selected photo takes the whole selection; dragging one that isn't selected takes just that photo and selects it. In the Compare view, a photo that isn't selected is dragged alone and the selection, the active photo and the two photos on screen stay as they were. Clicking a filmstrip photo works as before: outside Compare it selects the photo, and in Compare a plain click puts the photo into the active side.
-### Dropping photos on a folder or album that shares its name
-- When photos are dragged onto a Folders row and another folder has the same name (two folders called `Home` on different disks), the label at the pointer, the Move Photos question and the message afterwards name the folder it is in, for example `Home (/Volumes/Archive/Photos)`, so you can tell which one you are about to move them into. Long parent paths keep their last names behind `…/`, unless that would read like another folder's path of the same name (a mirror on another disk): then the whole path is shown. A name that nothing else uses stays as it was, except that a network share's row is now named as the Folders list shows it (`photos on tokyo`) instead of by the last part of its mount path.
-- Photos dropped on an album that shares its name with an album in another folder say so too (`Garden (Travel 2026)`). Two albums with the same name in the same place have nothing to tell them apart by and keep the plain name.
+### 编辑由相册创建的智能相册后，仍限定于该相册
+- 从某个相册的视图保存的智能相册，在你编辑其规则并按下“确定”后，仍限定于该相册。过去，编辑后它会匹配整个图库，因为规则对话框没有相册字段，会将相册连同规则一起替换。
+### 从胶片窗格拖动照片
+- 现在可以像在网格中一样，将照片从胶片窗格拖到边栏中：拖到相册、文件夹或关键字上。拖动已选中的照片会带上所有选中的照片；拖动未选中的照片只会带上该照片，并将其选中。在比较视图中，拖动未选中的照片时只会拖动它本身，所选照片、当前照片和屏幕上的两张照片都保持不变。点按胶片窗格中照片的效果与以前相同：在比较视图之外会选中该照片；在比较视图中，普通点按会将该照片放入当前一侧。
+### 将照片拖放到重名的文件夹或相册
+- 将照片拖到“文件夹”中的某一行时，如果另有同名文件夹（不同磁盘上的两个 `Home` 文件夹），指针处的标签、“移动照片”询问以及之后的消息都会注明它所在的文件夹，例如 `Home (/Volumes/Archive/Photos)`，让你分清照片即将移入哪一个。较长的上级路径会在 `…/` 之后保留最后几级名称，除非这样看起来会与另一个同名文件夹的路径一样（另一个磁盘上的镜像）：此时会显示完整路径。没有重名的名称保持不变，只是网络共享的行现在按“文件夹”列表中显示的方式命名（`photos on tokyo`），而不是使用其挂载路径的最后一部分。
+- 将照片拖放到相册时，如果另一个文件夹中有同名相册，也会这样注明（`Garden (Travel 2026)`）。同一位置的两个同名相册没有可以区分的信息，因此仍只显示名称。
 
-### Panel layout messages, face recognition prompts and the second window's title in your language
-- The messages shown when a panel layout cannot be restored or a panel move is not applied, the face recognition prompts (the banner and the name box's offer, with their buttons), the "Face recognition is on" and "is installed" messages, and the title of the second window are now in the interface language in all 17 languages. They stayed in English before. So did "The download failed", shown under a denoise or face recognition model's download when the download gives no reason.
+### 面板布局消息、人脸识别提示和第二个窗口的标题以你的语言显示
+- 无法恢复面板布局或面板移动未生效时显示的消息、人脸识别提示（横幅和名称框中的建议，以及它们的按钮）、“人脸识别已开启”和“已安装”消息，以及第二个窗口的标题，现在都以界面语言显示，涵盖全部 17 种语言。过去它们始终为英文。“下载失败”也是如此：当下载没有给出原因时，它会显示在降噪或人脸识别模型的下载下方。
 
 ## 2026-10-22
 
-### The crash log moved to the settings folder
-- The desktop app keeps `lightcraft-panics.log` in its settings folder now, next to `logs/`, instead of the system temp folder (issue #2572). On Linux and FreeBSD every user shares that folder, so someone else could create the file first to read what LightCraft wrote there, or plant a link that made it write into another file. A `--memory` session, `LIGHTCRAFT_NO_PREFS` and an empty `LIGHTCRAFT_CONFIG_DIR` keep no crash log; panics still go to standard error.
-- An empty or relative `HOME`, `APPDATA` or `XDG_CONFIG_HOME` no longer puts the settings folder (and the crash log and logs in it) under the folder LightCraft was started from: it is ignored (`XDG_CONFIG_HOME` then gives way to `HOME`), and with no usable one there is no settings folder: panics then go to standard error only.
+### 崩溃日志移到设置文件夹
+- 桌面应用现在将 `lightcraft-panics.log` 保存在其设置文件夹中，与 `logs/` 放在一起，而不是系统临时文件夹（issue #2572）。在 Linux 和 FreeBSD 上，所有用户共用该临时文件夹，因此其他人可以抢先创建该文件，以读取 LightCraft 写入的内容，或放置一个链接，使 LightCraft 写入另一个文件。`--memory` 会话、`LIGHTCRAFT_NO_PREFS` 和空的 `LIGHTCRAFT_CONFIG_DIR` 不保存崩溃日志；崩溃信息仍会输出到标准错误。
+- `HOME`、`APPDATA` 或 `XDG_CONFIG_HOME` 为空或为相对路径时，设置文件夹（以及其中的崩溃日志和日志）不再位于启动 LightCraft 时所在的文件夹下：这样的值会被忽略（`XDG_CONFIG_HOME` 此时让位于 `HOME`）；如果没有可用的值，就没有设置文件夹：此时崩溃信息只输出到标准错误。
 
-### Exports don't create a photo's sidecar
-- Saving an export, a preset or any other file as `IMG_1.xmp` or `IMG_1.jpg.xmp` in the folder of the library photo `IMG_1.jpg` is now refused when no sidecar is there yet, as writing over an existing one already was. The library would have read the new file back as that photo's edits.
+### 导出不会创建照片的附属文件
+- 在图库照片 `IMG_1.jpg` 所在的文件夹中，将导出文件、预设或任何其他文件保存为 `IMG_1.xmp` 或 `IMG_1.jpg.xmp`，现在即使那里还没有附属文件也会被拒绝；覆盖现有的附属文件原本就会被拒绝。否则，图库会将新文件当作该照片的编辑重新读取。
 
-### Dodge and burn with the brush on the photo itself
-- With the mask overlay hidden (O, View ▸ Show Mask Overlay or the eye beside Masks, or after a mask slider hid it), the brush stroke you are painting is no longer drawn in the overlay colour while you hold the button, so the photo stays visible as you dodge and burn (issue #2549). The stroke's effect still appears when you let go. With the overlay shown, the stroke is tinted as before; a colour overlay at opacity 0 leaves it untinted too.
+### 用画笔直接在照片上减淡和加深
+- 蒙版叠加隐藏时（按 O、视图 → 显示蒙版叠加 或“蒙版”旁的眼睛图标，或在蒙版滑块将其隐藏之后），按住鼠标按钮绘制的画笔描边不再以叠加颜色显示，因此在减淡和加深时照片始终可见（issue #2549）。描边的效果仍在松开按钮后显示。显示叠加时，描边与以前一样着色；不透明度为 0 的颜色叠加同样不会为其着色。
 
 ### 可靠性
-- Opening a library no longer writes through a link left at the lock's owner note (`catalog.lock.owner`): the link is removed and a new note made in its place, so the file it pointed to is never changed (as for the catalog's temporary files, issue #1502).
+- 打开图库时，不再通过锁的占用记录（`catalog.lock.owner`）处遗留的链接写入：会移除该链接并在原处新建记录，因此链接指向的文件绝不会被更改（与目录的临时文件相同，issue #1502）。
 
-### Keys reach text fields and the shortcut editor on macOS
-- While a text field has focus, the native menu now lets go of the keys the field needs (`G`, the digits `0`–`9`, `P`, `U` and the like), and while Keyboard Shortcuts is recording a key it lets go of all of them (⌘, and ⌘Q in the LightCraft menu too), except the system's own items (Hide LightCraft ⌘H, Hide Others ⌥⌘H, Close Window ⌘W and Minimize ⌘M) and the two keys of the Help menu (⌘/ and F1). Before, the menu item kept its key on macOS, so the key could still run the menu command instead of reaching the field or the editor. The keys come back on the menu items when the field loses focus or recording ends; the menu's order, checkmarks and enabled state are unchanged.
+### 在 macOS 上，按键可传到文本字段和快捷键编辑器
+- 文本字段获得焦点时，原生菜单现在会让出该字段需要的按键（`G`、数字 `0`–`9`、`P`、`U` 等）；“键盘快捷键”正在录制按键时，会让出所有按键（包括 LightCraft 菜单中的 ⌘, 和 ⌘Q），但系统自身的菜单项（隐藏 LightCraft ⌘H、隐藏其他 ⌥⌘H、关闭窗口 ⌘W 和最小化 ⌘M）以及“帮助”菜单的两个按键（⌘/ 和 F1）除外。过去，在 macOS 上菜单项会保留其按键，因此按键仍可能执行菜单命令，而不是传到字段或编辑器。字段失去焦点或录制结束后，这些按键会回到菜单项上；菜单的顺序、勾选标记和启用状态不变。
 
-### Find the grid shortcut in View
-- Photo Grid and Square Grid now show the grid-cycle shortcut (G by default) in the View menu. The hints follow shortcut changes; clicking a menu row still selects that grid (issue #2500).
+### 在“视图”菜单中查看网格快捷键
+- “照片网格”和“正方形网格”现在会在“视图”菜单中显示循环切换网格的快捷键（默认为 G）。提示会随快捷键的更改而更新；点按菜单行仍会选择相应的网格（issue #2500）。
 
-### GPX track logs read escaped values correctly
-- Coordinates, elevations and times in a GPX track can contain XML character references such as `&#53;`. LightCraft now decodes those characters before parsing values, reports malformed or undeclared references as an error, and keeps CDATA literal. Auto-Tag places photos at the track position represented by their capture time.
+### 正确读取 GPX 轨迹日志中的转义值
+- GPX 轨迹中的坐标、海拔和时间可以包含 XML 字符引用，例如 `&#53;`。LightCraft 现在会先解码这些字符再解析数值，将格式错误或未声明的引用报告为错误，并保持 CDATA 原样不变。“自动标记”会将照片放在其拍摄时间所对应的轨迹位置。
 
 ## 2026-10-21
 
-### Settings window
-- Settings is one size on every tab and stays where it is as you go through them; before, each tab made its own size and the tabs moved under the pointer. The tabs stay in place while a long page scrolls (in a very short LightCraft window, where the page has too little room to scroll by itself, the tabs and the page scroll together), a page that goes on below shows a scroll handle without the pointer on it, and each page remembers where it was scrolled to, also when Settings is closed and opened again.
-- Nothing in Settings runs off the side any more. A row with more choices than fit (the languages on General) wraps onto further lines and a long label wraps in its column, where both used to widen the window: in a small LightCraft window the labels and the Close button of General ended up off screen.
-- The Slideshow tab is one column like the other tabs, with the slide preview first, instead of a column beside the preview that made Settings much wider on that tab. The preview stays above the page while it scrolls, so pointing at a template further down still shows it there (in a very short window it scrolls with the page instead). Pointing at a template no longer pushes its rows out from under the pointer, and the Export buttons wrap.
-- A long folder (General ▸ Library ▸ Location, the folder Auto Import watches, the smart previews folder, a monitor profile's file) is shortened to its last folders ("…/Pictures/Library") on one line; rest the pointer on it for the whole path.
-### One star rating control
-- The stars in the bottom bar, the Info panel and the filter bar are now one shared control, and the badges on grid cells, filmstrip thumbnails and the Compare caption use the same drawing. Hovering a star in the filter bar now previews the rating like the others do, and with a star focused (Tab), ← and → lower and raise the rating.
-### Progress looks the same everywhere
-- Download, scan, denoise and activity progress now use one bar that fills the width it is given, with its text on it, and a gentle sweep while the amount of work isn't known yet. Waits that only said "Selecting…", "Waiting to start…" or "Installing…" now show a small turning arc beside the text, and a thumbnail still being made shows a quiet placeholder that fits the theme in the grid, the filmstrip and Compare. Screen readers hear a progress indicator with its percentage.
-### Menu names that say what they are
-- Switches in the menus are named for what they show, with the check mark saying whether it is on: Filmstrip ✓, Focus Point ✓, Clipping ✓, Photo Counts ✓, Mask Overlay ✓ instead of Show Focus Point ✓. No two commands share a name any more: View ▸ Detail is now Detail View (the Edit section Detail keeps its name), Window ▸ Edit is Edit Panel, and Compare Before and After is Before/After Side by Side, next to Split and Top/Bottom.
-- The preview cache command has one name, Discard Preview Cache, in File ▸ Previews and in the toast that confirms it. Keyboard shortcuts are unchanged.
-### Dropping files shows what will happen
-- While files are dragged over the window, it dims and a card says what dropping will do: review the photos and folders for import, import the presets, or open the face model. If a dialog is open, the card asks you to close it first, and a drop is refused with a message instead of replacing the dialog. The same goes while an import is running, and in the web version.
-- The import review of a finished scan (a drop, or File ▸ Import) no longer replaces a dialog you opened in the meantime; it opens as soon as that dialog is closed.
-- Photos and folders dropped on the window now open the same import review as File ▸ Import, so you pick add, copy or move, the destination and a preset before anything is imported. Settings ▸ Import ▸ "Import dropped files without review" brings back the old behaviour of importing at once.
-- In the web version, a dropped file the browser can't read, or that can't be imported, now shows a message instead of failing silently.
-- For scripts: `ui.dropFiles` hovers files over the window or drops them, as the operating system does.
-### Counting many smart albums is faster
-- Counting every smart album at once (the numbers in the Albums list, and the `albums.list` command) now works out an album that other smart albums test (“album is …”) once for the whole library, instead of again for every album that tests it. On a synthetic library of 312,000 photos with 77 smart albums, 51 of them testing one shared album, the full count took about 14 s instead of about 23 s on a heavily loaded machine; the rest is the text rules of the albums themselves. The counts are the same as before, including for albums that loop through each other.
+### 设置窗口
+- 设置窗口在每个标签页上大小一致，切换标签页时位置不变；过去，每个标签页各有自己的大小，标签会在指针下移动。长页面滚动时，标签保持原位（如果 LightCraft 窗口很矮，页面没有足够空间单独滚动，则标签和页面一起滚动）；下方还有内容的页面，即使指针不在上面也会显示滚动条；每个页面都会记住滚动到的位置，关闭设置窗口再打开后也是如此。
+- 设置窗口中的内容不再超出侧边。选项过多、一行放不下时（“常规”中的语言选项）会换行，较长的标签也会在自己的列中换行；过去两者都会撑宽窗口：LightCraft 窗口较小时，“常规”的标签和“关闭”按钮会跑到屏幕之外。
+- “幻灯片放映”标签页与其他标签页一样改为单列，幻灯片预览排在最前；过去是在预览旁另设一列，使设置窗口在该标签页上宽出许多。页面滚动时，预览保持在页面上方，因此将指针停在靠下的模板上时，仍会在那里显示该模板（窗口很矮时，预览会随页面一起滚动）。将指针停在模板上时，各行不再从指针下移开，“导出”按钮也会换行。
+- 较长的文件夹路径（常规 → 图库 → 位置、“自动导入”监视的文件夹、智能预览文件夹、显示器配置文件的路径）会缩短为最后几级文件夹（“…/Pictures/Library”），显示在一行中；将指针停在上面可查看完整路径。
+### 统一的星级控件
+- 底部栏、信息面板和筛选栏中的星标现在共用同一个控件，网格单元格、胶片窗格缩略图和比较视图说明中的标记也采用相同的绘制方式。悬停在筛选栏的星标上，现在会像其他位置一样预览星级；星标获得焦点时（按 Tab），按 ← 和 → 可降低和提高星级。
+### 各处的进度显示样式一致
+- 下载、扫描、降噪和活动的进度现在使用同一种进度条：它会填满可用宽度，文字显示在条上，工作量尚不清楚时会有柔和的扫动效果。过去只显示“正在选择…”、“等待启动…”或“正在安装…”的等待状态，现在会在文字旁显示一个旋转的小圆弧；仍在生成的缩略图，在网格、胶片窗格和比较视图中会显示与主题相配的素净占位图。屏幕阅读器会读出进度指示器及其百分比。
+### 菜单名称清楚表明其内容
+- 菜单中的开关现在以其显示的内容命名，并用勾选标记表示是否开启：“胶片窗格 ✓”、“对焦点 ✓”、“溢出警告 ✓”、“照片数量 ✓”、“蒙版叠加 ✓”，而不是“显示对焦点 ✓”。不再有两个命令同名：视图 → 细节 现在为“详细视图”（编辑面板中的“细节”板块保留原名），窗口 → 编辑 现在为“编辑面板”，“比较修改前和修改后”现在为“修改前/修改后左右排列”，与“分屏”和“上下排列”并列。
+- 预览缓存命令现在只有一个名称，即“清除预览缓存”，在 文件 → 预览 和确认该操作的提示消息中都是如此。键盘快捷键不变。
+### 拖放文件时会显示将执行的操作
+- 将文件拖到窗口上方时，窗口会变暗，并有一张卡片说明放下后会执行什么操作：检查要导入的照片和文件夹、导入预设，或打开人脸模型。如果有对话框打开，卡片会要求你先将其关闭，此时放下文件会被拒绝并显示消息，而不会替换该对话框。导入正在运行时，以及在网页版中，也是如此。
+- 扫描完成后的导入检查（通过拖放或 文件 → 导入）不再替换你在此期间打开的对话框；该对话框一关闭，导入检查就会打开。
+- 拖放到窗口中的照片和文件夹，现在会打开与 文件 → 导入 相同的导入检查，因此在导入任何内容之前，你可以选择添加、复制或移动，以及目标位置和预设。设置 → 导入 → “不经检查直接导入拖入的文件”可恢复立即导入的旧行为。
+- 在网页版中，如果浏览器无法读取拖放的文件，或该文件无法导入，现在会显示消息，而不是悄无声息地失败。
+- 对于脚本：`ui.dropFiles` 可像操作系统一样，将文件悬停在窗口上方或放下。
+### 统计大量智能相册更快
+- 一次统计所有智能相册时（“相册”列表中的数字，以及 `albums.list` 命令），被其他智能相册引用的相册（“相册是…”）现在对整个图库只计算一次，而不再为每个引用它的相册重新计算。在含 312,000 张照片和 77 个智能相册（其中 51 个引用同一个相册）的模拟图库中，在负载很重的电脑上，完整统计约需 14 秒，而过去约为 23 秒；其余时间用于相册自身的文本规则。计数与以前相同，彼此循环引用的相册也不例外。
 
-### Cleaner thumbnails in the grid
-- With Settings ▸ Interface ▸ Grid ▸ Ratings & flags set to Stars on hover (the default, which used to read "When rated or hovered"), a photo now shows its stars and its edited mark only while the pointer is on it or it is selected. Before, every rated photo wore the badge bar, which in a mostly rated library made it look like Always. Pick and reject flags and colour labels stay on every thumbnail. Always and Never work as before.
+### 网格中的缩略图更简洁
+- 设置 → 界面 → 网格视图 → 星级和旗标 设为“悬停时显示星级”（默认设置，过去的名称为“已评级或悬停时”）时，现在只有当指针位于照片上或照片被选中时，才会显示其星级和已编辑标记。过去，每张已评级的照片都带有标记栏，在大部分照片已评级的图库中，看起来就像设为“始终”。留用和排除旗标以及颜色标签仍会显示在每个缩略图上。“始终”和“从不”的效果与以前相同。
 
-### Searching a big library keeps up with your typing
-- Typing in the library search stalls less on a library of hundreds of thousands of photos. The search used to lower-case a photo's file name, title, caption, camera, lens, location, format, every keyword and the names of the people on its faces again for each photo and each letter you typed. It now keeps that text, makes it the first time you search, and keeps it up to date as you edit titles, captions, keywords, people and file names. Smart albums with a Text rule keep their own text the same way, made the first time such an album is counted or shown. Which photos match is unchanged. On a test library of 312 000 photos, finding the photos for a word took about 50 ms where it took 120 to 160 ms. The first search makes the text, which takes a fraction of a second and about 32 MB of memory at that size; a Text rule's text is another 33 MB. Searches with `camera:`, `lens:` or `name:` gain less (about 70 ms became about 60 ms).
-### Selection rings you can see in the light themes
-- The active photo's white outline vanished on Silver and Paper's light grid, and told the active photo from the other selected ones by lightness alone. Now the active photo has a heavier ring (3 pt, with a thin line against the photo so it also shows on a white one) and the other selected photos a lighter one (1.5 pt), in colours each theme picks to stand out from its grid. The filmstrip rings its photos the same way, and so do Compare, Reference and Survey (where the ring is the only sign of the active photo) and the People view's chosen person.
-### Smart albums open and count faster on large libraries
-- A smart album that tests another smart album and also a file path or other text (for example "in Rejects, and the path contains …") now checks the quick rules first and the slow ones last, so most photos are ruled out before the other album is asked about them. The photos in the album and their order are the same, and the rules still show in the order you wrote them. (A library whose smart albums test each other in a circle, which LightCraft doesn't let you make, or test each other 32 deep, keeps testing the rules as written.) On a 312,000-photo test library, opening 51 such albums in turn went from about 19 s to about 5.8 s (about 377 ms to 113 ms each; a busy machine, so rough numbers).
-### A count never covers a name in the sidebar
-- In the left panel, the count of a deeply indented row (a folder, keyword or album) no longer prints over its icon and name when the panel is narrow. It follows the name, wholly past the panel's edge, and scrolling sideways reaches it; so does the colour dot of a labelled folder. A row with room for its name keeps its count at the edge, as before.
+### 搜索大型图库时能跟上你的键入速度
+- 在含数十万张照片的图库中，键入搜索内容时的卡顿更少。过去，你每键入一个字母，搜索都会针对每张照片，重新将其文件名、标题、说明、相机、镜头、位置、格式、每个关键字和人脸对应的人名转换为小写。现在它会保留这些文本：在你首次搜索时生成，并在你编辑标题、说明、关键字、人物和文件名时保持更新。带有“文字”规则的智能相册也以同样方式保留自己的文本，在首次统计或显示该相册时生成。匹配的照片不变。在含 312 000 张照片的测试图库中，查找某个词对应的照片约需 50 毫秒，而过去需要 120 至 160 毫秒。首次搜索会生成文本，在这一规模下需要几分之一秒和约 32 MB 内存；“文字”规则的文本另需 33 MB。使用 `camera:`、`lens:` 或 `name:` 的搜索提升较小（从约 70 毫秒降到约 60 毫秒）。
+### 浅色主题中也清晰可见的选中边框
+- 过去，当前照片的白色轮廓在“银色”和“纸张”的浅色网格上会消失，而且只靠明暗来区分当前照片和其他选中的照片。现在，当前照片使用较粗的边框（3 pt，紧贴照片处还有一条细线，因此在白色照片上也能看清），其他选中的照片使用较细的边框（1.5 pt），颜色由各主题选取，以便在其网格上清晰突出。胶片窗格以同样方式为照片加上边框，比较视图、参考视图和筛选视图（那里只靠边框表示当前照片）以及人物视图中选定的人物也是如此。
+### 大型图库中，智能相册的打开和统计更快
+- 如果智能相册既检查另一个智能相册，又检查文件路径或其他文本（例如“在‘排除的照片’中，且路径包含…”），现在会先检查较快的规则，最后检查较慢的规则，因此在检查另一个相册之前，大部分照片已被排除。相册中的照片及其顺序不变，规则仍按你编写的顺序显示。（如果图库中的智能相册彼此循环引用（LightCraft 不允许你这样创建），或相互引用深达 32 层，则仍按编写的顺序检查规则。）在含 312,000 张照片的测试图库中，依次打开 51 个此类相册从约 19 秒降到约 5.8 秒（每个从约 377 毫秒降到 113 毫秒；电脑当时较忙，因此只是粗略数字）。
+### 边栏中的计数不再遮住名称
+- 在左侧面板中，当面板较窄时，缩进较深的行（文件夹、关键字或相册）的计数不再叠印在其图标和名称上。计数会跟在名称之后，完全位于面板边缘之外，横向滚动即可看到；带颜色标签的文件夹的颜色圆点也是如此。如果行中放得下名称，计数仍与以前一样位于边缘。
 
-### Dialog buttons say what they do
-- The confirm button in dialogs now names its action instead of "OK": Create for a new album, smart album, folder or preset, Rename for photos, albums, keywords, people and presets, Create Stacks for Auto-Stack, Change Time for Capture Time, Copy and Paste for settings, and Export 12 Photos in the Export dialog. Rename Photos now explains what its Tags button lists and what happens on disk, instead of pointing at the button. Contact Sheet, Auto-Stack and Slideshow Export no longer say "1 photos" or "1 stacks". The Import review's Move button counts photos that are in Recently Deleted apart, since they are restored and their files stay where they are: "Move 2 Photos · Restore 1 Photo".
+### 对话框按钮直接写明操作
+- 对话框中的确认按钮现在以其操作命名，而不是“确定”：新建相册、智能相册、文件夹或预设时为“创建”；重命名照片、相册、关键字、人物和预设时为“重命名”；自动堆叠时为“创建堆叠”；编辑拍摄时间时为“更改时间”；复制和粘贴设置时为“复制”和“粘贴”；“导出”对话框中为“导出 12 张照片”。“重命名照片”现在会说明其“标签”按钮列出哪些内容，以及磁盘上会发生什么，而不只是指向该按钮。照片小样、自动堆叠和幻灯片放映导出不再出现“1 photos”或“1 stacks”这样的写法。导入检查中的“移动”按钮会单独计算位于“最近删除”中的照片，因为这些照片会被恢复，其文件则留在原处：“移动 2 张照片 · 恢复 1 张照片”。
 
-### The same marks on every thumbnail
-- The filmstrip's thumbnails now carry what the grid's do: a virtual copy has its "Copy N" tag, so a copy and its master tell apart; the stack badge can be clicked to expand or collapse the stack, with the same tooltip (now translated); the colour label is a dot, and the grid's photo-shaped placeholder stands in until the picture is drawn.
-- A thumbnail that can't be drawn shows a warning icon instead of a bare "!". Hover it to read why, and where to go: right-click ▸ Locate Missing File… when the original is gone, Reload from Disk otherwise.
-- In the Photo Grid a colour label is no longer a tinted band over the bottom of the picture; it is the dot in the row of marks, as in the Square Grid and the filmstrip.
-- On a narrow thumbnail (a portrait photo at the smallest size) the marks no longer run over the photo's edge: the copy tag drops its name, the edited mark goes, five stars become one star and the number, and what still doesn't fit is left out; the stack badge sheds its icon and then the "1/" of "1/12". Nothing is painted outside the photo. The Preview pill sits above the marks on the filmstrip too, and steps aside for the stack badge. In the Photo Grid, which has no tinted surround, the label dot is kept before the stars on a narrow photo and stays when ratings and flags are turned off.
-- The filmstrip now dims rejected photos as the grid does, and in the grid the dim sits under the marks, so the red reject flag stays clear. Right-clicking the stack badge opens the photo's menu.
-- Screen readers say "rating 3 of 5" in every language, instead of building "stars" from an English plural.
+### 所有缩略图使用相同的标记
+- 胶片窗格的缩略图现在带有与网格相同的标记：虚拟副本带有“副本 N”标签，因此可以区分副本与主照片；点按堆叠标记可展开或折叠堆叠，并带有相同的工具提示（现已翻译）；颜色标签显示为圆点；在图片绘制完成之前，会显示与网格相同的照片形状占位图。
+- 无法绘制的缩略图现在会显示警告图标，而不再只是一个“!”。悬停在上面可查看原因以及处理方法：原始文件已不存在时，右键点按 → 定位缺失的文件…；其他情况使用“从磁盘重新读取”。
+- 在照片网格中，颜色标签不再是图片底部的着色条带，而是标记行中的圆点，与正方形网格和胶片窗格相同。
+- 在较窄的缩略图上（最小尺寸下的竖幅照片），标记不再超出照片边缘：副本标签会省略名称，已编辑标记会隐去，五颗星变为一颗星加数字，仍放不下的则不显示；堆叠标记会先去掉图标，再去掉“1/12”中的“1/”。任何内容都不会绘制到照片之外。在胶片窗格中，“预览”胶囊标签也位于这些标记上方，并会为堆叠标记让位。照片网格的缩略图周围不着色，因此在较窄的照片上，颜色标签圆点会优先于星级保留，并且在关闭星级和旗标时仍会显示。
+- 胶片窗格现在会像网格一样将排除的照片调暗；在网格中，调暗效果位于标记之下，因此红色的排除旗标依然清晰。右键点按堆叠标记会打开照片的菜单。
+- 屏幕阅读器在每种语言中都会读出“星级 3（共 5 级）”，而不再根据英文复数形式拼出“stars”。
 
-### Find photos whose file is in the library twice
-- Smart albums and the library filter have a new rule, File ▸ Same Content as Another Photo. It finds the photos whose file has the same content as another photo's, under another name or in another folder, such as a copy made with Photo ▸ Duplicate. Virtual copies don't count, and neither do photos in Recently Deleted or only browsed in Local. An album with the rule keeps its count up to date as copies are deleted, restored or removed.
-- The rule needs the library to have recorded each file's content. Photos added by an import have it; photos taken over from a Lightroom catalog don't until you run Photo ▸ Reload from Disk on them, so they match nothing until then, even when their files are identical.
+### 查找文件在图库中出现两次的照片
+- 智能相册和图库筛选新增一条规则：文件 → 与另一张照片内容相同。它会查找文件内容与另一张照片相同、但名称不同或位于其他文件夹的照片，例如用 照片 → 创建副本 生成的副本。虚拟副本不计算在内，“最近删除”中的照片以及仅在“本地”中浏览过的照片也不计算在内。使用该规则的相册，会在副本被删除、恢复或移除时保持计数更新。
+- 该规则需要图库已记录每个文件的内容。通过导入添加的照片有此记录；从 Lightroom 目录导入的照片则没有，需要先对其执行 照片 → 从磁盘重新读取，因此在此之前，即使文件完全相同，它们也不会匹配任何照片。
 
-### Menus that fit the screen
-- The View menu is down from 63 rows to 36, so it opens without scrolling on a laptop's menu bar. Its overlays, before/after and slideshow items sit in submenus: Loupe Overlay, Before/After, Mask Overlay (every overlay mode and colour, with the current one checked), Crop Overlay and Slideshow.
-- The panel toggles (My Photos Panel, Right Panel, Sidebar Sections, Photo Counts, Filmstrip, Histogram, Navigator) moved to the Window menu. Photo ▸ Metadata gathers the metadata commands, including Metadata Preset, Save Metadata to File and Detect Faces.
-- File no longer lists Discard Preview Cache twice (it is one command), View no longer lists Choose and Layout Image twice, and every command has a fixed place instead of sitting in a pile at the end of its menu.
-- Keyboard shortcuts are unchanged.
+### 菜单可在屏幕上完整显示
+- “视图”菜单从 63 行减少到 36 行，因此在笔记本电脑的菜单栏中打开时无需滚动。其中的叠加、修改前/修改后和幻灯片放映项目现在位于子菜单中：“放大视图叠加”、“修改前/修改后”、“蒙版叠加”（包含每种叠加模式和颜色，当前项带有勾选标记）、“裁剪叠加”和“幻灯片放映”。
+- 面板开关（我的照片面板、右侧面板、边栏分区、照片数量、胶片窗格、直方图、导航器）移到了“窗口”菜单。照片 → 元数据 汇集了元数据命令，包括“元数据预设”、“将元数据保存到文件”和“检测人脸”。
+- “文件”菜单不再重复列出“清除预览缓存”（它是同一个命令），“视图”菜单不再重复列出“选择”和“布局图像”，每个命令都有固定位置，而不是堆在菜单末尾。
+- 键盘快捷键不变。
 ### HDR 与全景合并的重采样更锐利
 - 合并照片（HDR 和全景）时改用更锐利的滤镜重采样（由双线性改为 Lanczos-3）。过去将照片移动半个像素，会损失三分之一最精细的细节；现在能保留大部分细节，并且在裁剪高光等锐利边缘周围不会出现光晕。
 
@@ -793,17 +793,17 @@
 - 从参考视图切换图库时，会转到网格，而不是空的参考画布。切换被拒绝或失败时，参考照片和对比的两张照片都会保留。
 - `photo.setReference` 会拒绝不是照片 ID 的 `id`（字符串、负数或小数），而不是固定活动照片；只有缺少 `id` 或其为 null 时才表示活动照片。
 
-### Edit Capture Time leaves a capture time it can't read as it was
-- A capture time that is cut short, has seconds that aren't digits or has text after it (a Lightroom catalog's capture time is copied as it is) is no longer shifted into a clean-looking wrong time: Edit Capture Time leaves the photo as it was and says so, and its preview says the photo's time can't be read instead of previewing a wrong one. `photo.setCaptureTime` counts those photos as `unreadable`. Set date & time still repairs such a photo selected on its own; with other photos selected it says why it can't move them by the same amount. When the dialog can't make a change (a time that isn't a date, a shift past year 9999), it now says why and stays open, instead of closing.
+### “编辑拍摄时间”会原样保留无法读取的拍摄时间
+- 如果拍摄时间不完整、秒数不是数字或后面带有文字（Lightroom 目录中的拍摄时间会原样复制），不再将其偏移成看似正常的错误时间：“编辑拍摄时间”会使照片保持原样并加以说明，其预览会提示无法读取该照片的时间，而不是预览错误的时间。`photo.setCaptureTime` 会将这些照片计为 `unreadable`。单独选中这样的照片时，“设置日期和时间”仍可修复它；同时选中其他照片时，会说明为何无法以相同的量移动它们。当对话框无法进行更改时（时间不是有效日期，或偏移后晚于公元 9999 年），现在会说明原因并保持打开，而不是关闭。
 
-### Month names in folder and file name templates
-- Date templates take the month by name: `%B` gives January, `%b` gives Jan. Import ▸ Folders ▸ Custom template… `{date:%Y}/{date:%B}` files photos into 2026/January, 2026/February…, the layout many existing libraries already use. The names are English in every interface language, so folders don't change when the language does. Rename Photos and export file names take them too.
+### 文件夹和文件名模板中的月份名称
+- 日期模板可使用月份名称：`%B` 得到 January，`%b` 得到 Jan。在 导入 → 文件夹 → 自定义模板… 中使用 `{date:%Y}/{date:%B}`，会将照片归入 2026/January、2026/February…，这是许多现有图库已在使用的布局。无论界面使用哪种语言，这些名称都是英文，因此切换语言时文件夹不会改变。“重命名照片”和导出文件名也支持它们。
 
 ## 2026-10-20
 
-### Windows: photos follow the monitor's colour profile
-- On Windows, photos are now shown through the colour profile Windows assigns to the monitor the window is on (Settings ▸ System ▸ Display ▸ Color profile, Color Management, or a calibrator's profile), while no monitor profile is chosen in Settings ▸ Display. Before, they were shown as sRGB, so a wide-gamut monitor showed them oversaturated and a calibration was ignored unless you picked the profile by hand. Moving the window to another monitor, or changing the profile in Windows, is followed within about a second.
-- While Windows manages colour itself (HDR on, or Auto Color Management on Windows 11), photos stay sRGB: Windows converts them for the monitor then. Settings ▸ Display ▸ **Use Screen Profile** goes back to this after choosing a profile by hand. See [display profiles](display-profiles.md).
+### Windows：照片跟随显示器的颜色配置文件
+- 在 Windows 上，如果未在 设置 → 显示 中选择显示器配置文件，照片现在会通过 Windows 为窗口所在显示器指定的颜色配置文件显示（Windows 的 设置 → 系统 → 屏幕 → 颜色配置文件、“颜色管理”，或校准工具的配置文件）。过去照片按 sRGB 显示，因此在广色域显示器上会过饱和，而且除非你手动选择配置文件，否则校准会被忽略。将窗口移到另一台显示器，或在 Windows 中更改配置文件后，约一秒内就会随之切换。
+- 当 Windows 自行管理颜色时（开启了 HDR，或在 Windows 11 上开启了“自动颜色管理”），照片保持 sRGB：此时由 Windows 为显示器转换照片。手动选择配置文件后，设置 → 显示 → **使用屏幕配置文件** 可恢复上述行为。请参阅[显示配置文件](display-profiles.md)。
 
 ### 智能相册检查“文件路径”规则更快
 - 智能相册的“文件路径”规则（包含、不包含、是、不是、开头为、结尾为、为空、不为空）不再为每张照片生成新文本。在含 312,000 张照片的模拟图库中，“包含”或“不包含”规则每轮约需 17 毫秒，而过去约为 62 毫秒，快了约 3.5 倍，匹配的照片不变；其中约 6 毫秒只是读取路径。含有 A–Z 以外字母的路径和规则文本仍按原来的方式比较。
@@ -821,8 +821,8 @@
 ### 逐个恢复隐藏的本地位置
 - 从“本地”中移除多个位置后，“显示 N 个隐藏位置”现在会列出它们，可以逐个恢复（也可使用“全部恢复”）。过去该行会一次恢复所有隐藏位置（issue #2114）。
 
-### Rating in a filtered view keeps your place
-- When a filter shows only one-star photos and you take the star off a photo, it leaves the view and the photo after it is now selected, so you carry on from where you were (issue #2312). The same goes for flags and colour labels, in Picks and in smart albums. Before, the photo stayed selected although the grid no longer showed it, and → or Auto Advance jumped back to the first photo of the view. With Auto Advance on, or with Shift+0–5, you land on the photo after it: no photo is skipped.
+### 在筛选后的视图中评级时保持当前位置
+- 如果筛选条件只显示一星照片，而你去掉了某张照片的星级，该照片会离开视图，现在会选中它后面的照片，因此你可以从原来的位置继续（issue #2312）。对于旗标和颜色标签，以及在“留用”和智能相册中，也是如此。过去，尽管网格不再显示该照片，它仍处于选中状态，按 → 或使用“自动前进”会跳回视图中的第一张照片。开启“自动前进”或使用 Shift+0–5 时，会转到该照片后面的照片：不会跳过任何照片。
 
 ## 2026-10-18
 
@@ -843,17 +843,17 @@
 
 ## 2026-10-17
 
-### Short Epson and Mamiya raws are refused
-- An Epson ERF or Mamiya MEF whose raw strip runs past the end of the file is now an error on import (issue #2119). Before, the header probe trusted the declared strip length and sized its sample buffer from it, so a few KB of file could make it allocate gigabytes.
+### 拒绝数据不完整的 Epson 和 Mamiya RAW
+- 如果 Epson ERF 或 Mamiya MEF 的原始数据条带超出文件末尾，导入时现在会报错（issue #2119）。过去，文件头探测会信任所声明的条带长度，并据此确定样本缓冲区的大小，因此几 KB 的文件就可能使其分配数 GB 内存。
 
 ## 2026-10-16
 
-### Nikon D750, D780 and D90 colour profiles from one library
-- Raws from the Nikon D750, D780 and D90 now start from a built-in colour profile, made with `lightcraft-cli calibrate` from about 300 photos per camera (about 100 for the D90, all shot with the Standard Picture Control), with the camera's tone curve. Colours that one photo shows only a little of, and shadows you push up, keep the camera's colour instead of whatever that photo's own fit learned.
+### 来自同一图库的 Nikon D750、D780 和 D90 颜色配置文件
+- Nikon D750、D780 和 D90 的 RAW 现在以内置的颜色配置文件为起点，该文件用 `lightcraft-cli calibrate` 由每款相机约 300 张照片生成（D90 约 100 张，均以“标准”优化校准拍摄），并带有相机的色调曲线。照片中只少量出现的颜色，以及你提亮的阴影，会保持相机的颜色，而不是该照片自身拟合所得到的颜色。
 
-### Dark raws keep their camera's colour and tone
-- A raw whose camera JPEG is too dark (or too colourless) to fit a look to no longer drops its camera profile's colour for the dull neutral fallback: it keeps the profile's colour, with the JPEG's tone curve when one fits, else the default tone curve. Photos of profiled cameras that were underexposed and pushed back up keep their colour: on NIKON D780 frames 3.7 EV under with a local profile, from about 40% of the properly exposed frame's colourfulness to about 95%.
-- `lightcraft-cli calibrate` now also learns the camera's tone curve from all the photos it reads, and a profile made with it carries the curve. A photo of that camera follows its own JPEG's curve as far as that JPEG shows it and the camera's curve beyond, so an underexposed shot pushed back up matches a properly exposed one in brightness instead of coming out 4–7 L* darker. Profiles made before keep working; refit them to get the curve.
+### 较暗的 RAW 保持相机的颜色和色调
+- 如果 RAW 的相机 JPEG 过暗（或颜色过少），以致无法据此拟合外观，该 RAW 不再舍弃相机配置文件的颜色而改用暗淡的中性后备外观：它会保留配置文件的颜色，如果 JPEG 的色调曲线可以拟合，则使用该曲线，否则使用默认色调曲线。对于有配置文件的相机，曝光不足后再提亮的照片会保持颜色：在使用本地配置文件、曝光不足 3.7 EV 的 NIKON D780 照片上，色彩鲜艳度从正常曝光照片的约 40% 提高到约 95%。
+- `lightcraft-cli calibrate` 现在还会从读取的所有照片中学习相机的色调曲线，用它生成的配置文件会带有该曲线。该相机的照片会在自身 JPEG 所呈现的范围内遵循该 JPEG 的曲线，超出部分则遵循相机的曲线，因此曝光不足后再提亮的照片，亮度与正常曝光的照片一致，而不是暗 4–7 L*。以前生成的配置文件仍可使用；重新拟合即可获得该曲线。
 
 ### “同步文件夹”会显示正在列出文件夹内容
 - 含有数万张照片的文件夹，尤其是位于网络共享上的，可能需要几分钟才能列完，然后“同步文件夹”才开始检查照片。过去，活动列表中的这一行会一直停在“0 / 64085”，进度条空着，好像已经停住。现在它会显示目前已列出多少文件夹和文件，进度条会自行移动，随后再统计已检查的照片。对话框也显示同样的内容。
@@ -862,8 +862,8 @@
 ### 导入大型图库时照片网格能跟上进度
 - 向大型图库导入照片时，网格会在每一批到达时直接加入，而不再重新读取视图中的每张照片：约 180,000 张照片时，每批会让窗口卡顿十分之一秒，并在整个导入过程中反复发生。更改单张照片的拍摄时间或裁剪也更快了。
 
-### Menu paths without boxes
-- Messages that name a menu path, such as "View → Clear Filters to see all" or the External Editing help in Settings, showed a box between the menu names: the interface font has no glyph for the small triangle used there (issue #1950). They use → now, as the translations already did, and so do these notes. The remove mark of each filter under "+N more" was a box too; it is an × now.
+### 菜单路径中不再出现方框
+- 注明菜单路径的消息（例如“视图 → 清除筛选 可查看全部”或“设置”中的“外部编辑”帮助），过去会在菜单名称之间显示方框：界面字体没有那里所用小三角形的字形（issue #1950）。现在它们使用 →，与各译文原有的做法相同，这份更新说明也是如此。“+N 个”下每个筛选条件的移除标记过去也是方框；现在为 ×。
 
 ## 2026-10-15
 
@@ -941,7 +941,7 @@
 ### 连接存储卡时导入
 - 设置 → 导入 → 相机和存储卡 中新增一个选项，可在连接相机或存储卡后立即打开导入检查，与 文件 → 从设备导入 打开的相同。默认关闭。如果 LightCraft 启动时卡已插入，则不会询问；如果有对话框打开或导入正在运行，则会等到其结束。
 
-### Local folders
+### 本地文件夹
 - 被App删除（或移动）的照片不再留在本地文件夹中，每次查看都加载失败并记录错误（issue #1392）：在之后的会话中再次浏览该文件夹时，它们会被排除。你已评级、加旗标或编辑过的照片会保留并标记为缺失，以免丢失更改；“我的照片”中的照片不受影响。
 
 ### 全分辨率全景
@@ -1011,9 +1011,9 @@
 - 在 macOS 上，通过“窗口”菜单缩放窗口，或在缩放后调整大小时，系统不会通知 LightCraft，因此它根据窗口大小判断，不确定时就视为当前大小的普通窗口：下次打开时大小与离开时相同，但不是缩放状态。通过“窗口”菜单缩放、同时程序坞位于屏幕侧边时，或缩放前窗口已与屏幕同宽时，就会如此。连按顶栏缩放的窗口会恢复为缩放状态。反过来，如果手动将窗口拖到与屏幕同宽、且几乎同高，则视为缩放状态。
 - 对于脚本：用 `ui.resize` 设置的大小会像其他大小一样被记住，因此需要特定大小的脚本应自行设置。
 
-### Keyword List: a keyword shows that one inside it is applied
-- In the Keyword List (right panel ▸ Keywords), a keyword whose box is empty now carries a dot in it when the selected photos have a keyword inside it, at any depth: with `Places › Italy › Rome` on a photo, `Places` and `Italy` show the dot and `Rome` the tick. A folded keyword no longer hides that something in it is applied. Resting on the box names what is inside.
-- The tick and the dash are as they were, and are about the keyword itself: all of the selected photos have it, or some do. A keyword the photos have themselves shows that, not the dot. A click on the box still gives the keyword itself to the selected photos.
+### 关键字列表：关键字会显示其下级关键字已应用
+- 在关键字列表（右侧面板 → 关键字）中，如果所选照片具有某个关键字之下任意层级的关键字，而该关键字的方框为空，方框中现在会显示一个圆点：照片带有 `Places › Italy › Rome` 时，`Places` 和 `Italy` 显示圆点，`Rome` 显示勾选标记。关键字折叠时，也能看出其中有关键字已应用。将指针停在方框上会列出其中的关键字。
+- 勾选标记和短横线与以前相同，表示的是关键字本身的状态：所选照片全部具有该关键字，或只有部分具有。照片自身具有的关键字会显示这些标记，而不是圆点。点按方框仍会将该关键字本身赋予所选照片。
 
 ### HDR 合并保留镜头校正
 - 使用 照片 → 照片合并 → HDR 生成的 HDR，现在会保留照片自带的镜头校正（Sony、松下和徕卡的校正，以及某些 DNG 自带的校正，例如无人机照片）：镜头校正 → 启用镜头校正 会像校直原照片一样校直它。在此之前合并的 HDR 没有该校正；请重新合并。
@@ -1179,14 +1179,14 @@
 - 如果照片在磁盘上没有文件夹（演示照片，或网页版浏览器保存中的照片），或其文件夹缺失（已移动、磁盘已拔出），则不会导出，而会单独报错并指明该照片。
 - 该选择会保存在导出预设和“使用上次设置导出”中。智能体可向 `app.export` 传入`destinationMode: "sameAsOriginal"`（或 `"specificFolder"`）；此时不需要 `dir`。
 
-### Alt/Option-drag previews
-- Hold Alt (Option on macOS) while dragging Exposure, Highlights or Whites to see which areas clip to white: the photo turns black, fully clipped areas show white and areas clipped in one or two channels show those channels' colour. Shadows and Blacks do the same for clipping to black, on white (issue #937).
-- In Detail ▸ Sharpening the same key shows Amount in greyscale, Radius and Detail as the fine detail being sharpened, and Masking as the mask: white is sharpened, black is protected. Radius and Detail don't change the render yet, so their preview stays the same while you drag them. Noise Reduction's Luminance, Detail and Contrast show the photo in greyscale.
-- The preview lasts while the key and the slider are held, and never changes the edit, its history or exports.
-- Linux: KDE Plasma (and some other desktops) move windows with Alt+drag. If Alt+drag moves the window instead, set the window manager's move modifier to Meta.
+### 按住 Alt/Option 拖动时的预览
+- 拖动“曝光度”、“高光”或“白色色阶”时按住 Alt（macOS 上为 Option），可查看哪些区域溢出为白色：照片变为黑色，完全溢出的区域显示为白色，在一个或两个通道中溢出的区域显示为这些通道的颜色。“阴影”和“黑色色阶”以同样方式显示溢出为黑色的区域，背景为白色（issue #937）。
+- 在 细节 → 锐化 中，同一按键会以灰度显示“数量”，将“半径”和“细节”显示为正在锐化的精细细节，将“蒙版”显示为蒙版：白色部分会锐化，黑色部分受保护。“半径”和“细节”目前还不会改变渲染结果，因此拖动它们时预览保持不变。“降噪”的“明亮度”、“细节”和“对比度”会以灰度显示照片。
+- 预览只在按住按键和滑块期间显示，绝不会更改编辑、其历史记录或导出结果。
+- Linux：KDE Plasma（以及其他一些桌面环境）用“Alt+拖动”移动窗口。如果“Alt+拖动”移动的是窗口，请将窗口管理器的移动修饰键设为 Meta。
 
 ### “打开图库”能识别 Lightroom 目录
-- Choosing a Lightroom Classic catalog folder in File → Open Library… (or one of its `Previews.lrdata` / `.lrcat-data` folders, or the `.lrcat`) no longer makes an empty LightCraft library inside it (issue #891). The library open now stays, and LightCraft says "This is a Lightroom catalog, not a LightCraft library" and offers **Import Lightroom Catalog…** with that catalog, or Cancel. `lightcraft-cli --library` refuses those folders too.
+- 在 文件 → 打开图库… 中选择 Lightroom Classic 目录文件夹（或其中的 `Previews.lrdata` / `.lrcat-data` 文件夹，或 `.lrcat` 文件），不再在其中创建空的 LightCraft 图库（issue #891）。当前打开的图库保持不变，LightCraft 会提示“这是 Lightroom 目录，不是 LightCraft 图库”，并提供针对该目录的 **导入 Lightroom 目录…** 或“取消”。`lightcraft-cli --library` 也会拒绝这些文件夹。
 
 ### Canon EOS R5 Mark II
 - 此前只能以“仅预览”方式打开的 Canon EOS R5 Mark II C-RAW 文件（其中超过半数，视场景）现在可以使用所有编辑工具从其传感器数据进行显影，如同相机的其他 RAW 文件。照片之前导入的照片可通过 照片 → 从磁盘重新加载 切换。
@@ -1198,7 +1198,7 @@
 - 为 `lightcraft-cli --library` 指定图库自身的文件（`catalog.snap`）时，会打开其所在文件夹，而不是报错“File exists”。
 - 智能体可使用 `app.newLibrary {path, name}`、`app.recentLibraries` 和 `app.clearRecentLibraries`。
 
-### Edit in PhotoCraft
+### 在 PhotoCraft 中编辑
 - 右键点按照片 → 在App中编辑 → 在 PhotoCraft 中编辑（或 照片 → 在App中编辑，⇧⌘E），会渲染带有你的编辑的副本，与原始照片堆叠，并在 PhotoCraft 中打开。LightCraft 会在安装程序放置的位置查找 PhotoCraft（Windows、macOS、Linux 软件包、AppImage、Flatpak）；如果未安装，会在创建副本之前告知。
 - 副本默认为 16 位 PSD，PhotoCraft 用 文件 → 保存 可直接存回该文件；回到LightCraft 时，副本会显示你保存的内容。
 - 设置 → 常规 → 外部编辑：用于 PhotoCraft 和其他编辑器的格式（PSD 或 TIFF）、色彩空间和位深度（在其他编辑器中编辑，现为 ⌥⌘E）；如果使用便携版 PhotoCraft，还可设置其位置。
@@ -1214,10 +1214,10 @@
 ### 图库排序
 - 排序键相同的照片（星级相同、同一批导入、同一秒内的连拍），现在依次按文件名和ID 排序，而不是按导入顺序。“最近添加”中同一批照片按文件名排列，自动堆叠也按文件名排列连拍，因此第一个文件为封面。
 
-### More of the rendering on the GPU
-- LUT profiles, masks with Refine Edges and soft proofing into a colour space render on the GPU (they used to send the whole render to the CPU; soft proofing to a printer or paper profile still renders on the CPU), and so do spot removal, defringe and the histogram (they used to bounce the image through the CPU mid-render). Results match the CPU within 3 levels in 8 bits (mean under half a level; `docs/gpu-pipeline.md`).
-- Grid, filmstrip, preset and profile thumbnails render on the GPU once it is ready (about a quarter faster on an RTX 5070, and the CPU stays free for decoding raws).
-- While a slider is dragged, the loupe is drawn straight from the GPU: rendering and drawing share the window's graphics device, so drafts are never copied to memory and back (`LIGHTCRAFT_GPU_WINDOW=0` turns this off).
+### 更多渲染在 GPU 上进行
+- LUT 配置文件、使用“细化边缘”的蒙版以及针对色彩空间的软打样，现在在 GPU 上渲染（过去它们会将整个渲染交给 CPU；针对打印机或纸张配置文件的软打样仍在 CPU 上渲染）；污点去除、去边和直方图也是如此（过去它们会在渲染中途让图像经 CPU 中转）。在 8 位下，结果与 CPU 的差异不超过 3 级（平均不到半级；`docs/gpu-pipeline.md`）。
+- GPU 就绪后，网格、胶片窗格、预设和配置文件的缩略图会在 GPU 上渲染（在 RTX 5070 上约快四分之一，CPU 也能腾出来解码 RAW）。
+- 拖动滑块时，放大视图直接由 GPU 绘制：渲染和绘制共用窗口的图形设备，因此草稿图像绝不会复制到内存再复制回来（`LIGHTCRAFT_GPU_WINDOW=0` 可将其关闭）。
 
 ### 大型预设集合
 - 含有数千个预设的图库（整体导入的 Lightroom 集合：11 000 个预设，42 MB 的presets.json）能保持响应。过去，每个命令都要将整个列表重新序列化，以判断是否有变化（滑块每动一下约 0.6 秒）；现在只有列表更改后才会保存，滑块每动一下约需 2 毫秒。
@@ -1283,8 +1283,8 @@
 ### Fujifilm 镜头校正
 - 59 款相机的 Fujifilm RAF 现在会应用相机保存在文件中的镜头校正：畸变（使用相机自身的缩放来填满画面）和暗角，与 Panasonic 和 Sony 文件相同。“镜头校正”配置文件控件可调整或关闭它们，DNG 导出也会保留它们。横向色差数据不会应用：我们的去马赛克已经对齐各颜色平面。详情和测量结果：`docs/fuji-lens-corrections.md`。
 
-### Appearance
-- 设置 → 界面 → 外观模式：与系统同步、深色模式或浅色模式，下方是浅色和深色主题卡片，各自预览其主题（深色：炭灰，即一直以来的外观，或午夜；浅色：银色或纸白）。新安装和现有安装都保持深色；跟随系统需自行开启。
+### 外观
+- 设置 → 界面 → 外观模式：与系统同步、深色模式或浅色模式，下方是浅色和深色主题卡片，各自预览其主题（深色：炭灰，即一直以来的外观，或午夜；浅色：银色或纸张）。新安装和现有安装都保持深色；跟随系统需自行开启。
 - 顶栏的外观按钮在自动、浅色、深色之间循环（显示器、太阳或月亮图标），视图 →外观 列出各种模式和主题。在 Linux 上，“自动”会随桌面门户的配色方案变化而变化，无需轮询。
 
 ### 添加到 Apple 照片 (macOS)
@@ -1337,7 +1337,7 @@
 - 切换到“及上级”可查看关键字及其上级关键字，切换到“将导出”可查看所选照片导出的文件会带有的关键字。
 - 关键字集的按钮和建议也随所选照片变化；输入框有剪切/复制/粘贴菜单，在涂抹工具的输入框中按 Return 会开始涂抹。
 
-### Keyword List
+### 关键字列表
 - 关键字面板末尾有关键字列表，与 Lightroom Classic 相同：列出每个关键字及其照片数量，包括还没有照片使用的关键字。你可以筛选列表，勾选关键字以赋予所选照片（短横线表示只有部分照片具有），或点按箭头查看其照片。
 - 用 + 创建关键字（可置于所选关键字之内、带同义词，并可赋予所选照片），连按可编辑，用 − 删除（需确认）。右键点按可使用更多命令：在其中创建、将新关键字置于此关键字之内、清除未使用的关键字。
 - 将关键字拖到另一个关键字上可将其嵌套，拖到列表标题上可移回顶层；从网格拖到关键字上的照片会获得该关键字。
@@ -1346,12 +1346,12 @@
 
 ### 文本字段
 - 右键点按“搜索照片”、滑块的键入值、信息面板的字段、新建相册、重命名相册、新建智能相册、重命名关键字、合并关键字等对话框的名称字段，或未命名人脸下方的名称字段，即可使用剪切、复制、粘贴和全选。在其中按 Esc 会恢复开始键入之前的文本（在信息面板中不再保存它）。在这些对话框中按 Return 现在会确认，且打开时名称已选中。更多字段将陆续支持。
-- On Windows and Linux, Ctrl+C outside a text field copies edit settings and Ctrl+V pastes them (⇧Ctrl+V: Paste Selected Settings). Ctrl+V only reaches LightCraft while the system clipboard holds text; otherwise use Edit ▸ Paste Edit Settings.
+- 在 Windows 和 Linux 上，在文本字段之外按 Ctrl+C 会复制编辑设置，按 Ctrl+V 会粘贴这些设置（⇧Ctrl+V：粘贴所选设置）。只有系统剪贴板中有文本时，Ctrl+V 才能传到 LightCraft；否则请使用 编辑 → 粘贴编辑设置。
 
-### Dialogs
+### 对话框
 - 系统信息、所有元数据和新功能的末尾只有一个“关闭”按钮，与“关于”相同，而不是“取消”和“确定”（issue #782）。
 
-### Synchronize Folder
+### 同步文件夹
 - 在边栏的“文件夹”分区中右键点按文件夹（或启动磁盘以外的磁盘）→ 同步文件夹…。会在后台扫描该文件夹及其中的文件夹，查找磁盘上新增的照片、文件已消失的照片、文件在该文件夹内被重命名或移动的照片，以及被App更改的 XMP 附属文件；然后选择要执行的操作：导入新照片并重新链接已移动的照片（默认），将缺失的照片移到“最近删除”，读取元数据更新。如果文件夹所在的磁盘未连接，会如实报告。同步在后台运行，并在活动列表中显示一行（× 可停止）；所做的一切是一个撤销步骤，不会改动磁盘上的任何文件。智能体可使用 `folder.scanChanges` 和 `folder.synchronize`。
 
 ### 文件夹颜色标签
@@ -1365,7 +1365,7 @@
 ### 高光和阴影（处理版本 2）
 - 高光和阴影会保留所调整色调中的精细细节（issue #632）：在明亮的天空上降低“高光”不再使其中的树枝、线条和纹理变得平淡，提高“阴影”会保留暗部的纹理，效果与“曝光度”相近；明暗区域之间的边缘与以前一样锐利。这是渲染处理版本 2：新照片（以及“重置”）会使用它，已编辑的照片保持原有外观，直到你选择 照片 → 更新到当前处理版本。请参阅[处理版本](process-versions.md)。
 
-### Masking
+### 蒙版
 - 在所选径向渐变的椭圆内任意位置拖动即可移动它，包括旋转过的椭圆和复合蒙版中的径向组件。边缘和旋转控制点保持原有功能，撤销一次即可还原整个拖动操作。
 
 ### 裁剪旋转
@@ -1381,7 +1381,7 @@
 
 ### AI RAW 降噪
 - “细节”中有针对单张照片的 AI 降噪开关和数量。Bayer RAW 照片使用可随时清除的缓存，预览与导出一致，并采用纯 Rust 的 CPU/GPU 推理。
-- Optional models are installed separately after accepting their terms; no weights are bundled. See [setup and limitations](denoise.md).
+- 可选模型需在接受其条款后单独安装；不附带任何权重。请参阅[设置和限制](denoise.md)。
 
 ### 图库键盘筛选
 - 颜色标签会为正方形网格和详细视图胶片窗格中的缩略图周围着色，并在照片网格中沿照片底部显示半透明色带。颜色标签确认消息使用相配的浅色。
@@ -1390,7 +1390,7 @@
 - `Shift+6–9` 设置颜色标签并前进。`Shift+P` 在照片网格和正方形网格中留用并前进；在其他视图中则打开“预设”。开启“自动前进”时，Shift 仍只移动一次。
 - 帮助 → 键盘快捷键 包含数字键的绑定。请参阅[图库快捷键](library-shortcuts.md)。
 
-### Keyboard shortcuts
+### 键盘快捷键
 - 快捷键可以编辑：帮助 → 键盘快捷键 (⌘/) 会列出所有命令并带有搜索框；点按某个快捷键，然后按新的按键（Esc 取消），× 将其移除，↺ 恢复原始设置，“全部重置”撤销所有更改。原本属于其他命令的按键会移到新命令。菜单会显示新的按键；智能体可使用 `app.setShortcut`。
 - 在“选择要复制的编辑设置”(⇧⌘C) 和“粘贴所选设置”(⇧⌘V) 中，按 Return 相当于“确定”，按 Esc 则取消（issue #735）。
 
@@ -1398,7 +1398,7 @@
 - 现在可以打开 HEIC/HEIF 照片（iPhone 和 Mac）：通过可选的 `lightcraft-heif` crate（heic-rs，纯 Rust），位于编解码器的 `heif` 功能之后——支持 8 位和 10 位、Alpha、网格图块、容器的旋转/镜像/裁剪、ICC、EXIF 和 XMP。默认关闭（HEVC 专利由分发者决定，与 PhotoCraft 相同）；官方构建会传入 `--features heif`。
 - HEIC 颜色现在与 libheif 的差异不超过一个码值（过去最多约差 10）：遵循 HEVC 码流自身的全范围/矩阵标记（iPhone 照片为全范围），色度的上采样与 libheif 相同，网格采用其图块的 ICC 配置文件，`imir` 按 libheif 写入的方式镜像。导入 HEIC 时从容器读取尺寸，而无需解码；小预览使用文件内嵌的缩略图。发行软件包（macOS、Windows、Linux、FreeBSD、Nix）现在确实包含 HEIC 支持；不含该支持的构建会在导入时对每个 `.heic`/`.heif` 报告“此构建不包含 HEIC/HEIF 支持”。
 
-### Editing
+### 编辑
 - “色调”滑块的方向现已正确（issue #188、#321）：向左增加绿色，向右增加洋红，与其轨道所示及 Lightroom 一致；Lightroom XMP 附属文件中的色调值现在也与那里的渲染一致。早期版本中保存的自定义色调现在会向相反方向偏移；请重新设置（或重新运行“自动”/白平衡选择器）。
 - DNG（以及其他带有颜色矩阵的 RAW）的白平衡，现在会像 Lightroom 一样，通过相机自身的颜色矩阵按新的白点重新显影照片，而不是在拍摄时设置的渲染结果上偏移颜色：由所选白点照亮的灰色会呈现为灰色，饱和的颜色会按相机记录的方式变化。吸管和“自动”使用相同的模型。这些照片上的自定义白平衡，渲染效果与以前略有不同。
 - 裁剪（issue #295）：“锁定”开关会在所有控制点上保持长宽比，“自定义”可使用你自己的比例（应用），将控制点拖到图像边缘时会停在那里，而不会使裁剪框变形。
@@ -1410,17 +1410,17 @@
 - “导入照片”检查窗口打开时更大，且可调整大小；其照片网格会填满窗口（issue #337）。按住 Shift 点按可勾选或取消勾选一系列照片（issue #338）。
 - 文件夹包含多种文件类型时，“导入照片”检查中每种类型各有一个开关（`ARW · 120`、`JPG · 120`）：可以只导入 RAW，而不导入旁边的 JPEG（issue #344）。
 
-### Languages
+### 语言
 - 界面现提供西班牙语（issue #371）、德语和俄语（编辑 → 语言），此外还有英语、中文（简体和繁体）、日语和巴西葡萄牙语。
 
-### Editing
+### 编辑
 - 可在任何滑块中键入精确数值（issue #322）：点按名称旁的数字，键入（`1.5`、`-20`、`5600`）并按 Return；Esc 保留旧值。
 
-### Editing
+### 编辑
 - “亮度”、“颜色”和“细节”板块标题上的眼睛图标现在会隐藏相应的调整，与“效果”、“镜头校正”、“几何”和“校准”原有的行为相同（issue #316）。
 
-### Library
-- Choosing a date under By Date or a keyword under Keywords shows those photos from All Photos, as their counts promise, instead of filtering whatever album or folder was open, which often showed nothing (issue #341). ) )
+### 图库
+- 在“按日期”下选择日期，或在“关键字”下选择关键字，现在会显示“所有照片”中的相应照片，与其计数一致，而不是对当时打开的相册或文件夹进行筛选，那样经常什么也不显示（issue #341）。
 
 ## 2026-10-07
 
@@ -1483,7 +1483,7 @@
 - XMP 预设只有在同时具有主曲线和全部三个通道曲线时，才会应用其红色/绿色/蓝色曲线，与 Lightroom 相同：只有一个通道曲线（或没有主曲线）的预设不会更改各通道。
 - 导入的 `.cube` LUT 配置文件会显示在“配置文件”菜单和配置文件浏览器中，按所在文件夹分组，重新启动后仍保留收藏状态（issue #328）。
 
-### Library
+### 图库
 - “最近删除”中的照片可以从应用中恢复：右键 → 恢复（或 永久删除），也位于照片菜单。胶片窗格也具有照片右键菜单。再次添加已在“最近删除”中的文件时，不再不再只是提示“已跳过重复项”：它会打开“最近删除”的侧边面板并选中该照片，然后说明如何恢复它、永久删除它，或重新导入。（若要重新开始编辑某张照片，可使用“重置编辑”，Cmd+Shift+R，保留照片并清除其编辑。）
 - Canon CR3 文件显示其全尺寸内嵌 JPEG（如 EOS R6 Mark III 上的 6960 × 4640），而不是1620 × 1080 预览，并连同其元数据一起导入：拍摄时间、相机、镜头、曝光、GPS 和 XMP。它们的原始数据数据尚未解码，因此仍为仅预览。对于之前导入的 CR3，照片 → 从磁盘重新加载（现位于照片菜单和照片右键菜单）会获取全尺寸预览，并补全相机元数据缺失的内容，而不改动任何已设置的项目。
 - “重命名照片”在仅更改字母大小写时绝不会覆盖另一张照片（问题 #95）：在大小写敏感卷（Linux、大小写敏感的 APFS）上，`img_1.JPG` 与 `IMG_1.JPG` 是不同照片，重命名后的照片会得到`img_1-1.JPG`；在大小写不敏感的卷上，大小写更改仍会生效。
@@ -1503,12 +1503,12 @@
 - 一个图库同时只能由一个程序打开（问题 #99）：打开 LightCraft 或 `lightcraft-cli` 已打开的图库时正在打开——在本机或共享该文件夹的其他电脑上——会说明是谁在打开（“已在 LightCraft 中打开（进程123（位于 studio-mac）"），而不是让双方同时写入、悄然丢弃彼此的编辑。崩溃绝不会让图库已锁定：该锁由操作系统持有，随程序退出而解除。
 - 如果你的图库在启动时无法打开（被其他程序占用、无法读取、位于未连接的驱动器上，由更新版本 LightCraft 写入），LightCraft 会说明情况和原因，并提供 重试、选择其他图库…、继续不保存并退出（问题 #100）。它不再静默启动一个看似已重置图库的演示会话，退出时会丢失所有内容；临时会话会一直显示横幅，并且绝不会写入你的图库。
 
-### Editing
+### 编辑
 - 可选的远程 SAM 3：原生编辑器保留在本地，通过 SSH 在 Mac 上运行“对象”、“描述”和细节推理。已保存的蒙版仍可离线渲染和导出。请参阅[远程 Metal 推理](ai-masks.md#remote-metal-inference)。
 - AI 蒙版使用 SAM 3（蒙布局板中的“对象”和“描述”）：点按对象即可选中（⌥-点按会留下一个部分选中），或输入要选择的内容（“天空”、“红色汽车”、“汽车、道路”）；两者都可与其他蒙版组合，并具有“边缘”设置，并在后台获得更清晰的放大渲染。该模型以纯 Rust 在 LightCraft 内部运行并且绝不会让窗口卡死。它是可选的，不属于 LightCraft 的一部分（Meta 的 SAM 许可，约 3.4 GB）：首次使用 AI 蒙版时，LightCraft 会在下载前征询同意，显示进度，可取消和续传，并在使用前检查文件。蒙版会保留其选区，因此无需模型即可渲染和导出。
 - 自动同步：编辑应用于每张选中的照片。自动黑白混合。自动版本。
 - 颜色范围蒙版：点按照片取样。亮度范围：范围条、平滑度、亮度映射。
-- ⌘-drag to straighten, ⇧G Guided Upright, a grid while transforming.
+- 按住 ⌘ 拖动可拉直，⇧G 为引导式 Upright，变换时显示网格。
 - Nikon NEF 从与相机自带 JPEG 匹配的色彩和色调外观开始，如同 Sony ARW，而不是灰暗、发绿的中间调渲染（问题 #150）；白平衡会相对于拍摄时的外观进行调整。12 位 NEF（如 D750、D780、D850、D7500、Z 50）不再近乎全黑或阴影死黑：其黑电平之前被以错误的单位读取。
 
 ### 查看与分享
