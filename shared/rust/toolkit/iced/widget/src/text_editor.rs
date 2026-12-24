@@ -786,19 +786,36 @@ where
                 Update::Release => {
                     state.drag_click = None;
                 }
-                Update::Scroll(lines) => {
+                Update::Scroll(delta) => {
                     let bounds = self.content.0.borrow().editor.bounds();
 
                     if bounds.height >= i32::MAX as f32 {
                         return;
                     }
 
-                    let lines = lines + state.partial_scroll;
-                    state.partial_scroll = lines.fract();
+                    let lines = match delta {
+                        mouse::ScrollDelta::Lines { y, .. } => {
+                            let lines = if y.abs() > 0.0 {
+                                y.signum() * -(y.abs() * 4.0).max(1.0)
+                            } else {
+                                0.0
+                            } + state.partial_scroll;
+                            state.partial_scroll = lines.fract();
 
-                    shell.publish(on_edit(Action::Scroll {
-                        lines: lines as i32,
-                    }));
+                            lines.trunc()
+                        }
+                        mouse::ScrollDelta::Pixels { y, .. } => {
+                            let line_height = self
+                                .line_height
+                                .to_absolute(self.text_size.unwrap_or_else(
+                                    || renderer.default_size(),
+                                ));
+
+                            -y / f32::from(line_height)
+                        }
+                    };
+
+                    shell.publish(on_edit(Action::Scroll { lines }));
                     shell.capture_event();
                 }
                 Update::InputMethod(update) => match update {
@@ -1291,7 +1308,7 @@ enum Update<Message> {
     Click(mouse::Click),
     Drag(Point),
     Release,
-    Scroll(f32),
+    Scroll(mouse::ScrollDelta),
     InputMethod(Ime),
     Binding(Binding<Message>),
 }
@@ -1351,16 +1368,7 @@ impl<Message> Update<Message> {
                 mouse::Event::WheelScrolled { delta }
                     if cursor.is_over(bounds) =>
                 {
-                    Some(Update::Scroll(match delta {
-                        mouse::ScrollDelta::Lines { y, .. } => {
-                            if y.abs() > 0.0 {
-                                y.signum() * -(y.abs() * 4.0).max(1.0)
-                            } else {
-                                0.0
-                            }
-                        }
-                        mouse::ScrollDelta::Pixels { y, .. } => -y / 4.0,
-                    }))
+                    Some(Update::Scroll(*delta))
                 }
                 _ => None,
             },

@@ -14,6 +14,13 @@ Product-specific dependencies live inside their owning product (for example,
 `products/launcher/native/launcher-backend/`), and each native App handles its
 own `--gui` argv stripping inline.
 
+The compositor decides how far a touchpad scrolls and how it glides after the
+fingers lift, as macOS does. An App moves its content by exactly the logical
+pixels it receives (`ScrollDelta::Pixels`): no factor, no display scale and no
+glide of its own. Anything that steps, such as a zoom or a volume, steps by
+distance (`ScrollDelta::PIXELS_PER_STEP`), never once per event. Apps run on
+Wayland for this, because XWayland passes on wheel notches instead of pixels.
+
 The GUI toolkit watches local configuration and state files when the session
 bus does not provide a running or activatable COSMIC settings daemon.
 

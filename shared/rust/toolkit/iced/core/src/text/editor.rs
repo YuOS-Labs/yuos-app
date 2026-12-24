@@ -87,7 +87,7 @@ pub enum Action {
     /// Scroll the [`Editor`] a certain amount of lines.
     Scroll {
         /// The amount of lines to scroll.
-        lines: i32,
+        lines: f32,
     },
 }
 

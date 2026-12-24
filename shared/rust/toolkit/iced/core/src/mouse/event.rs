@@ -54,3 +54,9 @@ pub enum ScrollDelta {
         y: f32,
     },
 }
+
+impl ScrollDelta {
+    /// The pixels that move a control by one step, as one mouse wheel notch
+    /// does.
+    pub const PIXELS_PER_STEP: f32 = 24.0;
+}

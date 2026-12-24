@@ -2,9 +2,6 @@ use iced::Task;
 use iced::mouse::ScrollDelta;
 use std::time::{Duration, Instant};
 
-// Number of scroll pixels before changing workspace
-const SCROLL_PIXELS: f32 = 24.0;
-
 // Timeout for scroll accumulation; older partial scroll is dropped
 const SCROLL_TIMEOUT: Duration = Duration::from_millis(100);
 
@@ -43,7 +40,10 @@ impl DiscreteScrollState {
     /// Accumulate delta with a timer
     pub fn update(&mut self, delta: ScrollDelta) -> DiscreteScrollDelta {
         let (x, y) = match delta {
-            ScrollDelta::Pixels { x, y } => (x / SCROLL_PIXELS, y / SCROLL_PIXELS),
+            ScrollDelta::Pixels { x, y } => (
+                x / ScrollDelta::PIXELS_PER_STEP,
+                y / ScrollDelta::PIXELS_PER_STEP,
+            ),
             ScrollDelta::Lines { x, y } => (x, y),
         };
 

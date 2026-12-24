@@ -376,16 +376,30 @@ where
                 if state.keyboard_modifiers.control() =>
             {
                 if cursor.is_over(layout.bounds()) {
-                    let delta = match *delta {
-                        mouse::ScrollDelta::Lines { x: _, y } => y,
-                        mouse::ScrollDelta::Pixels { x: _, y } => y,
-                    };
+                    let steps =
+                        match *delta {
+                            mouse::ScrollDelta::Lines { x: _, y } => {
+                                if y < 0.0 { -1 } else { 1 }
+                            }
+                            mouse::ScrollDelta::Pixels { x: _, y } => {
+                                state.scrolled_steps +=
+                                    y / mouse::ScrollDelta::PIXELS_PER_STEP;
+                                let steps = state.scrolled_steps.trunc();
+                                state.scrolled_steps -= steps;
 
-                    if delta < 0.0 {
-                        let _ = decrement(current_value).map(change);
-                    } else {
-                        let _ = increment(current_value).map(change);
-                    }
+                                steps as i32
+                            }
+                        };
+
+                    let _ = (0..steps.abs())
+                        .try_fold(current_value, |value, _| {
+                            if steps < 0 {
+                                decrement(value)
+                            } else {
+                                increment(value)
+                            }
+                        })
+                        .map(change);
 
                     shell.capture_event();
                 }
@@ -562,8 +576,9 @@ where
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 struct State {
     is_dragging: bool,
     keyboard_modifiers: keyboard::Modifiers,
+    scrolled_steps: f32,
 }
