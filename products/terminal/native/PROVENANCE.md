@@ -8,9 +8,8 @@ at `0a7fd0c26bf2`; the package declares GPL-3.0-only.
 The original license, copyright notices, translations, themes, screenshots,
 icons, Debian/Nix/build inputs, password integration and unit tests remain.
 
-The original native Cargo.lock, upstream libcosmic/file-chooser libraries,
-alacritty terminal and cosmic-text renderer graph are retained. This does not
-substitute the OS's applet toolkit patches or remove the default renderer.
+The upstream file-chooser library, alacritty terminal and cosmic-text renderer
+graph are retained. libcosmic is the fork in `shared/rust/toolkit`.
 SDK bindings come from the checked-in `yuos-sdk/rust`.
 Native MCP compiles the existing Terminal command implementation into the
 binary through a private library adapter. No OS provider, capability authority,

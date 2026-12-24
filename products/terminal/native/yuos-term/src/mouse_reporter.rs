@@ -3,9 +3,7 @@ use cosmic::{
     iced::{Event, keyboard::Modifiers, mouse::Button},
 };
 
-use crate::terminal::Terminal;
-
-const SCROLL_SPEED: u32 = 3;
+const SCROLL_SPEED: i32 = 3;
 
 #[derive(Default)]
 pub struct MouseReporter {
@@ -181,19 +179,7 @@ impl MouseReporter {
         let (lines_x, lines_y) = match delta {
             ScrollDelta::Lines { x, y } => (x as i32, y as i32),
             ScrollDelta::Pixels { x, y } => {
-                //Accumulate change
-                self.accumulated_scroll_x += x / term_cell_width;
-                self.accumulated_scroll_y += y / term_cell_height;
-
-                //Resolve lines crossed
-                let lines_x = self.accumulated_scroll_x as i32;
-                let lines_y = self.accumulated_scroll_y as i32;
-
-                //Subtract accounted lines from accumulators
-                self.accumulated_scroll_x -= lines_x as f32;
-                self.accumulated_scroll_y -= lines_y as f32;
-
-                (lines_x, lines_y)
+                self.cells_crossed(x / term_cell_width, y / term_cell_height)
             }
         };
 
@@ -238,23 +224,38 @@ impl MouseReporter {
 
     //Emulate mouse wheel scroll with up/down arrows. Using mouse spec uses
     //scroll-back and scroll-forw actions, which moves whole windows like page up/page down.
-    pub fn report_mouse_wheel_as_arrows(
-        terminal: &Terminal,
+    pub fn mouse_wheel_arrows(
+        &mut self,
         term_cell_width: f32,
         term_cell_height: f32,
         delta: ScrollDelta,
-    ) {
-        let (_delta_x, delta_y) = match delta {
-            ScrollDelta::Lines { x, y } => (x, y),
-            ScrollDelta::Pixels { x, y } => (x / term_cell_width, y / term_cell_height),
-        };
-        //Send delta_y * SCROLL_SPEED number of Up/Down arrows
-        for _ in 0..(delta_y.abs() as u32 * SCROLL_SPEED) {
-            if delta_y > 0.0 {
-                terminal.input_no_scroll(b"\x1B[A".as_slice())
-            } else if delta_y < 0.0 {
-                terminal.input_no_scroll(b"\x1B[B".as_slice())
+    ) -> impl Iterator<Item = &'static [u8]> + use<> {
+        let arrows = match delta {
+            ScrollDelta::Lines { x: _, y } => y as i32 * SCROLL_SPEED,
+            //An arrow scrolls one line
+            ScrollDelta::Pixels { x, y } => {
+                self.cells_crossed(x / term_cell_width, y / term_cell_height)
+                    .1
             }
-        }
+        };
+        let code: &[u8] = if arrows > 0 { b"\x1B[A" } else { b"\x1B[B" };
+
+        std::iter::repeat_n(code, arrows.unsigned_abs() as _)
+    }
+
+    fn cells_crossed(&mut self, cells_x: f32, cells_y: f32) -> (i32, i32) {
+        //Accumulate change
+        self.accumulated_scroll_x += cells_x;
+        self.accumulated_scroll_y += cells_y;
+
+        //Resolve lines crossed
+        let lines_x = self.accumulated_scroll_x as i32;
+        let lines_y = self.accumulated_scroll_y as i32;
+
+        //Subtract accounted lines from accumulators
+        self.accumulated_scroll_x -= lines_x as f32;
+        self.accumulated_scroll_y -= lines_y as f32;
+
+        (lines_x, lines_y)
     }
 }

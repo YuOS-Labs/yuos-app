@@ -14,6 +14,7 @@ use cosmic::iced::{
     Alignment, Border, Color, ContentFit, Length, Point, Rectangle, Size, Subscription, Vector,
     padding, stream, window,
 };
+use cosmic::scroll::DiscreteScrollState;
 use cosmic::widget::menu::action::MenuAction;
 use cosmic::widget::{self, DndDestination, DndSource, Id, RcElementWrapper, Widget, space};
 use cosmic::{Element, cosmic_theme, font, theme};
@@ -2120,8 +2121,7 @@ pub enum Message {
     WindowDrag,
     WindowToggleMaximize,
     ColumnResizeStart(ListColumn, f32),
-    ZoomIn,
-    ZoomOut,
+    ZoomScroll(ScrollDelta),
     HighlightDeactivate(usize),
     HighlightActivate(usize),
     DirectorySize(PathBuf, DirSize),
@@ -3115,6 +3115,7 @@ pub struct Tab {
     desktop_layout: DesktopLayout,
     desktop_grid: Cell<Option<DesktopGrid>>,
     desktop_drop: Option<(f64, f64)>,
+    zoom_scroll: DiscreteScrollState,
 }
 
 async fn calculate_dir_size(path: &Path, controller: Controller) -> Result<u64, OperationError> {
@@ -3243,6 +3244,7 @@ impl Tab {
             desktop_layout: DesktopLayout::load(),
             desktop_grid: Cell::new(None),
             desktop_drop: None,
+            zoom_scroll: DiscreteScrollState::default(),
         }
     }
 
@@ -5029,11 +5031,17 @@ impl Tab {
             Message::WindowToggleMaximize => {
                 commands.push(Command::WindowToggleMaximize);
             }
-            Message::ZoomIn => {
-                commands.push(Command::Action(Action::ZoomIn));
-            }
-            Message::ZoomOut => {
-                commands.push(Command::Action(Action::ZoomOut));
+            Message::ZoomScroll(delta) => {
+                let steps = match delta {
+                    ScrollDelta::Lines { y, .. } => isize::from(y > 0.0) - isize::from(y < 0.0),
+                    ScrollDelta::Pixels { .. } => self.zoom_scroll.update(delta).y,
+                };
+                let action = if steps > 0 {
+                    Action::ZoomIn
+                } else {
+                    Action::ZoomOut
+                };
+                commands.extend((0..steps.abs()).map(|_| Command::Action(action)));
             }
             Message::DirectorySize(path, dir_size) => {
                 let location = Location::Path(path);
@@ -7916,24 +7924,7 @@ pub fn dir_size_subscription(item: &Item) -> Option<Subscription<Message>> {
 }
 
 pub fn respond_to_scroll_direction(delta: ScrollDelta, modifiers: &Modifiers) -> Option<Message> {
-    if !modifiers.control() {
-        return None;
-    }
-
-    let delta_y = match delta {
-        ScrollDelta::Lines { y, .. } => y,
-        ScrollDelta::Pixels { y, .. } => y,
-    };
-
-    if delta_y > 0.0 {
-        return Some(Message::ZoomIn);
-    }
-
-    if delta_y < 0.0 {
-        return Some(Message::ZoomOut);
-    }
-
-    None
+    modifiers.control().then_some(Message::ZoomScroll(delta))
 }
 
 fn text_editor_class(

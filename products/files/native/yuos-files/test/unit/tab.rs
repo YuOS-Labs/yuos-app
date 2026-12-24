@@ -8,7 +8,7 @@ use log::{debug, trace};
 use tempfile::TempDir;
 use test_log::test;
 
-use super::{Location, Message, Tab, respond_to_scroll_direction, scan_path};
+use super::{Action, Command, Location, Message, Tab, respond_to_scroll_direction, scan_path};
 use crate::app::test_utils::{
     NAME_LEN, NUM_DIRS, NUM_FILES, NUM_HIDDEN, NUM_NESTED, assert_eq_tab_path, empty_fs,
     eq_path_item, filter_dirs, read_dir_sorted, simple_fs, tab_click_new,
@@ -263,12 +263,24 @@ fn tab_goprev_moves_backward_in_history() -> io::Result<()> {
     Ok(())
 }
 
+// The zoom actions of 10 scroll events of y logical pixels each
+fn tab_zoom_scroll(y: f32) -> io::Result<Vec<Action>> {
+    let (_fs, mut tab) = tab_click_new(NUM_FILES, NUM_NESTED, NUM_DIRS, NUM_NESTED, NAME_LEN)?;
+    Ok((0..10)
+        .filter_map(|_| {
+            respond_to_scroll_direction(ScrollDelta::Pixels { x: 0.0, y }, &Modifiers::CTRL)
+        })
+        .flat_map(|message| tab.update(message, Modifiers::CTRL))
+        .filter_map(|command| match command {
+            Command::Action(action) => Some(action),
+            _ => None,
+        })
+        .collect())
+}
+
 #[test]
 fn tab_scroll_up_with_ctrl_modifier_zooms() -> io::Result<()> {
-    let message_maybe =
-        respond_to_scroll_direction(ScrollDelta::Pixels { x: 0.0, y: 1.0 }, &Modifiers::CTRL);
-    assert!(message_maybe.is_some());
-    assert!(matches!(message_maybe.unwrap(), Message::ZoomIn));
+    assert_eq!(tab_zoom_scroll(4.0)?, [Action::ZoomIn]);
     Ok(())
 }
 
@@ -284,10 +296,7 @@ fn tab_scroll_up_without_ctrl_modifier_does_not_zoom() -> io::Result<()> {
 
 #[test]
 fn tab_scroll_down_with_ctrl_modifier_zooms() -> io::Result<()> {
-    let message_maybe =
-        respond_to_scroll_direction(ScrollDelta::Pixels { x: 0.0, y: -1.0 }, &Modifiers::CTRL);
-    assert!(message_maybe.is_some());
-    assert!(matches!(message_maybe.unwrap(), Message::ZoomOut));
+    assert_eq!(tab_zoom_scroll(-4.0)?, [Action::ZoomOut]);
     Ok(())
 }
 

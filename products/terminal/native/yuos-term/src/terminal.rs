@@ -1186,10 +1186,7 @@ impl Terminal {
         x: u32,
         y: u32,
     ) {
-        let term_lock = self.term.lock();
-        let mode = term_lock.mode();
-
-        if mode.contains(TermMode::SGR_MOUSE) {
+        if self.term.lock().mode().contains(TermMode::SGR_MOUSE) {
             let codes = self.mouse_reporter.sgr_mouse_wheel_scroll(
                 self.size().cell_width,
                 self.size().cell_height,
@@ -1203,12 +1200,22 @@ impl Terminal {
                 self.notifier.notify(code);
             }
         } else {
-            MouseReporter::report_mouse_wheel_as_arrows(
-                self,
-                self.size().cell_width,
-                self.size().cell_height,
-                delta,
-            );
+            self.scroll_arrows(delta);
+        }
+    }
+
+    pub fn scroll_arrows(&mut self, delta: ScrollDelta) {
+        let Size {
+            cell_width,
+            cell_height,
+            ..
+        } = self.size;
+        let arrows = self
+            .mouse_reporter
+            .mouse_wheel_arrows(cell_width, cell_height, delta);
+
+        for arrow in arrows {
+            self.input_no_scroll(arrow);
         }
     }
 }
