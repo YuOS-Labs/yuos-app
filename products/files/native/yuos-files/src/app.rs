@@ -6217,11 +6217,13 @@ impl Application for App {
                 return clipboard::write_data(contents);
             }
             Message::CopyPath(entity_opt) => {
-                let paths = self.selected_paths(entity_opt);
-                let path_strings: Vec<String> =
-                    paths.into_iter().map(|p| p.display().to_string()).collect();
-                let text = path_strings.join("\n");
-                return clipboard::write(text);
+                // A folder typed into the address bar can be relative.
+                let paths: Vec<String> = self
+                    .selected_paths(entity_opt)
+                    .map(|path| std::path::absolute(&path).unwrap_or(path))
+                    .map(|path| path.display().to_string())
+                    .collect();
+                return clipboard::write(paths.join("\n"));
             }
             Message::CopyTo(entity_opt) => {
                 let selected_paths: Box<[_]> = self.selected_paths(entity_opt).collect();

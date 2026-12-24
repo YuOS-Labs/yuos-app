@@ -418,11 +418,8 @@ pub fn context_menu<'a>(
                 children.push(context_divider());
                 children.push(menu_item(fl!("rename"), Action::Rename));
                 children.push(menu_item(fl!("cut"), Action::Cut));
-                if modifiers.shift() && !modifiers.control() {
-                    children.push(menu_item(fl!("copy-path"), Action::CopyPath));
-                } else {
-                    children.push(menu_item(fl!("copy"), Action::Copy));
-                }
+                children.push(menu_item(fl!("copy"), Action::Copy));
+                children.push(menu_item(fl!("copy-path"), Action::CopyPath));
                 // Should this simply bypass trash and remove the shortcut?
                 children.push(menu_item(fl!("move-to-trash"), Action::Delete));
                 let action_items = context_action_items(selected, selected_dir);
@@ -469,11 +466,8 @@ pub fn context_menu<'a>(
                     children.push(menu_item(fl!("rename"), Action::Rename));
                     children.push(menu_item(fl!("cut"), Action::Cut));
                 }
-                if modifiers.shift() && !modifiers.control() {
-                    children.push(menu_item(fl!("copy-path"), Action::CopyPath));
-                } else {
-                    children.push(menu_item(fl!("copy"), Action::Copy));
-                }
+                children.push(menu_item(fl!("copy"), Action::Copy));
+                children.push(menu_item(fl!("copy-path"), Action::CopyPath));
                 if selected_mount_point == 0 {
                     children.push(menu_item(fl!("move-to"), Action::MoveTo));
                 }
