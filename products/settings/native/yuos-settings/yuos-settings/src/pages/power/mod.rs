@@ -404,9 +404,6 @@ impl Page {
                 {
                     tracing::error!("failed to set suspend on ac time: {}", err)
                 }
-                if let Err(err) = crate::shell_config::sync_idle() {
-                    tracing::error!("failed to apply idle times: {}", err)
-                }
             }
             Message::SuspendOnBatteryTimeChange(time) => {
                 let time = time.map(|x| x.as_millis() as u32);
@@ -415,9 +412,6 @@ impl Page {
                     .set_suspend_on_battery_time(&self.idle_config, time)
                 {
                     tracing::error!("failed to set suspend on battery time: {}", err)
-                }
-                if let Err(err) = crate::shell_config::sync_idle() {
-                    tracing::error!("failed to apply idle times: {}", err)
                 }
             }
             Message::LidCloseOnAcChange(i) => {

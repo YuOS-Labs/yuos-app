@@ -58,8 +58,7 @@ fn idle_choice(
         move |index| {
             Config::new(IDLE, 1)
                 .and_then(|config| config.set(key, values[index]))
-                .map_err(|why| why.to_string())?;
-            shell_config::sync_idle()
+                .map_err(|why| why.to_string())
         },
     )
 }
