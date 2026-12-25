@@ -18,6 +18,22 @@ pub fn ink(theme: &Theme, alpha: f32) -> Color {
     }
 }
 
+/// What windows are filled with, as chosen in Settings.
+#[must_use]
+pub fn ground(theme: &Theme) -> Color {
+    theme.cosmic().bg_color().into()
+}
+
+/// What lies on the ground, such as cards and dialogs.
+#[must_use]
+pub fn card(theme: &Theme) -> Color {
+    if theme.cosmic().is_dark {
+        mix(ground(theme), Color::WHITE, 0.045)
+    } else {
+        Color::WHITE
+    }
+}
+
 /// The fill of a control at rest and under the pointer.
 #[must_use]
 pub fn field(theme: &Theme, hovered: bool) -> Color {

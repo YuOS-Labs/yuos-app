@@ -8,7 +8,7 @@ pub mod portal;
 pub mod style;
 
 mod material;
-pub use material::{FIELD_RADIUS, accent, field, ink, lit, mix};
+pub use material::{FIELD_RADIUS, accent, card, field, ground, ink, lit, mix};
 
 use cosmic_config::{CosmicConfigEntry, config_subscription};
 use cosmic_theme::{Component, LayeredTheme, Spacing, ThemeMode};
