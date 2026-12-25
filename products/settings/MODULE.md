@@ -71,7 +71,10 @@ and is not an MCP operation.
 **Notifications** uses the protected Settings transport to
 edit the owner's notification channels and scheduled quiet hours. Quiet-hour
 times are stored and displayed in UTC; durable DND remains separate from
-temporary popup mute.
+temporary popup mute. The switches of the apps that have notified are kept in the
+Shell's `quiet-desktop.json`. One that was muted for a while on its notification
+is off and says until when; turning it on ends that. The menu of a notification
+opens this page as `notifications/<app>`, with that app first.
 
 Pages declared through `pages/extra.rs` read live state on entry and apply
 each change immediately. Desktop behaviour is written to the shell's
@@ -147,7 +150,7 @@ the system-level Remove action is shown only for system-managed models.
 | `native/yuos-settings/yuos-settings/src/permissions.rs`, `src/pages/applications/permissions.rs` | OS permission client and Applications UI for lasting owner choices |
 | `native/yuos-settings/yuos-settings/src/pages/time/`, `src/pages/system/about.rs` | timedated, localed and hostnamed |
 | `native/yuos-settings/yuos-settings/src/pages/system/users/`, `src/pages/system/machine.rs` | AccountsService users and automatic login; PackageKit updates |
-| `native/yuos-settings/yuos-settings/src/pages/system/notifications.rs` | Owner-scoped notification channels and scheduled quiet hours |
+| `native/yuos-settings/yuos-settings/src/pages/system/notifications.rs` | Owner-scoped notification channels, scheduled quiet hours and a switch for each app that has notified |
 | `native/yuos-settings/subscriptions/network-manager/`, `yuos-settings/src/pages/networking/` | NetworkManager D-Bus, secret agent, `nm-connection-editor` and `nmcli` |
 | `native/yuos-settings/subscriptions/bluetooth/`, `yuos-settings/src/pages/bluetooth/` | BlueZ D-Bus and `bluetooth.service` |
 | `native/yuos-settings/yuos-settings/src/pages/power/backend/`, `src/subscription/daytime.rs` | UPower, power-profiles-daemon/system76-power and the location portal |

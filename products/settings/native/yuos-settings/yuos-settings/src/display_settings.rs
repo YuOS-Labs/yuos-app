@@ -1362,6 +1362,11 @@ pub fn write_shell_pref(key: &str, value: &str) -> bool {
 }
 
 pub fn write_shell_value(key: &str, value: serde_json::Value) -> bool {
+    write_shell_values([(key, value)])
+}
+
+/// Writes them at once: the Shell misses a change that comes while it still reads the last one.
+pub fn write_shell_values<const N: usize>(values: [(&str, serde_json::Value); N]) -> bool {
     let mut written = false;
     for (idx, path) in quiet_desktop_paths().into_iter().enumerate() {
         if idx > 0 && !path.exists() {
@@ -1372,7 +1377,7 @@ pub fn write_shell_value(key: &str, value: serde_json::Value) -> bool {
             .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
             .and_then(|val| val.as_object().cloned())
             .unwrap_or_default();
-        obj.insert(key.into(), value.clone());
+        obj.extend(values.clone().map(|(key, value)| (key.into(), value)));
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
         }

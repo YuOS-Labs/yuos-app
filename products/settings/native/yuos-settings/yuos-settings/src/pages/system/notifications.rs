@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 
+use chrono::{DateTime, Local, TimeZone};
 use cosmic::Task;
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, icon, settings};
@@ -55,11 +56,23 @@ pub enum Message {
     SetAppAllowed(usize, bool),
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 struct NotifyingApp {
     name: String,
     #[serde(default)]
     icon: String,
+    /// Chosen on one of its notifications, in milliseconds since 1970.
+    #[serde(default, rename = "mutedUntil")]
+    muted_until: i64,
+}
+
+impl NotifyingApp {
+    fn muted_until(&self) -> Option<DateTime<Local>> {
+        Local
+            .timestamp_millis_opt(self.muted_until)
+            .single()
+            .filter(|until| *until > Local::now())
+    }
 }
 
 #[derive(Default)]
@@ -72,6 +85,8 @@ pub struct Page {
     error: Option<String>,
     apps: Vec<NotifyingApp>,
     muted: Vec<String>,
+    /// The app whose notification opened this page, which then stands first.
+    pub asked_for: String,
 }
 
 fn format_minute(minute: Option<u16>) -> String {
@@ -134,18 +149,26 @@ impl page::Page<pages::Message> for Page {
         &self,
         sections: &mut SlotMap<section::Entity, Section<pages::Message>>,
     ) -> Option<page::Content> {
+        let asked_for = Section::default()
+            .show_while::<Self>(|page| page.apps.iter().any(|app| app.name == page.asked_for))
+            .view::<Self>(|_, page, _| page.apps_view(true).map(pages::Message::Notifications));
         let content = Section::default()
             .view::<Self>(|_, page, _| page.view().map(pages::Message::Notifications));
         let apps = Section::default()
             .title(fl!("notifications-apps"))
-            .show_while::<Self>(|page| !page.apps.is_empty())
-            .view::<Self>(|_, page, _| page.apps_view().map(pages::Message::Notifications));
-        Some(vec![sections.insert(content), sections.insert(apps)])
+            .show_while::<Self>(|page| page.apps.iter().any(|app| app.name != page.asked_for))
+            .view::<Self>(|_, page, _| page.apps_view(false).map(pages::Message::Notifications));
+        Some([asked_for, content, apps].map(|section| sections.insert(section)).into())
     }
 
     fn on_enter(&mut self) -> Task<pages::Message> {
         self.load_apps();
         self.update(Message::Refresh)
+    }
+
+    fn on_leave(&mut self) -> Task<pages::Message> {
+        self.asked_for.clear();
+        Task::none()
     }
 }
 
@@ -175,7 +198,7 @@ impl Page {
         (self.confirmed.as_ref() != Some(&edited)).then_some(edited)
     }
 
-    fn load_apps(&mut self) {
+    pub fn load_apps(&mut self) {
         let value = |key| crate::display_settings::read_shell_value(key).unwrap_or_default();
         self.apps = serde_json::from_value(value("notificationApps")).unwrap_or_default();
         self.apps.sort_by_key(|app| app.name.to_lowercase());
@@ -185,15 +208,16 @@ impl Page {
     pub fn update(&mut self, message: Message) -> Task<pages::Message> {
         match message {
             Message::SetAppAllowed(index, allowed) => {
-                if let Some(app) = self.apps.get(index) {
+                if let Some(app) = self.apps.get_mut(index) {
+                    app.muted_until = 0;
                     self.muted.retain(|name| name != &app.name);
                     if !allowed {
                         self.muted.push(app.name.clone());
                     }
-                    crate::display_settings::write_shell_value(
-                        "mutedNotificationApps",
-                        serde_json::json!(self.muted),
-                    );
+                    crate::display_settings::write_shell_values([
+                        ("notificationApps", serde_json::json!(self.apps)),
+                        ("mutedNotificationApps", serde_json::json!(self.muted)),
+                    ]);
                 }
             }
             Message::Refresh if self.pending.is_none() => {
@@ -258,9 +282,13 @@ impl Page {
         Task::none()
     }
 
-    fn apps_view(&self) -> cosmic::Element<'_, Message> {
+    /// The app that was asked for, or all others.
+    fn apps_view(&self, asked_for: bool) -> cosmic::Element<'_, Message> {
         let mut list = crate::widget::yuos_list_column();
         for (index, app) in self.apps.iter().enumerate() {
+            if (app.name == self.asked_for) != asked_for {
+                continue;
+            }
             let glyph = if app.icon.starts_with('/') {
                 icon::icon(icon::from_path(app.icon.clone().into())).size(24)
             } else if app.icon.is_empty() {
@@ -268,13 +296,16 @@ impl Page {
             } else {
                 icon::from_name(app.icon.as_str()).size(24).icon()
             };
-            list = list.add(
-                settings::item::builder(app.name.as_str())
-                    .icon(glyph)
-                    .toggler(!self.muted.contains(&app.name), move |allowed| {
-                        Message::SetAppAllowed(index, allowed)
-                    }),
-            );
+            let muted_until = app.muted_until();
+            let allowed = muted_until.is_none() && !self.muted.contains(&app.name);
+            let mut item = settings::item::builder(app.name.as_str()).icon(glyph);
+            if let Some(until) = muted_until {
+                let time = until.format("%H:%M").to_string();
+                item = item.description(fl!("notifications-muted-until", time = time));
+            }
+            list = list.add(item.toggler(allowed, move |allowed| {
+                Message::SetAppAllowed(index, allowed)
+            }));
         }
         list.into()
     }

@@ -620,14 +620,12 @@ impl cosmic::Application for SettingsApp {
 
         let active_id = match flags.sub_command {
             Some(p) => app.subtask_to_page(&p),
-            None => crate::display_settings::take_pending_settings_page()
-                .and_then(|page_id| app.pages.find_page_by_id(&page_id).map(|(id, _)| id))
-                .or_else(|| {
-                    app.pages
-                        .find_page_by_id(&app.last_active_page)
-                        .map(|(id, _info)| id)
-                        .filter(|&id| app.sidebar_entry_for(id).is_some())
-                }),
+            None => app.pending_page().or_else(|| {
+                app.pages
+                    .find_page_by_id(&app.last_active_page)
+                    .map(|(id, _info)| id)
+                    .filter(|&id| app.sidebar_entry_for(id).is_some())
+            }),
         }
         .unwrap_or(general_id);
 
@@ -757,10 +755,11 @@ impl cosmic::Application for SettingsApp {
                 }
             }
             Message::CheckPendingPage => {
-                if let Some(page_id) = crate::display_settings::take_pending_settings_page() {
-                    if let Some((id, _)) = self.pages.find_page_by_id(&page_id) {
-                        return self.activate_page(id);
-                    }
+                if let Some(id) = self.pending_page() {
+                    return self.activate_page(id);
+                }
+                if let Some(page) = self.pages.page_mut::<system::notifications::Page>() {
+                    page.load_apps();
                 }
                 if self.pages.info[self.active_page].id.as_ref() == "panel" {
                     return self
@@ -1524,6 +1523,16 @@ impl cosmic::Application for SettingsApp {
 }
 
 impl SettingsApp {
+    /// The page the Shell asked for, such as `wallpaper`, or `notifications/WeChat` for one app.
+    fn pending_page(&mut self) -> Option<page::Entity> {
+        let asked = crate::display_settings::take_pending_settings_page()?;
+        let (page_id, app) = asked.split_once('/').unwrap_or((&asked, ""));
+        if let Some(page) = self.pages.page_mut::<system::notifications::Page>() {
+            page.asked_for = app.to_owned();
+        }
+        self.pages.find_page_by_id(page_id).map(|(id, _)| id)
+    }
+
     /// Activates a page.
     fn activate_page(&mut self, page: page::Entity) -> Task<crate::Message> {
         let current_page = self.active_page;

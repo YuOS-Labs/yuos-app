@@ -1049,6 +1049,7 @@ ai-budget-save-failed = Could not confirm the new AI budget. { $detail }
 notifications-settings = Notifications & Focus
 notifications-settings-description = Choose delivery channels and schedule quiet hours.
 notifications-apps = Application Notifications
+notifications-muted-until = Muted until { $time }
 notifications-web = Web notifications
 notifications-desktop = Desktop notifications
 notifications-ntfy = ntfy delivery

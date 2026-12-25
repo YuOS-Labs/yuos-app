@@ -1038,6 +1038,7 @@ ai-budget-save-failed = 无法确认新的 AI 额度。{ $detail }
 notifications-settings = 通知与专注
 notifications-settings-description = 选择通知渠道并设置勿扰时段。
 notifications-apps = App 通知
+notifications-muted-until = 静音至 { $time }
 notifications-web = 网页通知
 notifications-desktop = 桌面通知
 notifications-ntfy = ntfy 推送
