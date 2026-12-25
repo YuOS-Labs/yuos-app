@@ -248,6 +248,10 @@ MCP mirrors the pages' own mechanisms. `display-manager` applies Hyprland-Lua
 `hl.monitor` rules through `hyprctl eval`, like the Displays page.
 `ai-manager` reads and switches each modality's provider and model through
 `yu agent setup`, like the AI pages; keys and sign-in stay in the UI.
+The native OpenAI text page queries the optional Yu OS helper
+`/usr/local/bin/yuos-openai-account --show-email` on entry, selection or manual
+refresh. This read-only ChatGPT identity stays separate from API credentials,
+provider readiness and MCP output.
 `appearance-manager` writes `com.yuos.Theme.Mode` and sets wallpapers with
 `yuos-settings --set-wallpaper`. `time-manager` uses timedated and
 `power-manager` adds power profiles and lock. `apps-manager` lists installed

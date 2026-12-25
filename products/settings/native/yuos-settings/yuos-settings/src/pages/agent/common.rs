@@ -31,6 +31,7 @@ use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
 use crate::pages;
+use super::chatgpt::{self, Account};
 
 // ---------------------------------------------------------------------------
 // Modality
@@ -305,6 +306,7 @@ pub struct State {
     pub api_key_hidden: bool,
     pub env_var_input: String,
     pub key_mode: KeyMode,
+    chatgpt: chatgpt::Probe,
     /// Live values for the selected provider's `extra_fields`, keyed by
     /// `ExtraField.key` (e.g. "base_url" → Azure endpoint URL).
     /// Cleared when the user switches provider.
@@ -378,6 +380,7 @@ impl State {
             api_key_hidden: true,
             env_var_input: String::new(),
             key_mode: KeyMode::Stored,
+            chatgpt: chatgpt::Probe::default(),
             extra_field_values: std::collections::HashMap::new(),
             oauth_device: None,
             oauth_polling: false,
@@ -398,6 +401,23 @@ impl State {
     pub fn selected_provider(&self) -> Option<&ProviderEntry> {
         let providers = self.providers.as_ref()?;
         providers.providers.get(self.provider_idx?)
+    }
+
+    fn shows_chatgpt_account(&self) -> bool {
+        self.modality == Modality::Llm
+            && self
+                .selected_provider()
+                .is_some_and(|p| p.name == "openai" && p.available)
+    }
+
+    fn refresh_chatgpt<F>(&mut self, wrap: F) -> Task<pages::Message>
+    where
+        F: Fn(Message) -> pages::Message + Send + Sync + 'static,
+    {
+        let generation = self.chatgpt.reset();
+        Task::future(async move {
+            wrap(Message::ChatgptLoaded(generation, chatgpt::read().await))
+        })
     }
 
     pub fn is_local_provider_selected(&self) -> bool {
@@ -821,6 +841,16 @@ impl State {
         F: Fn(Message) -> pages::Message + Send + Sync + Clone + 'static,
     {
         match msg {
+            Message::RefreshChatgpt => {
+                if self.shows_chatgpt_account() && self.chatgpt.account != Account::Checking {
+                    return self.refresh_chatgpt(wrap);
+                }
+            }
+            Message::ChatgptLoaded(generation, account) => {
+                if self.shows_chatgpt_account() {
+                    self.chatgpt.finish(generation, account);
+                }
+            }
             Message::LoadDone(loaded) => {
                 self.load_error = None;
                 match loaded.providers {
@@ -837,6 +867,10 @@ impl State {
                 }
                 self.seed_from_loaded();
                 self.busy = false;
+                if self.shows_chatgpt_account() {
+                    return self.refresh_chatgpt(wrap);
+                }
+                self.chatgpt.reset();
                 if self.is_local_provider_selected() {
                     let wrap_local = wrap.clone();
                     return self
@@ -895,6 +929,10 @@ impl State {
                     self.model_idx = None;
                 }
                 self.refresh_labels();
+                if self.shows_chatgpt_account() {
+                    return self.refresh_chatgpt(wrap);
+                }
+                self.chatgpt.reset();
                 if self.is_local_provider_selected() {
                     let wrap_local = wrap.clone();
                     return self
@@ -1333,6 +1371,7 @@ impl State {
     where
         F: Fn(Message) -> pages::Message + Send + Sync + 'static,
     {
+        self.chatgpt.reset();
         self.busy = true;
         let modality = self.modality;
         Task::future(async move { wrap(Message::LoadDone(load(modality).await)) })
@@ -1422,6 +1461,8 @@ impl State {
 #[derive(Clone, Debug)]
 pub enum Message {
     LoadDone(Loaded),
+    RefreshChatgpt,
+    ChatgptLoaded(u64, Account),
     ProviderSelected(usize),
     ModelSelected(usize),
     CustomModelInput(String),
@@ -2034,6 +2075,9 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             }
             return rows;
         }
+        if state.shows_chatgpt_account() {
+            rows.push(chatgpt_account_view(&state.chatgpt.account));
+        }
         let is_local = state.is_local_provider_selected();
         let dropdown_visible = if provider.is_oauth_device() {
             state.is_signed_in_to_selected_provider() && !state.live_models.is_empty()
@@ -2154,6 +2198,34 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
     rows
 }
 
+fn chatgpt_account_view(account: &Account) -> Element<'_, Message> {
+    let status = match account {
+        Account::Checking => crate::fl!("agent-chatgpt-checking"),
+        Account::SignedIn(Some(email)) => crate::fl!("agent-chatgpt-email", email = email.as_str()),
+        Account::SignedIn(None) => crate::fl!("agent-chatgpt-signed-in"),
+        Account::SignedOut => crate::fl!("agent-chatgpt-signed-out"),
+        Account::OtherAuth => crate::fl!("agent-chatgpt-other-auth"),
+        Account::NotInstalled => crate::fl!("agent-chatgpt-not-installed"),
+        Account::Unavailable => crate::fl!("agent-chatgpt-unavailable"),
+    };
+    let refresh = crate::widget::standard_button(crate::fl!("yuos-settings-refresh"))
+        .on_press_maybe((*account != Account::Checking).then_some(Message::RefreshChatgpt));
+    let details = column::with_capacity(2)
+        .spacing(4)
+        .width(Length::Fill)
+        .push(text::body(status).size(13.0))
+        .push(
+            text::caption(crate::fl!("agent-chatgpt-key-hint"))
+                .class(crate::theme::secondary_text()),
+        );
+    row::with_capacity(2)
+        .spacing(16)
+        .align_y(Alignment::Center)
+        .push(details)
+        .push(refresh)
+        .into()
+}
+
 fn oauth_credential_view(state: &State) -> Element<'_, Message> {
     let mut inner = column::with_capacity(3).spacing(8);
 
@@ -2250,4 +2322,58 @@ fn actions_view(state: &State) -> Element<'_, Message> {
     }
 
     col.width(Length::Fill).into()
+}
+
+#[cfg(test)]
+mod chatgpt_tests {
+    use super::*;
+
+    fn wrap(message: Message) -> pages::Message {
+        pages::Message::Agent(Modality::Llm, message)
+    }
+
+    #[test]
+    fn chatgpt_identity_does_not_authorize_models_or_replace_edits() {
+        let mut state = State::new(Modality::Llm);
+        let providers = serde_json::from_str(
+            r#"{"providers":[{"name":"openai","needs_credential":true},{"name":"azure"}]}"#,
+        )
+        .unwrap();
+        let initial = state.update(
+            Message::LoadDone(Loaded {
+                providers: Ok(providers),
+                status: Ok(Status {
+                    provider: "openai".into(),
+                    ..Default::default()
+                }),
+            }),
+            wrap,
+        );
+        assert!(state.shows_chatgpt_account());
+        assert_eq!(initial.units(), 1);
+        let generation = state.chatgpt.reset();
+        let _ = state.update(
+            Message::ChatgptLoaded(generation, Account::SignedIn(None)),
+            wrap,
+        );
+        assert_eq!(state.chatgpt.account, Account::SignedIn(None));
+        assert!(state.is_missing_key());
+        assert!(!state.is_signed_in_to_selected_provider());
+        assert!(!state.status.as_ref().unwrap().ready);
+
+        state.key_mode = KeyMode::EnvVar;
+        state.env_var_input = "CUSTOM_KEY".into();
+        assert_eq!(state.update(Message::RefreshChatgpt, wrap).units(), 1);
+        assert_eq!(state.update(Message::RefreshChatgpt, wrap).units(), 0);
+        assert_eq!(state.chatgpt.account, Account::Checking);
+        assert_eq!(state.env_var_input, "CUSTOM_KEY");
+        assert_eq!(state.key_mode, KeyMode::EnvVar);
+
+        assert_eq!(state.update(Message::ProviderSelected(1), wrap).units(), 0);
+        assert!(!state.shows_chatgpt_account());
+        assert_eq!(state.update(Message::ProviderSelected(0), wrap).units(), 1);
+        assert!(state.shows_chatgpt_account());
+        state.modality = Modality::Tts;
+        assert!(!state.shows_chatgpt_account());
+    }
 }

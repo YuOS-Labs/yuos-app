@@ -1179,6 +1179,14 @@ agent-key-mode-stored = 已保存
 agent-key-mode-env = 环境变量
 agent-key-mode-none = 无需凭据
 agent-key-input = 密钥
+agent-chatgpt-checking = 正在检查 ChatGPT 登录状态…
+agent-chatgpt-email = 已登录 ChatGPT（{ $email }）
+agent-chatgpt-signed-in = 已通过 Codex 登录 ChatGPT
+agent-chatgpt-signed-out = 请通过 Codex 登录 ChatGPT，然后刷新。
+agent-chatgpt-other-auth = Codex 正在使用其他登录方式。
+agent-chatgpt-not-installed = 请安装 Codex 以检查 ChatGPT 账号。
+agent-chatgpt-unavailable = 无法检查 ChatGPT 账号。请检查 Yu OS 更新或稍后重试。
+agent-chatgpt-key-hint = Yu Agent 仍需 OpenAI API 密钥才能使用此模型。
 agent-key-env = 变量名
 
 agent-save = 保存

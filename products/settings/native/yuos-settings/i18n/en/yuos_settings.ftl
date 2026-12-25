@@ -1190,6 +1190,14 @@ agent-key-mode-stored = Stored
 agent-key-mode-env = Env var
 agent-key-mode-none = No credential required
 agent-key-input = Secret
+agent-chatgpt-checking = Checking ChatGPT sign-in…
+agent-chatgpt-email = Signed in to ChatGPT as { $email }
+agent-chatgpt-signed-in = Signed in to ChatGPT through Codex
+agent-chatgpt-signed-out = Sign in to ChatGPT through Codex, then refresh.
+agent-chatgpt-other-auth = Codex is using a different sign-in method.
+agent-chatgpt-not-installed = Install Codex to check your ChatGPT account.
+agent-chatgpt-unavailable = Couldn’t check your ChatGPT account. Check for Yu OS updates or try again.
+agent-chatgpt-key-hint = Yu Agent still needs an OpenAI API key to use this model.
 agent-key-env = Variable name
 
 agent-save = Save

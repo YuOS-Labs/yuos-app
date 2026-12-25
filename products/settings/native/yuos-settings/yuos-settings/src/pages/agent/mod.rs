@@ -4,6 +4,7 @@
 // is a sub-page that talks to `yu agent setup` over the kernel's
 // non-interactive subcommands. See `common.rs` for the shared form.
 
+mod chatgpt;
 pub mod common;
 pub mod decision;
 pub mod embed;
