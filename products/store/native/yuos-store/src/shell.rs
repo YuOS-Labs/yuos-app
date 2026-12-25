@@ -94,8 +94,7 @@ impl App {
                 .into(),
             );
         }
-        let mut column = widget::column::with_capacity(20)
-            .push(
+        let mut column: Vec<Element<'_, Message>> = vec![
                 widget::row::with_children(vec![
                     widget::icon::from_name("com.yuos.Store").size(30).into(),
                     widget::text::body(fl!("app-name"))
@@ -105,12 +104,20 @@ impl App {
                 ])
                 .spacing(10)
                 .align_y(Alignment::Center)
-                .padding([8, 4, 24, 4]),
-            )
-            .push(search.apply(widget::container).padding([0, 0, 8, 0]))
-            .push(item(NavPage::YuOsApps))
-            .push(item(NavPage::Explore))
-            .push(label(fl!("categories")));
+                .padding([8, 4, 24, 4])
+                .into(),
+            search.apply(widget::container).padding([0, 0, 8, 0]).into(),
+        ];
+        let mut chosen = None;
+        let mut add = |column: &mut Vec<_>, page: NavPage| {
+            if page == active {
+                chosen = Some((page as u64, column.len()));
+            }
+            column.push(item(page));
+        };
+        add(&mut column, NavPage::YuOsApps);
+        add(&mut column, NavPage::Explore);
+        column.push(label(fl!("categories")));
         for page in [
             NavPage::Create,
             NavPage::Work,
@@ -122,27 +129,39 @@ impl App {
             NavPage::Utilities,
             NavPage::Applets,
         ] {
-            column = column.push(item(page));
+            add(&mut column, page);
         }
-        column = column
-            .push(label(fl!("library")))
-            .push(item(NavPage::Installed))
-            .push(item(NavPage::Updates))
-            .spacing(3);
+        column.push(label(fl!("library")));
+        add(&mut column, NavPage::Installed);
+        add(&mut column, NavPage::Updates);
+        let column = widget::highlight(
+            widget::column::with_children(column).spacing(3),
+            chosen,
+            glass::sidebar_highlight,
+        );
 
         let mut sidebar = widget::column::with_capacity(2).push(
-            widget::scrollable(column.padding([12, 16, 20, 16])).height(Length::Fill),
+            widget::scrollable(widget::container(column).padding([12, 16, 20, 16]))
+                .height(Length::Fill)
+                .scrollbar_width(0.0)
+                .scroller_width(0.0),
         );
         if let Some(summary) = self.operations_summary() {
             sidebar = sidebar
                 .push(glass::hairline())
                 .push(widget::container(summary).padding([10, 14, 12, 14]));
         }
-        widget::container(sidebar)
-            .width(Length::Fixed(224.0))
-            .height(Length::Fill)
-            .class(theme::Container::custom(glass::sidebar))
-            .into()
+        widget::row::with_children(vec![
+            widget::container(sidebar)
+                .width(Length::Fixed(224.0))
+                .height(Length::Fill)
+                .class(theme::Container::custom(glass::content))
+                .into(),
+            cosmic::iced::widget::rule::vertical(1)
+                .class(glass::rule())
+                .into(),
+        ])
+        .into()
     }
 
     pub(crate) fn operations_summary(&self) -> Option<Element<'_, Message>> {

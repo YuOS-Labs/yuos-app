@@ -97,6 +97,7 @@ mod nav;
 
 use search::{CachedExploreResults, SearchResult};
 mod search;
+mod skeleton;
 
 mod shell;
 
@@ -432,6 +433,7 @@ pub struct Selected {
     pub icon_opt: Option<widget::icon::Handle>,
     pub info: Arc<AppInfo>,
     pub screenshot_images: HashMap<usize, widget::image::Handle>,
+    pub screenshots_failed: usize,
     pub screenshot_shown: usize,
     pub sources: Vec<SelectedSource>,
     pub addons: Vec<(AppId, Arc<AppInfo>)>,
@@ -1190,6 +1192,7 @@ impl App {
             icon_opt,
             info,
             screenshot_images: HashMap::new(),
+            screenshots_failed: 0,
             screenshot_shown: 0,
             sources,
             addons,
@@ -2328,7 +2331,9 @@ impl Application for App {
 
     /// Handle application events here.
     fn update(&mut self, message: Self::Message) -> Task<Message> {
-        self.handle_update(message)
+        let task = self.handle_update(message);
+        self.show_dock_progress();
+        task
     }
 
     fn context_drawer(&self) -> Option<context_drawer::ContextDrawer<'_, Message>> {
@@ -2936,6 +2941,13 @@ impl Application for App {
                                             url,
                                             err
                                         );
+                                        let _ = msg_tx
+                                            .send(Message::SelectedScreenshot(
+                                                screenshot_i,
+                                                url,
+                                                Vec::new(),
+                                            ))
+                                            .await;
                                     }
                                 }
                                 pending().await

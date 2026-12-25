@@ -224,6 +224,21 @@ impl App {
         items
     }
 
+    /// Shows on the Dock icon how far all that downloads or installs is together.
+    pub(crate) fn show_dock_progress(&self) {
+        let requests = self.root_operations.values().filter(|request| !request.terminal());
+        let parts: Vec<f32> = self
+            .pending_operations
+            .values()
+            .map(|(_, progress)| *progress)
+            .chain(requests.filter_map(|request| downloaded(&request.state)))
+            .collect();
+        cosmic::launcher_entry::set_progress(
+            <Self as cosmic::Application>::APP_ID,
+            (!parts.is_empty()).then(|| parts.iter().sum::<f32>() / parts.len() as f32),
+        );
+    }
+
     pub(crate) fn yuos_apps_view(&self, updates: bool) -> Element<'_, Message> {
         let mut column = widget::column::with_capacity(4).width(Length::Fill);
         if let Some(result) = &self.yuos_catalog {
@@ -400,7 +415,7 @@ impl App {
                 }
             }
         } else {
-            column = column.push(widget::text::body(fl!("yuos-catalog-loading")));
+            column = column.push(self.skeleton(true));
         }
         column.into()
     }
@@ -420,18 +435,24 @@ fn progress_indicator(state: &crate::package::State) -> Option<Element<'static, 
         }
     };
     match state {
-        State::Accepted(_) | State::PermissionReady => Some(bar(None)),
-        State::Transaction(record) | State::RecoveryRequested(record) => {
-            match record["phase"].as_str() {
-                Some("planning") => {
-                    let download = &record["download"];
-                    Some(bar(download["done"].as_f64().zip(download["total"].as_f64())
-                        .filter(|(_, total)| *total > 0.0)
-                        .map(|(done, total)| (done / total) as f32)))
-                }
-                _ => Some(bar(None)),
-            }
-        }
+        State::Accepted(_)
+        | State::PermissionReady
+        | State::Transaction(_)
+        | State::RecoveryRequested(_) => Some(bar(downloaded(state))),
         _ => None,
     }
+}
+
+/// How much of what the OS fetches for a request is here, from 0 to 1.
+fn downloaded(state: &crate::package::State) -> Option<f32> {
+    use crate::package::State;
+    let (State::Transaction(record) | State::RecoveryRequested(record)) = state else {
+        return None;
+    };
+    let download = &record["download"];
+    download["done"]
+        .as_f64()
+        .zip(download["total"].as_f64())
+        .filter(|(_, total)| record["phase"] == "planning" && *total > 0.0)
+        .map(|(done, total)| (done / total) as f32)
 }

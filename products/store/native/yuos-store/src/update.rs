@@ -935,9 +935,13 @@ impl App {
                     && let Some(screenshot) = selected.info.screenshots.get(i)
                     && screenshot.url == url
                 {
-                    selected
-                        .screenshot_images
-                        .insert(i, widget::image::Handle::from_bytes(data));
+                    if data.is_empty() {
+                        selected.screenshots_failed += 1;
+                    } else {
+                        selected
+                            .screenshot_images
+                            .insert(i, widget::image::Handle::from_bytes(data));
+                    }
                 }
             }
             Message::SelectedScreenshotShown(i) => {

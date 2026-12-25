@@ -581,6 +581,8 @@ impl App {
                             grid_width,
                             move |result_i| Message::SelectExploreResult(explore_page, result_i),
                         ));
+                    } else if self.explore_loading() {
+                        children.push(self.skeleton(false));
                     }
                     page(children)
                 }
@@ -631,6 +633,8 @@ impl App {
                         col += 1;
                     }
                     children.push(grid.column_spacing(column_spacing).row_spacing(0).into());
+                } else {
+                    children.push(self.skeleton(false));
                 }
                 page(children)
             }
@@ -668,7 +672,19 @@ impl App {
                         );
                     }
                 }
-                if let Some((_, results)) = &self.category_results {
+                if let Some((_, results)) = &self.category_results
+                    && results.is_empty()
+                {
+                    children.push(
+                        widget::container(
+                            widget::text::body(fl!("category-empty"))
+                                .class(crate::glass::secondary_text()),
+                        )
+                        .center_x(Length::Fill)
+                        .padding([90, 0])
+                        .into(),
+                    );
+                } else if let Some((_, results)) = &self.category_results {
                     let results_len = cmp::min(results.len(), MAX_RESULTS);
                     children.push(self.results_grid(
                         &results[..results_len],
@@ -676,10 +692,23 @@ impl App {
                         grid_width,
                         Message::SelectCategoryResult,
                     ));
+                } else {
+                    children.push(self.skeleton(false));
                 }
                 page(children)
             }
         }
+    }
+
+    fn explore_loading(&self) -> bool {
+        self.fetching_backends || self.explore_results_handle.is_some()
+    }
+
+    /// Stands in for the Apps of this page while they load.
+    pub fn skeleton(&self, banner: bool) -> Element<'_, Message> {
+        let size = self.size.get().unwrap_or(Size::new(980.0, 700.0));
+        let metrics = GridMetrics::new((size.width - 80.0).max(0.0) as usize, 350, 28);
+        crate::skeleton::apps(&metrics, size.height, banner)
     }
 
     fn explore_home(
@@ -695,6 +724,13 @@ impl App {
                 .padding([16, 0, 8, 0])
                 .into(),
         ];
+        if self.explore_results.is_empty() && self.explore_loading() {
+            children.push(
+                widget::container(self.skeleton(true))
+                    .padding([12, 0, 0, 0])
+                    .into(),
+            );
+        }
         let explore_page = ExplorePage::EditorsChoice;
         if let Some(result) = self
             .explore_results
@@ -977,6 +1013,14 @@ impl App {
                 .align_x(Alignment::Center)
                 .padding([18, 0, 0, 0])
                 .into(),
+            );
+        } else if selected.screenshots_failed < selected.info.screenshots.len() {
+            // As high as the picture with its caption and dots.
+            let width = grid_width.saturating_sub(72) as f32;
+            children.push(
+                widget::container(crate::skeleton::picture(width, 340.0))
+                    .padding([18, 36, 40, 36])
+                    .into(),
             );
         }
 

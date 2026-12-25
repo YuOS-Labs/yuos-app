@@ -7,7 +7,9 @@ use cosmic::iced::{Background, Border, Color, Gradient, Radians, gradient::Linea
 use cosmic::widget::{button, container};
 use cosmic::{Theme, theme};
 
-pub const ACCENT: Color = Color::from_rgb(0x0a as f32 / 255.0, 0x84 as f32 / 255.0, 1.0);
+/// The system blue, for fills.
+pub const ACCENT: Color = Color::from_rgb8(0x00, 0x5c, 0xfe);
+const ACCENT_HOVER: Color = Color::from_rgb8(0x00, 0x4f, 0xdb);
 const DANGER: Color = Color::from_rgb(0xe5 as f32 / 255.0, 0x48 as f32 / 255.0, 0x4d as f32 / 255.0);
 
 fn dark(theme: &Theme) -> bool {
@@ -19,6 +21,15 @@ fn fg(theme: &Theme) -> Color {
         Color::from_rgb8(0xf5, 0xf5, 0xf7)
     } else {
         Color::from_rgb8(0x1d, 0x1d, 0x1f)
+    }
+}
+
+/// The system blue for text and icons, which need more light on a dark window.
+fn accent(theme: &Theme) -> Color {
+    if dark(theme) {
+        Color::from_rgb8(0x5e, 0x9b, 0xff)
+    } else {
+        ACCENT
     }
 }
 
@@ -54,6 +65,11 @@ fn wash(theme: &Theme, alpha: f32) -> Color {
     }
 }
 
+/// What stands in for an App that is still loading, as lit as `light` says from 0 to 1.
+pub fn placeholder(theme: &Theme, light: f32) -> Color {
+    wash(theme, if dark(theme) { 0.05 + 0.07 * light } else { 0.075 - 0.045 * light })
+}
+
 fn surface(bg: Color, fg: Color) -> container::Style {
     container::Style {
         icon_color: Some(fg),
@@ -65,25 +81,7 @@ fn surface(bg: Color, fg: Color) -> container::Style {
 }
 
 pub fn content(theme: &Theme) -> container::Style {
-    surface(
-        if dark(theme) {
-            Color::from_rgb8(0x1c, 0x1c, 0x1e)
-        } else {
-            Color::WHITE
-        },
-        fg(theme),
-    )
-}
-
-pub fn sidebar(theme: &Theme) -> container::Style {
-    surface(
-        if dark(theme) {
-            Color::from_rgb8(0x25, 0x25, 0x27)
-        } else {
-            Color::from_rgb8(0xf3, 0xf3, 0xf5)
-        },
-        fg(theme),
-    )
+    surface(theme::ground(theme), fg(theme))
 }
 
 pub fn menu(theme: &Theme) -> container::Style {
@@ -127,8 +125,8 @@ pub fn tertiary_text() -> theme::Text {
 }
 
 pub fn accent_text() -> theme::Text {
-    theme::Text::Custom(|_| cosmic::iced::widget::text::Style {
-        color: Some(ACCENT),
+    theme::Text::Custom(|t| cosmic::iced::widget::text::Style {
+        color: Some(accent(t)),
     })
 }
 
@@ -220,22 +218,18 @@ pub fn sidebar_item(active: bool) -> theme::Button {
 fn sidebar_item_style(theme: &Theme, active: bool, hovered: bool) -> button::Style {
     let mut style = button::Style::new();
     style.border_radius = 6.0.into();
-    if active {
-        style.background = Some(Background::Color(if dark(theme) {
-            Color::from_rgb8(0x3a, 0x3a, 0x3d)
-        } else {
-            Color::from_rgb8(0xe4, 0xe4, 0xe9)
-        }));
-        style.text_color = Some(fg(theme));
-        style.icon_color = Some(ACCENT);
-    } else {
-        if hovered {
-            style.background = Some(Background::Color(wash(theme, 0.045)));
-        }
-        style.text_color = Some(fg(theme));
-        style.icon_color = Some(Color::from_rgb8(0x1f, 0x7a, 0xe0));
+    if hovered && !active {
+        style.background = Some(Background::Color(wash(theme, 0.045)));
     }
+    style.text_color = Some(fg(theme));
+    style.icon_color = Some(accent(theme));
     style
+}
+
+/// The highlight of the page on display, which slides from entry to entry.
+pub fn sidebar_highlight(theme: &Theme) -> cosmic::widget::highlight::Look {
+    let alpha = if dark(theme) { 0.11 } else { 0.07 };
+    cosmic::widget::highlight::Look::new(theme::ink(theme, alpha), 6.0)
 }
 
 /// Plain toolbar/text button: no fill until hovered.
@@ -275,12 +269,12 @@ pub fn close_tool() -> theme::Button {
 }
 
 pub fn link() -> theme::Button {
-    custom(|_, hovered| {
+    custom(|theme, hovered| {
         let mut style = button::Style::new();
-        let color = if hovered {
-            Color::from_rgb8(0x00, 0x71, 0xe3)
+        let color = if hovered && !dark(theme) {
+            ACCENT_HOVER
         } else {
-            ACCENT
+            accent(theme)
         };
         style.text_color = Some(color);
         style.icon_color = Some(color);
@@ -330,13 +324,12 @@ fn pill_style(theme: &Theme, kind: Pill, hovered: bool) -> button::Style {
     style.border_radius = 18.0.into();
     let lift = if hovered { 0.05 } else { 0.0 };
     let (bg, color) = match kind {
-        Pill::Accent => (Color { a: 0.10 + lift, ..ACCENT }, ACCENT),
+        Pill::Accent => {
+            let color = accent(theme);
+            (Color { a: 0.10 + lift, ..color }, color)
+        }
         Pill::Solid => (
-            if hovered {
-                Color::from_rgb8(0x00, 0x71, 0xe3)
-            } else {
-                ACCENT
-            },
+            if hovered { ACCENT_HOVER } else { ACCENT },
             Color::WHITE,
         ),
         Pill::Plain => (wash(theme, 0.055 + lift), fg(theme)),
