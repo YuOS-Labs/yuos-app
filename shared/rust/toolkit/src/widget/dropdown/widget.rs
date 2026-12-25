@@ -73,7 +73,12 @@ where
     pub const DEFAULT_GAP: f32 = 4.0;
 
     /// The default padding.
-    pub const DEFAULT_PADDING: Padding = Padding::new(8.0);
+    pub const DEFAULT_PADDING: Padding = Padding {
+        top: 6.0,
+        right: 9.0,
+        bottom: 6.0,
+        left: 12.0,
+    };
 
     /// Creates a new [`Dropdown`] with the given list of selections, the current
     /// selected value, and the message to produce when an option is selected.
@@ -205,7 +210,7 @@ where
                 content: selection.as_ref(),
                 bounds: Size::INFINITE,
                 // TODO use the renderer default size
-                size: iced::Pixels(self.text_size.unwrap_or(14.0)),
+                size: iced::Pixels(self.text_size.unwrap_or(13.0)),
                 line_height: self.text_line_height,
                 font: self.font.unwrap_or_else(crate::font::default),
                 align_x: text::Alignment::Left,
@@ -238,7 +243,7 @@ where
             self.width,
             self.gap,
             self.padding,
-            self.text_size.unwrap_or(14.0),
+            self.text_size.unwrap_or(13.0),
             self.text_line_height,
             self.font,
             self.selected.and_then(|id| {
@@ -278,7 +283,6 @@ where
             self.on_surface_action.clone(),
             self.action_map.clone(),
             &self.icons,
-            self.gap,
             self.padding,
             self.text_size,
             self.font,
@@ -357,9 +361,8 @@ where
             layout,
             renderer,
             state,
-            self.gap,
             self.padding,
-            self.text_size.unwrap_or(14.0),
+            self.text_size.unwrap_or(13.0),
             self.text_line_height,
             self.font,
             &self.selections,
@@ -412,7 +415,7 @@ pub struct State {
     popup_id: window::Id,
 }
 
-const POPUP_CHEVRONS_SVG: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5L6 2l2.5 2.5"/><path d="M3.5 7.5L6 10l2.5-2.5"/></svg>"#;
+const POPUP_CHEVRONS_SVG: &[u8] = include_bytes!("../../../res/lucide/chevrons-up-down.svg");
 
 impl State {
     /// Creates a new [`State`] for a [`Dropdown`].
@@ -554,7 +557,6 @@ pub fn update<
     on_surface_action: Option<Arc<dyn Fn(surface::Action) -> Message + Send + Sync + 'static>>,
     action_map: Option<Arc<dyn Fn(Message) -> AppMessage + Send + Sync + 'static>>,
     icons: &[icon::Handle],
-    gap: f32,
     padding: Padding,
     text_size: Option<f32>,
     font: Option<crate::font::Font>,
@@ -576,55 +578,53 @@ pub fn update<
             .zip(_window_id)
             .zip(action_map.clone())
         {
+            use cctk::wayland_protocols::xdg::shell::client::xdg_positioner::{Anchor, Gravity};
             use iced_runtime::platform_specific::wayland::popup::{
                 SctkPopupSettings, SctkPositioner,
             };
             let bounds = layout.bounds();
+            let translation = layout.virtual_offset();
             let anchor_rect = Rectangle {
-                x: bounds.x as i32,
-                y: bounds.y as i32,
+                x: (bounds.x - translation.x) as i32,
+                y: (bounds.y - translation.y) as i32,
                 width: bounds.width as i32,
                 height: bounds.height as i32,
             };
-            let icon_width = if icons.is_empty() { 0.0 } else { 24.0 };
-            let measure = |_label: &str, selection_paragraph: &crate::Paragraph| -> f32 {
-                selection_paragraph.min_width().round()
-            };
-            let pad_width = padding.x().mul_add(2.0, 16.0);
-
-            let selections_width = selections
-                .iter()
-                .zip(state.selections.iter_mut())
-                .map(|(label, selection)| measure(label.as_ref(), selection.raw()))
-                .fold(0.0, |next, current| current.max(next));
+            let room = menu::SHADOW_ROOM * 2.0;
+            let size = (
+                (menu_width(state, !icons.is_empty(), bounds.width) + room) as u32,
+                (room + 10.0) as u32,
+            );
 
             let icons: Cow<'static, [Handle]> = Cow::Owned(icons.to_vec());
             let selections: Cow<'static, [S]> = Cow::Owned(selections.to_vec());
             let state = state.clone();
             let on_close = surface::action::destroy_popup(id);
             let on_surface_action_clone = on_surface_action.clone();
-            let translation = layout.virtual_offset();
             let get_popup_action = surface::action::simple_popup::<AppMessage>(
                 move || {
                     SctkPopupSettings {
-                parent,
-                id,
-                input_zone: None,
-                positioner: SctkPositioner {
-                    size: Some((selections_width as u32 + gap as u32 + pad_width as u32 + icon_width as u32, 10)),
-                    anchor_rect,
-                    // TODO: left or right alignment based on direction?
-                    anchor: cctk::wayland_protocols::xdg::shell::client::xdg_positioner::Anchor::BottomLeft,
-                    gravity: cctk::wayland_protocols::xdg::shell::client::xdg_positioner::Gravity::BottomRight,
-                    reactive: true,
-                    offset: ((-padding.left - translation.x) as i32, -translation.y as i32),
-                    constraint_adjustment: 9,
-                    ..Default::default()
-                },
-                parent_size: None,
-                grab: true,
-                close_with_children: true,
-            }
+                        parent,
+                        id,
+                        input_zone: None,
+                        // The menu hangs from the trailing end of its control.
+                        positioner: SctkPositioner {
+                            size: Some(size),
+                            anchor_rect,
+                            anchor: Anchor::BottomRight,
+                            gravity: Gravity::BottomLeft,
+                            reactive: true,
+                            offset: (
+                                menu::SHADOW_ROOM as i32,
+                                (menu::GAP - menu::SHADOW_ROOM) as i32,
+                            ),
+                            constraint_adjustment: 9,
+                            ..Default::default()
+                        },
+                        parent_size: None,
+                        grab: true,
+                        close_with_children: true,
+                    }
                 },
                 Some(Box::new(move || {
                     let action_map = action_map.clone();
@@ -633,9 +633,8 @@ pub fn update<
                         Element::from(menu_widget(
                             bounds,
                             &state,
-                            gap,
                             padding,
-                            text_size.unwrap_or(14.0),
+                            text_size.unwrap_or(13.0),
                             selections.clone(),
                             icons.clone(),
                             selected_option,
@@ -727,6 +726,16 @@ pub fn update<
     }
 }
 
+/// As wide as the longest option, but never less than the control.
+fn menu_width(state: &State, icons: bool, control: f32) -> f32 {
+    let text = state
+        .selections
+        .iter()
+        .map(|option| option.raw().min_width().ceil())
+        .fold(0.0, f32::max);
+    menu::width(text, icons).max(control)
+}
+
 /// Returns the current [`mouse::Interaction`] of a [`Dropdown`].
 #[must_use]
 pub fn mouse_interaction(layout: Layout<'_>, cursor: mouse::Cursor) -> mouse::Interaction {
@@ -749,7 +758,6 @@ pub fn menu_widget<
 >(
     bounds: Rectangle,
     state: &State,
-    gap: f32,
     padding: Padding,
     text_size: f32,
     selections: Cow<'static, [S]>,
@@ -761,18 +769,9 @@ pub fn menu_widget<
 where
     [S]: std::borrow::ToOwned,
 {
-    let icon_width = if icons.is_empty() { 0.0 } else { 24.0 };
-    let measure = |_label: &str, selection_paragraph: &crate::Paragraph| -> f32 {
-        selection_paragraph.min_width().round()
-    };
-    let selections_width = selections
-        .iter()
-        .zip(state.selections.iter())
-        .map(|(label, selection)| measure(label.as_ref(), selection.raw()))
-        .fold(0.0, |next, current| current.max(next));
-    let pad_width = padding.x().mul_add(2.0, 40.0);
-
-    let width = (selections_width + gap + pad_width + icon_width).max(bounds.width);
+    let width = menu_width(state, !icons.is_empty(), bounds.width);
+    let closed = state.is_open.clone();
+    let on_outside = close_on_selected.clone();
     let is_open = state.is_open.clone();
     let menu: Menu<'static, S, Message> = Menu::new(
         state.menu.clone(),
@@ -793,13 +792,16 @@ where
     .text_size(text_size);
 
     crate::widget::autosize::autosize(
-        menu.popup(iced::Point::new(0., 0.), bounds.height),
+        menu.popup(move || {
+            closed.store(false, Ordering::Relaxed);
+            on_outside.clone()
+        }),
         AUTOSIZE_ID.clone(),
     )
     .auto_height(true)
     .auto_width(true)
     .min_height(1.)
-    .min_width(width)
+    .min_width(menu::SHADOW_ROOM.mul_add(2.0, width))
     .into()
 }
 
@@ -809,7 +811,6 @@ pub fn overlay<'a, S: AsRef<str> + Send + Sync + Clone + 'static, Message: std::
     layout: Layout<'_>,
     _renderer: &crate::Renderer,
     state: &'a mut State,
-    gap: f32,
     padding: Padding,
     text_size: f32,
     _text_line_height: text::LineHeight,
@@ -826,6 +827,7 @@ where
 {
     if state.is_open.load(Ordering::Relaxed) {
         let bounds = layout.bounds();
+        let width = menu_width(state, !icons.is_empty(), bounds.width);
 
         let menu = Menu::new(
             state.menu.clone(),
@@ -841,31 +843,12 @@ where
             None,
             close_on_selected,
         )
-        .width({
-            let measure = |_label: &str, selection_paragraph: &crate::Paragraph| -> f32 {
-                selection_paragraph.min_width().round()
-            };
-
-            let pad_width = padding.x().mul_add(2.0, 40.0);
-
-            let icon_width = if icons.is_empty() { 0.0 } else { 24.0 };
-
-            (selections
-                .iter()
-                .zip(state.selections.iter_mut())
-                .map(|(label, selection)| measure(label.as_ref(), selection.raw()))
-                .fold(0.0, |next, current| current.max(next))
-                + gap
-                + pad_width
-                + icon_width)
-                .max(bounds.width)
-        })
+        .width(width)
         .padding(padding)
         .text_size(text_size);
 
         let mut position = layout.position();
-        position.x -= padding.left;
-        position.x += translation.x;
+        position.x += bounds.width - width + translation.x;
         position.y += translation.y;
         Some(menu.overlay(position, bounds.height))
     } else {
@@ -914,38 +897,13 @@ pub fn draw<'a, S>(
     );
 
     if let Some(handle) = state.icon.clone() {
-        let dark = theme.cosmic().is_dark;
-        let badge_bg = if dark {
-            iced_core::Color::from_rgba(1.0, 1.0, 1.0, 0.10)
-        } else {
-            iced_core::Color::from_rgba(0.0, 0.0, 0.0, 0.055)
-        };
-        let badge_bounds = Rectangle {
-            x: bounds.x + bounds.width - padding.right.max(4.0) - 15.0,
-            y: bounds.center_y() - 7.5,
-            width: 15.0,
-            height: 15.0,
-        };
-        iced_core::Renderer::fill_quad(
-            renderer,
-            renderer::Quad {
-                bounds: badge_bounds,
-                border: iced_core::Border {
-                    radius: 4.0.into(),
-                    ..Default::default()
-                },
-                shadow: Shadow::default(),
-                snap: true,
-            },
-            iced_core::Background::Color(badge_bg),
-        );
-        let svg_handle = svg::Svg::new(handle).color(style.handle_color);
         let icon_bounds = Rectangle {
-            x: badge_bounds.x + 2.0,
-            y: badge_bounds.y + 2.0,
-            width: 11.0,
-            height: 11.0,
+            x: bounds.x + bounds.width - padding.right.max(8.0) - 14.0,
+            y: bounds.center_y() - 7.0,
+            width: 14.0,
+            height: 14.0,
         };
+        let svg_handle = svg::Svg::new(handle).color(style.handle_color);
         svg::Renderer::draw_svg(renderer, svg_handle, icon_bounds, icon_bounds);
     }
 
@@ -955,7 +913,7 @@ pub fn draw<'a, S>(
         let mut bounds = Rectangle {
             x: bounds.x + padding.left,
             y: bounds.center_y(),
-            width: (bounds.width - padding.left - padding.right.max(4.0) - gap - 17.0).max(0.0),
+            width: (bounds.width - padding.left - padding.right.max(8.0) - gap - 15.0).max(0.0),
             height: f32::from(text_line_height.to_absolute(Pixels(text_size))),
         };
 

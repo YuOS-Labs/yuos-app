@@ -11,7 +11,6 @@ impl dropdown::menu::StyleSheet for Theme {
     fn appearance(&self, _style: &Self::Style) -> dropdown::menu::Appearance {
         let cosmic = self.cosmic();
         let dark = cosmic.is_dark;
-        let accent: Color = cosmic.accent.base.into();
         let fg = if dark {
             Color::from_rgb(0xF5 as f32 / 255.0, 0xF5 as f32 / 255.0, 0xF7 as f32 / 255.0)
         } else {
@@ -27,16 +26,15 @@ impl dropdown::menu::StyleSheet for Theme {
             text_color: fg,
             background: Background::Color(bg),
             border_width: 0.0,
-            border_radius: 5.0.into(),
+            border_radius: 7.0.into(),
             border_color: Color::TRANSPARENT,
 
-            // macOS NSMenu: solid system blue highlight with white text on hover.
-            hovered_text_color: Color::WHITE,
-            hovered_background: Background::Color(accent),
+            hovered_text_color: fg,
+            hovered_background: Background::Color(crate::theme::ink(self, if dark { 0.12 } else { 0.065 })),
 
-            // Selected item without hover uses a left checkmark and plain background.
             selected_text_color: fg,
             selected_background: Background::Color(Color::TRANSPARENT),
+            check_color: cosmic.accent_text_color().into(),
 
             description_color: cosmic.primary.component.on_disabled.into(),
         }

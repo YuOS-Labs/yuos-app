@@ -25,6 +25,37 @@ pub enum TextInput {
     },
 }
 
+/// A field to type in: a wash, with a ring while it is in use.
+fn field(theme: &crate::Theme, hovered: bool, focused: bool) -> Appearance {
+    let cosmic = theme.cosmic();
+    let hc = cosmic.is_high_contrast;
+    Appearance {
+        background: if focused {
+            Color::from(theme.current_container().component.base).into()
+        } else {
+            crate::theme::field(theme, hovered).into()
+        },
+        border_radius: crate::theme::FIELD_RADIUS.into(),
+        border_width: match (focused, hc) {
+            (true, _) => 2.0,
+            (false, true) => 1.0,
+            (false, false) => 0.0,
+        },
+        border_offset: None,
+        border_color: if focused {
+            cosmic.accent_color().into()
+        } else {
+            crate::theme::ink(theme, 0.55)
+        },
+        icon_color: Some(crate::theme::ink(theme, 0.62)),
+        text_color: None,
+        placeholder_color: crate::theme::ink(theme, if hc { 0.8 } else { 0.42 }),
+        selected_text_color: cosmic.on_accent_color().into(),
+        selected_fill: cosmic.accent_color().into(),
+        label_color: crate::theme::ink(theme, if hc { 1.0 } else { 0.62 }),
+    }
+}
+
 impl StyleSheet for crate::Theme {
     type Style = TextInput;
 
@@ -37,22 +68,7 @@ impl StyleSheet for crate::Theme {
         let corner = palette.corner_radii;
         let label_color = palette.palette.neutral_9;
         match style {
-            TextInput::Default => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_s.into(),
-                border_width: 2.0,
-                border_offset: None,
-                border_color: container.component.divider.into(),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
+            TextInput::Default | TextInput::Search => field(self, false, false),
             TextInput::EditableText => Appearance {
                 background: Color::TRANSPARENT.into(),
                 border_radius: corner.radius_0.into(),
@@ -75,22 +91,6 @@ impl StyleSheet for crate::Theme {
                 border_width: 0.0,
                 border_offset: None,
                 border_color: Color::TRANSPARENT,
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
-            TextInput::Search => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_xl.into(),
-                border_width: 2.0,
-                border_offset: None,
-                border_color: container.component.divider.into(),
                 icon_color: None,
                 text_color: None,
                 placeholder_color: {
@@ -133,20 +133,9 @@ impl StyleSheet for crate::Theme {
 
         match style {
             TextInput::Default => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_s.into(),
-                border_width: 2.0,
-                border_offset: Some(2.0),
-                border_color: Color::from(palette.destructive_color()),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
+                border_width: 1.5,
+                border_color: palette.destructive_color().into(),
+                ..field(self, false, false)
             },
             TextInput::Search | TextInput::ExpandableSearch => Appearance {
                 background: background.into(),
@@ -195,38 +184,7 @@ impl StyleSheet for crate::Theme {
         let label_color = palette.palette.neutral_9;
 
         match style {
-            TextInput::Default => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_s.into(),
-                border_width: 2.0,
-                border_offset: None,
-                border_color: palette.accent.base.into(),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
-            TextInput::Search => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_xl.into(),
-                border_offset: None,
-                border_width: 2.0,
-                border_color: palette.accent.base.into(),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
+            TextInput::Default | TextInput::Search => field(self, true, false),
             TextInput::ExpandableSearch => Appearance {
                 background: background.into(),
                 border_radius: corner.radius_xl.into(),
@@ -290,38 +248,9 @@ impl StyleSheet for crate::Theme {
         let label_color = palette.palette.neutral_9;
 
         match style {
-            TextInput::Default => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_s.into(),
-                border_width: 2.0,
-                border_offset: Some(2.0),
-                border_color: palette.accent.base.into(),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
-            TextInput::Search | TextInput::ExpandableSearch => Appearance {
-                background: background.into(),
-                border_radius: corner.radius_xl.into(),
-                border_width: 2.0,
-                border_offset: Some(2.0),
-                border_color: palette.accent.base.into(),
-                icon_color: None,
-                text_color: None,
-                placeholder_color: {
-                    let color: Color = container.on.into();
-                    color.blend_alpha(background, 0.7)
-                },
-                selected_text_color: palette.on_accent_color().into(),
-                selected_fill: palette.accent_color().into(),
-                label_color: label_color.into(),
-            },
+            TextInput::Default | TextInput::Search | TextInput::ExpandableSearch => {
+                field(self, false, true)
+            }
             TextInput::EditableText => Appearance {
                 background: Color::TRANSPARENT.into(),
                 border_radius: corner.radius_0.into(),

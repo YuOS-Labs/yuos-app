@@ -3,4 +3,4 @@
 
 pub mod list_column;
 
-pub use self::list_column::{ListButton, ListColumn, button, list_column};
+pub use self::list_column::{ListButton, ListColumn, ListItem, button, list_column};

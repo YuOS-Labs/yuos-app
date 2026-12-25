@@ -56,6 +56,9 @@ pub mod desktop;
 #[cfg(any(feature = "xdg-portal", feature = "rfd"))]
 pub mod dialog;
 
+#[cfg(all(target_os = "linux", feature = "tokio"))]
+pub mod launcher_entry;
+
 pub mod executor;
 #[cfg(feature = "tokio")]
 pub use executor::single::Executor as SingleThreadExecutor;

@@ -24,6 +24,8 @@ pub enum Position {
     #[default]
     Center,
     Bottom,
+    /// Below the widget, with their trailing edges aligned.
+    BottomEnd,
     Point(Point),
 }
 
@@ -257,6 +259,9 @@ where
                 Position::Bottom => {
                     Point::new(bounds.x + bounds.width / 2.0, bounds.y + bounds.height)
                 }
+                Position::BottomEnd => {
+                    Point::new(bounds.x + bounds.width, bounds.y + bounds.height + 4.0)
+                }
                 Position::Point(relative) => {
                     bounds.position() + Vector::new(relative.x, relative.y)
                 }
@@ -360,6 +365,11 @@ where
                 let height = node.size().height;
                 position.x = (position.x - width / 2.0).clamp(0.0, bounds.width - width);
                 position.y = position.y.clamp(0.0, bounds.height - height);
+            }
+            Position::BottomEnd => {
+                let size = node.size();
+                position.x = (position.x - size.width).clamp(0.0, bounds.width - size.width);
+                position.y = position.y.clamp(0.0, bounds.height - size.height);
             }
             Position::Point(_) => {
                 // Position is using context menu logic

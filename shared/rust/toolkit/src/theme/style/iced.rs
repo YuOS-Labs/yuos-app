@@ -589,23 +589,19 @@ impl iced_container::Catalog for Theme {
                 icon_color: None,
                 text_color: None,
                 background: Some(iced::Background::Color(if cosmic.is_dark {
-                    Color::from_rgb(0x2A as f32 / 255.0, 0x2A as f32 / 255.0, 0x2E as f32 / 255.0)
+                    Color::from_rgb8(0x2A, 0x2A, 0x2E)
                 } else {
                     Color::WHITE
                 })),
                 border: Border {
-                    color: if cosmic.is_dark {
-                        Color::from_rgba(1.0, 1.0, 1.0, 0.14)
-                    } else {
-                        Color::from_rgba(0.0, 0.0, 0.0, 0.10)
-                    },
+                    color: crate::theme::ink(self, if cosmic.is_dark { 0.12 } else { 0.08 }),
                     width: 1.0,
-                    radius: 8.0.into(),
+                    radius: 12.0.into(),
                 },
                 shadow: Shadow {
-                    color: Color::from_rgba(0.0, 0.0, 0.0, if cosmic.is_dark { 0.48 } else { 0.16 }),
+                    color: Color::from_rgba(0.0, 0.0, 0.0, if cosmic.is_dark { 0.5 } else { 0.16 }),
                     offset: Vector::new(0.0, 8.0),
-                    blur_radius: 24.0,
+                    blur_radius: 26.0,
                 },
                 snap: true,
             },
@@ -736,15 +732,11 @@ impl slider::Catalog for Theme {
         let mut appearance = match class {
             Slider::Standard => {
                 let accent = accent_color(self);
-                let inactive_track = if is_dark {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.16)
-                } else {
-                    Color::from_rgba(0.0, 0.0, 0.0, 0.11)
-                };
+                let inactive_track = crate::theme::ink(self, if is_dark { 0.16 } else { 0.1 });
                 slider::Style {
                     rail: Rail {
                         backgrounds: (
-                            Background::Color(accent),
+                            crate::theme::lit(accent),
                             Background::Color(inactive_track),
                         ),
                         border: Border {
@@ -752,22 +744,22 @@ impl slider::Catalog for Theme {
                             color: Color::TRANSPARENT,
                             width: 0.0,
                         },
-                        width: 4.0,
+                        width: 6.0,
                     },
 
                     handle: slider::Handle {
-                        shape: slider::HandleShape::Circle { radius: 8.5 },
-                        border_color: if is_dark {
-                            Color::from_rgba(0.0, 0.0, 0.0, 0.35)
-                        } else {
-                            Color::from_rgba(0.0, 0.0, 0.0, 0.18)
+                        shape: slider::HandleShape::Rectangle {
+                            width: 26,
+                            height: 18,
+                            border_radius: 9.0.into(),
                         },
+                        border_color: crate::theme::ink(self, 0.1),
                         border_width: 0.75,
                         background: Background::Color(Color::WHITE),
                     },
 
                     breakpoint: slider::Breakpoint {
-                        color: cosmic.on_bg_color().into(),
+                        color: crate::theme::ink(self, 0.3),
                     },
                 }
             }
@@ -777,34 +769,20 @@ impl slider::Catalog for Theme {
             slider::Status::Active => appearance,
             slider::Status::Hovered => match class {
                 Slider::Standard => {
-                    appearance.handle.shape = slider::HandleShape::Rectangle {
-                        height: 26,
-                        width: 26,
-                        border_radius: cosmic.corner_radii.radius_m.into(),
-                    };
-                    appearance.handle.border_width = 3.0;
-                    appearance.handle.border_color =
-                        self.cosmic().palette.neutral_10.with_alpha(0.1).into();
+                    appearance.rail.width = 8.0;
                     appearance
                 }
                 Slider::Custom { hovered, .. } => hovered(self),
             },
             slider::Status::Dragged => match class {
                 Slider::Standard => {
-                    let mut style = {
-                        appearance.handle.shape = slider::HandleShape::Rectangle {
-                            height: 26,
-                            width: 26,
-                            border_radius: cosmic.corner_radii.radius_m.into(),
-                        };
-                        appearance.handle.border_width = 3.0;
-                        appearance.handle.border_color =
-                            self.cosmic().palette.neutral_10.with_alpha(0.1).into();
-                        appearance
+                    appearance.rail.width = 10.0;
+                    appearance.handle.shape = slider::HandleShape::Rectangle {
+                        width: 30,
+                        height: 21,
+                        border_radius: 10.5.into(),
                     };
-                    style.handle.border_color =
-                        self.cosmic().palette.neutral_10.with_alpha(0.2).into();
-                    style
+                    appearance
                 }
                 Slider::Custom { dragging, .. } => dragging(self),
             },
@@ -851,31 +829,16 @@ impl pick_list::Catalog for Theme {
         } else {
             Color::from_rgb(0x1D as f32 / 255.0, 0x1D as f32 / 255.0, 0x1F as f32 / 255.0)
         };
-        let handle = if dark {
-            Color::from_rgb(0xC7 as f32 / 255.0, 0xC7 as f32 / 255.0, 0xCC as f32 / 255.0)
-        } else {
-            Color::from_rgb(0x48 as f32 / 255.0, 0x48 as f32 / 255.0, 0x4A as f32 / 255.0)
-        };
-        // macOS System Settings pop-up button: borderless inline label + subtle chevron badge;
-        // soft neutral tint appears only on hover / open.
-        let bg = match status {
-            pick_list::Status::Active => Color::TRANSPARENT,
-            pick_list::Status::Hovered | pick_list::Status::Opened { .. } => {
-                if dark {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.07)
-                } else {
-                    Color::from_rgba(0.0, 0.0, 0.0, 0.045)
-                }
-            }
-        };
+        let handle = crate::theme::ink(self, 0.55);
+        let hovered = !matches!(status, pick_list::Status::Active);
         pick_list::Style {
             text_color: fg,
-            background: Background::Color(bg),
+            background: Background::Color(crate::theme::field(self, hovered)),
             placeholder_color: handle,
             border: Border {
-                radius: 6.0.into(),
-                width: 0.0,
-                color: Color::TRANSPARENT,
+                radius: crate::theme::FIELD_RADIUS.into(),
+                width: if cosmic.is_high_contrast { 1.0 } else { 0.0 },
+                color: cosmic.background.component.border.into(),
             },
             handle_color: handle,
         }
@@ -893,53 +856,24 @@ impl radio::Catalog for Theme {
     fn style(&self, _class: &Self::Class<'_>, status: radio::Status) -> radio::Style {
         let dark = self.cosmic().is_dark;
         let accent = accent_color(self);
-        let unselected_bg = if dark {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.12)
-        } else {
-            Color::WHITE
+        let (is_selected, hovered) = match status {
+            radio::Status::Active { is_selected } => (is_selected, false),
+            radio::Status::Hovered { is_selected } => (is_selected, true),
         };
-        let unselected_hover = if dark {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.18)
-        } else {
-            Color::from_rgb(0.97, 0.97, 0.98)
-        };
-        let unselected_border = if dark {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.24)
-        } else {
-            Color::from_rgba(0.0, 0.0, 0.0, 0.20)
-        };
-
-        match status {
-            radio::Status::Active { is_selected } => radio::Style {
-                background: if is_selected {
-                    accent.into()
-                } else {
-                    unselected_bg.into()
-                },
-                dot_color: Color::WHITE,
-                border_width: if is_selected { 0.0 } else { 1.0 },
-                border_color: if is_selected {
-                    accent
-                } else {
-                    unselected_border
-                },
-                text_color: None,
+        radio::Style {
+            background: if is_selected {
+                crate::theme::lit(accent)
+            } else if dark {
+                crate::theme::field(self, hovered).into()
+            } else if hovered {
+                crate::theme::field(self, false).into()
+            } else {
+                Color::WHITE.into()
             },
-            radio::Status::Hovered { is_selected } => radio::Style {
-                background: if is_selected {
-                    accent.into()
-                } else {
-                    unselected_hover.into()
-                },
-                dot_color: Color::WHITE,
-                border_width: if is_selected { 0.0 } else { 1.0 },
-                border_color: if is_selected {
-                    accent
-                } else {
-                    unselected_border
-                },
-                text_color: None,
-            },
+            dot_color: Color::WHITE,
+            border_width: if is_selected { 0.0 } else { 1.5 },
+            border_color: crate::theme::ink(self, 0.24),
+            text_color: None,
         }
     }
 }
@@ -955,12 +889,12 @@ impl toggler::Catalog for Theme {
     fn style(&self, _class: &Self::Class<'_>, status: toggler::Status) -> toggler::Style {
         let cosmic = self.cosmic();
         const HANDLE_MARGIN: f32 = 2.0;
-        let on_bg = accent_color(self);
-        let off_bg = if cosmic.is_dark {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.18)
-        } else {
-            Color::from_rgba(0.0, 0.0, 0.0, 0.14)
-        };
+        let hovered = matches!(status, toggler::Status::Hovered { .. });
+        let on_bg = crate::theme::lit(accent_color(self));
+        let off_bg = crate::theme::ink(
+            self,
+            if cosmic.is_dark { 0.18 } else { 0.15 } + if hovered { 0.04 } else { 0.0 },
+        );
         let is_toggled = matches!(
             status,
             toggler::Status::Active { is_toggled: true }
@@ -968,7 +902,7 @@ impl toggler::Catalog for Theme {
                 | toggler::Status::Disabled { is_toggled: true }
         );
         let mut style = toggler::Style {
-            background: Background::Color(if is_toggled { on_bg } else { off_bg }),
+            background: if is_toggled { on_bg } else { off_bg.into() },
             foreground: Background::Color(Color::WHITE),
             border_radius: 999.0.into(),
             handle_radius: 999.0.into(),
@@ -1170,142 +1104,37 @@ impl scrollable::Catalog for Theme {
     }
 
     fn style(&self, class: &Self::Class<'_>, status: scrollable::Status) -> scrollable::Style {
-        match status {
-            scrollable::Status::Active {
-                is_horizontal_scrollbar_disabled,
-                is_vertical_scrollbar_disabled,
-            } => {
-                let cosmic = self.cosmic();
-                let neutral_5 = cosmic.palette.neutral_5.with_alpha(0.7);
-                let neutral_6 = cosmic.palette.neutral_6.with_alpha(0.7);
-                let mut a = scrollable::Style {
-                    container: iced_container::transparent(self),
-                    vertical_rail: scrollable::Rail {
-                        border: Border {
-                            radius: cosmic.corner_radii.radius_s.into(),
-                            ..Default::default()
-                        },
-                        background: None,
-                        scroller: scrollable::Scroller {
-                            background: if cosmic.is_dark {
-                                neutral_6.into()
-                            } else {
-                                neutral_5.into()
-                            },
-                            border: Border {
-                                radius: cosmic.corner_radii.radius_s.into(),
-                                ..Default::default()
-                            },
-                        },
-                    },
-                    horizontal_rail: scrollable::Rail {
-                        border: Border {
-                            radius: cosmic.corner_radii.radius_s.into(),
-                            ..Default::default()
-                        },
-                        background: None,
-                        scroller: scrollable::Scroller {
-                            background: if cosmic.is_dark {
-                                neutral_6.into()
-                            } else {
-                                neutral_5.into()
-                            },
-                            border: Border {
-                                radius: cosmic.corner_radii.radius_s.into(),
-                                ..Default::default()
-                            },
-                        },
-                    },
-                    gap: None,
-                    // TODO: what is auto scroll?
-                    auto_scroll: AutoScroll {
-                        background: Color::TRANSPARENT.into(),
-                        border: Border::default(),
-                        shadow: Shadow::default(),
-                        icon: Color::TRANSPARENT.into(),
-                    },
-                };
-                let small_widget_container = self.current_container().small_widget.with_alpha(0.7);
-
-                if matches!(class, Scrollable::Permanent) {
-                    a.horizontal_rail.background =
-                        Some(Background::Color(small_widget_container.into()));
-                    a.vertical_rail.background =
-                        Some(Background::Color(small_widget_container.into()));
-                }
-
-                a
-            }
-            // TODO handle vertical / horizontal
-            scrollable::Status::Hovered { .. } | scrollable::Status::Dragged { .. } => {
-                let cosmic = self.cosmic();
-                let neutral_5 = cosmic.palette.neutral_5.with_alpha(0.7);
-                let neutral_6 = cosmic.palette.neutral_6.with_alpha(0.7);
-
-                // if is_mouse_over_scrollbar {
-                //     let hover_overlay = cosmic.palette.neutral_0.with_alpha(0.2);
-                //     neutral_5 = over(hover_overlay, neutral_5);
-                // }
-                let mut a: scrollable::Style = scrollable::Style {
-                    container: iced_container::Style::default(),
-                    vertical_rail: scrollable::Rail {
-                        border: Border {
-                            radius: cosmic.corner_radii.radius_s.into(),
-                            ..Default::default()
-                        },
-                        background: None,
-                        scroller: scrollable::Scroller {
-                            background: if cosmic.is_dark {
-                                neutral_6.into()
-                            } else {
-                                neutral_5.into()
-                            },
-                            border: Border {
-                                radius: cosmic.corner_radii.radius_s.into(),
-                                ..Default::default()
-                            },
-                        },
-                    },
-                    horizontal_rail: scrollable::Rail {
-                        border: Border {
-                            radius: cosmic.corner_radii.radius_s.into(),
-                            ..Default::default()
-                        },
-                        background: None,
-                        scroller: scrollable::Scroller {
-                            background: if cosmic.is_dark {
-                                neutral_6.into()
-                            } else {
-                                neutral_5.into()
-                            },
-                            border: Border {
-                                radius: cosmic.corner_radii.radius_s.into(),
-                                ..Default::default()
-                            },
-                        },
-                    },
-                    gap: None,
-                    // TODO: what is auto scroll?
-                    auto_scroll: AutoScroll {
-                        background: Color::TRANSPARENT.into(),
-                        border: Border::default(),
-                        shadow: Shadow::default(),
-                        icon: Color::TRANSPARENT.into(),
-                    },
-                };
-
-                if matches!(class, Scrollable::Permanent) {
-                    let small_widget_container =
-                        self.current_container().small_widget.with_alpha(0.7);
-
-                    a.horizontal_rail.background =
-                        Some(Background::Color(small_widget_container.into()));
-                    a.vertical_rail.background =
-                        Some(Background::Color(small_widget_container.into()));
-                }
-
-                a
-            }
+        let strength = match status {
+            scrollable::Status::Active { .. } => 0.16,
+            scrollable::Status::Hovered { .. } => 0.24,
+            scrollable::Status::Dragged { .. } => 0.42,
+        };
+        let border = Border {
+            radius: self.cosmic().corner_radii.radius_xl.into(),
+            ..Default::default()
+        };
+        let rail = scrollable::Rail {
+            border,
+            background: matches!(class, Scrollable::Permanent).then(|| {
+                Background::Color(self.current_container().small_widget.with_alpha(0.7).into())
+            }),
+            scroller: scrollable::Scroller {
+                background: crate::theme::ink(self, strength).into(),
+                border,
+            },
+        };
+        scrollable::Style {
+            container: iced_container::transparent(self),
+            vertical_rail: rail,
+            horizontal_rail: rail,
+            gap: None,
+            // TODO: what is auto scroll?
+            auto_scroll: AutoScroll {
+                background: Color::TRANSPARENT.into(),
+                border: Border::default(),
+                shadow: Shadow::default(),
+                icon: Color::TRANSPARENT.into(),
+            },
         }
     }
 }

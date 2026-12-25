@@ -3,6 +3,7 @@
 
 use super::model::{Entity, Model, Selectable};
 use super::{InsertPosition, ReorderEvent};
+use crate::anim::Slide;
 use crate::theme::{SegmentedButton as Style, THEME};
 use crate::widget::dnd_destination::DragId;
 use crate::widget::menu::{
@@ -741,6 +742,33 @@ where
         (width, height)
     }
 
+    /// Where the background of an item goes: beside its indent and the lines of `FileNav`.
+    fn highlight_bounds(&self, key: Entity, bounds: Rectangle) -> Rectangle {
+        let indent = self.model.indent(key).unwrap_or(0);
+        let mut inset = f32::from(indent) * f32::from(self.indent_spacing);
+        if indent > 1 && matches!(self.style, Style::FileNav) {
+            inset += 11.0;
+        }
+        Rectangle {
+            x: bounds.x + inset,
+            width: bounds.width - inset,
+            ..bounds
+        }
+    }
+
+    /// Where the highlight of the only active item goes, relative to the widget.
+    fn chosen(&self, state: &LocalState, size: Size) -> Option<(Entity, Rectangle)> {
+        let mut active = self
+            .variant_bounds(state, Rectangle::with_size(size))
+            .filter_map(|item| match item {
+                ItemBounds::Button(key, bounds) if self.model.is_active(key) => {
+                    Some((key, self.highlight_bounds(key, bounds)))
+                }
+                _ => None,
+            });
+        active.next().filter(|_| active.next().is_none())
+    }
+
     fn button_is_focused(&self, state: &LocalState, key: Entity) -> bool {
         state.focused.is_some()
             && self.on_activate.is_some()
@@ -925,6 +953,7 @@ where
             dragging_tab: None,
             drop_hint: None,
             offer_mimes: Vec::new(),
+            slide: None,
         })
     }
 
@@ -981,6 +1010,13 @@ where
     ) {
         let my_bounds = layout.bounds();
         let state = tree.state.downcast_mut::<LocalState>();
+
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
+            let chosen = self.chosen(state, my_bounds.size());
+            if Slide::follow(&mut state.slide, chosen, *now) {
+                shell.request_redraw();
+            }
+        }
 
         let my_id = self.get_drag_id();
 
@@ -1797,6 +1833,80 @@ where
                 .into(),
         );
 
+        // Draw the highlight on its way to the active item, below the items.
+        let now = Instant::now();
+        let slide = state.slide.and_then(|slide| {
+            let progress = slide.progress(now);
+            (progress < 1.0).then_some((slide, progress))
+        });
+        if let Some((slide, progress)) = slide {
+            let at = slide.bounds(now) + Vector::new(bounds.x, bounds.y);
+            let target = if self.button_is_hovered(state, slide.key) {
+                appearance.hover
+            } else {
+                appearance.active
+            };
+            // The first and the last item can have round corners of their own.
+            let border = |place: Rectangle| {
+                let (start, end, length) = if Self::VERTICAL {
+                    (place.y, place.y + place.height, bounds.height)
+                } else {
+                    (place.x, place.x + place.width, bounds.width)
+                };
+                if start < 1.0 {
+                    target.first.border
+                } else if end > length - 1.0 {
+                    target.last.border
+                } else {
+                    target.middle.border
+                }
+            };
+            let (from, to) = (border(slide.from), border(slide.to));
+            let mix = |from, to| crate::anim::lerp(from, to, progress);
+            if let Some(background) = target.background {
+                renderer.fill_quad(
+                    renderer::Quad {
+                        bounds: at,
+                        border: Border {
+                            radius: iced_core::border::Radius {
+                                top_left: mix(from.radius.top_left, to.radius.top_left),
+                                top_right: mix(from.radius.top_right, to.radius.top_right),
+                                bottom_right: mix(from.radius.bottom_right, to.radius.bottom_right),
+                                bottom_left: mix(from.radius.bottom_left, to.radius.bottom_left),
+                            },
+                            ..to
+                        },
+                        shadow: Shadow::default(),
+                        snap: false,
+                    },
+                    background,
+                );
+            }
+            if appearance.active_width > 0.0 {
+                renderer.fill_quad(
+                    renderer::Quad {
+                        bounds: if Self::VERTICAL {
+                            Rectangle {
+                                x: at.x + at.width - appearance.active_width,
+                                width: appearance.active_width,
+                                ..at
+                            }
+                        } else {
+                            Rectangle {
+                                y: at.y + at.height - appearance.active_width,
+                                height: appearance.active_width,
+                                ..at
+                            }
+                        },
+                        border: Border::default(),
+                        shadow: Shadow::default(),
+                        snap: false,
+                    },
+                    appearance.active.text_color,
+                );
+            }
+        }
+
         // Draw each of the items in the widget.
         let mut nth = 0;
         let drop_hint_marker = drop_hint;
@@ -1873,6 +1983,18 @@ where
                 appearance.inactive
             };
 
+            // The highlight takes over from the item's own background as it arrives.
+            let arriving = slide
+                .filter(|(slide, _)| slide.key == key)
+                .map(|(_, progress)| progress);
+            let background = match arriving {
+                Some(progress) if key_is_hovered => {
+                    status_appearance.background.map(|own| own.scale_alpha(1.0 - progress))
+                }
+                Some(_) => None,
+                None => status_appearance.background,
+            };
+
             let button_appearance = if nth == 0 {
                 status_appearance.first
             } else if nth + 1 == button_amount {
@@ -1883,7 +2005,7 @@ where
 
             // Draw the active hint on tabs
             if appearance.active_width > 0.0 {
-                let active_width = if key_is_active {
+                let active_width = if key_is_active && arriving.is_none() {
                     appearance.active_width
                 } else {
                     1.0
@@ -1959,7 +2081,7 @@ where
             }
 
             // Render the background of the button.
-            if key_is_focused || status_appearance.background.is_some() {
+            if key_is_focused || background.is_some() {
                 renderer.fill_quad(
                     renderer::Quad {
                         bounds: Rectangle {
@@ -1981,9 +2103,7 @@ where
                         shadow: Shadow::default(),
                         snap: true,
                     },
-                    status_appearance
-                        .background
-                        .unwrap_or(Background::Color(Color::TRANSPARENT)),
+                    background.unwrap_or(Background::Color(Color::TRANSPARENT)),
                 );
             }
 
@@ -2419,6 +2539,8 @@ pub struct LocalState {
     dragging_tab: Option<Entity>,
     /// Current drop hint for drag-and-drop indicator
     drop_hint: Option<DropHint>,
+    /// The highlight of the active item
+    slide: Option<Slide<Entity>>,
 }
 
 #[derive(Debug, Default, PartialEq)]

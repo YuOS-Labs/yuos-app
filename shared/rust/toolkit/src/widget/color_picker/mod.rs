@@ -4,9 +4,9 @@
 //! Widgets for selecting colors with a color picker.
 
 use std::borrow::Cow;
+use std::f32::consts::{FRAC_PI_2, PI};
 use std::rc::Rc;
 use std::sync::LazyLock;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::Element;
@@ -28,11 +28,11 @@ use iced_core::{
 
 use iced_widget::slider::HandleShape;
 use iced_widget::space::{horizontal, vertical};
-use iced_widget::{Row, canvas, column, row, scrollable};
+use iced_widget::{Row, column, row, scrollable};
 use palette::{FromColor, RgbHue};
 
 use super::divider::horizontal;
-use super::icon::{self, from_name};
+use super::icon;
 use super::segmented_button::{self, SingleSelect};
 use super::{Icon, button, segmented_control, text, text_input, tooltip};
 
@@ -51,6 +51,19 @@ pub static HSV_RAINBOW: LazyLock<Vec<Color>> = LazyLock::new(|| {
         })
         .collect()
 });
+
+const COPY: &[u8] = include_bytes!("../../../res/lucide/copy.svg");
+
+/// The rings that are dragged to choose a color.
+const HANDLE_RADIUS: f32 = 8.0;
+const HANDLE_RING: f32 = 3.0;
+
+/// The strongest color of a hue.
+fn pure(hue: RgbHue) -> Color {
+    Color::from(palette::Srgb::from_color(palette::Hsv::new_srgb(
+        hue, 1.0, 1.0,
+    )))
+}
 
 fn hsv_rainbow(low_hue: f32, high_hue: f32) -> Vec<ColorStop> {
     let mut colors = Vec::new();
@@ -103,8 +116,6 @@ pub struct ColorPickerModel {
     width: Length,
     height: Length,
     #[setters(skip)]
-    must_clear_cache: Rc<AtomicBool>,
-    #[setters(skip)]
     copied_at: Option<Instant>,
 }
 
@@ -132,7 +143,6 @@ impl ColorPickerModel {
             active: false,
             width: Length::Fixed(300.0),
             height: Length::Fixed(200.0),
-            must_clear_cache: Rc::new(AtomicBool::new(false)),
             copied_at: None,
         }
     }
@@ -166,7 +176,6 @@ impl ColorPickerModel {
     pub fn update<Message>(&mut self, update: ColorPickerUpdate) -> Task<Message> {
         match update {
             ColorPickerUpdate::ActiveColor(c) => {
-                self.must_clear_cache.store(true, Ordering::SeqCst);
                 self.input_color = color_to_string(c, self.is_hex());
                 self.active_color = c;
                 self.copied_at = None;
@@ -190,8 +199,6 @@ impl ColorPickerModel {
                 return iced::clipboard::write(self.input_color.clone());
             }
             ColorPickerUpdate::Reset => {
-                self.must_clear_cache.store(true, Ordering::SeqCst);
-
                 let initial_srgb = palette::Srgb::from(self.fallback_color.unwrap_or(Color::BLACK));
                 let hsv = palette::Hsv::from_color(initial_srgb);
                 self.active_color = hsv;
@@ -199,14 +206,10 @@ impl ColorPickerModel {
                 self.copied_at = None;
             }
             ColorPickerUpdate::Cancel => {
-                self.must_clear_cache.store(true, Ordering::SeqCst);
-
                 self.active = false;
                 self.copied_at = None;
             }
             ColorPickerUpdate::Input(c) => {
-                self.must_clear_cache.store(true, Ordering::SeqCst);
-
                 self.input_color = c;
                 self.copied_at = None;
                 // parse as rgba or hex and update active color
@@ -216,7 +219,6 @@ impl ColorPickerModel {
                 }
             }
             ColorPickerUpdate::ToggleColorPicker => {
-                self.must_clear_cache.store(true, Ordering::SeqCst);
                 self.active = !self.active;
                 self.copied_at = None;
             }
@@ -253,7 +255,6 @@ impl ColorPickerModel {
             on_update,
             width: self.width,
             height: self.height,
-            must_clear_cache: self.must_clear_cache.clone(),
             input_color: &self.input_color,
             reset_label: None,
             save_label: None,
@@ -275,8 +276,6 @@ pub struct ColorPickerBuilder<'a, Message> {
     on_update: fn(ColorPickerUpdate) -> Message,
     #[setters(skip)]
     recent_colors: &'a Vec<Color>,
-    #[setters(skip)]
-    must_clear_cache: Rc<AtomicBool>,
     #[setters(skip)]
     copied_at: Option<Instant>,
     // can be set
@@ -301,86 +300,66 @@ where
         copy_to_clipboard_label: T,
         copied_to_clipboard_label: T,
     ) -> ColorPicker<'a, Message> {
-        fn rail_backgrounds(hue: f32) -> (Background, Background) {
-            let low_range = hsv_rainbow(0., hue);
-            let high_range = hsv_rainbow(hue, 360.);
-
-            (
-                Background::Gradient(iced::Gradient::Linear(
-                    Linear::new(Radians(90.0)).add_stops(low_range),
-                )),
-                Background::Gradient(iced::Gradient::Linear(
-                    Linear::new(Radians(90.0)).add_stops(high_range),
-                )),
-            )
-        }
-
         let on_update = self.on_update;
         let spacing = THEME.lock().unwrap().cosmic().spacing;
 
+        let hue = self.active_color.hue.into_positive_degrees();
+        let hue_slider = move |theme: &crate::Theme| {
+            let rail = |from: f32, to: f32| {
+                Background::Gradient(iced::Gradient::Linear(
+                    Linear::new(Radians(FRAC_PI_2)).add_stops(hsv_rainbow(from, to)),
+                ))
+            };
+            let mut style =
+                slider::Catalog::style(theme, &Slider::default(), slider::Status::Active);
+            style.rail.backgrounds = (rail(0., hue), rail(hue, 360.));
+            style.rail.width = 10.0;
+            style.handle.background = pure(self.active_color.hue).into();
+            style.handle.shape = HandleShape::Circle {
+                radius: HANDLE_RADIUS,
+            };
+            style.handle.border_color = Color::WHITE;
+            style.handle.border_width = HANDLE_RING;
+            style
+        };
+
+        let hint: Option<Cow<'a, str>> = match self.copied_at {
+            Some(copied) if copied.elapsed() > Duration::from_secs(2) => None,
+            Some(_) => Some(copied_to_clipboard_label.into()),
+            None => Some(copy_to_clipboard_label.into()),
+        };
+        let copy = button::icon(icon::from_svg_bytes(COPY).symbolic(true))
+            .icon_size(14)
+            .padding(4)
+            .on_press(on_update(ColorPickerUpdate::Copied(Instant::now())));
+        let copy: Element<'a, Message> = match hint {
+            Some(hint) => {
+                tooltip(copy, text(hint), iced_widget::tooltip::Position::Bottom).into()
+            }
+            None => copy.into(),
+        };
+
         let mut inner = column![
-            // segmented buttons
-            segmented_control::horizontal(self.model)
-                .on_activate(Box::new(move |e| on_update(
-                    ColorPickerUpdate::ActivateSegmented(e)
-                )))
-                .minimum_button_width(0)
-                .width(self.width),
-            // canvas with gradient for the current color
-            // still needs the canvas and the handle to be drawn on it
+            container(segmented_control::choices(self.model.iter().map(|id| (
+                self.model.text(id).unwrap_or_default(),
+                self.model.is_active(id),
+                on_update(ColorPickerUpdate::ActivateSegmented(id)),
+            ))))
+            .center_x(self.width),
+            // The saturation and the value of the color, drawn below.
             container(vertical().height(self.height))
                 .width(self.width)
                 .height(self.height),
-            slider(
-                0.001..=359.99,
-                self.active_color.hue.into_positive_degrees(),
-                move |v| {
-                    let mut new = self.active_color;
-                    new.hue = v.into();
-                    on_update(ColorPickerUpdate::ActiveColor(new))
-                }
-            )
+            slider(0.001..=359.99, hue, move |v| {
+                let mut new = self.active_color;
+                new.hue = v.into();
+                on_update(ColorPickerUpdate::ActiveColor(new))
+            })
             .on_release(on_update(ColorPickerUpdate::ActionFinished))
             .class(Slider::Custom {
-                active: Rc::new(move |t| {
-                    let cosmic = t.cosmic();
-                    let mut a =
-                        slider::Catalog::style(t, &Slider::default(), slider::Status::Active);
-                    let hue = self.active_color.hue.into_positive_degrees();
-                    a.rail.backgrounds = rail_backgrounds(hue);
-                    a.rail.width = 8.0;
-                    a.handle.background = Color::TRANSPARENT.into();
-                    a.handle.shape = HandleShape::Circle { radius: 8.0 };
-                    a.handle.border_color = cosmic.palette.neutral_10.into();
-                    a.handle.border_width = 4.0;
-                    a
-                }),
-                hovered: Rc::new(move |t| {
-                    let cosmic = t.cosmic();
-                    let mut a =
-                        slider::Catalog::style(t, &Slider::default(), slider::Status::Active);
-                    let hue = self.active_color.hue.into_positive_degrees();
-                    a.rail.backgrounds = rail_backgrounds(hue);
-                    a.rail.width = 8.0;
-                    a.handle.background = Color::TRANSPARENT.into();
-                    a.handle.shape = HandleShape::Circle { radius: 8.0 };
-                    a.handle.border_color = cosmic.palette.neutral_10.into();
-                    a.handle.border_width = 4.0;
-                    a
-                }),
-                dragging: Rc::new(move |t| {
-                    let cosmic = t.cosmic();
-                    let mut a =
-                        slider::Catalog::style(t, &Slider::default(), slider::Status::Active);
-                    let hue = self.active_color.hue.into_positive_degrees();
-                    a.rail.backgrounds = rail_backgrounds(hue);
-                    a.rail.width = 8.0;
-                    a.handle.background = Color::TRANSPARENT.into();
-                    a.handle.shape = HandleShape::Circle { radius: 8.0 };
-                    a.handle.border_color = cosmic.palette.neutral_10.into();
-                    a.handle.border_width = 4.0;
-                    a
-                }),
+                active: Rc::new(hue_slider),
+                hovered: Rc::new(hue_slider),
+                dragging: Rc::new(hue_slider),
             })
             .width(self.width),
             text_input("", self.input_color)
@@ -396,32 +375,9 @@ where
                     )
                     .into()
                 )
-                // TODO copy paste input contents
-                .trailing_icon({
-                    let button = button::custom(crate::widget::icon(
-                        from_name("edit-copy-symbolic").size(spacing.space_s).into(),
-                    ))
-                    .on_press(on_update(ColorPickerUpdate::Copied(Instant::now())))
-                    .class(Button::Text);
-
-                    match self.copied_at.take() {
-                        Some(t) if Instant::now().duration_since(t) > Duration::from_secs(2) => {
-                            button.into()
-                        }
-                        Some(_) => tooltip(
-                            button,
-                            text(copied_to_clipboard_label),
-                            iced_widget::tooltip::Position::Bottom,
-                        )
-                        .into(),
-                        None => tooltip(
-                            button,
-                            text(copy_to_clipboard_label),
-                            iced_widget::tooltip::Position::Bottom,
-                        )
-                        .into(),
-                    }
-                })
+                .trailing_icon(copy)
+                .padding([4, 4, 4, 8])
+                .size(13.0)
                 .width(self.width),
         ]
         // Should we ensure the side padding is at least half the width of the handle?
@@ -508,7 +464,6 @@ where
             inner: inner.into(),
             width: self.width,
             active_color: self.active_color,
-            must_clear_cache: self.must_clear_cache,
         }
     }
 }
@@ -519,7 +474,6 @@ pub struct ColorPicker<'a, Message> {
     width: Length,
     active_color: palette::Hsv,
     inner: Element<'a, Message>,
-    must_clear_cache: Rc<AtomicBool>,
 }
 
 impl<Message> Widget<Message, crate::Theme, crate::Renderer> for ColorPicker<'_, Message>
@@ -575,106 +529,57 @@ where
             cursor,
             viewport,
         );
-        // Draw saturation value canvas
-        let state: &State = tree.state.downcast_ref();
-
-        let active_color = self.active_color;
-        let canvas_layout = column_layout.children().nth(1).unwrap();
-
-        if self
-            .must_clear_cache
-            .compare_exchange(true, false, Ordering::SeqCst, Ordering::SeqCst)
-            .unwrap_or_default()
-        {
-            state.canvas_cache.clear();
+        let bounds = column_layout.children().nth(1).unwrap().bounds();
+        let gradient = |angle, from, to| {
+            Background::Gradient(iced::Gradient::Linear(
+                Linear::new(Radians(angle))
+                    .add_stop(0.0, from)
+                    .add_stop(1.0, to),
+            ))
+        };
+        for wash in [
+            gradient(FRAC_PI_2, Color::WHITE, pure(self.active_color.hue)),
+            gradient(PI, Color::TRANSPARENT, Color::BLACK),
+        ] {
+            renderer.fill_quad(
+                Quad {
+                    bounds,
+                    border: Border {
+                        radius: crate::theme::FIELD_RADIUS.into(),
+                        ..Default::default()
+                    },
+                    shadow: Shadow::default(),
+                    snap: true,
+                },
+                wash,
+            );
         }
-        let geo = state
-            .canvas_cache
-            .draw(renderer, canvas_layout.bounds().size(), move |frame| {
-                let column_count = frame.width() as u16;
-                let row_count = frame.height() as u16;
 
-                for column in 0..column_count {
-                    for row in 0..row_count {
-                        let saturation = f32::from(column) / frame.width();
-                        let value = 1.0 - f32::from(row) / frame.height();
-
-                        let mut c = active_color;
-                        c.saturation = saturation;
-                        c.value = value;
-                        frame.fill_rectangle(
-                            iced::Point::new(f32::from(column), f32::from(row)),
-                            iced::Size::new(1.0, 1.0),
-                            Color::from(palette::Srgb::from_color(c)),
-                        );
-                    }
-                }
-            });
-
-        let translation = Vector::new(canvas_layout.bounds().x, canvas_layout.bounds().y);
-        iced_core::Renderer::with_translation(renderer, translation, |renderer| {
-            iced_renderer::geometry::Renderer::draw_geometry(renderer, geo);
-        });
-
-        let bounds = canvas_layout.bounds();
-        // Draw the handle on the saturation value canvas
-
-        let t = THEME.lock().unwrap().clone();
-        let t = t.cosmic();
-        let handle_radius = f32::from(t.space_xs()) / 2.0;
-        let (x, y) = (
-            self.active_color
-                .saturation
-                .mul_add(bounds.width, bounds.position().x)
-                - handle_radius,
-            (1.0 - self.active_color.value).mul_add(bounds.height, bounds.position().y)
-                - handle_radius,
-        );
-        renderer.with_layer(
-            Rectangle {
-                x,
-                y,
-                width: handle_radius.mul_add(2.0, 1.0),
-                height: handle_radius.mul_add(2.0, 1.0),
+        renderer.fill_quad(
+            Quad {
+                bounds: Rectangle {
+                    x: self
+                        .active_color
+                        .saturation
+                        .mul_add(bounds.width, bounds.x - HANDLE_RADIUS),
+                    y: (1.0 - self.active_color.value)
+                        .mul_add(bounds.height, bounds.y - HANDLE_RADIUS),
+                    width: HANDLE_RADIUS * 2.0,
+                    height: HANDLE_RADIUS * 2.0,
+                },
+                border: Border {
+                    width: HANDLE_RING,
+                    color: Color::WHITE,
+                    radius: HANDLE_RADIUS.into(),
+                },
+                shadow: Shadow {
+                    color: Color::from_rgba(0.0, 0.0, 0.0, 0.35),
+                    offset: Vector::new(0.0, 1.0),
+                    blur_radius: 4.0,
+                },
+                snap: false,
             },
-            |renderer| {
-                renderer.fill_quad(
-                    Quad {
-                        bounds: Rectangle {
-                            x,
-                            y,
-                            width: handle_radius.mul_add(2.0, 1.0),
-                            height: handle_radius.mul_add(2.0, 1.0),
-                        },
-                        border: Border {
-                            width: 1.0,
-                            color: t.palette.neutral_5.into(),
-                            radius: (1.0 + handle_radius).into(),
-                        },
-                        shadow: Shadow::default(),
-                        snap: true,
-                    },
-                    Color::TRANSPARENT,
-                );
-                renderer.fill_quad(
-                    Quad {
-                        bounds: Rectangle {
-                            x,
-                            y,
-                            width: handle_radius * 2.0,
-                            height: handle_radius * 2.0,
-                        },
-                        border: Border {
-                            width: 1.0,
-                            color: t.palette.neutral_10.into(),
-                            radius: handle_radius.into(),
-                        },
-                        shadow: Shadow::default(),
-                        snap: true,
-                    },
-                    Color::TRANSPARENT,
-                );
-            },
+            Color::from(palette::Srgb::from_color(self.active_color)),
         );
     }
 
@@ -782,7 +687,6 @@ where
 
 #[derive(Debug, Default)]
 pub struct State {
-    canvas_cache: canvas::Cache,
     dragging: bool,
 }
 
@@ -839,92 +743,35 @@ pub fn color_button<'a, Message: Clone + 'static>(
     .width(Length::Fixed(f32::from(spacing.space_s)))
     .height(Length::Fixed(f32::from(spacing.space_s)))
     .on_press_maybe(on_press)
-    .class(crate::theme::Button::Custom {
-        active: Box::new(move |focused, theme| {
-            let cosmic = theme.cosmic();
-
-            let (outline_width, outline_color) = if focused {
-                (1.0, cosmic.accent_color().into())
-            } else {
-                (0.0, Color::TRANSPARENT)
-            };
-            let standard = theme.active(focused, false, &Button::Standard);
+    .class({
+        let style = move |theme: &crate::Theme, focused: bool, standard: button::Style| {
             button::Style {
                 shadow_offset: Vector::default(),
                 background: color.map(Background::from).or(standard.background),
-                border_radius: cosmic.radius_xs().into(),
+                border_radius: (crate::theme::FIELD_RADIUS - 2.0).into(),
                 border_width: 1.0,
-                border_color: cosmic.palette.neutral_8.into(),
-                outline_width,
-                outline_color,
+                border_color: crate::theme::ink(theme, 0.14),
+                outline_width: if focused { 1.5 } else { 0.0 },
+                outline_color: theme.cosmic().accent_color().into(),
                 icon_color: None,
                 text_color: None,
                 overlay: None,
             }
-        }),
-        disabled: Box::new(move |theme| {
-            let cosmic = theme.cosmic();
-
-            let standard = theme.disabled(&Button::Standard);
-            button::Style {
-                shadow_offset: Vector::default(),
-                background: color.map(Background::from).or(standard.background),
-                border_radius: cosmic.radius_xs().into(),
-                border_width: 1.0,
-                border_color: cosmic.palette.neutral_8.into(),
-                outline_width: 0.0,
-                outline_color: Color::TRANSPARENT,
-                icon_color: None,
-                text_color: None,
-                overlay: None,
-            }
-        }),
-        hovered: Box::new(move |focused, theme| {
-            let cosmic = theme.cosmic();
-
-            let (outline_width, outline_color) = if focused {
-                (1.0, cosmic.accent_color().into())
-            } else {
-                (0.0, Color::TRANSPARENT)
-            };
-
-            let standard = theme.hovered(focused, false, &Button::Standard);
-            button::Style {
-                shadow_offset: Vector::default(),
-                background: color.map(Background::from).or(standard.background),
-                border_radius: cosmic.radius_xs().into(),
-                border_width: 1.0,
-                border_color: cosmic.palette.neutral_8.into(),
-                outline_width,
-                outline_color,
-                icon_color: None,
-                text_color: None,
-                overlay: None,
-            }
-        }),
-        pressed: Box::new(move |focused, theme| {
-            let cosmic = theme.cosmic();
-
-            let (outline_width, outline_color) = if focused {
-                (1.0, cosmic.accent_color().into())
-            } else {
-                (0.0, Color::TRANSPARENT)
-            };
-
-            let standard = theme.pressed(focused, false, &Button::Standard);
-            button::Style {
-                shadow_offset: Vector::default(),
-                background: color.map(Background::from).or(standard.background),
-                border_radius: cosmic.radius_xs().into(),
-                border_width: 1.0,
-                border_color: cosmic.palette.neutral_8.into(),
-                outline_width,
-                outline_color,
-                icon_color: None,
-                text_color: None,
-                overlay: None,
-            }
-        }),
+        };
+        crate::theme::Button::Custom {
+            active: Box::new(move |focused, theme| {
+                style(theme, focused, theme.active(focused, false, &Button::Standard))
+            }),
+            disabled: Box::new(move |theme| {
+                style(theme, false, theme.disabled(&Button::Standard))
+            }),
+            hovered: Box::new(move |focused, theme| {
+                style(theme, focused, theme.hovered(focused, false, &Button::Standard))
+            }),
+            pressed: Box::new(move |focused, theme| {
+                style(theme, focused, theme.pressed(focused, false, &Button::Standard))
+            }),
+        }
     })
 }
 

@@ -278,7 +278,14 @@ impl Catalog for crate::Theme {
                     Some(component.on.into())
                 };
 
-                (component.hover.into(), text_color, text_color)
+                // The list draws a highlight of its own below the row.
+                let background = if matches!(style, Button::ListItem(_)) {
+                    component.base
+                } else {
+                    component.hover
+                };
+
+                (background.into(), text_color, text_color)
             },
         )
     }
@@ -307,7 +314,13 @@ impl Catalog for crate::Theme {
                 Some(component.on.into())
             };
 
-            (component.pressed.into(), text_color, text_color)
+            let background = if matches!(style, Button::ListItem(_)) {
+                component.base
+            } else {
+                component.pressed
+            };
+
+            (background.into(), text_color, text_color)
         })
     }
 

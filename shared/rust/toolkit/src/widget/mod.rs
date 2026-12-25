@@ -227,6 +227,22 @@ mod header_bar;
 #[doc(inline)]
 pub use header_bar::{HeaderBar, header_bar};
 
+pub mod appear;
+#[doc(inline)]
+pub use appear::appear;
+
+pub mod meter;
+#[doc(inline)]
+pub use meter::meter;
+
+pub mod rolling;
+#[doc(inline)]
+pub use rolling::rolling;
+
+pub mod highlight;
+#[doc(inline)]
+pub use highlight::highlight;
+
 pub mod icon;
 #[doc(inline)]
 pub use icon::{Icon, icon};

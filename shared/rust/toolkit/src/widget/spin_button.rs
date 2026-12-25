@@ -3,12 +3,15 @@
 
 //! A control for incremental adjustments of a value.
 
-use crate::widget::{button, column, container, icon, row, text};
+use crate::widget::{button, column, container, icon, row};
 use crate::{Element, theme};
 use apply::Apply;
 use iced::{Alignment, Border, Length, Shadow};
 use std::borrow::Cow;
 use std::ops::{Add, Sub};
+
+const MINUS: &[u8] = include_bytes!("../../res/lucide/minus.svg");
+const PLUS: &[u8] = include_bytes!("../../res/lucide/plus.svg");
 
 /// Horizontal spin button widget.
 pub fn spin_button<'a, T, M>(
@@ -176,7 +179,7 @@ where
 
 fn make_button<'a, T, Message>(
     spin_button: &SpinButton<'a, T, Message>,
-    icon: &'static str,
+    icon: &'static [u8],
     #[cfg(feature = "a11y")] name: String,
     operation: Option<fn(T, T, T, T) -> T>,
 ) -> Element<'a, Message>
@@ -184,7 +187,16 @@ where
     Message: Clone + 'static,
     T: Copy + Sub<Output = T> + Add<Output = T> + PartialOrd,
 {
-    let mut button = icon::from_name(icon).apply(button::icon);
+    let mut button = button::custom(
+        icon::from_svg_bytes(icon)
+            .symbolic(true)
+            .icon()
+            .size(14)
+            .apply(container)
+            .center(Length::Fixed(24.0)),
+    )
+    .padding(0)
+    .class(theme::Button::Icon);
 
     if let Some(f) = operation {
         button = button.on_press((spin_button.on_press)(f(
@@ -210,7 +222,7 @@ where
 {
     let decrement_button = make_button(
         &spin_button,
-        "list-remove-symbolic",
+        MINUS,
         #[cfg(feature = "a11y")]
         crate::fl!("decrease", name = spin_button.name.to_string()),
         match spin_button.value == spin_button.min {
@@ -220,7 +232,7 @@ where
     );
     let increment_button = make_button(
         &spin_button,
-        "list-add-symbolic",
+        PLUS,
         #[cfg(feature = "a11y")]
         crate::fl!("increase", name = spin_button.name.to_string()),
         match spin_button.value == spin_button.max {
@@ -228,9 +240,9 @@ where
             false => Some(increment),
         },
     );
-    let label = text::body(spin_button.label)
+    let label = crate::widget::rolling(spin_button.label, 13.0)
         .apply(container)
-        .center_x(Length::Fixed(48.0))
+        .center_x(Length::Fixed(44.0))
         .align_y(Alignment::Center);
 
     row::with_capacity(3)
@@ -239,6 +251,7 @@ where
         .push(increment_button)
         .align_y(Alignment::Center)
         .apply(container)
+        .padding(3)
         .class(theme::Container::custom(container_style))
         .into()
 }
@@ -250,7 +263,7 @@ where
 {
     let decrement_button = make_button(
         &spin_button,
-        "list-remove-symbolic",
+        MINUS,
         #[cfg(feature = "a11y")]
         crate::fl!("decrease", name = spin_button.label.to_string()),
         match spin_button.value == spin_button.min {
@@ -260,7 +273,7 @@ where
     );
     let increment_button = make_button(
         &spin_button,
-        "list-add-symbolic",
+        PLUS,
         #[cfg(feature = "a11y")]
         crate::fl!("increase", name = spin_button.label.to_string()),
         match spin_button.value == spin_button.max {
@@ -269,9 +282,9 @@ where
         },
     );
 
-    let label = text::body(spin_button.label)
+    let label = crate::widget::rolling(spin_button.label, 13.0)
         .apply(container)
-        .center_x(Length::Fixed(48.0))
+        .center_x(Length::Fixed(44.0))
         .align_y(Alignment::Center);
 
     column::with_capacity(3)
@@ -280,35 +293,23 @@ where
         .push(decrement_button)
         .align_x(Alignment::Center)
         .apply(container)
+        .padding(3)
         .class(theme::Container::custom(container_style))
         .into()
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)]
 fn container_style(theme: &crate::Theme) -> iced_widget::container::Style {
-    let cosmic_theme = &theme.cosmic();
-    let accent = &cosmic_theme.accent;
-    let corners = &cosmic_theme.corner_radii;
-    let current_container = theme.current_container();
-    let border = if theme.theme_type.is_high_contrast() {
-        Border {
-            radius: corners.radius_s.into(),
-            width: 1.,
-            color: current_container.component.border.into(),
-        }
-    } else {
-        Border {
-            radius: corners.radius_s.into(),
-            width: 0.0,
-            color: accent.base.into(),
-        }
-    };
-
+    let on = theme.current_container().on;
     iced_widget::container::Style {
-        icon_color: Some(current_container.on.into()),
-        text_color: Some(current_container.on.into()),
-        background: None,
-        border,
+        icon_color: Some(on.into()),
+        text_color: Some(on.into()),
+        background: Some(theme::field(theme, false).into()),
+        border: Border {
+            radius: theme::FIELD_RADIUS.into(),
+            width: if theme.theme_type.is_high_contrast() { 1.0 } else { 0.0 },
+            color: theme.current_container().component.border.into(),
+        },
         shadow: Shadow::default(),
         snap: true,
     }

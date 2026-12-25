@@ -1,11 +1,12 @@
 //! Create choices using radio buttons.
+use crate::anim::Glide;
 use crate::{Theme, theme};
 use iced::border;
-use iced_core::event::{self, Event};
-use iced_core::widget::tree::Tree;
+use iced_core::event::Event;
+use iced_core::widget::tree::{self, Tree};
 use iced_core::{
     Border, Clipboard, Element, Layout, Length, Pixels, Rectangle, Shell, Size, Vector, Widget,
-    layout, mouse, overlay, renderer, touch,
+    layout, mouse, overlay, renderer, touch, window,
 };
 
 use iced_widget::radio as iced_radio;
@@ -100,7 +101,7 @@ where
     Renderer: iced_core::Renderer,
 {
     /// The default size of a [`Radio`] button.
-    pub const DEFAULT_SIZE: f32 = 16.0;
+    pub const DEFAULT_SIZE: f32 = 18.0;
 
     /// Creates a new [`Radio`] button.
     ///
@@ -172,6 +173,14 @@ where
     Message: Clone,
     Renderer: iced_core::Renderer,
 {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<Glide>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(Glide::default())
+    }
+
     fn children(&self) -> Vec<Tree> {
         if let Some(label) = &self.label {
             vec![Tree::new(label)]
@@ -253,6 +262,13 @@ where
                 shell,
                 viewport,
             );
+        }
+
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
+            let dot = tree.state.downcast_mut::<Glide>();
+            if dot.follow(if self.is_selected { 1.0 } else { 0.0 }, 20.0, *now) {
+                shell.request_redraw();
+            }
         }
 
         if !shell.is_event_captured() {
@@ -339,7 +355,12 @@ where
 
         {
             let size = dot_bounds.width;
-            let dot_size = 6.0;
+            let shown = tree
+                .state
+                .downcast_ref::<Glide>()
+                .or(if self.is_selected { 1.0 } else { 0.0 });
+            // The white closes in on the dot.
+            let dot_size = 7.0 + (size - 7.0) * (1.0 - shown);
 
             renderer.fill_quad(
                 renderer::Quad {
@@ -364,6 +385,7 @@ where
                             height: dot_size,
                         },
                         border: border::rounded(dot_size / 2.0),
+                        snap: false,
                         ..renderer::Quad::default()
                     },
                     custom_style.dot_color,

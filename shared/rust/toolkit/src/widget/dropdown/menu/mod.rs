@@ -5,20 +5,41 @@
 mod appearance;
 use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 pub use appearance::{Appearance, StyleSheet};
 
-use crate::surface;
+use crate::anim::Slide;
 use crate::widget::{Container, RcWrapper, icon};
-use iced_core::event::{self, Event};
+use iced_core::event::Event;
 use iced_core::layout::{self, Layout};
 use iced_core::text::{self, Text};
-use iced_core::widget::Tree;
+use iced_core::widget::tree::{self, Tree};
 use iced_core::{
     Border, Clipboard, Element, Length, Padding, Pixels, Point, Rectangle, Renderer, Shadow, Shell,
-    Size, Vector, Widget, alignment, mouse, overlay, renderer, svg, touch,
+    Size, Vector, Widget, alignment, mouse, overlay, renderer, svg, touch, window,
 };
 use iced_widget::scrollable::Scrollable;
+
+const CHECK: &[u8] = include_bytes!("../../../../res/lucide/check.svg");
+
+/// Between the edge of a menu and its options, and beside the text of an option.
+const EDGE: f32 = 5.0;
+const OPTION_PADDING: [f32; 2] = [6.0, 10.0];
+/// The mark of the selected option, with the space before it.
+const CHECK_WIDTH: f32 = 24.0;
+const ICON_WIDTH: f32 = 24.0;
+
+/// Between a control and its menu.
+pub(super) const GAP: f32 = 4.0;
+/// Around a menu with a surface of its own, for its shadow.
+pub(super) const SHADOW_ROOM: f32 = 34.0;
+
+/// How wide a menu has to be for options up to `text` wide.
+pub(super) fn width(text: f32, icons: bool) -> f32 {
+    let icon = if icons { ICON_WIDTH } else { 0.0 };
+    (EDGE + OPTION_PADDING[1]).mul_add(2.0, text + icon + CHECK_WIDTH)
+}
 
 /// A list of selectable options.
 #[must_use]
@@ -114,15 +135,17 @@ where
         overlay::Element::new(Box::new(Overlay::new(self, target_height, position)))
     }
 
-    /// Turns the [`Menu`] into a popup [`Element`] at the given target
-    /// position.
-    ///
-    /// The `target_height` will be used to display the menu either on top
-    /// of the target or under it, depending on the screen position and the
-    /// dimensions of the [`Menu`].
+    /// Turns the [`Menu`] into the content of a surface of its own, with
+    /// [`SHADOW_ROOM`] around it. Pressing there is pressing outside the menu.
     #[must_use]
-    pub fn popup(self, position: Point, target_height: f32) -> crate::Element<'a, Message> {
-        Overlay::new(self, target_height, position).into()
+    pub fn popup(
+        self,
+        on_outside: impl Fn() -> Option<Message> + 'a,
+    ) -> crate::Element<'a, Message> {
+        Element::new(Popup {
+            menu: Overlay::new(self, 0.0, Point::ORIGIN),
+            on_outside: Box::new(on_outside),
+        })
     }
 }
 
@@ -193,9 +216,9 @@ impl<'a, Message: Clone + 'a> Overlay<'a, Message> {
                 on_option_hovered,
                 text_size,
                 text_line_height,
-                padding: Padding::from([3.0, 6.0]),
+                padding: Padding::from(OPTION_PADDING),
             })
-            .padding(4.0),
+            .padding(EDGE),
         ))
         .class(crate::style::Container::Dropdown);
 
@@ -242,9 +265,9 @@ impl<'a, Message: Clone + 'a> Overlay<'a, Message> {
             .x
             .min((bounds.width - node_size.width - margin).max(margin));
         let y = if space_below >= space_above {
-            self.position.y + self.target_height + 4.0
+            self.position.y + self.target_height + GAP
         } else {
-            (self.position.y - node_size.height - 4.0).max(margin)
+            (self.position.y - node_size.height - GAP).max(margin)
         };
         node.move_to(Point::new(x, y))
     }
@@ -337,23 +360,43 @@ impl<'a, Message: Clone + 'a> iced_core::Overlay<Message, crate::Theme, crate::R
     }
 }
 
-impl<'a, Message: Clone + 'a> crate::widget::Widget<Message, crate::Theme, crate::Renderer>
-    for Overlay<'a, Message>
-{
+struct Popup<'a, Message> {
+    menu: Overlay<'a, Message>,
+    on_outside: Box<dyn Fn() -> Option<Message> + 'a>,
+}
+
+fn inside(layout: Layout<'_>) -> Layout<'_> {
+    layout
+        .children()
+        .next()
+        .unwrap()
+        .with_virtual_offset(layout.virtual_offset())
+}
+
+impl<'a, Message: Clone + 'a> Widget<Message, crate::Theme, crate::Renderer> for Popup<'a, Message> {
     fn size(&self) -> Size<Length> {
-        Size::new(Length::Fixed(self.width), Length::Shrink)
+        Size::new(
+            Length::Fixed(SHADOW_ROOM.mul_add(2.0, self.menu.width)),
+            Length::Shrink,
+        )
     }
 
     fn layout(
         &mut self,
-        _tree: &mut iced_core::widget::Tree,
+        _tree: &mut Tree,
         renderer: &crate::Renderer,
-        limits: &iced::Limits,
+        limits: &layout::Limits,
     ) -> layout::Node {
-        let limits = limits.width(self.width);
-
-        self.state
-            .with_data_mut(|tree| self.container.layout(tree, renderer, &limits))
+        let room = Size::new(SHADOW_ROOM * 2.0, SHADOW_ROOM * 2.0);
+        let limits = limits.shrink(room).width(self.menu.width);
+        let menu = &mut self.menu;
+        let node = menu
+            .state
+            .with_data_mut(|tree| menu.container.layout(tree, renderer, &limits));
+        layout::Node::with_children(
+            node.size().expand(room),
+            vec![node.move_to(Point::new(SHADOW_ROOM, SHADOW_ROOM))],
+        )
     }
 
     fn mouse_interaction(
@@ -364,7 +407,8 @@ impl<'a, Message: Clone + 'a> crate::widget::Widget<Message, crate::Theme, crate
         viewport: &Rectangle,
         renderer: &crate::Renderer,
     ) -> mouse::Interaction {
-        self._mouse_interaction(layout, cursor, viewport, renderer)
+        self.menu
+            ._mouse_interaction(inside(layout), cursor, viewport, renderer)
     }
 
     fn update(
@@ -378,12 +422,25 @@ impl<'a, Message: Clone + 'a> crate::widget::Widget<Message, crate::Theme, crate
         shell: &mut Shell<'_, Message>,
         _viewport: &Rectangle,
     ) {
-        self._update(event, layout, cursor, renderer, clipboard, shell)
+        let layout = inside(layout);
+        let pressed = matches!(
+            event,
+            Event::Mouse(mouse::Event::ButtonPressed(_))
+                | Event::Touch(touch::Event::FingerPressed { .. })
+        );
+        if pressed && !cursor.is_over(layout.bounds()) {
+            if let Some(message) = (self.on_outside)() {
+                shell.publish(message);
+            }
+            return;
+        }
+        self.menu
+            ._update(event, layout, cursor, renderer, clipboard, shell);
     }
 
     fn draw(
         &self,
-        tree: &Tree,
+        _tree: &Tree,
         renderer: &mut crate::Renderer,
         theme: &crate::Theme,
         style: &renderer::Style,
@@ -391,13 +448,8 @@ impl<'a, Message: Clone + 'a> crate::widget::Widget<Message, crate::Theme, crate
         cursor: mouse::Cursor,
         _viewport: &Rectangle,
     ) {
-        self._draw(renderer, theme, style, layout, cursor);
-    }
-}
-
-impl<'a, Message: Clone + 'a> From<Overlay<'a, Message>> for crate::Element<'a, Message> {
-    fn from(widget: Overlay<'a, Message>) -> Self {
-        Element::new(widget)
+        self.menu
+            ._draw(renderer, theme, style, inside(layout), cursor);
     }
 }
 
@@ -422,6 +474,14 @@ where
     [S]: std::borrow::ToOwned,
     Message: Clone,
 {
+    fn tag(&self) -> tree::Tag {
+        tree::Tag::of::<Option<Slide<usize>>>()
+    }
+
+    fn state(&self) -> tree::State {
+        tree::State::new(None::<Slide<usize>>)
+    }
+
     fn size(&self) -> Size<Length> {
         Size::new(Length::Fill, Length::Shrink)
     }
@@ -455,7 +515,7 @@ where
 
     fn update(
         &mut self,
-        _state: &mut Tree,
+        tree: &mut Tree,
         event: &Event,
         layout: Layout<'_>,
         cursor: mouse::Cursor,
@@ -465,6 +525,26 @@ where
         _viewport: &Rectangle,
     ) {
         match event {
+            Event::Window(window::Event::RedrawRequested(now)) => {
+                let text_size = self
+                    .text_size
+                    .unwrap_or_else(|| text::Renderer::default_size(renderer).0);
+                let height = f32::from(self.text_line_height.to_absolute(Pixels(text_size)))
+                    + self.padding.y();
+                let hovered = self.hovered_option.lock().unwrap().map(|option| {
+                    let row = Rectangle {
+                        x: 0.0,
+                        y: height * option as f32,
+                        width: layout.bounds().width,
+                        height,
+                    };
+                    (option, row)
+                });
+                let slide = tree.state.downcast_mut::<Option<Slide<usize>>>();
+                if Slide::follow(slide, hovered, *now) {
+                    shell.request_redraw();
+                }
+            }
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 let hovered_guard = self.hovered_option.lock().unwrap();
                 if cursor.is_over(layout.bounds()) {
@@ -497,6 +577,9 @@ where
                         }
                     }
 
+                    if *hovered_guard != Some(new_hovered_option) {
+                        shell.request_redraw();
+                    }
                     *hovered_guard = Some(new_hovered_option);
                 }
             }
@@ -557,6 +640,22 @@ where
         let appearance = theme.appearance(&());
         let bounds = layout.bounds();
 
+        if let Some(slide) = state.state.downcast_ref::<Option<Slide<usize>>>() {
+            let now = Instant::now();
+            renderer.fill_quad(
+                renderer::Quad {
+                    bounds: slide.bounds(now) + Vector::new(bounds.x, bounds.y),
+                    border: Border {
+                        radius: appearance.border_radius,
+                        ..Default::default()
+                    },
+                    shadow: Shadow::default(),
+                    snap: slide.progress(now) >= 1.0,
+                },
+                appearance.hovered_background,
+            );
+        }
+
         let text_size = self
             .text_size
             .unwrap_or_else(|| text::Renderer::default_size(renderer).0);
@@ -587,25 +686,6 @@ where
             let item_x = bounds.x + appearance.border_width;
             let item_width = appearance.border_width.mul_add(-2.0, bounds.width);
 
-            if is_hovered {
-                renderer.fill_quad(
-                    renderer::Quad {
-                        bounds: Rectangle {
-                            x: item_x,
-                            width: item_width,
-                            ..bounds
-                        },
-                        border: Border {
-                            radius: appearance.border_radius,
-                            ..Default::default()
-                        },
-                        shadow: Shadow::default(),
-                        snap: true,
-                    },
-                    appearance.hovered_background,
-                );
-            }
-
             let color = if is_hovered {
                 appearance.hovered_text_color
             } else if is_selected {
@@ -615,25 +695,22 @@ where
             };
             let font = crate::font::default();
 
-            // macOS NSMenu checkmark sits in a dedicated left gutter before the label.
-            const CHECK_GUTTER: f32 = 22.0;
             if is_selected {
-                let svg_handle =
-                    iced_core::Svg::new(crate::widget::common::object_select().clone())
-                        .color(color);
+                let check = iced_core::Svg::new(svg::Handle::from_memory(CHECK))
+                    .color(appearance.check_color);
                 let check_bounds = Rectangle {
-                    x: item_x + 6.0,
-                    y: bounds.y + (bounds.height / 2.0 - 6.0),
-                    width: 12.0,
-                    height: 12.0,
+                    x: item_x + item_width - self.padding.right - 14.0,
+                    y: bounds.y + (bounds.height / 2.0 - 7.0),
+                    width: 14.0,
+                    height: 14.0,
                 };
-                svg::Renderer::draw_svg(renderer, svg_handle, check_bounds, check_bounds);
+                svg::Renderer::draw_svg(renderer, check, check_bounds, check_bounds);
             }
 
             let mut bounds = Rectangle {
-                x: item_x + CHECK_GUTTER,
+                x: item_x + self.padding.left,
                 y: bounds.center_y(),
-                width: (item_width - CHECK_GUTTER - 10.0).max(0.0),
+                width: (item_width - CHECK_WIDTH - self.padding.x()).max(0.0),
                 ..bounds
             };
 
@@ -645,8 +722,8 @@ where
                     height: 20.0,
                 };
 
-                bounds.x += 24.0;
-                bounds.width = (bounds.width - 24.0).max(0.0);
+                bounds.x += ICON_WIDTH;
+                bounds.width = (bounds.width - ICON_WIDTH).max(0.0);
                 icon::draw(renderer, handle, icon_bounds);
             }
 

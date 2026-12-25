@@ -25,6 +25,7 @@ where
     theme_mode: theme::Mode,
     default_theme: P::Theme,
     style: theme::Style,
+    popup: bool,
     ready: bool,
     a11y_ready: bool,
 }
@@ -83,6 +84,7 @@ where
             theme_mode,
             default_theme,
             style,
+            popup: false,
 
             ready: true,
             a11y_ready: cfg!(not(feature = "a11y")),
@@ -91,6 +93,12 @@ where
 
     pub(crate) fn is_ready(&self) -> bool {
         self.ready && self.a11y_ready
+    }
+
+    /// A popup shows what is below it, whatever the window it belongs to is filled with.
+    #[cfg(all(feature = "cctk", target_os = "linux"))]
+    pub(crate) fn set_popup(&mut self) {
+        self.popup = true;
     }
 
     pub(crate) fn set_ready(&mut self, ready: bool) {
@@ -152,7 +160,11 @@ where
     }
 
     pub fn background_color(&self) -> Color {
-        self.style.background_color
+        if self.popup {
+            Color::TRANSPARENT
+        } else {
+            self.style.background_color
+        }
     }
 
     pub fn text_color(&self) -> Color {

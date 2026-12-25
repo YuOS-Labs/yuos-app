@@ -275,6 +275,25 @@ where
     }
 }
 
+impl<T, Message, Theme> Slider<'_, T, Message, Theme>
+where
+    T: Copy + Into<f64>,
+    Theme: Catalog,
+{
+    /// Where the value is in the range, from 0 to 1.
+    fn portion(&self) -> f32 {
+        let start: f64 = (*self.range.start()).into();
+        let end: f64 = (*self.range.end()).into();
+        let value: f64 = self.value.into();
+
+        if start >= end {
+            0.0
+        } else {
+            ((value - start) / (end - start)).clamp(0.0, 1.0) as f32
+        }
+    }
+}
+
 impl<T, Message, Theme, Renderer> Widget<Message, Theme, Renderer>
     for Slider<'_, T, Message, Theme>
 where
@@ -505,8 +524,38 @@ where
             Status::Active
         };
 
-        if let Event::Window(window::Event::RedrawRequested(_now)) = event {
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
             self.status = Some(current_status);
+
+            let elapsed = state.last.map_or(0.0, |last| {
+                now.saturating_duration_since(last).as_secs_f32().min(0.05)
+            });
+            let glide = |value: &mut f32, goal: f32, rate: f32| {
+                *value = goal + (*value - goal) * (-rate * elapsed).exp();
+                let moving = (*value - goal).abs() > 0.002;
+                if !moving {
+                    *value = goal;
+                }
+                moving
+            };
+            let dragged = current_status == Status::Dragged;
+            let hovered = dragged || current_status == Status::Hovered;
+            let portion = self.portion();
+            // The handle keeps up with the pointer and glides to a value set otherwise.
+            let moving = [
+                glide(&mut state.hover, f32::from(u8::from(hovered)), 18.0),
+                glide(&mut state.drag, f32::from(u8::from(dragged)), 18.0),
+                glide(
+                    state.portion.get_or_insert(portion),
+                    portion,
+                    if dragged { 45.0 } else { 16.0 },
+                ),
+            ]
+            .contains(&true);
+            state.last = moving.then_some(*now);
+            if moving {
+                shell.request_redraw();
+            }
         } else if self.status.is_some_and(|status| status != current_status) {
             shell.request_redraw();
         }
@@ -514,7 +563,7 @@ where
 
     fn draw(
         &self,
-        _tree: &Tree,
+        tree: &Tree,
         renderer: &mut Renderer,
         theme: &Theme,
         _style: &renderer::Style,
@@ -523,90 +572,88 @@ where
         _viewport: &Rectangle,
     ) {
         let bounds = layout.bounds();
+        let state = tree.state.downcast_ref::<State>();
 
         let style =
             theme.style(&self.class, self.status.unwrap_or(Status::Active));
-
-        let border_width = style
-            .handle
-            .border_width
-            .min(bounds.height / 2.0)
-            .min(bounds.width / 2.0);
-
-        let (handle_width, handle_height, handle_border_radius) =
-            match style.handle.shape {
-                HandleShape::Circle { radius } => {
-                    let radius = (radius)
-                        .max(2.0 * border_width)
-                        .min(bounds.height / 2.0)
-                        .min(bounds.width / 2.0 + 2.0 * border_width);
-                    (radius * 2.0, radius * 2.0, Radius::from(radius))
+        let [rest, hover, drag] =
+            [Status::Active, Status::Hovered, Status::Dragged]
+                .map(|status| theme.style(&self.class, status));
+        let between = |rest: f32, hover: f32, drag: f32| {
+            rest + (hover - rest) * state.hover + (drag - hover) * state.drag
+        };
+        let [rest_size, hover_size, drag_size] =
+            [&rest, &hover, &drag].map(|style| match style.handle.shape {
+                HandleShape::Circle { radius } => (2.0 * radius, 2.0 * radius),
+                HandleShape::Rectangle { width, height, .. } => {
+                    (f32::from(width), f32::from(height))
                 }
-                HandleShape::Rectangle {
-                    height,
-                    width,
-                    border_radius,
-                } => {
-                    let width = (f32::from(width)).max(2.0 * border_width);
-                    let height = (f32::from(height)).max(2.0 * border_width);
-                    let mut border_radius: [f32; 4] = border_radius.into();
-                    for r in &mut border_radius {
-                        *r = (*r)
-                            .min(height / 2.0)
-                            .min(width / 2.0)
-                            .max(*r * (width + border_width * 2.0) / width);
-                    }
-
-                    (
-                        width,
-                        height,
-                        Radius {
-                            top_left: border_radius[0],
-                            top_right: border_radius[1],
-                            bottom_right: border_radius[2],
-                            bottom_left: border_radius[3],
-                        },
-                    )
+            });
+        let handle_width =
+            between(rest_size.0, hover_size.0, drag_size.0).min(bounds.width);
+        let handle_height = between(rest_size.1, hover_size.1, drag_size.1);
+        let handle_border_radius = match style.handle.shape {
+            HandleShape::Circle { .. } => Radius::from(handle_height / 2.0),
+            HandleShape::Rectangle { border_radius, .. } => {
+                let most = handle_width.min(handle_height) / 2.0;
+                Radius {
+                    top_left: border_radius.top_left.min(most),
+                    top_right: border_radius.top_right.min(most),
+                    bottom_right: border_radius.bottom_right.min(most),
+                    bottom_left: border_radius.bottom_left.min(most),
                 }
-            };
+            }
+        };
+        let rail_width =
+            between(rest.rail.width, hover.rail.width, drag.rail.width);
 
-        let value = self.value.into() as f32;
         let (range_start, range_end) = {
             let (start, end) = self.range.clone().into_inner();
 
             (start.into() as f32, end.into() as f32)
         };
 
-        let offset = if range_start >= range_end {
-            0.0
-        } else {
-            (bounds.width - handle_width) * (value - range_start)
-                / (range_end - range_start)
-        };
+        let offset = (bounds.width - handle_width)
+            * state.portion.unwrap_or_else(|| self.portion());
 
         let rail_y = bounds.y + bounds.height / 2.0;
 
-        // Draw the breakpoint indicators beneath the slider.
-        const BREAKPOINT_WIDTH: f32 = 2.0;
+        renderer.fill_quad(
+            renderer::Quad {
+                bounds: Rectangle {
+                    x: bounds.x,
+                    y: rail_y - rail_width / 2.0,
+                    width: bounds.width,
+                    height: rail_width,
+                },
+                border: style.rail.border,
+                ..renderer::Quad::default()
+            },
+            style.rail.backgrounds.1,
+        );
+
+        // Draw the breakpoint indicators on the rail, below the filled part.
         for &value in self.breakpoints {
             let value: f64 = value.into();
-            let offset = if range_start >= range_end {
+            let portion = if range_start >= range_end {
                 0.0
             } else {
-                (bounds.width - BREAKPOINT_WIDTH) * (value as f32 - range_start)
-                    / (range_end - range_start)
+                (value as f32 - range_start) / (range_end - range_start)
             };
+            let size = (rail_width - 2.0).max(2.0);
 
             renderer.fill_quad(
                 renderer::Quad {
                     bounds: Rectangle {
-                        x: bounds.x + offset,
-                        y: rail_y + 6.0,
-                        width: BREAKPOINT_WIDTH,
-                        height: 8.0,
+                        x: bounds.x
+                            + (bounds.width - handle_width) * portion
+                            + (handle_width - size) / 2.0,
+                        y: rail_y - size / 2.0,
+                        width: size,
+                        height: size,
                     },
                     border: Border {
-                        radius: 0.0.into(),
+                        radius: (size / 2.0).into(),
                         width: 0.0,
                         color: Color::TRANSPARENT,
                     },
@@ -620,30 +667,14 @@ where
             renderer::Quad {
                 bounds: Rectangle {
                     x: bounds.x,
-                    y: rail_y - style.rail.width / 2.0,
+                    y: rail_y - rail_width / 2.0,
                     width: offset + handle_width / 2.0,
-                    height: style.rail.width,
+                    height: rail_width,
                 },
                 border: style.rail.border,
                 ..renderer::Quad::default()
             },
             style.rail.backgrounds.0,
-        );
-
-        // TODO align the angle of the gradient for the slider?
-
-        renderer.fill_quad(
-            renderer::Quad {
-                bounds: Rectangle {
-                    x: bounds.x + offset + handle_width / 2.0,
-                    y: rail_y - style.rail.width / 2.0,
-                    width: bounds.width - offset - handle_width / 2.0,
-                    height: style.rail.width,
-                },
-                border: style.rail.border,
-                ..renderer::Quad::default()
-            },
-            style.rail.backgrounds.1,
         );
 
         // handle
@@ -660,7 +691,12 @@ where
                     width: style.handle.border_width,
                     color: style.handle.border_color,
                 },
-                ..renderer::Quad::default()
+                shadow: crate::core::Shadow {
+                    color: Color::from_rgba(0.04, 0.08, 0.2, 0.22),
+                    offset: crate::core::Vector::new(0.0, 1.0),
+                    blur_radius: 4.0,
+                },
+                snap: false,
             },
             style.handle.background,
         );
@@ -793,6 +829,12 @@ struct State {
     is_dragging: bool,
     keyboard_modifiers: keyboard::Modifiers,
     scrolled_steps: f32,
+    /// How much of the hovered and of the dragged look shows, from 0 to 1.
+    hover: f32,
+    drag: f32,
+    /// Where the handle is, from 0 to 1.
+    portion: Option<f32>,
+    last: Option<crate::core::time::Instant>,
 }
 
 /// The possible status of a [`Slider`].

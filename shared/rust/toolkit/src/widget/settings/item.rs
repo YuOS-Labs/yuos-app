@@ -7,7 +7,7 @@ use crate::widget::{FlexRow, Row, column, container, flex_row, list, row, text};
 use crate::{Element, Theme, theme};
 use derive_setters::Setters;
 use iced_core::Length;
-use iced_core::text::Wrapping;
+use iced_core::text::{LineHeight, Wrapping};
 use iced_widget::space;
 use taffy::AlignContent;
 
@@ -24,7 +24,7 @@ pub fn item<'a, Message: 'static>(
         widget: Element<'a, Message>,
     ) -> Row<'a, Message, Theme> {
         item_row(vec![
-            text(title).wrapping(Wrapping::Word).into(),
+            title_text(title).into(),
             space::horizontal().into(),
             widget,
         ])
@@ -55,10 +55,7 @@ pub fn flex_item<'a, Message: 'static>(
         widget: Element<'a, Message>,
     ) -> FlexRow<'a, Message> {
         flex_item_row(vec![
-            text(title)
-                .wrapping(Wrapping::Word)
-                .width(Length::Fill)
-                .into(),
+            title_text(title).width(Length::Fill).into(),
             container(widget).width(Length::Shrink).into(),
         ])
         .width(Length::Fill)
@@ -73,9 +70,23 @@ pub fn flex_item_row<Message>(children: Vec<Element<Message>>) -> FlexRow<Messag
     flex_row(children)
         .spacing(theme::spacing().space_xs)
         .min_item_width(200.0)
+        .align_items(iced::Alignment::Center)
         .justify_items(iced::Alignment::Center)
         .justify_content(AlignContent::SpaceBetween)
         .width(Length::Fill)
+}
+
+/// Lines of 18 pixels for text of 13.
+fn title_text(title: Cow<'_, str>) -> text::Text<'_, Theme, crate::Renderer> {
+    text(title)
+        .line_height(LineHeight::Relative(18.0 / 13.0))
+        .wrapping(Wrapping::Word)
+}
+
+fn quiet(theme: &Theme) -> iced_core::widget::text::Style {
+    iced_core::widget::text::Style {
+        color: Some(theme::ink(theme, 0.62)),
+    }
 }
 
 /// Creates a builder for an item, beginning with the title.
@@ -117,12 +128,18 @@ impl<'a, Message: Clone + 'static> Item<'a, Message> {
         if let Some(description) = self.description {
             column::with_capacity(2)
                 .spacing(2)
-                .push(text::body(self.title).wrapping(Wrapping::Word))
-                .push(text::caption(description).wrapping(Wrapping::Word))
+                .push(title_text(self.title))
+                .push(
+                    text(description)
+                        .size(11.5)
+                        .line_height(LineHeight::Relative(16.0 / 11.5))
+                        .class(theme::Text::Custom(quiet))
+                        .wrapping(Wrapping::Word),
+                )
                 .width(Length::Fill)
                 .into()
         } else {
-            text(self.title).width(Length::Fill).into()
+            title_text(self.title).width(Length::Fill).into()
         }
     }
 

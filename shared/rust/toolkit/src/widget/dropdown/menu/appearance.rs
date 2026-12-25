@@ -27,6 +27,8 @@ pub struct Appearance {
     pub selected_text_color: Color,
     /// Background when selected
     pub selected_background: Background,
+    /// The mark of the selected option
+    pub check_color: Color,
     /// Description text color
     pub description_color: Color,
 }

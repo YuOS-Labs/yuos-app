@@ -3,12 +3,14 @@
 
 use crate::widget::container::Catalog;
 use crate::widget::space::vertical;
-use crate::widget::{button, column, container, divider, row};
+use crate::widget::{button, column, container, divider, highlight, row};
 use crate::{Apply, Element, theme};
 use iced::{Length, Padding};
+use iced_core::widget;
 
 /// A button list item for use in a [`ListColumn`].
 pub struct ListButton<'a, Message> {
+    id: Option<widget::Id>,
     content: Element<'a, Message>,
     on_press: Option<Message>,
     selected: bool,
@@ -17,6 +19,7 @@ pub struct ListButton<'a, Message> {
 /// Creates a [`ListButton`] with the given content.
 pub fn button<'a, Message>(content: impl Into<Element<'a, Message>>) -> ListButton<'a, Message> {
     ListButton {
+        id: None,
         content: content.into(),
         on_press: None,
         selected: false,
@@ -24,6 +27,11 @@ pub fn button<'a, Message>(content: impl Into<Element<'a, Message>>) -> ListButt
 }
 
 impl<'a, Message: 'static> ListButton<'a, Message> {
+    pub fn id(mut self, id: widget::Id) -> Self {
+        self.id = Some(id);
+        self
+    }
+
     pub fn on_press(mut self, on_press: Message) -> Self {
         self.on_press = Some(on_press);
         self
@@ -62,6 +70,12 @@ where
 impl<'a, Message> IntoListItem<'a, Message> for ListButton<'a, Message> {
     fn into_list_item(self) -> ListItem<'a, Message> {
         ListItem::Button(self)
+    }
+}
+
+impl<'a, Message> IntoListItem<'a, Message> for ListItem<'a, Message> {
+    fn into_list_item(self) -> ListItem<'a, Message> {
+        self
     }
 }
 
@@ -142,9 +156,9 @@ impl<'a, Message: Clone + 'static> ListColumn<'a, Message> {
     #[must_use]
     pub fn into_element(self) -> Element<'a, Message> {
         let count = self.children.len();
-        let last_index = count.saturating_sub(1);
-        let radius_s = theme::active().cosmic().radius_s();
-        let mut col = column::with_capacity((2 * count).saturating_sub(1));
+        let mut children: Vec<Element<'a, Message>> = Vec::with_capacity(2 * count);
+        // Where the rows are that do something.
+        let mut buttons = Vec::with_capacity(count);
 
         // Ensure minimum height of 32
         let content_row = |content| {
@@ -161,40 +175,51 @@ impl<'a, Message: Clone + 'static> ListColumn<'a, Message> {
         ) in self.children.into_iter().enumerate()
         {
             if i > 0 {
-                col = col
-                    .push(container(divider::horizontal::default()).padding([0, divider_padding]));
+                children.push(
+                    container(divider::horizontal::default())
+                        .padding([0, divider_padding])
+                        .into(),
+                );
             }
 
-            col = match item {
-                ListItem::Element(content) => col.push(
-                    content_row(content)
-                        .padding(item_padding)
-                        .width(Length::Fill),
-                ),
+            children.push(match item {
+                ListItem::Element(content) => content_row(content)
+                    .padding(item_padding)
+                    .width(Length::Fill)
+                    .into(),
                 ListItem::Button(ListButton {
+                    id,
                     content,
                     on_press,
                     selected,
-                }) => col.push(
-                    content_row(content)
-                        .apply(button::custom)
+                }) => {
+                    if on_press.is_some() {
+                        buttons.push(children.len());
+                    }
+                    let button = content_row(content).apply(button::custom);
+                    let button = match id {
+                        Some(id) => button.id(id),
+                        None => button,
+                    };
+                    button
                         .padding(item_padding)
                         .width(Length::Fill)
                         .on_press_maybe(on_press)
                         .selected(selected)
-                        .class(theme::Button::ListItem(get_radius(
-                            radius_s,
-                            i == 0,
-                            i == last_index,
-                        ))),
-                ),
-            };
+                        .class(theme::Button::ListItem([10.0; 4]))
+                        .into()
+                }
+            });
         }
 
-        col.width(Length::Fill)
-            .apply(container)
-            .class(self.style)
-            .into()
+        highlight::under_pointer(
+            column::with_children(children).width(Length::Fill),
+            buttons,
+            highlight_look,
+        )
+        .apply(container)
+        .class(self.style)
+        .into()
     }
 }
 
@@ -204,11 +229,10 @@ impl<'a, Message: Clone + 'static> From<ListColumn<'a, Message>> for Element<'a,
     }
 }
 
-fn get_radius(radius: [f32; 4], first: bool, last: bool) -> [f32; 4] {
-    match (first, last) {
-        (true, true) => radius,
-        (true, false) => [radius[0], radius[1], 0.0, 0.0],
-        (false, true) => [0.0, 0.0, radius[2], radius[3]],
-        (false, false) => [0.0, 0.0, 0.0, 0.0],
+fn highlight_look(theme: &crate::Theme) -> highlight::Look {
+    let hover: iced::Color = theme.cosmic().list_button.hover.into();
+    highlight::Look {
+        inset: [4.0, 3.0],
+        ..highlight::Look::new(hover, 9.0)
     }
 }

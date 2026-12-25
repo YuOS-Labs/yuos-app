@@ -178,6 +178,18 @@ impl Cache {
                             rgba[2] = color[2];
                         }
                     });
+                } else {
+                    // The pipeline multiplies by alpha itself, and tiny-skia
+                    // has done so already.
+                    rgba.chunks_exact_mut(4).for_each(|rgba| {
+                        let alpha = u32::from(rgba[3]);
+                        if alpha > 0 {
+                            for channel in &mut rgba[..3] {
+                                *channel = (u32::from(*channel) * 255 / alpha)
+                                    .min(255) as u8;
+                            }
+                        }
+                    });
                 }
 
                 let allocation = atlas

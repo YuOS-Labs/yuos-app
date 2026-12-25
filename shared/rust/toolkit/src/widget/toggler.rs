@@ -1,13 +1,14 @@
 //! Show toggle controls using togglers.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use crate::{Element, anim};
+use crate::Element;
+use crate::anim::{Glide, Slide};
 use iced_core::renderer::{self, Renderer};
 use iced_core::widget::{self, Tree, tree};
 use iced_core::{
-    Border, Clipboard, Event, Layout, Length, Pixels, Rectangle, Shell, Size, Widget, alignment,
-    event, layout, mouse, text, touch, window,
+    Background, Border, Clipboard, Color, Event, Layout, Length, Pixels, Rectangle, Shadow, Shell,
+    Size, Vector, Widget, alignment, layout, mouse, text, touch, window,
 };
 use iced_widget::Id;
 use iced_widget::toggler::Status;
@@ -32,7 +33,6 @@ pub struct Toggler<'a, Message> {
     text_shaping: text::Shaping,
     spacing: f32,
     font: Option<crate::font::Font>,
-    duration: Duration,
     ellipsize: text::Ellipsize,
 }
 
@@ -62,7 +62,6 @@ impl<'a, Message> Toggler<'a, Message> {
             text_shaping: text::Shaping::Advanced,
             spacing: 0.0,
             font: None,
-            duration: Duration::from_millis(200),
             ellipsize: text::Ellipsize::None,
         }
     }
@@ -128,11 +127,6 @@ impl<'a, Message> Toggler<'a, Message> {
         self
     }
 
-    pub fn duration(mut self, dur: Duration) -> Self {
-        self.duration = dur;
-        self
-    }
-
     pub fn on_toggle(mut self, on_toggle: impl Fn(bool) -> Message + 'a) -> Self {
         self.on_toggle = Some(Box::new(on_toggle));
         self
@@ -160,10 +154,7 @@ impl<'a, Message> Widget<Message, crate::Theme, crate::Renderer> for Toggler<'a,
     }
 
     fn state(&self) -> tree::State {
-        tree::State::new(State {
-            prev_toggled: self.is_toggled,
-            ..State::default()
-        })
+        tree::State::new(State::default())
     }
 
     fn id(&self) -> Option<Id> {
@@ -220,7 +211,7 @@ impl<'a, Message> Widget<Message, crate::Theme, crate::Renderer> for Toggler<'a,
                     layout::Node::new(iced_core::Size::ZERO)
                 }
             },
-            |_| layout::Node::new(Size::new(48., 24.)),
+            |_| layout::Node::new(Size::new(WIDTH, HEIGHT)),
         );
         res
     }
@@ -236,35 +227,39 @@ impl<'a, Message> Widget<Message, crate::Theme, crate::Renderer> for Toggler<'a,
         shell: &mut Shell<'_, Message>,
         _viewport: &Rectangle,
     ) {
+        let state = tree.state.downcast_mut::<State>();
+        if let Event::Window(window::Event::RedrawRequested(now)) = event {
+            let knob = Slide::follow(
+                &mut state.knob,
+                Some((self.is_toggled, knob_at(self.is_toggled))),
+                *now,
+            );
+            let press = state
+                .press
+                .follow(if state.pressed { 1.0 } else { 0.0 }, 24.0, *now);
+            if knob || press {
+                shell.request_redraw();
+            }
+        }
         let Some(on_toggle) = self.on_toggle.as_ref() else {
             return;
         };
-        let state = tree.state.downcast_mut::<State>();
-
-        // animate external changes
-        if state.prev_toggled != self.is_toggled {
-            state.anim.changed(self.duration);
-            shell.request_redraw();
-            state.prev_toggled = self.is_toggled;
-        }
-
         match event {
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left))
             | Event::Touch(touch::Event::FingerPressed { .. }) => {
-                let mouse_over = cursor_position.is_over(layout.bounds());
-
-                if mouse_over {
+                if cursor_position.is_over(layout.bounds()) {
                     shell.publish((on_toggle)(!self.is_toggled));
-                    state.anim.changed(self.duration);
-                    state.prev_toggled = !self.is_toggled;
+                    state.pressed = true;
                     shell.capture_event();
-                }
-            }
-            Event::Window(window::Event::RedrawRequested(now)) => {
-                state.anim.anim_done(self.duration);
-                if state.anim.last_change.is_some() {
                     shell.request_redraw();
                 }
+            }
+            Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+            | Event::Touch(touch::Event::FingerLifted { .. } | touch::Event::FingerLost { .. })
+                if state.pressed =>
+            {
+                state.pressed = false;
+                shell.request_redraw();
             }
             _ => {}
         }
@@ -278,7 +273,7 @@ impl<'a, Message> Widget<Message, crate::Theme, crate::Renderer> for Toggler<'a,
         _viewport: &Rectangle,
         _renderer: &crate::Renderer,
     ) -> mouse::Interaction {
-        if cursor_position.is_over(layout.bounds()) {
+        if self.on_toggle.is_some() && cursor_position.is_over(layout.bounds()) {
             mouse::Interaction::Pointer
         } else {
             mouse::Interaction::default()
@@ -315,86 +310,69 @@ impl<'a, Message> Widget<Message, crate::Theme, crate::Renderer> for Toggler<'a,
         let toggler_layout = children.next().unwrap();
         let bounds = toggler_layout.bounds();
 
-        let is_mouse_over = cursor_position.is_over(bounds);
-
-        // let style = blend_appearances(
-        //     theme.style(
-        //         &(),
-        //         if is_mouse_over {
-        //             Status::Hovered { is_toggled: false }
-        //         } else {
-        //             Status::Active { is_toggled: false }
-        //         },
-        //     ),
-        //     theme.style(
-        //         &(),
-        //         if is_mouse_over {
-        //             Status::Hovered { is_toggled: true }
-        //         } else {
-        //             Status::Active { is_toggled: true }
-        //         },
-        //     ),
-        //     percent,
-        // );
-
-        let style = theme.style(
-            &(),
-            if is_mouse_over {
-                Status::Hovered {
-                    is_toggled: self.is_toggled,
-                }
-            } else {
-                Status::Active {
-                    is_toggled: self.is_toggled,
-                }
-            },
-        );
-
-        let space = style.handle_margin;
-
-        let toggler_background_bounds = Rectangle {
-            x: bounds.x,
-            y: bounds.y,
-            width: bounds.width,
-            height: bounds.height,
-        };
-
-        renderer.fill_quad(
-            renderer::Quad {
-                bounds: toggler_background_bounds,
-                border: Border {
-                    radius: style.border_radius,
-                    ..Default::default()
+        let hovered = self.on_toggle.is_some() && cursor_position.is_over(bounds);
+        let look = |is_toggled: bool| {
+            theme.style(
+                &(),
+                if self.on_toggle.is_none() {
+                    Status::Disabled { is_toggled }
+                } else if hovered {
+                    Status::Hovered { is_toggled }
+                } else {
+                    Status::Active { is_toggled }
                 },
-                ..renderer::Quad::default()
-            },
-            style.background,
-        );
-        let mut t = state.anim.t(self.duration, self.is_toggled);
-
-        let toggler_foreground_bounds = Rectangle {
-            x: bounds.x
-                + anim::slerp(
-                    space,
-                    bounds.width - space - (bounds.height - (2.0 * space)),
-                    t,
-                ),
-
-            y: bounds.y + space,
-            width: bounds.height - (2.0 * space),
-            height: bounds.height - (2.0 * space),
+            )
         };
+        let (off, on) = (look(false), look(true));
+        let now = Instant::now();
+        let mut knob = state
+            .knob
+            .map_or_else(|| knob_at(self.is_toggled), |knob| knob.bounds(now));
+        let way = knob_at(true).x - MARGIN;
+        let toggled = ((knob.center_x() - knob_at(false).center_x()) / way).clamp(0.0, 1.0);
+        // A pressed knob widens towards the middle.
+        let wider = 4.0 * state.press.or(0.0);
+        knob.x -= wider * toggled;
+        knob.width += wider;
 
-        renderer.fill_quad(
-            renderer::Quad {
-                bounds: toggler_foreground_bounds,
-                border: Border {
-                    radius: style.handle_radius,
-                    ..Default::default()
+        let mut fill = |at: Rectangle, radius, background: Background, shadow: Shadow| {
+            renderer.fill_quad(
+                renderer::Quad {
+                    bounds: at + Vector::new(bounds.x, bounds.y),
+                    border: Border {
+                        radius,
+                        ..Default::default()
+                    },
+                    shadow,
+                    snap: false,
                 },
-                ..renderer::Quad::default()
+                background,
+            );
+        };
+        let track = Rectangle::with_size(Size::new(WIDTH, HEIGHT));
+        fill(track, off.border_radius, off.background, Shadow::default());
+        if toggled > 0.0 {
+            // The colour runs in behind the knob.
+            let flood = Rectangle {
+                width: knob.x + knob.width + MARGIN,
+                ..track
+            };
+            fill(
+                flood,
+                on.border_radius,
+                on.background.scale_alpha((toggled * 2.0).min(1.0)),
+                Shadow::default(),
+            );
+        }
+        fill(
+            knob,
+            on.handle_radius,
+            if self.is_toggled { on.foreground } else { off.foreground },
+            Shadow {
+                color: Color::from_rgba(0.04, 0.08, 0.2, 0.28),
+                offset: Vector::new(0.0, 1.0),
+                blur_radius: 3.0,
             },
-            style.foreground,
         );
     }
 }
@@ -440,6 +418,22 @@ pub fn next_to_each_other(
 #[derive(Debug, Default)]
 pub struct State {
     text: widget::text::State<<crate::Renderer as iced_core::text::Renderer>::Paragraph>,
-    anim: anim::State,
-    prev_toggled: bool,
+    knob: Option<Slide<bool>>,
+    press: Glide,
+    pressed: bool,
+}
+
+const WIDTH: f32 = 42.0;
+const HEIGHT: f32 = 24.0;
+const MARGIN: f32 = 2.0;
+
+/// The knob at rest, relative to the track.
+fn knob_at(is_toggled: bool) -> Rectangle {
+    let size = HEIGHT - 2.0 * MARGIN;
+    Rectangle {
+        x: if is_toggled { WIDTH - MARGIN - size } else { MARGIN },
+        y: MARGIN,
+        width: size,
+        height: size,
+    }
 }

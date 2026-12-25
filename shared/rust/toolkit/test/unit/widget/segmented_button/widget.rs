@@ -100,6 +100,7 @@ fn test_state(dragging: segmented_button::Entity, len: usize) -> LocalState {
         dragging_tab: Some(dragging),
         drop_hint: None,
         offer_mimes: Vec::new(),
+        slide: None,
     };
     state.buttons_visible = len;
     state.known_length = len;

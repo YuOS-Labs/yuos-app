@@ -10,6 +10,13 @@ isolated at runtime with no shared App process or runtime library.
 | `web/` | Static Web UI presentation helpers (`client.js`, `ui.js`, `ui.css`) copied into each product's own `web/shared/` during staging |
 | `craft-i18n/` | Simplified Chinese interface catalogs and English proofing data that WordCraft and PdfCraft embed when they are built |
 
+The toolkit gives native Apps one look. `theme::{ink, field, lit, accent}` are
+what controls are made of, and `widget::{highlight, appear, meter, rolling,
+segmented_control::choices}` are what moves; use these before a style of your
+own. `launcher_entry::set_progress` shows an App's progress on its Dock icon. Icons in
+`rust/toolkit/res/lucide/` are unmodified [Lucide](https://github.com/lucide-icons/lucide)
+SVGs at `46b0ba68379558f380c445483f88abd8f7cf736a`, with their licenses beside them.
+
 Product-specific dependencies live inside their owning product (for example,
 `products/launcher/native/launcher-backend/`), and each native App handles its
 own `--gui` argv stripping inline.
