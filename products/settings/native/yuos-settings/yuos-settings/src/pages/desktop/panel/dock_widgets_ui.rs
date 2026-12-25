@@ -67,7 +67,7 @@ fn tile_svg(
         } else if id.contains("mail") || id.starts_with("email:") {
             "#007aff"
         } else if id.contains("files") || id.starts_with("fs:") {
-            "#0a84ff"
+            "#005cfe"
         } else if id.starts_with("workspace:") {
             "#5e5ce6"
         } else if id.starts_with("hardware") || id.starts_with("power") {

@@ -1980,12 +1980,14 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
     rows.push(status_row(state));
 
     let Some(providers) = &state.providers else {
-        rows.push(
-            text::body(crate::fl!("agent-providers-loading"))
-                .size(13.0)
-                .class(crate::theme::secondary_text())
-                .into(),
-        );
+        if state.load_error.is_none() {
+            rows.push(
+                text::body(crate::fl!("agent-providers-loading"))
+                    .size(13.0)
+                    .class(crate::theme::secondary_text())
+                    .into(),
+            );
+        }
         return rows;
     };
     if providers.providers.is_empty() {

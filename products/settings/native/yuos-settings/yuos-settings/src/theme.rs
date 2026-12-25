@@ -78,25 +78,13 @@ fn accent_color(theme: &Theme) -> Color {
     theme.cosmic().accent.base.into()
 }
 
-/// The ground everything stands on.
-#[must_use]
-pub fn ground(theme: &Theme) -> Color {
-    if is_hc(theme) {
-        theme.cosmic().background.base.into()
-    } else if is_dark(theme) {
-        Color::from_rgb8(0x13, 0x13, 0x15)
-    } else {
-        Color::WHITE
-    }
-}
+pub use theme::ground;
 
 fn card_bg(theme: &Theme) -> Color {
     if is_hc(theme) {
-        theme.cosmic().background.base.into()
-    } else if is_dark(theme) {
-        Color::from_rgb8(0x1D, 0x1D, 0x20)
+        ground(theme)
     } else {
-        Color::WHITE
+        theme::card(theme)
     }
 }
 
