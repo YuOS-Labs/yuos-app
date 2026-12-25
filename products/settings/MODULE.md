@@ -260,7 +260,11 @@ shows the plan and model catalog without saving a provider. Explicit edits
 and previously configured credentials take precedence over discovery.
 The OS handles browser authorization and token storage. Settings receives
 account metadata and available models, then saves the selected slug with
-provider `chatgpt`. Test connection probes the saved model through Yu OS.
+provider `chatgpt`. The language model page shows provider, authentication,
+account or credentials, model and connection status in that order. Test
+connection probes only the saved selection through Yu OS. A successful
+sign-in or a loaded catalog alone never marks the connection as tested.
+Changing the selection invalidates old probe results.
 `appearance-manager` writes `com.yuos.Theme.Mode` and sets wallpapers with
 `yuos-settings --set-wallpaper`. `time-manager` uses timedated and
 `power-manager` adds power profiles and lock. `apps-manager` lists installed

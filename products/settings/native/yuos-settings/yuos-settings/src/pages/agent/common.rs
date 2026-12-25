@@ -282,7 +282,7 @@ pub enum KeyMode {
 }
 
 impl KeyMode {
-    pub const PICKER: [KeyMode; 3] = [KeyMode::Stored, KeyMode::EnvVar, KeyMode::ChatGpt];
+    pub const PICKER: [KeyMode; 3] = [KeyMode::ChatGpt, KeyMode::Stored, KeyMode::EnvVar];
 
     pub fn label(self) -> String {
         match self {
@@ -345,6 +345,8 @@ pub struct State {
     provider_labels: Vec<String>,
     model_labels: Vec<String>,
     mode_labels: Vec<String>,
+    plan_mode_labels: [String; 3],
+    testing: bool,
 }
 
 /// Subset of the kernel's `oauth-start` payload the UI cares about.
@@ -400,7 +402,13 @@ impl State {
             local_models: super::models::State::default(),
             provider_labels: Vec::new(),
             model_labels: Vec::new(),
-            mode_labels: KeyMode::PICKER.iter().map(|m| m.label()).collect(),
+            mode_labels: KeyMode::PICKER[1..].iter().map(|m| m.label()).collect(),
+            plan_mode_labels: [
+                KeyMode::ChatGpt.label(),
+                crate::fl!("agent-auth-key"),
+                crate::fl!("agent-key-mode-env"),
+            ],
+            testing: false,
         }
     }
 
@@ -908,6 +916,20 @@ impl State {
     where
         F: Fn(Message) -> pages::Message + Send + Sync + Clone + 'static,
     {
+        // A probe belongs to the exact form that launched it. Ignore a late
+        // reply if the user has since changed the model or credentials.
+        if self.modality == Modality::Llm && matches!(&msg,
+            Message::ModelSelected(_) | Message::CustomModelInput(_) | Message::PlanModel(_)
+            | Message::ApiKeyInput(_) | Message::EnvVarInput(_) | Message::ExtraFieldInput(_, _)
+            | Message::ProviderSelected(_) | Message::KeyModeSelected(_) | Message::PlanAction(_)
+            | Message::OauthSignOut | Message::LoadDone(_)
+        ) {
+            self.last_test = None;
+            self.testing = false;
+            if !matches!(&msg, Message::LoadDone(_)) {
+                self.last_apply = None;
+            }
+        }
         // Edits while discovery is in flight must win over its late result.
         let cancel_discovery = self.key_mode == KeyMode::Stored && self.plan.pending.is_some()
             && matches!(&msg, Message::ModelSelected(_) | Message::ApiKeyInput(_)
@@ -1188,10 +1210,15 @@ impl State {
                 self.busy = true;
                 let modality = self.modality;
                 let wrap2 = wrap.clone();
+                self.testing = true;
+                self.last_test = None;
                 return Task::future(async move { wrap2(Message::Tested(test(modality).await)) });
             }
             Message::Tested(result) => {
                 self.busy = false;
+                if !std::mem::take(&mut self.testing) {
+                    return Task::none();
+                }
                 self.last_test = Some(match result {
                     Ok(r) if r.ok => Ok(()),
                     Ok(r) => Err(self.test_failure_message(&r)),
@@ -2123,11 +2150,6 @@ fn status_row(state: &State) -> Element<'_, Message> {
             } else {
                 crate::fl!("agent-status-ready")
             }
-        } else if state.key_mode == KeyMode::ChatGpt
-            && matches!(state.plan.account, Account::SignedIn(_))
-            && state.has_unsaved_changes()
-        {
-            crate::fl!("agent-plan-unsaved")
         } else if state.modality == Modality::Decision && status.configured {
             crate::fl!("agent-decision-status-unavailable")
         } else {
@@ -2159,9 +2181,77 @@ fn status_row(state: &State) -> Element<'_, Message> {
     form_row(crate::fl!("agent-status"), trailing)
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Connection {
+    Unconfigured,
+    Unsaved,
+    Untested,
+    Testing,
+    Connected,
+    Failed,
+}
+
+fn connection(state: &State) -> Connection {
+    if state.testing {
+        return Connection::Testing;
+    }
+    if state.key_mode == KeyMode::ChatGpt && state.plan.model().is_none() {
+        return Connection::Unconfigured;
+    }
+    if state.has_unsaved_changes() {
+        return Connection::Unsaved;
+    }
+    match &state.last_test {
+        Some(Ok(())) => Connection::Connected,
+        Some(Err(_)) => Connection::Failed,
+        None if state.status.as_ref().is_some_and(|s| s.ready) => Connection::Untested,
+        None => Connection::Unconfigured,
+    }
+}
+
+fn connection_row(state: &State) -> Element<'_, Message> {
+    let result = connection(state);
+    let label = match result {
+        Connection::Unconfigured => crate::fl!("agent-status-not-ready"),
+        Connection::Unsaved => crate::fl!("agent-test-unsaved"),
+        Connection::Untested => crate::fl!("agent-connection-untested"),
+        Connection::Testing => crate::fl!("agent-connection-testing"),
+        Connection::Connected => crate::fl!("agent-connection-ok"),
+        Connection::Failed => crate::fl!("agent-connection-failed"),
+    };
+    let dot = container(horizontal().width(Length::Fixed(7.0)))
+        .width(Length::Fixed(7.0))
+        .height(Length::Fixed(7.0))
+        .class(crate::theme::status_dot(result == Connection::Connected));
+    let caption = text::body(label).size(13.0).class(if result == Connection::Failed {
+        crate::theme::danger_text()
+    } else {
+        crate::theme::secondary_text()
+    });
+    form_row(
+        crate::fl!("agent-connection"),
+        row::with_capacity(2).spacing(7).align_y(Alignment::Center)
+            .push(dot).push(caption).into(),
+    )
+}
+
 fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
+    let mut rows = provider_rows(state);
+    if state.modality == Modality::Llm {
+        rows.push(if state.load_error.is_some() || state.status.is_none() {
+            status_row(state)
+        } else {
+            connection_row(state)
+        });
+    }
+    rows
+}
+
+fn provider_rows(state: &State) -> Vec<Element<'_, Message>> {
     let mut rows: Vec<Element<'_, Message>> = Vec::with_capacity(8);
-    rows.push(status_row(state));
+    if state.modality != Modality::Llm {
+        rows.push(status_row(state));
+    }
 
     let Some(providers) = &state.providers else {
         if state.load_error.is_none() {
@@ -2219,14 +2309,54 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             return rows;
         }
         if state.key_mode == KeyMode::ChatGpt && state.supports_plan() {
-            if !state.plan.labels.is_empty() {
-                rows.push(form_row(crate::fl!("agent-model"),
-                    dropdown(&state.plan.labels, state.plan.selected, Message::PlanModel)
-                        .padding([3, 6]).text_size(13.0).into()));
-            }
             rows.push(authentication_row(state));
             rows.extend(plan_rows(&state.plan));
+            if !state.plan.labels.is_empty() {
+                rows.push(form_row(
+                    crate::fl!("agent-plan-count", count = state.plan.labels.len().to_string()),
+                    dropdown(&state.plan.labels, state.plan.selected, Message::PlanModel)
+                        .padding([3, 6]).text_size(13.0).into(),
+                ));
+            }
             return rows;
+        }
+        let mut credentials = Vec::new();
+        if provider.is_oauth_device() {
+            credentials.push(oauth_credential_view(state));
+        } else if provider.needs_credential {
+            credentials.push(authentication_row(state));
+            if state.shows_chatgpt_account() {
+                credentials.push(chatgpt_account_view(&state.chatgpt.account));
+            }
+
+            match state.key_mode {
+                KeyMode::Stored => {
+                    let placeholder = if state.has_saved_key() { "••••••••" } else { "" };
+                    let secret_input = crate::widget::text_field(placeholder, &state.api_key_input)
+                        .password()
+                        .on_input(Message::ApiKeyInput)
+                        .width(Length::Fixed(CONTROL_WIDTH));
+                    credentials.push(form_row(
+                        crate::fl!("agent-key-input"),
+                        secret_input.apply(Element::from),
+                    ));
+                }
+                KeyMode::EnvVar => {
+                    let env_input =
+                        crate::widget::text_field(provider.default_env.as_str(), &state.env_var_input)
+                            .on_input(Message::EnvVarInput)
+                            .width(Length::Fixed(CONTROL_WIDTH));
+                    credentials.push(form_row(
+                        crate::fl!("agent-key-env"),
+                        env_input.apply(Element::from),
+                    ));
+                }
+                KeyMode::NotRequired | KeyMode::ChatGpt => {}
+            }
+        }
+
+        if state.modality == Modality::Llm {
+            rows.append(&mut credentials);
         }
         let is_local = state.is_local_provider_selected();
         let dropdown_visible = if provider.is_oauth_device() {
@@ -2281,40 +2411,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             }
         }
 
-        if provider.is_oauth_device() {
-            rows.push(oauth_credential_view(state));
-        } else if provider.needs_credential {
-            rows.push(authentication_row(state));
-            if state.shows_chatgpt_account() {
-                rows.push(chatgpt_account_view(&state.chatgpt.account));
-            }
-
-            match state.key_mode {
-                KeyMode::Stored => {
-                    let placeholder = if state.has_saved_key() { "••••••••" } else { "" };
-                    let secret_input = crate::widget::text_field(placeholder, &state.api_key_input)
-                        .password()
-                        .on_input(Message::ApiKeyInput)
-                        .width(Length::Fixed(CONTROL_WIDTH));
-                    rows.push(form_row(
-                        crate::fl!("agent-key-input"),
-                        secret_input.apply(Element::from),
-                    ));
-                }
-                KeyMode::EnvVar => {
-                    let env_input =
-                        crate::widget::text_field(provider.default_env.as_str(), &state.env_var_input)
-                            .on_input(Message::EnvVarInput)
-                            .width(Length::Fixed(CONTROL_WIDTH));
-                    rows.push(form_row(
-                        crate::fl!("agent-key-env"),
-                        env_input.apply(Element::from),
-                    ));
-                }
-                KeyMode::NotRequired | KeyMode::ChatGpt => {}
-            }
-        }
-
+        rows.append(&mut credentials);
         for field in &provider.extra_fields {
             let value = state
                 .extra_field_values
@@ -2344,11 +2441,14 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
 }
 
 fn authentication_row(state: &State) -> Element<'_, Message> {
-    let count = if state.supports_plan() { 3 } else { 2 };
-    let selected = KeyMode::PICKER.iter().position(|mode| *mode == state.key_mode);
-    let label = if state.supports_plan() { crate::fl!("agent-authentication") } else { crate::fl!("agent-key-mode") };
-    form_row(label, radio_picker(&state.mode_labels[..count], selected, |idx| {
-        Message::KeyModeSelected(KeyMode::PICKER[idx])
+    let (label, labels, modes) = if state.supports_plan() {
+        (crate::fl!("agent-authentication"), &state.plan_mode_labels[..], &KeyMode::PICKER[..])
+    } else {
+        (crate::fl!("agent-key-mode"), &state.mode_labels[..], &KeyMode::PICKER[1..])
+    };
+    let selected = modes.iter().position(|mode| *mode == state.key_mode);
+    form_row(label, radio_picker(labels, selected, move |idx| {
+        Message::KeyModeSelected(modes[idx])
     }))
 }
 
@@ -2372,7 +2472,7 @@ fn plan_rows(plan: &chatgpt::Plan) -> Vec<Element<'_, Message>> {
                 .on_press(Message::ManageUsage);
             let logout = crate::widget::standard_button(crate::fl!("agent-oauth-sign-out"))
                 .on_press(Message::PlanAction(Action::Logout));
-            rows.push(form_row(crate::fl!("agent-plan-count", count = plan.models.len().to_string()),
+            rows.push(form_row(crate::fl!("agent-plan-signed-in"),
                 row::with_capacity(3).spacing(6).push(usage).push(refresh).push(logout).into()));
             if plan.selected.is_none() {
                 rows.push(crate::widget::notice(crate::fl!("agent-plan-select")));
@@ -2485,12 +2585,14 @@ fn actions_view(state: &State) -> Element<'_, Message> {
     let blocked = provider_unavailable || local_missing
         || (state.key_mode == KeyMode::ChatGpt && (state.plan.pending.is_some() || state.plan.model().is_none()));
 
+    let can_test = !state.busy && !blocked && (state.modality != Modality::Llm
+        || matches!(connection(state), Connection::Untested | Connection::Connected | Connection::Failed));
     let buttons = crate::widget::button_bar([
         crate::widget::destructive_button(crate::fl!("agent-reset"))
             .on_press_maybe((!state.busy).then_some(Message::Reset))
             .into(),
         crate::widget::standard_button(crate::fl!("agent-test"))
-            .on_press_maybe((!state.busy && !blocked).then_some(Message::Test))
+            .on_press_maybe(can_test.then_some(Message::Test))
             .into(),
         crate::widget::suggested_button(crate::fl!("agent-save"))
             .on_press_maybe((!state.busy && !blocked).then_some(Message::Save))
@@ -2506,7 +2608,7 @@ fn actions_view(state: &State) -> Element<'_, Message> {
         });
     }
 
-    if let Some(result) = &state.last_test {
+    if let Some(result) = state.last_test.as_ref().filter(|r| r.is_err() || state.modality != Modality::Llm) {
         col = col.push(match result {
             Ok(()) => crate::widget::done(crate::fl!("agent-test-ok")),
             Err(message) => crate::widget::notice(message),
@@ -2605,6 +2707,7 @@ mod plan_tests {
         let _ = state.update(signed_in(state.plan.generation), wrap);
         assert_eq!(state.key_mode, KeyMode::ChatGpt);
         assert_eq!(state.plan.labels, ["Available"]);
+        assert_eq!(connection(&state), Connection::Unsaved);
         assert!(matches!(state.plan.account, Account::SignedIn(Some(_))));
         assert_eq!(state.build_apply_args().unwrap().model, "slug");
         assert!(state.has_unsaved_changes());
@@ -2623,6 +2726,40 @@ mod plan_tests {
             assert_ne!(state.key_mode, KeyMode::ChatGpt);
             assert!(state.plan.models.is_empty());
         }
+    }
+
+    #[test]
+    fn connection_tracks_only_the_current_selection() {
+        let mut state = open(Status {
+            provider: "chatgpt".into(), model: "slug".into(), ready: true, ..Default::default()
+        });
+        let _ = state.update(signed_in(state.plan.generation), wrap);
+        assert_eq!(connection(&state), Connection::Untested);
+        let _ = state.update(Message::Test, wrap);
+        assert_eq!(connection(&state), Connection::Testing);
+        let reply = serde_json::from_str(r#"{"ok":true,"attempted":true}"#).unwrap();
+        let _ = state.update(Message::Tested(Ok(reply)), wrap);
+        assert_eq!(connection(&state), Connection::Connected);
+        let _ = state.update(Message::Test, wrap);
+        assert_eq!(connection(&state), Connection::Testing);
+        let _ = state.update(Message::KeyModeSelected(KeyMode::EnvVar), wrap);
+        let _ = state.update(Message::Tested(Err("late".into())), wrap);
+        assert!(state.last_test.is_none());
+        assert_eq!(connection(&state), Connection::Unsaved);
+    }
+
+    #[test]
+    fn changing_the_model_clears_the_saved_banner() {
+        let mut state = open(Status {
+            provider: "chatgpt".into(), model: "slug".into(), ready: true, ..Default::default()
+        });
+        let _ = state.update(signed_in(state.plan.generation), wrap);
+        state.plan.models.push(chatgpt::Model { name: "next".into(), label: "Next".into() });
+        state.last_apply = Some(Ok(serde_json::from_str(r#"{"ok":true}"#).unwrap()));
+        let _ = state.update(Message::PlanModel(1), wrap);
+        assert!(state.last_apply.is_none());
+        assert_eq!(connection(&state), Connection::Unsaved);
+        assert_eq!(state.build_apply_args().unwrap().model, "next");
     }
 
     #[test]
