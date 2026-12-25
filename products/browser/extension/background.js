@@ -13,7 +13,8 @@
 
 const HOST_NAME = "com.yuos.browser";
 const PASSWORDS_HOST = "com.yuos.passwords";
-const PENDING_SAVE_TTL_MS = 30_000;
+// Leaves time for a captcha or second factor between the password and the end of the login.
+const PENDING_SAVE_TTL_MS = 5 * 60_000;
 const RECONNECT_BACKOFF_MS = [500, 1000, 2000, 5000, 10000];
 // A connection is considered "stable" — and the backoff index reset — only
 // after STABLE_MS without a disconnect, OR after at least one successful
@@ -41,7 +42,7 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   browserStateGeneration++;
-  chrome.storage.session.remove(`pwPending:${tabId}`).catch(() => {});
+  chrome.storage.session.remove([`pwTyped:${tabId}`, `pwPending:${tabId}`]).catch(() => {});
 });
 chrome.tabs.onReplaced.addListener(() => {
   browserStateGeneration++;
@@ -874,11 +875,16 @@ function callPasswordsHost(payload) {
 }
 
 async function handlePasswordMessage(msg, sender) {
-  if (sender.frameId !== 0 || !sender.tab || sender.tab.id === undefined || sender.tab.incognito) {
-    throw new Error("password autofill requires a non-incognito top frame");
+  if (!sender.tab || sender.tab.id === undefined || sender.tab.incognito) {
+    throw new Error("password autofill requires a non-incognito tab");
   }
-  const { origin, host } = canonicalOrigin(sender.tab.url || "");
-  const pendingKey = `pwPending:${sender.tab.id}`;
+  if (sender.frameId !== 0 && msg.yuos_passwords.endsWith("_pending")) {
+    throw new Error("only the page itself can answer for a pending login");
+  }
+  // The frame's own site: an embedded login does not belong to the page around it.
+  const { origin, host } = canonicalOrigin(sender.origin || "");
+  const typedKey = `pwTyped:${sender.tab.id}`; // login being typed
+  const pendingKey = `pwPending:${sender.tab.id}`; // finished login waiting for an answer
 
   switch (msg.yuos_passwords) {
     case "match": {
@@ -890,45 +896,49 @@ async function handlePasswordMessage(msg, sender) {
       }
       return callPasswordsHost({ action: "fill", origin, name: msg.name });
     }
-    case "stage_save": {
-      const username = typeof msg.username === "string" ? msg.username.trim() : "";
-      const password = typeof msg.password === "string" ? msg.password : "";
-      const title = typeof msg.title === "string" ? msg.title.trim().slice(0, 120) : host;
-      if (!password) return { prompt: false };
-      const check = await callPasswordsHost({
-        action: "check_unchanged",
-        origin,
-        username,
-        password,
+    case "typed": {
+      const { [typedKey]: typed } = await chrome.storage.session.get(typedKey);
+      await chrome.storage.session.set({
+        [typedKey]: {
+          origin,
+          host,
+          // Two-step logins ask for the name first, often on an earlier page.
+          username: msg.username?.trim() || (typed?.origin === origin && typed.username) || "",
+          password: msg.password || "",
+          title: msg.title?.trim().slice(0, 120) || host,
+          expiresAt: Date.now() + PENDING_SAVE_TTL_MS,
+        },
       });
-      if (check?.unchanged) {
-        await chrome.storage.session.remove(pendingKey).catch(() => {});
-        return { prompt: false };
-      }
-      const entry = {
-        origin,
-        host,
-        username,
-        password,
-        title: title || host,
-        exists: Boolean(check?.exists),
-        expiresAt: Date.now() + PENDING_SAVE_TTL_MS,
-      };
-      await chrome.storage.session.set({ [pendingKey]: entry });
-      return {
-        prompt: true,
-        origin: entry.origin,
-        host: entry.host,
-        username: entry.username,
-        title: entry.title,
-        exists: entry.exists,
-      };
+      return {};
+    }
+    case "login_done": {
+      await chrome.tabs.sendMessage(sender.tab.id, { yuos_passwords: "offer_save" }, { frameId: 0 });
+      return {};
     }
     case "get_pending": {
-      const stored = await chrome.storage.session.get(pendingKey);
-      const entry = stored[pendingKey];
-      if (!entry || entry.origin !== origin || Date.now() > entry.expiresAt) {
-        if (entry) await chrome.storage.session.remove(pendingKey).catch(() => {});
+      const { [typedKey]: typed, [pendingKey]: pending } =
+        await chrome.storage.session.get([typedKey, pendingKey]);
+      if (typed?.password) {
+        await chrome.storage.session.set({ [pendingKey]: typed, [typedKey]: { ...typed, password: "" } });
+      }
+      const entry = typed?.password ? typed : pending;
+      if (!entry || Date.now() > entry.expiresAt) {
+        await chrome.storage.session.remove(pendingKey);
+        return { pending: null };
+      }
+      if (!entry.username) {
+        // A page that asks only for the password means the one account saved there.
+        const { matches } = await callPasswordsHost({ action: "match", origin: entry.origin });
+        if (matches.length === 1) entry.username = matches[0].username;
+      }
+      const check = await callPasswordsHost({
+        action: "check_unchanged",
+        origin: entry.origin,
+        username: entry.username,
+        password: entry.password,
+      });
+      if (check.unchanged) {
+        await chrome.storage.session.remove(pendingKey);
         return { pending: null };
       }
       return {
@@ -937,17 +947,13 @@ async function handlePasswordMessage(msg, sender) {
           host: entry.host,
           username: entry.username,
           title: entry.title,
-          exists: Boolean(entry.exists),
+          exists: Boolean(check.exists),
         },
       };
     }
     case "commit_pending": {
-      const stored = await chrome.storage.session.get(pendingKey);
-      const entry = stored[pendingKey];
-      if (!entry || entry.origin !== origin || Date.now() > entry.expiresAt) {
-        await chrome.storage.session.remove(pendingKey).catch(() => {});
-        throw new Error("no pending password to save");
-      }
+      const { [pendingKey]: entry } = await chrome.storage.session.get(pendingKey);
+      if (!entry) throw new Error("no pending password to save");
       const username =
         typeof msg.username === "string" ? msg.username.trim() : entry.username;
       const saved = await callPasswordsHost({

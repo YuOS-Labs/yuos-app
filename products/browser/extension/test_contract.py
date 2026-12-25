@@ -24,12 +24,13 @@ def test_extension_identity_permissions_and_resources_are_preserved():
     assert (ROOT / manifest["side_panel"]["default_path"]).is_file()
     assert (ROOT / "_locales" / manifest["default_locale"] / "messages.json").is_file()
     for script in manifest["content_scripts"]:
-        assert script["all_frames"] is False
+        # Page control stays in the top frame; logins are often in an iframe.
+        assert script["all_frames"] is (script["js"] == ["passwords.js"])
         for resource in script["js"]:
             assert (ROOT / resource).is_file()
     assert (ROOT / "popup.js").is_file()
 
 
-@pytest.mark.parametrize("script", ["background.js", "content.js", "popup.js"])
+@pytest.mark.parametrize("script", ["background.js", "content.js", "passwords.js", "popup.js"])
 def test_extension_javascript_parses(script):
     subprocess.run(["node", "--check", str(ROOT / script)], check=True, timeout=20)

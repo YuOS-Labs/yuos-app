@@ -10,7 +10,8 @@ is separate from the system Yu OS Agent.
 |------|---------|
 | `manifest.json` | MV3 manifest; the side panel is unavailable in private windows and uses Chromium tab groups. |
 | `background.js` | Service worker. Owns the native messaging port to `com.yuos.browser`. Translates verbs into `chrome.tabs.*` / `chrome.scripting.*` and forwards to `content.js`. |
-| `content.js`    | Per-frame DOM helper. Owns the per-page element ref table, executes `query` / `click` / `fill` / `snapshot`. |
+| `content.js`    | Top-frame DOM helper. Owns the per-page element ref table, executes `query` / `click` / `fill` / `snapshot`. |
+| `passwords.js`  | Password manager, in every frame: autofill dropdown, and the save/update prompt on the page itself. |
 | `popup.html` + `popup.js` | Side panel: one conversation per tab with streamed replies, collapsible action steps, page/tab-group/all-tab context, saved history, and Stop. |
 | `_locales/` | Every text a person sees, in English (`en`) and Simplified Chinese (`zh_CN`). The browser picks the language of its own interface; there is no setting in the extension. |
 | `icons/` | Toolbar and extension-page icons referenced by `manifest.json`. |
@@ -59,10 +60,17 @@ Responses contain labels, refs, sensitivity classification, and a
 ordinary typed input values.
 
 Yu AI also offers local password saving and user-initiated autofill on
-HTTP/HTTPS pages. Credentials are stored in the signed-in user's GNOME
-Keyring through the OS Native Messaging host; they are not sent to Browser AI.
-Incognito windows are excluded, and saved credentials are matched to the exact
-page origin before they can be filled.
+HTTP/HTTPS pages, including logins embedded in an iframe. Credentials are
+stored in the signed-in user's GNOME Keyring through the OS Native Messaging
+host; they are not sent to Browser AI. Incognito windows are excluded, and
+saved credentials are matched to the exact origin of the page or iframe before
+they can be filled.
+
+A login is recognized by its outcome, not by how it was submitted: once a
+password was typed and its field is gone, because the page was left or the
+form was removed or hidden, the page offers to save it. Until that is answered,
+what was typed stays in the extension's in-memory session storage, is offered
+for at most five minutes, and is dropped with the tab.
 
 ## Loading
 
