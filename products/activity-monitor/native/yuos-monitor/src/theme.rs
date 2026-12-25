@@ -6,8 +6,9 @@ use cosmic::iced::{Background, Border, Color, Shadow, Vector};
 use cosmic::widget::{button, container};
 use cosmic::{Theme, theme};
 
-pub const ACCENT: Color = Color::from_rgb(0x0a as f32 / 255.0, 0x84 as f32 / 255.0, 1.0);
-pub const APPLE_BLUE: Color = Color::from_rgb(0x00 as f32 / 255.0, 0x7a as f32 / 255.0, 1.0);
+/// The system blue.
+pub const ACCENT: Color = Color::from_rgb8(0x00, 0x5c, 0xfe);
+pub const APPLE_BLUE: Color = Color::from_rgb8(0x1a, 0x6c, 0xfe);
 pub const APPLE_RED: Color = Color::from_rgb(0xff as f32 / 255.0, 0x3b as f32 / 255.0, 0x30 as f32 / 255.0);
 pub const APPLE_GREEN: Color = Color::from_rgb(0x30 as f32 / 255.0, 0xd1 as f32 / 255.0, 0x58 as f32 / 255.0);
 pub const APPLE_YELLOW: Color = Color::from_rgb(0xff as f32 / 255.0, 0x9f as f32 / 255.0, 0x0a as f32 / 255.0);
@@ -68,33 +69,21 @@ fn surface(bg: Color, text: Color) -> container::Style {
 
 pub fn toolbar(t: &Theme) -> container::Style {
     surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x28, 0x28, 0x2b)
-        } else {
-            Color::from_rgb8(0xf1, 0xf1, 0xf3)
-        },
+        theme::ground(t),
         fg(t),
     )
 }
 
 pub fn table_header(t: &Theme) -> container::Style {
     surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x22, 0x22, 0x25)
-        } else {
-            Color::from_rgb8(0xf7, 0xf7, 0xf9)
-        },
+        theme::ground(t),
         secondary(t),
     )
 }
 
 pub fn section_header(t: &Theme) -> container::Style {
     surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x25, 0x25, 0x29)
-        } else {
-            Color::from_rgb8(0xf2, 0xf2, 0xf5)
-        },
+        theme::mix(theme::ground(t), fg(t), 0.04),
         secondary(t),
     )
 }
@@ -133,40 +122,24 @@ pub fn disclosure_button(selected: bool) -> theme::Button {
 
 pub fn table_body(t: &Theme) -> container::Style {
     surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x1c, 0x1c, 0x1e)
-        } else {
-            Color::WHITE
-        },
+        theme::ground(t),
         fg(t),
     )
 }
 
 pub fn footer_dock(t: &Theme) -> container::Style {
     surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x24, 0x24, 0x27)
-        } else {
-            Color::from_rgb8(0xee, 0xee, 0xf0)
-        },
+        theme::ground(t),
         fg(t),
     )
 }
 
 pub fn segmented_track(t: &Theme) -> container::Style {
     let mut style = surface(
-        if is_dark(t) {
-            Color::from_rgb8(0x1a, 0x1a, 0x1d)
-        } else {
-            Color::from_rgb8(0xe2, 0xe2, 0xe6)
-        },
+        theme::field(t, false),
         fg(t),
     );
-    style.border = Border {
-        color: hair(t),
-        width: 0.75,
-        radius: 8.0.into(),
-    };
+    style.border.radius = theme::FIELD_RADIUS.into();
     style
 }
 

@@ -62,28 +62,12 @@ pub fn seam<'a, M: 'a>() -> Element<'a, M> {
 }
 
 fn accent(theme: &Theme) -> Color {
-    if theme.cosmic().is_high_contrast {
-        theme.cosmic().accent_text_color().into()
-    } else if theme.theme_type.is_dark() {
-        Color::from_rgb8(124, 189, 255)
-    } else {
-        Color::from_rgb8(0, 113, 227)
-    }
+    theme.cosmic().accent_text_color().into()
 }
 
 pub fn sidebar(theme: &Theme) -> container::Style {
-    let cosmic = theme.cosmic();
-    let accent = accent(theme);
-    let mut base = cosmic.background.base;
-    if !cosmic.is_high_contrast {
-        let tint = |base, accent| base * 0.91 + accent * 0.09;
-        base.red = tint(base.red, accent.r);
-        base.green = tint(base.green, accent.g);
-        base.blue = tint(base.blue, accent.b);
-        base.alpha *= 0.84;
-    }
     container::Style {
-        background: Some(Background::Color(base.into())),
+        background: Some(Background::Color(theme::ground(theme))),
         ..Default::default()
     }
 }
@@ -91,6 +75,7 @@ pub fn sidebar(theme: &Theme) -> container::Style {
 pub fn content(theme: &Theme) -> container::Style {
     container::Style {
         border: Border::default(),
+        background: Some(Background::Color(theme::ground(theme))),
         ..theme::Container::primary(theme.cosmic())
     }
 }

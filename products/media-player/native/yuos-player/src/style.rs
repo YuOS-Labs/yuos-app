@@ -3,7 +3,7 @@
 
 use cosmic::iced::widget::slider;
 use cosmic::iced::{Border, Color, Shadow, Vector};
-use cosmic::theme::{Button, Container, Theme};
+use cosmic::theme::{Button, Container, Theme, mix};
 use cosmic::widget::{button, container};
 use std::rc::Rc;
 
@@ -12,20 +12,10 @@ fn alpha(color: Color, a: f32) -> Color {
 }
 
 fn accent(theme: &Theme) -> Color {
-    if theme.cosmic().is_dark {
-        Color::from_rgb8(0x64, 0xa9, 0xff)
-    } else {
-        Color::from_rgb8(0x00, 0x68, 0xd4)
-    }
+    theme.cosmic().accent_text_color().into()
 }
 
-pub fn surface_color(theme: &Theme) -> Color {
-    if theme.cosmic().is_dark {
-        theme.cosmic().bg_color().into()
-    } else {
-        Color::WHITE
-    }
-}
+pub use cosmic::theme::ground as surface_color;
 
 pub fn surface() -> Container<'static> {
     Container::custom(|theme| container::Style::default().background(surface_color(theme)))
@@ -36,15 +26,7 @@ pub fn video_stage() -> Container<'static> {
 }
 
 pub fn sidebar() -> Container<'static> {
-    Container::custom(|theme| {
-        let cosmic = theme.cosmic();
-        let color = if cosmic.is_dark {
-            cosmic.primary.base.into()
-        } else {
-            Color::from_rgb8(231, 238, 248)
-        };
-        container::Style::default().background(color)
-    })
+    surface()
 }
 
 pub fn divider() -> Container<'static> {
@@ -106,18 +88,18 @@ pub fn play_button() -> Button {
 }
 
 fn chrome_button(selected: bool, outline: bool, radius: f32) -> Button {
-    let state = move |focused, theme: &Theme, interaction| {
+    let state = move |focused, theme: &Theme, interaction: u8| {
         let cosmic = theme.cosmic();
         let fg: Color = cosmic.on_bg_color().into();
         let (color, background) = if selected {
             (
                 Color::WHITE,
                 Some(
-                    match interaction {
-                        1 => Color::from_rgb8(0x00, 0x5d, 0xc1),
-                        2 => Color::from_rgb8(0x00, 0x51, 0xab),
-                        _ => Color::from_rgb8(0x00, 0x68, 0xd4),
-                    }
+                    mix(
+                        cosmic.accent.base.into(),
+                        Color::BLACK,
+                        0.12 * f32::from(interaction),
+                    )
                     .into(),
                 ),
             )

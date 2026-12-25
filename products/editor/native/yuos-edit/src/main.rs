@@ -171,6 +171,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         b: 0,
                         a: 0,
                     });
+                    let ink = if theme_name.ends_with("Dark") { 255 } else { 0 };
+                    theme.settings.line_highlight = Some(syntect::highlighting::Color {
+                        r: ink,
+                        g: ink,
+                        b: ink,
+                        a: 12,
+                    });
                     theme_set.themes.insert(theme_name.to_string(), theme);
                 }
                 Err(err) => {
