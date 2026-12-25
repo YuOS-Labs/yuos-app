@@ -420,6 +420,38 @@ impl State {
         self.shows_chatgpt_account() && self.selected_provider().is_some_and(|p| p.chatgpt_plan)
     }
 
+    // A browser grant can exist before the first Save. Only offer it
+    // automatically on an untouched, unconfigured OpenAI form.
+    fn can_discover_plan(&self) -> bool {
+        self.supports_plan()
+            && self.load_error.is_none()
+            && self.key_mode == KeyMode::Stored
+            && self.api_key_input.is_empty()
+            && !self.custom_model_active
+            && self.extra_field_values.is_empty()
+            && self.status.as_ref().is_some_and(|s| {
+                matches!(s.provider.as_str(), "" | "none")
+                    && !s.configured
+                    && s.api_key_env.is_none()
+                    && s.api_key_credential.is_none()
+            })
+    }
+
+    fn discover_account<F>(&mut self, wrap: F) -> Task<pages::Message>
+    where
+        F: Fn(Message) -> pages::Message + Send + Sync + Clone + 'static,
+    {
+        if self.can_discover_plan() && self.plan.pending.is_none() {
+            let generation = self.plan.begin(chatgpt::Action::Refresh);
+            self.chatgpt.reset();
+            return Task::future(async move {
+                let report = chatgpt::request(chatgpt::Action::Refresh).await;
+                wrap(Message::PlanLoaded(generation, report))
+            });
+        }
+        self.refresh_chatgpt(wrap)
+    }
+
     fn plan_task<F>(&mut self, action: chatgpt::Action, wrap: F) -> Task<pages::Message>
     where
         F: Fn(Message) -> pages::Message + Send + Sync + 'static,
@@ -876,10 +908,29 @@ impl State {
     where
         F: Fn(Message) -> pages::Message + Send + Sync + Clone + 'static,
     {
+        // Edits while discovery is in flight must win over its late result.
+        let cancel_discovery = self.key_mode == KeyMode::Stored && self.plan.pending.is_some()
+            && matches!(&msg, Message::ModelSelected(_) | Message::ApiKeyInput(_)
+                | Message::CustomModelInput(_) | Message::ExtraFieldInput(_, _));
+        let fallback = if cancel_discovery {
+            self.plan.clear();
+            self.refresh_chatgpt(wrap.clone())
+        } else {
+            Task::none()
+        };
         match msg {
             Message::PlanAction(action) => return self.plan_task(action, wrap),
             Message::PlanLoaded(generation, report) => {
-                if self.supports_plan() && self.key_mode == KeyMode::ChatGpt && generation == self.plan.generation {
+                if self.supports_plan() && generation == self.plan.generation && self.plan.pending.is_some() {
+                    if self.key_mode != KeyMode::ChatGpt {
+                        if !self.can_discover_plan() || !matches!(report.account, Account::SignedIn(_))
+                            || report.models.is_empty()
+                        {
+                            self.plan.clear();
+                            return self.refresh_chatgpt(wrap);
+                        }
+                        self.key_mode = KeyMode::ChatGpt;
+                    }
                     let saved = self.status.as_ref().filter(|s| s.provider == "chatgpt")
                         .map(|s| s.model.as_str());
                     self.plan.finish(generation, report, saved);
@@ -899,7 +950,7 @@ impl State {
             }
             Message::RefreshChatgpt => {
                 if self.shows_chatgpt_account() && self.chatgpt.account != Account::Checking {
-                    return self.refresh_chatgpt(wrap);
+                    return self.discover_account(wrap);
                 }
             }
             Message::ChatgptLoaded(generation, account) => {
@@ -928,7 +979,7 @@ impl State {
                     return self.plan_task(chatgpt::Action::Refresh, wrap);
                 }
                 if self.shows_chatgpt_account() {
-                    return self.refresh_chatgpt(wrap);
+                    return self.discover_account(wrap);
                 }
                 self.chatgpt.reset();
                 if self.is_local_provider_selected() {
@@ -991,7 +1042,7 @@ impl State {
                 }
                 self.refresh_labels();
                 if self.shows_chatgpt_account() {
-                    return self.refresh_chatgpt(wrap);
+                    return self.discover_account(wrap);
                 }
                 self.chatgpt.reset();
                 if self.is_local_provider_selected() {
@@ -1436,7 +1487,7 @@ impl State {
                 }
             }
         }
-        Task::none()
+        fallback
     }
 
     /// Initial load triggered from `Page::on_enter`.
@@ -2072,6 +2123,11 @@ fn status_row(state: &State) -> Element<'_, Message> {
             } else {
                 crate::fl!("agent-status-ready")
             }
+        } else if state.key_mode == KeyMode::ChatGpt
+            && matches!(state.plan.account, Account::SignedIn(_))
+            && state.has_unsaved_changes()
+        {
+            crate::fl!("agent-plan-unsaved")
         } else if state.modality == Modality::Decision && status.configured {
             crate::fl!("agent-decision-status-unavailable")
         } else {
@@ -2316,7 +2372,7 @@ fn plan_rows(plan: &chatgpt::Plan) -> Vec<Element<'_, Message>> {
                 .on_press(Message::ManageUsage);
             let logout = crate::widget::standard_button(crate::fl!("agent-oauth-sign-out"))
                 .on_press(Message::PlanAction(Action::Logout));
-            rows.push(form_row(crate::fl!("agent-plan-active"),
+            rows.push(form_row(crate::fl!("agent-plan-count", count = plan.models.len().to_string()),
                 row::with_capacity(3).spacing(6).push(usage).push(refresh).push(logout).into()));
             if plan.selected.is_none() {
                 rows.push(crate::widget::notice(crate::fl!("agent-plan-select")));
@@ -2517,6 +2573,57 @@ mod chatgpt_tests {
 #[cfg(test)]
 mod plan_tests {
     use super::*;
+
+    fn wrap(message: Message) -> pages::Message {
+        pages::Message::Agent(Modality::Llm, message)
+    }
+
+    fn open(status: Status) -> State {
+        let mut state = State::new(Modality::Llm);
+        let providers = serde_json::from_str(
+            r#"{"providers":[{"name":"openai","chatgpt_plan":true,"needs_credential":true}]}"#,
+        ).unwrap();
+        let _ = state.update(Message::LoadDone(Loaded {
+            providers: Ok(providers),
+            status: Ok(status),
+        }), wrap);
+        state
+    }
+
+    fn signed_in(generation: u64) -> Message {
+        Message::PlanLoaded(generation, chatgpt::ReportResult {
+            account: Account::SignedIn(Some("test@example.org".into())),
+            models: vec![chatgpt::Model { name: "slug".into(), label: "Available".into() }],
+            unconfirmed: false,
+        })
+    }
+
+    #[test]
+    fn grant_before_first_save_displays_account_and_catalog_without_writing() {
+        let mut state = open(Status::default());
+        assert_eq!(state.plan.pending, Some(chatgpt::Action::Refresh));
+        let _ = state.update(signed_in(state.plan.generation), wrap);
+        assert_eq!(state.key_mode, KeyMode::ChatGpt);
+        assert_eq!(state.plan.labels, ["Available"]);
+        assert!(matches!(state.plan.account, Account::SignedIn(Some(_))));
+        assert_eq!(state.build_apply_args().unwrap().model, "slug");
+        assert!(state.has_unsaved_changes());
+        assert!(!state.status.unwrap().ready);
+    }
+
+    #[test]
+    fn discovery_preserves_existing_provider_and_in_flight_edits() {
+        let saved = open(Status { provider: "openai".into(), ..Default::default() });
+        assert!(saved.plan.pending.is_none());
+        for edit in [Message::ApiKeyInput("draft".into()), Message::KeyModeSelected(KeyMode::EnvVar)] {
+            let mut state = open(Status::default());
+            let generation = state.plan.generation;
+            let _ = state.update(edit, wrap);
+            let _ = state.update(signed_in(generation), wrap);
+            assert_ne!(state.key_mode, KeyMode::ChatGpt);
+            assert!(state.plan.models.is_empty());
+        }
+    }
 
     #[test]
     fn plan_saves_slug_without_key_or_endpoint() {

@@ -248,12 +248,16 @@ MCP mirrors the pages' own mechanisms. `display-manager` applies Hyprland-Lua
 `hl.monitor` rules through `hyprctl eval`, like the Displays page.
 `ai-manager` reads and switches each modality's provider and model through
 `yu agent setup`, like the AI pages; keys and sign-in stay in the UI.
-The native OpenAI text page queries the optional Yu OS helper
+The OpenAI API key modes can query the optional Yu OS helper
 `/usr/local/bin/yuos-openai-account --show-email` on entry, selection or manual
 refresh. This read-only ChatGPT identity stays separate from API credentials,
 provider readiness and MCP output.
 When OpenAI advertises `chatgpt_plan`, the ChatGPT authentication option uses
 `yu agent setup text chatgpt-login`, `chatgpt-models` and `chatgpt-logout`.
+On an unconfigured OpenAI form, page entry and refresh check for an existing
+Yu OS grant before falling back to Codex identity. A successful discovery
+shows the plan and model catalog without saving a provider. Explicit edits
+and previously configured credentials take precedence over discovery.
 The OS handles browser authorization and token storage. Settings receives
 account metadata and available models, then saves the selected slug with
 provider `chatgpt`. Test connection probes the saved model through Yu OS.
