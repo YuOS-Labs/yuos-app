@@ -6,8 +6,9 @@ separate App identities. The domain implementations remain organized under
 `apps/yuos-settings/managers/`; each tool retains its declared capability
 requirements. The complete native workspace and resources also live here.
 Native presentation is cards on plain white, or neutral grey in dark mode, with
-the system blue for what is on or chosen. Only the sidebar has icons. Pages are
-made of the parts in `src/widget/mod.rs` and `src/theme.rs`: a row that opens
+the system blue for what is on or chosen. The sidebar and General navigation rows
+have leading icons. Pages are made of the parts in `src/widget/mod.rs` and
+`src/theme.rs`: a row that opens
 something ends in a chevron, a row that does something is blue text, and what a
 page reports shows as `notice` or `nothing`. What moves (the highlight of the
 sidebar and of segments, switches, sliders, steppers and pages that open) comes

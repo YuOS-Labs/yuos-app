@@ -1879,9 +1879,18 @@ impl SettingsApp {
                     "system-updates" => Cow::Borrowed(self.os_version.as_str()),
                     _ => Cow::Borrowed(""),
                 };
-                list.add(crate::widget::page_list_item(
+                let glyph = (self.pages.info[self.active_page].id.as_ref() == "general").then(|| {
+                    icon::from_name(&*sub_page.icon_name)
+                        .size(17)
+                        .symbolic(true)
+                        .icon()
+                        .class(crate::theme::row_icon())
+                        .into()
+                });
+                list.add(crate::widget::page_list_item_with_icon(
                     sub_page.title.as_str(),
                     trailing,
+                    glyph,
                     Message::Page(entity),
                 ))
             })
