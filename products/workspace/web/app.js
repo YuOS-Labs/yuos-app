@@ -157,9 +157,24 @@ YuOsApp.ready.then(async (app) => {
   const itemCount = (n) => localized(n === 1 ? "{n} item" : "{n} items", { n });
   const slideCount = (n) => localized(n === 1 ? "{n} slide" : "{n} slides", { n });
 
+  /** A date alone is a whole day here, not midnight in UTC. */
+  function localDate(iso) {
+    return new Date(iso.length === 10 ? `${iso}T00:00` : iso);
+  }
+
+  /** When an event is. A whole day ends on the day after it. */
+  function formatEventTime(start, end) {
+    const whole = start.length === 10;
+    const from = localDate(start);
+    const to = localDate(end || start);
+    if (whole && to > from) to.setDate(to.getDate() - 1);
+    const style = whole ? { dateStyle: "full" } : { dateStyle: "full", timeStyle: "short" };
+    return new Intl.DateTimeFormat(YuOsApp.language, style).formatRange(from, to);
+  }
+
   function formatRelDate(iso) {
     if (!iso) return "";
-    const d = new Date(iso);
+    const d = localDate(iso);
     if (Number.isNaN(d.getTime())) return "";
     const diff = Date.now() - d.getTime();
     const mins = Math.round(diff / 60000);
@@ -921,8 +936,8 @@ YuOsApp.ready.then(async (app) => {
       return parts.join(" · ");
     }
     if (entry.kind === "event") {
-      const d = entry.meta?.start ? new Date(entry.meta.start) : null;
-      const time = d && !Number.isNaN(d.getTime())
+      const d = entry.meta?.start ? localDate(entry.meta.start) : null;
+      const time = d && !Number.isNaN(d.getTime()) && entry.meta.start.length !== 10
         ? d.toLocaleTimeString(YuOsApp.language, { hour: "numeric", minute: "2-digit" })
         : "";
       return [time, entry.meta?.location].filter(Boolean).join(" · ");
@@ -2726,7 +2741,7 @@ YuOsApp.ready.then(async (app) => {
     const head = el("div", null, "mail-header-card");
     head.append(
       el("div", d.title, "mail-subject"),
-      el("div", [d.start, d.end].filter(Boolean).join(" → "), "c-meta")
+      el("div", d.start ? formatEventTime(d.start, d.end) : "", "c-meta")
     );
     if (d.location) head.append(el("div", localized("Location: {place}", { place: d.location }), "c-meta"));
     scroll.append(head, el("div", d.description || localized("No additional notes."), "mail-body"));

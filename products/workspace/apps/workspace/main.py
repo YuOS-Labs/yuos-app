@@ -583,7 +583,7 @@ def _object_kind(obj: dict) -> str | None:
     otype = obj.get("object_type")
     if app_id in ("email", "yuos-mail") and otype == "mail-message":
         return "mail"
-    if app_id == "calendar" and otype in ("local-event", "google-event", "outlook-event"):
+    if app_id == "calendar" and otype == "local-event":
         return "event"
     return None
 
@@ -596,6 +596,26 @@ def _kind_to_object_ref(kind: str, ref: str) -> dict:
     raise ValueError(f"Unsupported object kind: {kind}")
 
 
+def _event_meta(event: dict) -> dict:
+    return {
+        key: event.get(key)
+        for key in ("id", "title", "start", "end", "description", "location")
+    }
+
+
+def _events(members: list[dict]) -> dict[str, dict] | None:
+    """The events among these as they are in Calendar now, by id; None when it can't be asked."""
+    objects = [member["object"] for member in members]
+    ids = [obj["object_id"] for obj in objects if _object_kind(obj) == "event"]
+    if not ids:
+        return {}
+    try:
+        events = _call("calendar", "calendar.list", {"ids": ",".join(ids)})["events"]
+    except Exception:
+        return None
+    return {event["id"]: event for event in events}
+
+
 def _object_items(space: str, view: dict, connection: sqlite3.Connection) -> list[dict]:
     saved = {
         (row["kind"], row["ref"]): row
@@ -603,6 +623,7 @@ def _object_items(space: str, view: dict, connection: sqlite3.Connection) -> lis
             "SELECT * FROM items WHERE space = ? AND kind != 'file'", (space,)
         )
     }
+    events = _events(view.get("objects", []))
     seen_pairs: set[tuple[str, str]] = set()
     results: list[dict] = []
     for member in view.get("objects", []):
@@ -612,11 +633,16 @@ def _object_items(space: str, view: dict, connection: sqlite3.Connection) -> lis
         if not kind or not ref:
             continue
         seen_pairs.add((kind, ref))
+        if kind == "event" and events is not None and ref not in events:
+            continue
         row = saved.get((kind, ref))
         if row is not None:
             meta = json.loads(row["meta"])
             labels = json.loads(row["tags"])
             title = row["title"]
+            if kind == "event" and events:
+                meta = _event_meta(events[ref])
+                title = meta["title"] or localized("Untitled event")
         else:
             try:
                 title, meta = _describe(kind, ref)
@@ -766,11 +792,7 @@ def _describe(kind: str, ref: str) -> tuple[str, dict]:
     if kind == "event":
         value = _call("calendar", "calendar.local_event", {"id": ref})
         event = value.get("event", value)
-        meta = {
-            key: event.get(key)
-            for key in ("id", "title", "start", "end", "description", "location")
-        }
-        return event.get("title") or localized("Untitled event"), meta
+        return event.get("title") or localized("Untitled event"), _event_meta(event)
     raise ValueError("Kind must be file, mail, or event.")
 
 
@@ -1208,14 +1230,15 @@ def open_item(space: str, id: str) -> dict:
                 "attachments": msg.get("attachments") or [],
                 "external_app": "mail",
             }
+        event = (_events([obj_member] if obj_member else []) or {}).get(item_ref, meta)
         return {
             "id": id, "viewer": "event", "ref": item_ref,
-            "title": meta.get("title") or item_title,
-            "start": meta.get("start", ""),
-            "end": meta.get("end", ""),
-            "location": meta.get("location", ""),
-            "description": meta.get("description", ""),
-            "external_app": "calendar",
+            "title": event.get("title") or item_title,
+            "start": event.get("start", ""),
+            "end": event.get("end", ""),
+            "location": event.get("location", ""),
+            "description": event.get("description", ""),
+            "external_app": "calendar", "path": f"app://calendar/local-event?id={item_ref}",
         }
 
 
@@ -1445,7 +1468,6 @@ def candidates(kind: str, query: str = "", location: str = ".") -> dict:
     if kind == "event":
         now = datetime.now().astimezone()
         result = _call("calendar", "calendar.list", {
-            "provider": "local",
             "from": (now - timedelta(days=7)).isoformat(),
             "to": (now + timedelta(days=90)).isoformat(),
         })
@@ -1738,7 +1760,6 @@ def execute_action(space: str, action: str, payload: str) -> dict:
         if not title or not start:
             raise ValueError(localized("Event title and start time are required."))
         args = {
-            "provider": "local",
             "title": title,
             "start": start,
             "description": str(data.get("description", "")),

@@ -1,7 +1,7 @@
 # Workspace
 
 Workspace is the project studio for your OS Workspaces. It brings shared files
-and folders together with Yu Mail messages, local Calendar events, and native
+and folders together with Yu Mail messages, Calendar events, and native
 project deliverables—documents, slide decks, spreadsheets and checklists—on an
 infinite canvas with in-place split-pane editing, colored tags, filtering,
 sorting and confirmed AI follow-up actions (saving mail drafts, scheduling

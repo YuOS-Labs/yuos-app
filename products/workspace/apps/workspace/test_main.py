@@ -249,7 +249,7 @@ def test_confirmed_derivative_actions_call_mail_and_calendar(store, monkeypatch)
         '{"title": "Dry run", "start": "2026-12-12T10:00:00"}',
     )
 
-    assert [tool for _, tool, _ in recorded] == ["email.accounts", "email.draft_save", "calendar.create"]
+    assert [tool for _, tool, _ in recorded] == ["email.accounts", "email.draft_save", "calendar.create", "calendar.list"]
     assert store.overview(space)["counts"]["events"] == 1
 
 

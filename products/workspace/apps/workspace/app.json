@@ -92,7 +92,7 @@
       },
       {
         "name": "workspace.add",
-        "summary": {"en": "Share a file or folder with the Workspace, or save an email or local calendar event in it.", "zh-CN": "将文件或文件夹共享到工作区，或将邮件或本地日历日程保存到其中。"},
+        "summary": {"en": "Share a file or folder with the Workspace, or save an email or calendar event in it.", "zh-CN": "将文件或文件夹共享到工作区，或将邮件或日程保存到其中。"},
         "args": [
           {"name": "space", "kind": "name", "required": true},
           {"name": "kind", "kind": "name", "required": true, "choices": ["file", "mail", "event"]},
@@ -211,7 +211,7 @@
       },
       {
         "name": "workspace.candidates",
-        "summary": {"en": "Browse available files, folders, emails or local calendar events to add.", "zh-CN": "浏览可添加的文件、文件夹、邮件或本地日历日程。"},
+        "summary": {"en": "Browse available files, folders, emails or calendar events to add.", "zh-CN": "浏览可添加的文件、文件夹、邮件或日程。"},
         "args": [
           {"name": "kind", "kind": "name", "required": true, "choices": ["file", "mail", "event"]},
           {"name": "query", "kind": "text", "required": false, "default": ""},
