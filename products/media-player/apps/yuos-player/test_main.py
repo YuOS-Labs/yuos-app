@@ -46,7 +46,7 @@ def test_native_staging_keeps_original_resources_modes_and_separate_renderer(tmp
     assert cargo["dependencies"]["iced_video_player"]["git"] == "https://github.com/wash2/iced_video_player.git"
     assert cargo["dependencies"]["iced_video_player"]["branch"] == "iced-rebase"
     assert cargo["features"]["default"] == ["mpris-server", "xdg-portal", "wgpu", "wayland"]
-    assert "patch" not in cargo
+    assert cargo["patch"]["https://github.com/pop-os/libcosmic"]["libcosmic"]["path"] == str(tmp_path / "platform/desktop/toolkit")
     assert (tmp_path / "prepared/Cargo.lock").read_bytes() == (NATIVE / "Cargo.lock").read_bytes()
     assert "cargo:rerun-if-changed=target/xdgen" in (NATIVE / "build.rs").read_text()
     assert not (target / "core").exists()

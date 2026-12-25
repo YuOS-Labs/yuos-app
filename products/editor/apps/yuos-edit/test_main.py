@@ -42,12 +42,11 @@ def test_standalone_build_rewrites_only_shared_runtime_paths(tmp_path):
         )
     assert cargo["dependencies"]["libcosmic"]["git"] == "https://github.com/pop-os/libcosmic.git"
     assert cargo["dependencies"]["cosmic-files"]["default-features"] is False
-    assert cargo["patch"] == {
-        "https://github.com/jackpot51/trash-rs.git": {
-            "trash": {"git": "https://github.com/Byron/trash-rs.git",
-                      "rev": "a225f753a88e722aeeb27bb2fb00144739911035"},
-        },
+    assert cargo["patch"]["https://github.com/jackpot51/trash-rs.git"] == {
+        "trash": {"git": "https://github.com/Byron/trash-rs.git",
+                  "rev": "a225f753a88e722aeeb27bb2fb00144739911035"},
     }
+    assert cargo["patch"]["https://github.com/pop-os/libcosmic"]["libcosmic"]["path"] == str(toolkit)
     assert (destination / "Cargo.lock").read_bytes() == (
         PRODUCT / "native/yuos-edit/Cargo.lock"
     ).read_bytes()
