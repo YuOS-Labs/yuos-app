@@ -127,23 +127,22 @@ impl page::Page<crate::pages::Message> for Page {
         page::Info::new("panel_applets", "preferences-dock-symbolic").title(fl!("applets"))
     }
 
-    fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let content = crate::widget::button_bar([crate::widget::standard_button(fl!("add-applet"))
-            .on_press(Message::AddAppletDrawer)
-            .into()])
-        .map(crate::pages::Message::PanelApplet);
-
-        Some(content)
+    fn actions(&self) -> Option<Element<'_, crate::pages::Message>> {
+        let card = crate::widget::yuos_list_column().add(crate::widget::action_item(
+            fl!("add-applet"),
+            Message::AddAppletDrawer,
+        ));
+        Some(Element::from(card).map(crate::pages::Message::PanelApplet))
     }
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, pages::Message>> {
         Some(match self.context {
             Some(ContextDrawerVariant::AddApplet) => {
-                let search_input = crate::widget::search_field(fl!("search-applets"), &self.search)
-                    .on_input(Message::Search)
-                    .on_paste(Message::Search)
-                    .apply(Element::from)
-                    .map(crate::pages::Message::PanelApplet);
+                let search_input = Element::from(crate::widget::search_field(
+                    &self.search,
+                    Message::Search,
+                ))
+                .map(crate::pages::Message::PanelApplet);
 
                 cosmic::app::context_drawer(
                     self.add_applet_view(crate::pages::Message::PanelApplet),
@@ -449,7 +448,7 @@ pub fn lists<
 
         column::with_children([
             column::with_children([
-                text::heading(fl!("start-segment")).into(),
+                crate::widget::heading(fl!("start-segment")),
                 AppletReorderList::new(
                     config
                         .plugins_wings
@@ -480,7 +479,7 @@ pub fn lists<
             .spacing(space_xxs)
             .into(),
             column::with_children([
-                text::heading(fl!("center-segment")).into(),
+                crate::widget::heading(fl!("center-segment")),
                 AppletReorderList::new(
                     config
                         .plugins_center
@@ -510,7 +509,7 @@ pub fn lists<
             .spacing(space_xxs)
             .into(),
             column::with_children([
-                text::heading(fl!("end-segment")).into(),
+                crate::widget::heading(fl!("end-segment")),
                 AppletReorderList::new(
                     config
                         .plugins_wings
@@ -661,9 +660,8 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
                     row([]).height(Length::Fixed(32.0))
                 } else {
                     row::with_children(vec![
-                        icon::from_name("grip-lines-symbolic")
-                            .symbolic(true)
-                            .size(16)
+                        crate::widget::icons::drawing(crate::widget::icons::GRIP, 16)
+                            .class(crate::theme::tertiary_icon())
                             .into(),
                         icon::from_name(info.icon).size(32).into(),
                         column::with_capacity(2)
@@ -679,7 +677,7 @@ impl<'a, Message: 'static + Clone> AppletReorderList<'a, Message> {
                                 )
                             })
                             .into(),
-                        crate::widget::icon_action("edit-delete-symbolic")
+                        crate::widget::icon_action(crate::widget::icons::REMOVE)
                             .on_press(on_remove(id_clone.clone()))
                             .into(),
                     ])
@@ -815,9 +813,8 @@ pub fn dnd_icon(info: Applet<'static>, layout: &layout::Layout) -> AppletReorder
         on_finish: None,
         inner: container(
             row::with_children(vec![
-                icon::from_name("grip-lines-symbolic")
-                    .size(16)
-                    .symbolic(true)
+                crate::widget::icons::drawing(crate::widget::icons::GRIP, 16)
+                    .class(crate::theme::tertiary_icon())
                     .into(),
                 icon::from_name(info.icon.into_owned()).size(32).into(),
                 column::with_capacity(2)
@@ -833,7 +830,7 @@ pub fn dnd_icon(info: Applet<'static>, layout: &layout::Layout) -> AppletReorder
                         )
                     })
                     .into(),
-                crate::widget::icon_action("edit-delete-symbolic").into(),
+                crate::widget::icon_action(crate::widget::icons::REMOVE).into(),
             ])
             .spacing(12)
             .align_y(Alignment::Center),

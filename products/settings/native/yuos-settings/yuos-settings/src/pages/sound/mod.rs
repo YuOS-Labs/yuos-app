@@ -6,9 +6,9 @@ pub mod system_sounds;
 
 use cosmic::{
     Apply, Element, Task,
-    iced::{Alignment, Length, window},
+    iced::{Alignment, window},
     surface,
-    widget::{self, settings, space::horizontal as horizontal_space},
+    widget::{self, settings},
 };
 use cosmic_config::{Config, ConfigGet, ConfigSet};
 use yuos_settings_page::{self as page, Section, section};
@@ -69,7 +69,6 @@ impl From<subscription::Message> for Message {
 
 pub struct Page {
     entity: page::Entity,
-    device_profiles: page::Entity,
     pub(self) model: subscription::Model,
     sound_config: Option<Config>,
     amplification_sink: bool,
@@ -84,7 +83,6 @@ impl Default for Page {
         model.usb_audio_text = fl!("sound-usb-audio");
         Self {
             entity: page::Entity::default(),
-            device_profiles: page::Entity::default(),
             model,
             sound_config: None,
             amplification_sink: false,
@@ -118,7 +116,6 @@ impl page::Page<crate::pages::Message> for Page {
         Some(vec![
             sections.insert(output()),
             sections.insert(input()),
-            sections.insert(device_profiles()),
         ])
     }
 
@@ -143,7 +140,6 @@ impl page::Page<crate::pages::Message> for Page {
     fn on_leave(&mut self) -> Task<crate::pages::Message> {
         *self = Page {
             entity: self.entity,
-            device_profiles: self.device_profiles,
             ..Page::default()
         };
 
@@ -153,12 +149,10 @@ impl page::Page<crate::pages::Message> for Page {
 
 impl page::AutoBind<crate::pages::Message> for Page {
     fn sub_pages(
-        mut page: page::Insert<crate::pages::Message>,
+        page: page::Insert<crate::pages::Message>,
     ) -> page::Insert<crate::pages::Message> {
-        let id = page.sub_page_with_id::<device_profiles::Page>();
-        let model = page.model.page_mut::<Page>().unwrap();
-        model.device_profiles = id;
-        page.sub_page::<system_sounds::Page>()
+        page.sub_page::<device_profiles::Page>()
+            .sub_page::<system_sounds::Page>()
     }
 }
 
@@ -262,11 +256,8 @@ fn input() -> Section<crate::pages::Message> {
     Section::default()
         .title(fl!("sound-input"))
         .descriptions(descriptions)
+        .show_while::<Page>(|page| !page.model.sources().is_empty())
         .view::<Page>(move |_binder, page, section| {
-            if page.model.sources().is_empty() {
-                return widget::space().into();
-            }
-
             let slider = if page.amplification_source {
                 widget::slider(0..=150, page.model.source_volume, |change| {
                     Message::SetSourceVolume(change).into()
@@ -276,28 +267,19 @@ fn input() -> Section<crate::pages::Message> {
                 widget::slider(0..=100, page.model.source_volume, |change| {
                     Message::SetSourceVolume(change).into()
                 })
-            }
-            .width(Length::Fill)
-            .apply(widget::container)
-            .max_width(250.);
+            };
 
-            let volume_control = widget::row::with_capacity(4)
+            let volume_control = widget::row::with_capacity(2)
                 .align_y(Alignment::Center)
                 .push(
                     crate::widget::icon_action(if page.model.source_mute {
-                        "microphone-sensitivity-muted-symbolic"
+                        crate::widget::icons::MICROPHONE_OFF
                     } else {
-                        "audio-input-microphone-symbolic"
+                        crate::widget::icons::MICROPHONE
                     })
                     .on_press(Message::ToggleSourceMute.into()),
                 )
-                .push(
-                    crate::widget::text::body(&page.model.source_volume_text)
-                        .width(Length::Fixed(22.0))
-                        .align_x(Alignment::Center),
-                )
-                .push(horizontal_space().width(8.))
-                .push(slider);
+                .push(crate::widget::level(&page.model.source_volume_text, slider));
             let devices = widget::dropdown::popup_dropdown(
                 page.model.sources(),
                 Some(page.model.active_source().unwrap_or(0)),
@@ -306,6 +288,7 @@ fn input() -> Section<crate::pages::Message> {
                 Message::Surface,
                 crate::Message::from,
             )
+            .placeholder(fl!("key-none"))
             .apply(Element::from)
             .map(crate::pages::Message::from);
 
@@ -313,8 +296,7 @@ fn input() -> Section<crate::pages::Message> {
                 .title(&section.title)
                 .add(
                     settings::item::builder(&*section.descriptions[volume])
-                        .flex_control(volume_control)
-                        .align_items(Alignment::Center),
+                        .flex_control(volume_control),
                 )
                 .add(settings::item(&*section.descriptions[device], devices));
 
@@ -355,28 +337,19 @@ fn output() -> Section<crate::pages::Message> {
                 widget::slider(0..=100, page.model.sink_volume, |change| {
                     Message::SetSinkVolume(change).into()
                 })
-            }
-            .width(Length::Fill)
-            .apply(widget::container)
-            .max_width(250.);
+            };
 
-            let volume_control = widget::row::with_capacity(4)
+            let volume_control = widget::row::with_capacity(2)
                 .align_y(Alignment::Center)
                 .push(
                     crate::widget::icon_action(if page.model.sink_mute {
-                        "audio-volume-muted-symbolic"
+                        crate::widget::icons::VOLUME_OFF
                     } else {
-                        "audio-volume-high-symbolic"
+                        crate::widget::icons::VOLUME
                     })
                     .on_press(Message::ToggleSinkMute.into()),
                 )
-                .push(
-                    crate::widget::text::body(&page.model.sink_volume_text)
-                        .width(Length::Fixed(22.0))
-                        .align_x(Alignment::Center),
-                )
-                .push(horizontal_space().width(8.))
-                .push(slider);
+                .push(crate::widget::level(&page.model.sink_volume_text, slider));
 
             let devices = widget::dropdown::popup_dropdown(
                 page.model.sinks(),
@@ -386,6 +359,7 @@ fn output() -> Section<crate::pages::Message> {
                 Message::Surface,
                 crate::Message::from,
             )
+            .placeholder(fl!("key-none"))
             .apply(Element::from)
             .map(crate::pages::Message::from);
 
@@ -393,43 +367,20 @@ fn output() -> Section<crate::pages::Message> {
                 .title(&section.title)
                 .add(
                     settings::item::builder(&*section.descriptions[volume])
-                        .flex_control(volume_control)
-                        .align_items(Alignment::Center),
+                        .flex_control(volume_control),
                 )
                 .add(settings::item(&*section.descriptions[device], devices))
-                .add(settings::item(
-                    &*section.descriptions[balance],
-                    widget::row::with_capacity(5)
-                        .align_y(Alignment::Center)
-                        .push(
-                            widget::column::with_capacity(2)
-                                .align_x(Alignment::Center)
-                                .push(
-                                    crate::widget::text::body(&*section.descriptions[left])
-                                        .align_x(Alignment::Center),
-                                )
-                                .push(horizontal_space().width(22.)),
+                .add(settings::item::builder(&*section.descriptions[balance]).flex_control(
+                    crate::widget::range(
+                        &*section.descriptions[left],
+                        &*section.descriptions[right],
+                        widget::slider(
+                            0..=200,
+                            (page.model.sink_balance.unwrap_or(1.0).max(0.) * 100.).round() as u32,
+                            |change| Message::SetSinkBalance(change).into(),
                         )
-                        .push(horizontal_space().width(8.))
-                        .push(
-                            widget::slider(
-                                0..=200,
-                                (page.model.sink_balance.unwrap_or(1.0).max(0.) * 100.).round()
-                                    as u32,
-                                |change| Message::SetSinkBalance(change).into(),
-                            )
-                            .breakpoints(&[100]),
-                        )
-                        .push(horizontal_space().width(8.))
-                        .push(
-                            widget::column::with_capacity(2)
-                                .align_x(Alignment::Center)
-                                .push(
-                                    crate::widget::text::body(&*section.descriptions[right])
-                                        .align_x(Alignment::Center),
-                                )
-                                .push(horizontal_space().width(22.0)),
-                        ),
+                        .breakpoints(&[100]),
+                    ),
                 ));
 
             controls = controls.add(
@@ -441,24 +392,6 @@ fn output() -> Section<crate::pages::Message> {
             );
 
             Element::from(controls)
-        })
-}
-
-/// A section for opening the device profiles sub-page.
-fn device_profiles() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        button_txt = fl!("sound-device-profiles");
-    });
-
-    Section::default()
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, page, section| {
-            crate::widget::yuos_section()
-                .add(crate::widget::go_next_item(
-                    &section.descriptions[button_txt],
-                    crate::pages::Message::Page(page.device_profiles),
-                ))
-                .into()
         })
 }
 

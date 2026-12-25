@@ -209,9 +209,7 @@ impl page::Page<crate::pages::Message> for Page {
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         if self.timezone_context {
-            let search = crate::widget::search_field("", &self.timezone_search)
-                .on_input(Message::TimezoneSearch)
-                .on_clear(Message::TimezoneSearch(String::new()))
+            let search = crate::widget::search_field(&self.timezone_search, Message::TimezoneSearch)
                 .apply(Element::from)
                 .map(crate::pages::Message::DateAndTime);
 
@@ -453,14 +451,19 @@ fn date() -> Section<crate::pages::Message> {
         .title(fl!("time-date"))
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
-            crate::widget::yuos_section()
-                .title(&section.title)
-                .add(
-                    settings::item::builder(&*section.descriptions[title])
-                        .description(fl!("time-date", "auto-ntp"))
-                        .control(crate::widget::text::body(&page.formatted_date)),
+            cosmic::widget::column::with_capacity(2)
+                .push(
+                    crate::widget::yuos_list_column().add(
+                        settings::item::builder(&*section.descriptions[title])
+                            .description(fl!("time-date", "auto-ntp"))
+                            .control(
+                                crate::widget::text::body(&page.formatted_date)
+                                    .class(crate::theme::secondary_text()),
+                            ),
+                    ),
                 )
-                .add_maybe(page.error.as_deref().map(crate::widget::text::error))
+                .push_maybe(page.error.as_deref().map(crate::widget::notice))
+                .spacing(8)
                 .apply(cosmic::Element::from)
                 .map(crate::pages::Message::DateAndTime)
         })
@@ -545,6 +548,7 @@ fn timezone() -> Section<crate::pages::Message> {
                     .map(|id| &*page.timezone_list[id])
                     .unwrap_or_default(),
             )
+            .class(crate::theme::secondary_text())
             .wrapping(Wrapping::Word);
             let list = crate::widget::yuos_section()
                 .title(&section.title)

@@ -3,8 +3,8 @@
 use std::borrow::Cow;
 
 use cosmic::Task;
-use cosmic::iced::Length;
-use cosmic::widget::{self, button, icon, settings};
+use cosmic::iced::{Alignment, Length};
+use cosmic::widget::{self, icon, settings};
 use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -287,13 +287,19 @@ impl Page {
             let start = self.quiet_start.as_deref().unwrap_or_default();
             let end = self.quiet_end.as_deref().unwrap_or_default();
             let mut start_input =
-                crate::widget::text_field("HH:MM", Cow::Borrowed(start)).width(Length::Fixed(160.0));
+                crate::widget::text_field("HH:MM", Cow::Borrowed(start)).width(Length::Fixed(72.0));
             let mut end_input =
-                crate::widget::text_field("HH:MM", Cow::Borrowed(end)).width(Length::Fixed(160.0));
+                crate::widget::text_field("HH:MM", Cow::Borrowed(end)).width(Length::Fixed(72.0));
             if ready {
                 start_input = start_input.on_input(Message::EditQuietStart);
                 end_input = end_input.on_input(Message::EditQuietEnd);
             }
+            let ntfy = settings::item::builder(fl!("notifications-ntfy"));
+            let ntfy = if preferences.ntfy_topic.is_none() {
+                ntfy.description(fl!("notifications-ntfy-requires-topic"))
+            } else {
+                ntfy
+            };
             let mut content = crate::widget::yuos_list_column()
                 .add(
                     settings::item::builder(fl!("notifications-web")).toggler_maybe(
@@ -307,71 +313,50 @@ impl Page {
                         ready.then_some(|value| Message::SetDesktop(value)),
                     ),
                 )
-                .add(
-                    settings::item::builder(fl!("notifications-ntfy")).toggler_maybe(
-                        preferences.ntfy_enabled,
-                        (ready && preferences.ntfy_topic.is_some())
-                            .then_some(|value| Message::SetNtfy(value)),
-                    ),
-                )
-                .add(settings::flex_item(
-                    fl!("notifications-quiet-start"),
-                    start_input,
+                .add(ntfy.toggler_maybe(
+                    preferences.ntfy_enabled,
+                    (ready && preferences.ntfy_topic.is_some())
+                        .then_some(|value| Message::SetNtfy(value)),
                 ))
-                .add(settings::flex_item(
-                    fl!("notifications-quiet-end"),
-                    end_input,
+                .add(settings::item(
+                    fl!("notifications-quiet"),
+                    widget::row::with_capacity(3)
+                        .push(start_input)
+                        .push(text::body("–").class(crate::theme::secondary_text()))
+                        .push(end_input)
+                        .spacing(8)
+                        .align_y(Alignment::Center),
                 ))
-                .add(
-                    text::caption(fl!("notifications-quiet-time-help"))
-                        .class(crate::theme::secondary_text()),
-                )
                 .add(
                     settings::item::builder(fl!("notifications-critical-bypass")).toggler_maybe(
                         preferences.critical_bypasses_dnd,
                         ready.then_some(|value| Message::SetCriticalBypass(value)),
                     ),
                 );
-            if preferences.ntfy_topic.is_none() {
-                content = content.add(
-                    text::caption(fl!("notifications-ntfy-requires-topic"))
-                        .class(crate::theme::secondary_text()),
-                );
-            }
             if self.edited_preferences().is_none() {
                 content = content.add(
                     text::caption(fl!("notifications-invalid-time")).class(crate::theme::danger_text()),
                 );
             }
             card = Some(content);
-            save = Some(
+            save = (ready && self.changed().is_some()).then(|| {
                 crate::widget::suggested_button(fl!("save"))
-                    .on_press_maybe((ready && self.changed().is_some()).then_some(Message::Save))
-                    .into(),
-            );
+                    .on_press(Message::Save)
+                    .into()
+            });
         }
-        let refresh: cosmic::Element<'_, Message> = crate::widget::standard_button(fl!("notifications-refresh"))
-            .on_press_maybe(ready.then_some(Message::Refresh))
-            .into();
+        let refresh = (ready && self.error.is_some()).then(|| {
+            crate::widget::standard_button(fl!("notifications-refresh"))
+                .on_press(Message::Refresh)
+                .into()
+        });
         widget::column::with_capacity(5)
             .spacing(8)
             .push_maybe(card)
-            .push(
-                text::caption(fl!("notifications-settings-help")).class(crate::theme::secondary_text()),
-            )
             .push_maybe(
-                self.error
-                    .as_ref()
-                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+                self.error.as_ref().map(crate::widget::notice),
             )
-            .push_maybe(self.pending.as_ref().map(|action| {
-                text::caption(match action {
-                    Request::NotificationPreferencesStatus => fl!("notifications-loading"),
-                    Request::NotificationPreferencesApply { .. } => fl!("notifications-saving"),
-                })
-                .class(crate::theme::secondary_text())
-            }))
-            .push(crate::widget::button_bar(std::iter::once(refresh).chain(save)))
+            .push(crate::widget::button_bar(refresh.into_iter().chain(save)))
             .into()
     }
 }

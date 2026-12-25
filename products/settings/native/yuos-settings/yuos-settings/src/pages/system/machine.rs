@@ -415,18 +415,10 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                     ),
             )
         });
-        let status = match &self.error {
-            Some(error) => Some(text::caption(error).class(crate::theme::danger_text())),
-            None if self.busy && !self.loaded => {
-                Some(text::caption(fl!("yuos-settings-working")).class(crate::theme::secondary_text()))
-            }
-            None => None,
-        };
         column::with_capacity(4)
             .spacing(8)
             .push_maybe(card)
-            .push(text::caption(fl!("yuos-sign-in-description")).class(crate::theme::secondary_text()))
-            .push_maybe(status)
+            .push_maybe(self.error.as_ref().map(crate::widget::notice))
             .push_maybe((!self.loaded && !self.busy).then(|| {
                 crate::widget::button_bar([self.button(
                     fl!("yuos-settings-refresh"),
@@ -476,27 +468,21 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             None => "Yu OS".to_owned(),
         };
         let progress = self.progress.filter(|_| self.busy).map(|percent| {
-            container(
-                cosmic::iced::widget::progress_bar(0.0..=100.0, percent as f32)
-                    .length(Length::Fill)
-                    .girth(Length::Fixed(6.0))
-                    .class(crate::theme::progress_bar_style()),
-            )
-            .padding([6, 0, 0, 0])
+            container(cosmic::widget::meter(
+                percent as f32 / 100.0,
+                20,
+                crate::theme::meter,
+            ))
+            .padding([8, 0, 0, 0])
         });
         let info = column::with_capacity(5)
             .spacing(2)
             .width(Length::Fill)
-            .push(text::title3(title).size(16.0))
+            .push(text::title3(title))
             .push(text::body(status).class(crate::theme::secondary_text()))
             .push_maybe((restart && enabled).then(|| {
                 text::caption(fl!("yuos-update-save-work")).class(crate::theme::secondary_text())
             }))
-            .push_maybe(
-                self.error
-                    .as_ref()
-                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
-            )
             .push_maybe(progress);
         let check = || self.button(fl!("yuos-update-check"), Action::CheckUpdates, true);
         let install = || self.prominent(fl!("yuos-update-install"), Action::InstallUpdates);
@@ -523,7 +509,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             row::with_capacity(3)
                 .spacing(16)
                 .align_y(Alignment::Center)
-                .push(crate::widget::yuos_mark_tile())
+                .push(crate::widget::icons::yuos_tile(56.0))
                 .push(info)
                 .push_maybe((!actions.is_empty()).then(|| row::with_children(actions).spacing(8))),
         )
@@ -531,7 +517,10 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
         .padding(18)
         .class(crate::theme::section_card());
 
-        let mut page = column::with_capacity(3).spacing(20).push(hero);
+        let mut page = column::with_capacity(4)
+            .spacing(22)
+            .push(hero)
+            .push_maybe(self.error.as_ref().map(crate::widget::notice));
         if !self.loaded {
             return page.into();
         }

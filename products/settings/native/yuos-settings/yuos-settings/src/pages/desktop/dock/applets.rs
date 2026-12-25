@@ -84,13 +84,12 @@ impl page::Page<crate::pages::Message> for Page {
         page::Info::new("dock_applets", "preferences-dock-symbolic").title(fl!("applets"))
     }
 
-    fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let content = crate::widget::button_bar([crate::widget::standard_button(fl!("add-applet"))
-            .on_press(Message(applets_inner::Message::AddAppletDrawer))
-            .into()])
-        .map(crate::pages::Message::DockApplet);
-
-        Some(content)
+    fn actions(&self) -> Option<Element<'_, crate::pages::Message>> {
+        let card = crate::widget::yuos_list_column().add(crate::widget::action_item(
+            fl!("add-applet"),
+            Message(applets_inner::Message::AddAppletDrawer),
+        ));
+        Some(Element::from(card).map(crate::pages::Message::DockApplet))
     }
 
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {

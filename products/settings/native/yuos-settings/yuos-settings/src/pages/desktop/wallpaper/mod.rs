@@ -14,11 +14,10 @@ use std::{
     sync::Arc,
 };
 
-use crate::widget::text;
 #[cfg(feature = "xdg-portal")]
 use cosmic::{
     Apply, Element, Task,
-    widget::{ColorPickerModel, color_picker::ColorPickerUpdate, icon},
+    widget::{ColorPickerModel, color_picker::ColorPickerUpdate},
 };
 use cosmic::{app::ContextDrawer, iced::runtime::core::image::Handle as ImageHandle};
 use cosmic::{
@@ -61,6 +60,10 @@ const MINUTES_30: usize = 3;
 const HOUR_1: usize = 4;
 const HOUR_2: usize = 5;
 
+/// How a new wallpaper appears: the desktop's names for it. The first is its own choice.
+const TRANSITION: &str = "background.wallpaperTransition";
+const TRANSITIONS: [&str; 5] = ["Iris", "Crossfade", "SoftWarpFade", "InkSplash", "Morph"];
+
 pub type Image = ImageBuffer<Rgba<u8>, Vec<u8>>;
 
 #[derive(Clone, Debug)]
@@ -97,6 +100,8 @@ pub enum Message {
     ColorSelect(wallpaper::Color),
     /// Sets the wallpaper fit parameter.
     Fit(usize),
+    /// Sets how a new wallpaper appears.
+    Transition(usize),
     /// Switch between desktop and lock screen wallpaper.
     Target(segmented_button::Entity),
     /// Show the desktop wallpaper on the lock screen.
@@ -196,6 +201,7 @@ pub struct Page {
 
     /// Model containing available wallpaper fit options.
     fit_options: Vec<String>,
+    transition_options: Vec<String>,
 
     /// Model for selecting between display outputs.
     outputs: SingleSelectModel,
@@ -205,6 +211,7 @@ pub struct Page {
 
     /// The ID of the currently-selected wallpaper fit.
     selected_fit: usize,
+    selected_transition: usize,
 
     /// The ID of the currently-selected slideshow rotation.
     selected_rotation: usize,
@@ -389,6 +396,13 @@ impl Default for Page {
             color_model: ColorPickerModel::new(fl!("hex"), fl!("rgb"), None, Some(Color::WHITE)),
             config,
             fit_options: vec![fl!("fill"), fl!("fit-to-screen")],
+            transition_options: vec![
+                fl!("wallpaper-transition", "circle"),
+                fl!("wallpaper-transition", "fade"),
+                fl!("wallpaper-transition", "liquid"),
+                fl!("wallpaper-transition", "ink"),
+                fl!("wallpaper-transition", "morph"),
+            ],
             outputs: SingleSelectModel::default(),
             rotation_options: vec![
                 // FIX: fluent is inserting extra unicode characters in formatting
@@ -412,6 +426,9 @@ impl Default for Page {
                     .replace('\u{2069}', ""),
             ],
             selected_fit: 0,
+            selected_transition: crate::shell_config::get(TRANSITION)
+                .and_then(|name| TRANSITIONS.iter().position(|&known| name == known))
+                .unwrap_or(0),
             selected_rotation,
             selection: Context::default(),
             update_config: None,
@@ -640,7 +657,7 @@ impl Page {
         self.selection
             .paths
             .iter()
-            .find(|(_id, wallpaper)| *wallpaper == path)
+            .find(|(_id, listed)| is_same_picture(listed, path))
             .map(|(id, _)| id)
     }
 
@@ -806,6 +823,7 @@ impl Page {
         match self.cached_display_handle {
             Some(ref handle) => cosmic::widget::image(handle.clone())
                 .width(Length::Fixed(SIMULATED_WIDTH as f32))
+                .border_radius([11.0; 4])
                 .into(),
 
             None => cosmic::widget::Space::new()
@@ -969,6 +987,14 @@ impl Page {
                     .lock_selection()
                     .and_then(|id| self.selection.paths.get(id).cloned());
                 self.select_lock_wallpaper(if follow { None } else { shown });
+            }
+
+            Message::Transition(selection) => {
+                match crate::shell_config::set(TRANSITION, TRANSITIONS[selection].into()) {
+                    Ok(()) => self.selected_transition = selection,
+                    Err(why) => tracing::error!(why, "failed to set the wallpaper transition"),
+                }
+                return Task::none();
             }
 
             Message::Fit(selection) => {
@@ -1204,7 +1230,7 @@ impl Page {
                                     .selection
                                     .paths
                                     .iter()
-                                    .find(|(_key, valid_path)| path == valid_path.as_path())
+                                    .find(|(_key, listed)| is_same_picture(listed, path))
                                     .map(|(key, _)| Choice::Wallpaper(key))
                                     .unwrap_or_default(),
                                 Source::Path(_) => Choice::Slideshow,
@@ -1442,6 +1468,7 @@ pub fn settings() -> Section<crate::pages::Message> {
         same_label = fl!("wallpaper", "same");
         follow_label = fl!("wallpaper", "follow");
         fit_label = fl!("wallpaper", "fit");
+        transition_label = fl!("wallpaper-transition");
         slide_label = fl!("wallpaper", "slide");
         change_label = fl!("wallpaper", "change");
         sound_label = fl!("video-wallpaper", "sound");
@@ -1510,18 +1537,7 @@ pub fn settings() -> Section<crate::pages::Message> {
                         ))
                         .into(),
                 );
-            } else if page.wallpaper_service_config.same_on_all {
-                let element = text::heading(fl!("all-displays"))
-                    .align_x(Alignment::Center)
-                    .align_y(Alignment::Center)
-                    .width(Length::Fill)
-                    .height(Length::Fill)
-                    .apply(cosmic::widget::container)
-                    .width(Length::Fill)
-                    .height(Length::Fixed(32.0));
-
-                children.push(element.into());
-            } else if page.show_tab_bar {
+            } else if page.show_tab_bar && !page.wallpaper_service_config.same_on_all {
                 let element = crate::widget::segmented_model(&page.outputs, Message::Output)
                     .apply(cosmic::widget::container)
                     .center_x(Length::Fill);
@@ -1545,7 +1561,22 @@ pub fn settings() -> Section<crate::pages::Message> {
                             page.wallpaper_service_config.same_on_all,
                             Message::SameWallpaper,
                         ))
-                        .add(settings::item(&descriptions[fit_label], wallpaper_fit));
+                        .add(settings::item(&descriptions[fit_label], wallpaper_fit))
+                        .add(settings::item(
+                            &descriptions[transition_label],
+                            cosmic::widget::dropdown::popup_dropdown(
+                                &page.transition_options,
+                                Some(page.selected_transition),
+                                Message::Transition,
+                                window::Id::RESERVED,
+                                Message::Surface,
+                                |a| {
+                                    crate::app::Message::PageMessage(
+                                        crate::pages::Message::DesktopWallpaper(a),
+                                    )
+                                },
+                            ),
+                        ));
 
                     if let Choice::Wallpaper(key) = page.selection.active
                         && let Some(path) = page.selection.paths.get(key)
@@ -1601,7 +1632,7 @@ pub fn settings() -> Section<crate::pages::Message> {
             }
 
             let category_selection =
-                dropdown::multi::dropdown(&page.categories, Message::ChangeCategory);
+                crate::widget::choice_menu(&page.categories, Message::ChangeCategory);
 
             // Show the add button only on the Colors and Wallpapers pages
             let add_button =
@@ -1620,14 +1651,6 @@ pub fn settings() -> Section<crate::pages::Message> {
             children.push(
                 row::with_capacity(2)
                     .align_y(Alignment::Center)
-                    // Show a folder icon if the active category is a custom folder.
-                    .push_maybe(
-                        if let Some(Category::RecentFolder(_)) = page.categories.selected {
-                            Some(icon::from_name("folder-symbolic").size(16).icon())
-                        } else {
-                            None
-                        },
-                    )
                     .push(category_selection)
                     .push(horizontal_space())
                     .push_maybe(add_button)
@@ -1732,6 +1755,14 @@ fn dialog_response(result: Arc<Result<Option<Url>, String>>) -> DialogResponse {
     };
 
     DialogResponse::Path(path)
+}
+
+/// Whether `listed` shows what `used` does. The pictures that come with the system are listed as
+/// copies in the home folder, with a number before their name.
+fn is_same_picture(listed: &Path, used: &Path) -> bool {
+    let name = |path: &Path| path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    listed == used
+        || used.starts_with("/usr/share/backgrounds/yuos") && name(listed).ends_with(&name(used))
 }
 
 fn read_lock_wallpaper() -> Option<PathBuf> {

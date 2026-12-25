@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use cosmic::{Apply, Element, Task, config::FontConfig};
+use cosmic::{Element, Task, config::FontConfig};
 use crate::owner_config::{Config, ConfigSet};
 
 use crate::app;
@@ -158,13 +158,10 @@ impl Model {
     }
 
     pub fn search_input(&self) -> Element<'_, crate::pages::Message> {
-        crate::widget::search_field("", &self.font_search)
-            .on_input(|input| Message::DrawerFont(drawer::FontMessage::Search(input)))
-            .on_clear(Message::DrawerFont(drawer::FontMessage::Search(
-                String::new(),
-            )))
-            .apply(Element::from)
-            .map(crate::pages::Message::Appearance)
+        Element::from(crate::widget::search_field(&self.font_search, |phrase| {
+            Message::DrawerFont(drawer::FontMessage::Search(phrase))
+        }))
+        .map(crate::pages::Message::Appearance)
     }
 
     pub fn selection_context(

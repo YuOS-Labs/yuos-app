@@ -1,9 +1,7 @@
 // Copyright 2023 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-use cosmic::iced::{Alignment, Length};
-use crate::widget::text;
-use cosmic::widget::{self, row, settings};
+use cosmic::widget::{self, settings};
 use cosmic::{Apply, Element};
 use cosmic_comp_config::input::AccelProfile;
 use yuos_settings_page::Section;
@@ -103,7 +101,7 @@ fn mouse() -> Section<crate::pages::Message> {
 
             crate::widget::yuos_section()
                 .title(&section.title)
-                .add(settings::item(
+                .add(settings::flex_item(
                     &descriptions[primary_button],
                     crate::widget::segmented_model(&input.primary_button, |x| {
                         Message::PrimaryButtonSelected(x, false)
@@ -121,21 +119,8 @@ fn mouse() -> Section<crate::pages::Message> {
 
                         let slider = widget::slider(0.0..=100.0, value, |value| {
                             Message::SetMouseSpeed((value / 70.71) - 0.81, false)
-                        })
-                        .width(Length::Fill)
-                        .breakpoints(&[50.0])
-                        .apply(widget::container)
-                        .max_width(250);
-
-                        row::with_capacity(2)
-                            .align_y(Alignment::Center)
-                            .spacing(8)
-                            .push(
-                                text::body(format!("{:.0}", value.round()))
-                                    .width(Length::Fixed(22.0))
-                                    .align_x(Alignment::Center),
-                            )
-                            .push(slider)
+                        }).breakpoints(&[50.0]);
+                        crate::widget::level(format!("{:.0}", value.round()), slider)
                     }),
                 )
                 .add(
@@ -186,23 +171,9 @@ fn scrolling() -> Section<crate::pages::Message> {
 
                             let slider = widget::slider(1.0..=100.0, value, |value| {
                                 Message::SetScrollFactor(2f64.powf((value - 50.0) / 10.0), false)
-                            })
-                            .width(Length::Fill)
-                            .breakpoints(&[50.0])
-                            .apply(widget::container)
-                            .max_width(250);
-
-                            row::with_capacity(2)
-                                .align_y(Alignment::Center)
-                                .spacing(8)
-                                .push(
-                                    text::body(format!("{:.0}", value.round()))
-                                        .width(Length::Fixed(22.0))
-                                        .align_x(Alignment::Center),
-                                )
-                                .push(slider)
-                        })
-                        .align_items(Alignment::Center),
+                            }).breakpoints(&[50.0]);
+                        crate::widget::level(format!("{:.0}", value.round()), slider)
+                        }),
                 )
                 .add(
                     settings::item::builder(&descriptions[natural])
@@ -264,8 +235,7 @@ fn long_right_press() -> Section<crate::pages::Message> {
                             &descriptions[prompt_placeholder],
                             &input.long_right_press_prompt,
                         )
-                        .on_input(Message::LongRightPressPrompt)
-                        .style(crate::theme::text_input()),
+                        .on_input(Message::LongRightPressPrompt),
                     ),
                 );
             }

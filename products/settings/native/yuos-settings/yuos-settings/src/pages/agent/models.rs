@@ -342,12 +342,14 @@ impl State {
                 .spacing(4)
                 .align_x(Alignment::End)
                 .push(
-                    cosmic::iced::widget::progress_bar(0.0..=100.0, pct)
-                        .length(Length::Fixed(116.0))
-                        .girth(Length::Fixed(4.0))
-                        .class(crate::theme::progress_bar_style()),
+                    cosmic::widget::container(cosmic::widget::meter(
+                        pct / 100.0,
+                        8,
+                        crate::theme::meter,
+                    ))
+                    .width(Length::Fixed(140.0)),
                 )
-                .push(text::caption(label).size(11.5).class(crate::theme::secondary_text()));
+                .push(text::caption(label).class(crate::theme::secondary_text()));
             let cancel_btn = crate::widget::standard_button(fl!("cancel"))
                 .on_press_maybe((!self.busy).then_some(Message::Cancel));
             row::with_capacity(2)

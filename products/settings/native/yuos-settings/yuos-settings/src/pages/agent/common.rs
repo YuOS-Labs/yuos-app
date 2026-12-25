@@ -2171,9 +2171,9 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
         let cancel_btn = crate::widget::destructive_button(crate::fl!("agent-oauth-cancel"))
             .on_press(Message::OauthCancel);
         let copy_btn = crate::widget::icon_action(if device.copied {
-            "object-select-symbolic"
+            crate::widget::icons::CHECK
         } else {
-            "edit-copy-symbolic"
+            crate::widget::icons::COPY
         })
         .tooltip(if device.copied {
             crate::fl!("copied-to-clipboard")
@@ -2204,9 +2204,7 @@ fn oauth_credential_view(state: &State) -> Element<'_, Message> {
     }
 
     if state.oauth_error.is_some() {
-        inner = inner.push(
-            text::caption(crate::fl!("agent-oauth-failed")).class(crate::theme::danger_text()),
-        );
+        inner = inner.push(crate::widget::notice(crate::fl!("agent-oauth-failed")));
     }
 
     inner.into()
@@ -2233,21 +2231,19 @@ fn actions_view(state: &State) -> Element<'_, Message> {
             .into(),
     ]);
 
-    let mut col = column::with_capacity(3).spacing(8).push(buttons);
+    let mut col = column::with_capacity(3).spacing(12).push(buttons);
 
     if let Some(result) = &state.last_apply {
         col = col.push(match result {
-            Ok(_) => text::caption(crate::fl!("agent-apply-ok"))
-                .class(crate::theme::secondary_text()),
-            Err(message) => text::caption(message).class(crate::theme::danger_text()),
+            Ok(_) => crate::widget::done(crate::fl!("agent-apply-ok")),
+            Err(message) => crate::widget::notice(message),
         });
     }
 
     if let Some(result) = &state.last_test {
         col = col.push(match result {
-            Ok(()) => text::caption(crate::fl!("agent-test-ok"))
-                .class(crate::theme::secondary_text()),
-            Err(message) => text::caption(message).class(crate::theme::danger_text()),
+            Ok(()) => crate::widget::done(crate::fl!("agent-test-ok")),
+            Err(message) => crate::widget::notice(message),
         });
     }
 

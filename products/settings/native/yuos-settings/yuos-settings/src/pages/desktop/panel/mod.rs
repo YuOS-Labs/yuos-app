@@ -4,16 +4,14 @@ use std::time::Duration;
 use cosmic::{
     Apply, Element, Task,
     cosmic_config::CosmicConfigEntry,
-    iced::{Alignment, Length},
     surface,
-    widget::{button, container, dropdown, row, settings, slider, space},
+    widget::{dropdown, settings, slider},
 };
 use cosmic_panel_config::CosmicPanelConfig;
 use yuos_settings_page::{self as page, Section, section};
 use slotmap::SlotMap;
 
 use crate::display_settings::PanelSettings;
-use crate::widget::text;
 
 use self::inner::{PageInner, PanelPage};
 
@@ -456,43 +454,17 @@ fn size_and_appearance_section() -> Section<crate::pages::Message> {
 
             let mut sec = crate::widget::yuos_section()
                 .title(&section.title)
-                .add(settings::item::builder(&d[height]).flex_control({
-                    row::with_capacity(2)
-                        .align_y(Alignment::Center)
-                        .spacing(10)
-                        .width(Length::Fill)
-                        .push(
-                            text::body(format!("{height_px} px"))
-                                .width(Length::Fixed(46.0))
-                                .align_x(Alignment::End),
-                        )
-                        .push(
-                            slider(36..=64, height_px, inner::Message::PanelHeight)
-                                .step(2u32)
-                                .width(Length::Fill)
-                                .apply(container)
-                                .max_width(240),
-                        )
-                }));
+                .add(settings::item::builder(&d[height]).flex_control(crate::widget::level(
+                    format!("{height_px} px"),
+                    slider(36..=64, height_px, inner::Message::PanelHeight)
+                                .step(2u32),
+                )));
             if page.bar.floating {
-                sec = sec.add(settings::item::builder(&d[edge_gap]).flex_control({
-                    row::with_capacity(2)
-                        .align_y(Alignment::Center)
-                        .spacing(10)
-                        .width(Length::Fill)
-                        .push(
-                            text::body(format!("{edge_gap_px} px"))
-                                .width(Length::Fixed(46.0))
-                                .align_x(Alignment::End),
-                        )
-                        .push(
-                            slider(0..=24, edge_gap_px, inner::Message::PanelEdgeGap)
-                                .step(2u32)
-                                .width(Length::Fill)
-                                .apply(container)
-                                .max_width(240),
-                        )
-                }));
+                sec = sec.add(settings::item::builder(&d[edge_gap]).flex_control(crate::widget::level(
+                    format!("{edge_gap_px} px"),
+                    slider(0..=24, edge_gap_px, inner::Message::PanelEdgeGap)
+                                .step(2u32),
+                )));
             }
             let mut sec = sec.add(settings::item(
                 &d[icon_size],
@@ -538,25 +510,12 @@ fn size_and_appearance_section() -> Section<crate::pages::Message> {
                     },
                 ),
             ))
-            .add(settings::item::builder(&d[opacity]).flex_control({
-                row::with_capacity(2)
-                    .align_y(Alignment::Center)
-                    .spacing(10)
-                    .width(Length::Fill)
-                    .push(
-                        text::body(format!("{opacity_pct}%"))
-                            .width(Length::Fixed(46.0))
-                            .align_x(Alignment::End),
-                    )
-                    .push(
-                        slider(50..=100, opacity_pct, |v| {
+            .add(settings::item::builder(&d[opacity]).flex_control(crate::widget::level(
+                    format!("{opacity_pct}%"),
+                    slider(50..=100, opacity_pct, |v| {
                             inner::Message::OpacityRequest(v as f32 / 100.0)
-                        })
-                        .width(Length::Fill)
-                        .apply(container)
-                        .max_width(240),
-                    )
-            }))
+                        }),
+                )))
             .apply(Element::from)
             .map(|m| crate::pages::Message::Panel(Message(m)))
         })
@@ -608,25 +567,6 @@ fn items_section() -> Section<crate::pages::Message> {
         })
 }
 
-fn reset_section() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        reset = fl!("reset-to-default");
-    });
-
-    Section::default()
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, page, section| {
-            let d = &section.descriptions;
-            if page.bar == PanelSettings::default() {
-                Element::from(space())
-            } else {
-                crate::widget::button_bar([crate::widget::standard_button(&d[reset])
-                    .on_press(inner::Message::ResetPanel)
-                    .into()])
-            }
-            .map(|m| crate::pages::Message::Panel(Message(m)))
-        })
-}
 
 impl page::Page<crate::pages::Message> for Page {
     fn content(
@@ -638,8 +578,17 @@ impl page::Page<crate::pages::Message> for Page {
             sections.insert(size_and_appearance_section()),
             sections.insert(dock_widgets_ui::section()),
             sections.insert(items_section()),
-            sections.insert(reset_section()),
         ])
+    }
+
+    fn actions(&self) -> Option<Element<'_, crate::pages::Message>> {
+        (self.bar != PanelSettings::default()).then(|| {
+            let card = crate::widget::yuos_list_column().add(crate::widget::action_item(
+                fl!("reset-to-default"),
+                inner::Message::ResetPanel,
+            ));
+            Element::from(card).map(|message| crate::pages::Message::Panel(Message(message)))
+        })
     }
 
     fn info(&self) -> page::Info {

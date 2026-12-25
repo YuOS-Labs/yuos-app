@@ -6,12 +6,11 @@ mod getent;
 use crate::pages;
 use cosmic::{
     Apply, Element,
-    cosmic_theme::palette::WithAlpha,
     dialog::file_chooser,
     iced::{Alignment, Length},
-    widget::{self, column, icon, list, settings, space::horizontal},
+    widget::{self, column, icon, list, settings},
 };
-use crate::widget::text;
+use crate::widget::{icons, text};
 use yuos_settings_page::{self as page, Section, section};
 use image::{DynamicImage, ImageDecoder};
 use pwhash::{bcrypt, md5_crypt, sha256_crypt, sha512_crypt};
@@ -135,7 +134,6 @@ pub enum Message {
     SelectUser(usize),
     SelectedUserDelete(u64, bool),
     SelectedUserSetAdmin(u64, bool),
-    ToggleEdit(usize, EditorField),
     TogglePasswordVisibility,
     TogglePasswordConfirmVisibility,
     SaveNewPassword(User),
@@ -639,17 +637,14 @@ impl Page {
             Message::Edit(id, field, value) => {
                 if let Some(user) = self.users.get_mut(id) {
                     match field {
-                        EditorField::FullName => user.full_name = value,
-                        EditorField::Username => user.username = value,
-                    }
-                }
-            }
-
-            Message::ToggleEdit(id, field) => {
-                if let Some(user) = self.users.get_mut(id) {
-                    match field {
-                        EditorField::FullName => user.full_name_edit = !user.full_name_edit,
-                        EditorField::Username => user.username_edit = !user.username_edit,
+                        EditorField::FullName => {
+                            user.full_name = value;
+                            user.full_name_edit = true;
+                        }
+                        EditorField::Username => {
+                            user.username = value;
+                            user.username_edit = true;
+                        }
                     }
                 }
             }
@@ -667,7 +662,7 @@ impl Page {
 
                     match field {
                         EditorField::FullName => {
-                            if user.full_name_edit {
+                            if std::mem::take(&mut user.full_name_edit) {
                                 let full_name = user.full_name.clone();
 
                                 return cosmic::task::future(async move {
@@ -688,7 +683,7 @@ impl Page {
                         }
 
                         EditorField::Username => {
-                            if user.username_edit {
+                            if std::mem::take(&mut user.username_edit) {
                                 let username = user.username.clone();
 
                                 return cosmic::task::future(async move {
@@ -856,38 +851,8 @@ impl page::AutoBind<crate::pages::Message> for Page {
     }
 }
 
-fn avatar_button_style(selected: bool) -> cosmic::theme::Button {
-    let style = move |focused: bool, theme: &cosmic::Theme, hovered: bool| {
-        let cosmic = theme.cosmic();
-        cosmic::widget::button::Style {
-            background: Some(cosmic::iced::Background::Color(if selected {
-                cosmic.accent.base.with_alpha(0.16).into()
-            } else if hovered {
-                cosmic.on_bg_color().with_alpha(0.08).into()
-            } else {
-                cosmic::iced::Color::TRANSPARENT
-            })),
-            border_radius: 999.0.into(),
-            border_width: if selected { 2.0 } else { 1.0 },
-            border_color: if selected {
-                cosmic.accent.base.into()
-            } else {
-                cosmic.on_bg_color().with_alpha(0.15).into()
-            },
-            outline_width: if focused { 1.5 } else { 0.0 },
-            outline_color: cosmic.accent.base.into(),
-            icon_color: Some(cosmic.on_bg_color().into()),
-            text_color: Some(cosmic.on_bg_color().into()),
-            ..Default::default()
-        }
-    };
-    cosmic::theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(focused, theme, false)),
-        hovered: Box::new(move |focused, theme| style(focused, theme, true)),
-        pressed: Box::new(move |focused, theme| style(focused, theme, true)),
-        disabled: Box::new(move |theme| style(false, theme, false)),
-    }
-}
+/// How large an avatar to choose from is.
+const AVATAR: u16 = 40;
 
 fn validation_error(message: String) -> Option<Element<'static, Message>> {
     (!message.is_empty()).then(|| {
@@ -959,9 +924,8 @@ fn user_list() -> Section<crate::pages::Message> {
                         matches!(page.selected_user_idx, Some(user_idx) if user_idx == idx);
 
                     let username =
-                        widget::editable_input("", &user.username, user.username_edit, move |_| {
-                            Message::ToggleEdit(idx, EditorField::Username)
-                        })
+                        crate::widget::text_field("", &user.username)
+                        .width(240)
                         .on_input(move |name| Message::Edit(idx, EditorField::Username, name))
                         .on_submit(move |_| Message::ApplyEdit(idx, EditorField::Username))
                         .on_unfocus(Message::ApplyEdit(idx, EditorField::Username));
@@ -970,12 +934,8 @@ fn user_list() -> Section<crate::pages::Message> {
                         .on_press(Message::Dialog(Some(Dialog::UpdatePassword(user.clone()))))
                         .apply(Element::from);
 
-                    let fullname = widget::editable_input(
-                        "",
-                        &user.full_name,
-                        user.full_name_edit,
-                        move |_| Message::ToggleEdit(idx, EditorField::FullName),
-                    )
+                    let fullname = crate::widget::text_field("", &user.full_name)
+                    .width(240)
                     .on_input(move |name| Message::Edit(idx, EditorField::FullName, name))
                     .on_submit(move |_| Message::ApplyEdit(idx, EditorField::FullName))
                     .on_unfocus(Message::ApplyEdit(idx, EditorField::FullName));
@@ -983,7 +943,7 @@ fn user_list() -> Section<crate::pages::Message> {
                     let profile_icon = widget::button::icon(profile_icon_handle)
                         .large()
                         .padding(0)
-                        .class(avatar_button_style(false))
+                        .class(crate::theme::portrait_button(false))
                         .on_press(Message::SelectProfileImage(user.id));
 
                     let account_details_content = settings::item_row(vec![
@@ -998,21 +958,13 @@ fn user_list() -> Section<crate::pages::Message> {
                             .spacing(space_xxs)
                             .width(Length::Fill)
                             .into(),
-                        icon::from_name(if expanded {
-                            "go-up-symbolic"
-                        } else {
-                            "go-down-symbolic"
-                        })
-                        .icon()
-                        .size(15)
-                        .class(crate::theme::tertiary_icon())
-                        .into(),
+                        icons::drawing(if expanded { icons::UP } else { icons::DOWN }, 16)
+                            .class(crate::theme::tertiary_icon())
+                            .into(),
                     ]);
 
                     let mut user_list = crate::widget::yuos_list_column().add(
-                        list::button(account_details_content)
-                            .selected(expanded)
-                            .on_press(Message::SelectUser(idx)),
+                        list::button(account_details_content).on_press(Message::SelectUser(idx)),
                     );
 
                     let is_custom_selected = user
@@ -1020,45 +972,45 @@ fn user_list() -> Section<crate::pages::Message> {
                         .as_deref()
                         .is_some_and(|p| !BUILTIN_AVATARS.iter().any(|&b| Path::new(b) == p));
 
-                    let mut avatar_row =
-                        widget::row::with_capacity(page.builtin_avatars.len() + 1)
-                            .spacing(8)
-                            .align_y(Alignment::Center);
+                    let mut avatars = widget::row::with_capacity(page.builtin_avatars.len() + 1)
+                        .spacing(14)
+                        .align_y(Alignment::Center);
+                    let mut chosen =
+                        is_custom_selected.then_some(page.builtin_avatars.len());
 
-                    for (avatar_path, avatar_handle) in &page.builtin_avatars {
-                        let selected =
-                            user.profile_icon_path.as_deref() == Some(avatar_path.as_path());
-                        let path_clone = avatar_path.clone();
-                        let btn = widget::button::custom(
-                            widget::container(avatar_handle.clone().icon().size(36))
-                                .width(Length::Fixed(40.0))
-                                .height(Length::Fixed(40.0))
-                                .align_x(Alignment::Center)
-                                .align_y(Alignment::Center),
-                        )
-                        .padding(2)
-                        .selected(selected)
-                        .class(avatar_button_style(selected))
-                        .on_press(Message::SelectBuiltinAvatar(user.id, path_clone));
-                        avatar_row = avatar_row.push(btn);
+                    for (place, (path, avatar)) in page.builtin_avatars.iter().enumerate() {
+                        let selected = user.profile_icon_path.as_deref() == Some(path.as_path());
+                        if selected {
+                            chosen = Some(place);
+                        }
+                        avatars = avatars.push(
+                            widget::button::custom(avatar.clone().icon().size(AVATAR))
+                                .padding(0)
+                                .class(crate::theme::portrait_button(selected))
+                                .on_press(Message::SelectBuiltinAvatar(user.id, path.clone())),
+                        );
                     }
-
-                    let custom_btn = widget::button::custom(
-                        widget::container(
-                            icon::from_name("folder-pictures-symbolic").size(18).icon(),
+                    avatars = avatars.push(
+                        widget::button::custom(
+                            widget::container(
+                                icons::drawing(icons::PICTURE, 18)
+                                    .class(crate::theme::row_icon()),
+                            )
+                            .center(Length::Fixed(f32::from(AVATAR))),
                         )
-                        .width(Length::Fixed(40.0))
-                        .height(Length::Fixed(40.0))
-                        .align_x(Alignment::Center)
-                        .align_y(Alignment::Center),
-                    )
-                    .padding(2)
-                    .selected(is_custom_selected)
-                    .class(avatar_button_style(is_custom_selected))
-                    .on_press(Message::SelectProfileImage(user.id));
-                    avatar_row = avatar_row.push(custom_btn);
+                        .padding(0)
+                        .class(crate::theme::portrait_button(is_custom_selected))
+                        .on_press(Message::SelectProfileImage(user.id)),
+                    );
 
-                    user_list = user_list.add(settings::item_row(vec![avatar_row.into()]));
+                    user_list = user_list.add(
+                        widget::container(widget::highlight(
+                            avatars,
+                            chosen.map(|place| (place as u64, place)),
+                            |theme| crate::theme::chosen_outline(theme, f32::from(AVATAR) / 2.0),
+                        ))
+                        .padding([6, 3]),
+                    );
 
                     if expanded {
                         user_list = user_list
@@ -1078,16 +1030,14 @@ fn user_list() -> Section<crate::pages::Message> {
                         );
 
                         if page.users.len() > 1 {
-                            user_list = user_list.add(settings::item_row(vec![
-                                horizontal().width(Length::Fill).into(),
-                                crate::widget::destructive_button(crate::fl!("remove-user"))
-                                    .on_press(Message::Dialog(Some(Dialog::DeleteUser {
-                                        uid: user.id,
-                                        name: user.username.clone(),
-                                        delete_home: false,
-                                    })))
-                                    .into(),
-                            ]));
+                            user_list = user_list.add(crate::widget::danger_item(
+                                crate::fl!("remove-user"),
+                                Message::Dialog(Some(Dialog::DeleteUser {
+                                    uid: user.id,
+                                    name: user.username.clone(),
+                                    delete_home: false,
+                                })),
+                            ));
                         }
                     }
 
@@ -1097,22 +1047,23 @@ fn user_list() -> Section<crate::pages::Message> {
                     widget::column::with_capacity(page.users.len()),
                     |col, user| col.push(user),
                 )
-                .spacing(space_xxs)
+                .spacing(22)
                 .width(Length::Fill);
 
-            let add_user = crate::widget::button_bar([crate::widget::standard_button(fl!("add-user"))
-                .on_press(Message::Dialog(Some(Dialog::AddNewUser(User::default()))))
-                .into()]);
+            let add_user = crate::widget::yuos_list_column().add(crate::widget::action_item(
+                fl!("add-user"),
+                Message::Dialog(Some(Dialog::AddNewUser(User::default()))),
+            ));
 
             widget::column::with_capacity(3)
                 .push_maybe(
                     page.error
                         .as_deref()
-                        .map(|error| text::caption(error).class(crate::theme::danger_text())),
+                        .map(crate::widget::notice),
                 )
                 .push(users_list)
                 .push(add_user)
-                .spacing(space_xxs)
+                .spacing(22)
                 .apply(Element::from)
                 .map(crate::pages::Message::User)
         })

@@ -4,7 +4,6 @@
 pub mod arrangement;
 pub mod night_light;
 
-use crate::widget::text;
 use crate::{app, pages};
 use arrangement::Arrangement;
 use cosmic::iced::{Alignment, Length, stream, time};
@@ -1339,10 +1338,7 @@ pub fn display_arrangement() -> Section<crate::pages::Message> {
                     || page.list.outputs.values().filter(|output| output.enabled).count() > 1
             }) {
                 actions = actions.push(
-                    Element::from(widget::dropdown::multi::dropdown(
-                        &page.mirror_menu,
-                        Message::Mirroring,
-                    ))
+                    crate::widget::choice_menu(&page.mirror_menu, Message::Mirroring)
                     .map(pages::Message::Displays),
                 );
             }
@@ -1381,7 +1377,6 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
         orientation = fl!("orientation");
         enable_label = fl!("display", "enable");
         primary_label = fl!("display", "primary");
-        options_label = fl!("display", "options");
     });
 
     Section::default()
@@ -1392,8 +1387,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
             if page.list.outputs.is_empty()
                 && let Some(error) = page.error.as_deref()
             {
-                return text::error(error)
-                    .apply(Element::from)
+                return crate::widget::notice(error)
                     .map(crate::pages::Message::Displays);
             }
 
@@ -1425,7 +1419,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                     ),
                     widget::settings::item(
                         &descriptions[additional_scale_options],
-                        crate::widget::input_box(widget::spin_button(
+                        widget::spin_button(
                             format!("{}%", page.adjusted_scale),
                             &descriptions[additional_scale_options],
                             page.adjusted_scale,
@@ -1433,7 +1427,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                             0,
                             20,
                             Message::AdjustScale,
-                        )),
+                        ),
                     ),
                     widget::settings::item(
                         &descriptions[resolution],
@@ -1502,7 +1496,7 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                 items
             });
 
-            let mut content = column::with_capacity(2).spacing(cosmic::theme::spacing().space_m);
+            let mut content = column::with_capacity(3).spacing(22);
 
             if page.list.outputs.len() > 1 {
                 let mut display = crate::widget::yuos_list_column();
@@ -1524,27 +1518,16 @@ pub fn display_configuration() -> Section<crate::pages::Message> {
                         ),
                     );
                 }
-                content = content.push(display).push_maybe(display_options.map(|items| {
-                    let mut column = crate::widget::yuos_list_column();
-                    for item in items {
-                        column = column.add(item);
-                    }
-                    column
-                }));
-            } else {
-                content = content
-                    .push(text::heading(&descriptions[options_label]))
-                    .push_maybe(display_options.map(|items| {
-                        let mut column = crate::widget::yuos_list_column();
-                        for item in items {
-                            column = column.add(item);
-                        }
-                        column
-                    }));
+                content = content.push(display);
             }
+            content = content.push_maybe(display_options.map(|items| {
+                items
+                    .into_iter()
+                    .fold(crate::widget::yuos_list_column(), |card, item| card.add(item))
+            }));
 
             content
-                .push_maybe(page.error.as_deref().map(text::error))
+                .push_maybe(page.error.as_deref().map(crate::widget::notice))
                 .apply(Element::from)
                 .map(pages::Message::Displays)
         })

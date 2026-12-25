@@ -11,7 +11,6 @@ pub enum Message {
     Refresh,
     Select(usize),
     Change(String, bool),
-    Cancel,
     Loaded(u64, String, Result<Value, String>),
 }
 
@@ -95,10 +94,6 @@ impl State {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Cancel => {
-                self.cancel();
-                self.notice = Some(crate::fl!("app-permissions-cancelled"));
-            }
             Message::Refresh => return self.start("list", json!({"action":"list"})),
             Message::Select(index) if index < self.apps.len() => {
                 self.selected = Some(index);
@@ -183,69 +178,63 @@ impl State {
     }
 
     pub fn view(&self) -> Element<'_, Message> {
-        let caption = |content: String| text::caption(content).class(crate::theme::secondary_text());
         let card = (!self.apps.is_empty()).then(|| {
-            let mut card = crate::widget::yuos_list_column().add(settings::item(
-                crate::fl!("app-permissions-app"),
-                dropdown(&self.names, self.selected, Message::Select),
-            ));
+            let mut card = crate::widget::yuos_section()
+                .title(crate::fl!("app-permissions"))
+                .add(settings::item(
+                    crate::fl!("app-permissions-app"),
+                    dropdown(&self.names, self.selected, Message::Select),
+                ));
             for permission in self.details.iter().flat_map(|details| &details.permissions) {
-                let id = &permission.permission_id;
-                let detail = if permission.target.is_empty() {
+                let id = permission.permission_id.clone();
+                let target = &permission.target;
+                let detail = if target.is_empty() || *target == permission.label {
                     permission.description.clone()
                 } else {
-                    format!("{} · {}", permission.description, permission.target)
+                    format!("{} · {target}", permission.description)
                 };
                 card = card.add(
                     settings::item::builder(&permission.label)
                         .description(detail)
-                        .control(crate::widget::segmented_control([
-                            (
-                                crate::fl!("app-permissions-request"),
-                                permission.enabled == Some(true),
-                                Message::Change(id.clone(), true),
-                            ),
-                            (
-                                crate::fl!("app-permissions-revoke"),
-                                permission.enabled == Some(false),
-                                Message::Change(id.clone(), false),
-                            ),
-                        ])),
+                        .toggler_maybe(
+                            permission.enabled == Some(true),
+                            (!self.busy)
+                                .then_some(move |allow| Message::Change(id.clone(), allow)),
+                        ),
                 );
             }
             if self.details.as_ref().is_some_and(|details| details.permissions.is_empty()) {
-                card = card.add(caption(crate::fl!("app-permissions-no-choices")));
+                card = card.add(
+                    text::body(crate::fl!("app-permissions-no-choices"))
+                        .class(crate::theme::secondary_text()),
+                );
             }
             card
         });
-        let mut content = column::with_capacity(8)
+        let mut content = column::with_capacity(6)
             .spacing(8)
             .push_maybe(card)
-            .push(caption(crate::fl!("app-permissions-description")))
             .push_maybe(
-                (self.apps.is_empty() && !self.busy)
-                    .then(|| caption(crate::fl!("app-permissions-empty"))),
+                (self.apps.is_empty() && !self.busy && self.error.is_none())
+                    .then(|| crate::widget::nothing(crate::fl!("app-permissions-empty"))),
             )
-            .push_maybe(self.busy.then(|| caption(crate::fl!("app-permissions-loading"))))
-            .push_maybe(
-                self.error
-                    .as_ref()
-                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
-            )
-            .push_maybe(self.notice.as_ref().map(|notice| caption(notice.clone())));
+            .push_maybe(self.notice.as_ref().map(crate::widget::done))
+            .push_maybe(self.error.as_ref().map(crate::widget::notice));
         for entry in &self.quarantined {
-            content = content.push(caption(format!(
-                "{}: {entry}",
-                crate::fl!("app-permissions-quarantined")
+            content = content.push(crate::widget::notice(format!(
+                "{}: {}",
+                crate::fl!("app-permissions-quarantined"),
+                entry["app_id"].as_str().unwrap_or_default()
             )));
         }
-        let action = if self.busy {
-            crate::widget::standard_button(crate::fl!("app-permissions-cancel")).on_press(Message::Cancel)
-        } else {
-            crate::widget::standard_button(crate::fl!("app-permissions-refresh")).on_press(Message::Refresh)
-        };
         content
-            .push(crate::widget::button_bar([Element::from(action)]))
+            .push_maybe(self.error.is_some().then(|| {
+                crate::widget::button_bar([crate::widget::standard_button(crate::fl!(
+                    "app-permissions-refresh"
+                ))
+                .on_press(Message::Refresh)
+                .into()])
+            }))
             .into()
     }
 }

@@ -286,7 +286,9 @@ fn app_item(meta: &AppMeta, label: String, category: Category) -> widget::FlexRo
     settings::flex_item(
         label,
         if meta.apps.is_empty() {
-            crate::widget::text(fl!("default-apps", "not-installed")).apply(Element::from)
+            crate::widget::text::body(fl!("default-apps", "not-installed"))
+                .class(crate::theme::secondary_text())
+                .apply(Element::from)
         } else {
             dropdown::popup_dropdown(
                 &meta.apps,
@@ -297,6 +299,7 @@ fn app_item(meta: &AppMeta, label: String, category: Category) -> widget::FlexRo
                 |a| crate::app::Message::PageMessage(crate::pages::Message::DefaultApps(a)),
             )
             .icons(Cow::Borrowed(&meta.icons))
+            .placeholder(fl!("key-none"))
             .apply(Element::from)
         },
     )

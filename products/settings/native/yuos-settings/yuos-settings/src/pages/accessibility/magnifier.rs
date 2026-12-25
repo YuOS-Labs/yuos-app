@@ -160,8 +160,7 @@ pub fn magnifier(
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
 
-            crate::widget::yuos_section()
-                .title(&section.title)
+            crate::widget::yuos_list_column()
                 .add(
                     settings::item::builder(&descriptions[magnifier])
                         .description(&descriptions[controls])

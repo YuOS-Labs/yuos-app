@@ -4,9 +4,8 @@ use cosmic::{
     Element, Task,
     cctk::sctk::reexports::client::{Proxy, backend::ObjectId, protocol::wl_output::WlOutput},
     cosmic_theme::Density,
-    iced::{Alignment, Length},
     surface,
-    widget::{button, container, dropdown, row, settings, slider, space},
+    widget::{dropdown, settings, slider, space},
 };
 
 use cosmic::Apply;
@@ -206,8 +205,9 @@ pub(crate) fn style<
                 ))
                 .add(settings::item::builder(&descriptions[size]).flex_control({
                     // TODO custom discrete slider variant
-                    row::with_children(vec![
-                        text::body(fl!("small")).into(),
+                    crate::widget::range(
+                        fl!("small"),
+                        fl!("large"),
                         slider(
                             0..=4,
                             match inner.size {
@@ -232,42 +232,18 @@ pub(crate) fn style<
                                 }
                             },
                         )
-                        .on_release(Message::PanelSizeCommit)
-                        .width(Length::Fill)
-                        .apply(cosmic::widget::container)
-                        .max_width(250)
-                        .into(),
-                        text::body(fl!("large")).into(),
-                    ])
-                    .align_y(Alignment::Center)
-                    .spacing(8)
-                    .width(Length::Fill)
+                        .on_release(Message::PanelSizeCommit),
+                    )
                 }))
                 .add(
                     settings::item::builder(&descriptions[background_opacity]).flex_control({
-                        row::with_capacity(2)
-                            .align_y(Alignment::Center)
-                            .spacing(8)
-                            .width(Length::Fill)
-                            .push(
-                                text::body(fl!(
-                                    "number",
-                                    HashMap::from_iter(vec![(
-                                        "number",
-                                        (panel_config.opacity * 100.0) as i32
-                                    )])
-                                ))
-                                .width(Length::Fixed(22.0))
-                                .align_x(Alignment::Center),
-                            )
-                            .push(
-                                slider(0..=100, (panel_config.opacity * 100.0) as i32, |v| {
-                                    Message::OpacityRequest(v as f32 / 100.0)
-                                })
-                                .width(Length::Fill)
-                                .apply(container)
-                                .max_width(250),
-                            )
+                        let percent = (panel_config.opacity * 100.0) as i32;
+                        crate::widget::level(
+                            format!("{percent}%"),
+                            slider(0..=100, percent, |percent| {
+                                Message::OpacityRequest(percent as f32 / 100.0)
+                            }),
+                        )
                     }),
                 )
                 .apply(Element::from)
@@ -347,11 +323,12 @@ pub fn reset_button<
             if inner.system_default == inner.panel_config {
                 Element::from(space())
             } else {
-                crate::widget::button_bar([crate::widget::standard_button(
-                    &descriptions[reset_to_default],
-                )
-                .on_press(Message::ResetPanel)
-                .into()])
+                crate::widget::yuos_list_column()
+                    .add(crate::widget::action_item(
+                        &descriptions[reset_to_default],
+                        Message::ResetPanel,
+                    ))
+                    .into()
             }
             .map(msg_map)
         })

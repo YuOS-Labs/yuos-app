@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use cosmic::{
-    Apply, Element, Theme,
-    iced::{Alignment, Background, Border, Color, Length},
+    Apply, Element,
+    iced::{Alignment, Color, Length},
     theme,
-    widget::{self, button, column, container, row, settings, space},
+    widget::{button, column, container, row, settings, space},
 };
 use yuos_settings_page::Section;
 
 use crate::display_settings::PanelSettings;
-use crate::widget::{segmented_control, text};
+use crate::widget::{icons, segmented_control, text};
 
 use super::{Message, Page, inner};
 
@@ -34,7 +34,6 @@ fn tile_svg(
     sub_hint: &str,
     bar: &PanelSettings,
     scale: f32,
-    show_remove_badge: bool,
 ) -> Element<'static, inner::Message> {
     let light = bar.appearance != "dark";
     let is_app = id.contains(':');
@@ -84,17 +83,17 @@ fn tile_svg(
         let ini_esc = xml_escape(&initial);
         format!(
             r##"<rect x="7" y="8" width="22" height="22" rx="6" fill="{badge_col}" fill-opacity="0.18"/>
-            <text x="18" y="23" text-anchor="middle" fill="{badge_col}" font-family="sans-serif" font-size="11" font-weight="700">{ini_esc}</text>
-            <text x="35" y="17.5" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">{t}</text>
-            <text x="35" y="28.5" fill="{dim}" font-family="sans-serif" font-size="8.4">{s}</text>"##
+            <text x="18" y="23" text-anchor="middle" fill="{badge_col}" font-family="Inter" font-size="11" font-weight="700">{ini_esc}</text>
+            <text x="35" y="17.5" fill="{ink}" font-family="Inter" font-size="9.8" font-weight="700">{t}</text>
+            <text x="35" y="28.5" fill="{dim}" font-family="Inter" font-size="8.4">{s}</text>"##
         )
     } else {
         match id {
             "clock" => {
                 let date = fl!("panel-dock-widgets", "sample-date");
                 format!(
-                    r#"<text x="40" y="19" text-anchor="middle" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">09:41</text>
-                <text x="40" y="30" text-anchor="middle" fill="{dim}" font-family="sans-serif" font-size="8.4" font-weight="600">{date}</text>"#
+                    r#"<text x="40" y="19" text-anchor="middle" fill="{ink}" font-family="Inter" font-size="12.5" font-weight="700">09:41</text>
+                <text x="40" y="30" text-anchor="middle" fill="{dim}" font-family="Inter" font-size="8.4" font-weight="600">{date}</text>"#
                 )
             }
             "weather" => {
@@ -105,7 +104,7 @@ fn tile_svg(
                     <circle cx="8" cy="8" r="3.4" fill="{sun}" fill-opacity="0.25" stroke="{sun}" stroke-width="1.5"/>
                     <path d="M8 1.2V2.8 M8 13.2V14.8 M1.2 8H2.8 M13.2 8H14.8 M3.2 3.2L4.3 4.3 M11.7 11.7L12.8 12.8 M12.8 3.2L11.7 4.3 M4.3 11.7L3.2 12.8" stroke="{sun}" stroke-width="1.4" stroke-linecap="round"/>
                 </g>
-                <text x="35" y="23.5" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">{temp}</text>"#
+                <text x="35" y="23.5" fill="{ink}" font-family="Inter" font-size="12.5" font-weight="700">{temp}</text>"#
             )
         }
         "cpu_sparkline" => {
@@ -131,8 +130,8 @@ fn tile_svg(
                     <path d="M1 31 Q18 26 32 29 T64 20 T103 23 L103 37 L1 37 Z" fill="url(#cg)"/>
                     <path d="M1 31 Q18 26 32 29 T64 20 T103 23" fill="none" stroke="{line}" stroke-width="1.6" stroke-linecap="round"/>
                 </g>
-                <text x="8" y="13.5" fill="{dim}" font-family="sans-serif" font-size="9.2" font-weight="600">{label}</text>
-                <text x="96" y="13.5" text-anchor="end" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">{pct}</text>"#
+                <text x="8" y="13.5" fill="{dim}" font-family="Inter" font-size="9.2" font-weight="600">{label}</text>
+                <text x="96" y="13.5" text-anchor="end" fill="{ink}" font-family="Inter" font-size="9.8" font-weight="700">{pct}</text>"#
             )
         }
         "net_sparkline" => {
@@ -151,8 +150,8 @@ fn tile_svg(
                     <path d="M1 34 Q32 29 66 31 T111 27" fill="none" stroke="{ul}" stroke-width="1.3" stroke-linecap="round"/>
                     <path d="M1 32 Q26 21 54 26 T111 19" fill="none" stroke="{dl}" stroke-width="1.6" stroke-linecap="round"/>
                 </g>
-                <text x="7" y="13.5" fill="{dl}" font-family="sans-serif" font-size="9.2" font-weight="700">↓4.2M</text>
-                <text x="105" y="13.5" text-anchor="end" fill="{ul}" font-family="sans-serif" font-size="9.2" font-weight="600">↑820K</text>"#
+                <text x="7" y="13.5" fill="{dl}" font-family="Inter" font-size="9.2" font-weight="700">↓4.2M</text>
+                <text x="105" y="13.5" text-anchor="end" fill="{ul}" font-family="Inter" font-size="9.2" font-weight="600">↑820K</text>"#
             )
         }
         "dot_progress" => {
@@ -175,8 +174,8 @@ fn tile_svg(
             };
             format!(
                 r#"{dots}
-                <text x="9" y="32.5" fill="{dim}" font-family="sans-serif" font-size="8.8" font-weight="600">{tag}</text>
-                <text x="91" y="32.5" text-anchor="end" fill="{ink}" font-family="sans-serif" font-size="8.8" font-weight="700">75%</text>"#
+                <text x="9" y="32.5" fill="{dim}" font-family="Inter" font-size="8.8" font-weight="600">{tag}</text>
+                <text x="91" y="32.5" text-anchor="end" fill="{ink}" font-family="Inter" font-size="8.8" font-weight="700">75%</text>"#
             )
         }
         "now_playing" => {
@@ -191,8 +190,8 @@ fn tile_svg(
                     <path d="M16.5 23.5V14.2L23 12.8V21.8" fill="none" stroke="#005CFE" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     <circle cx="15" cy="23.5" r="1.8" fill="#005CFE"/>
                     <circle cx="21.5" cy="21.8" r="1.8" fill="#005CFE"/>
-                    <text x="38" y="17.5" fill="{ink}" font-family="sans-serif" font-size="9.8" font-weight="700">{song}</text>
-                    <text x="38" y="28" fill="{dim}" font-family="sans-serif" font-size="8.2">{now_playing}</text>
+                    <text x="38" y="17.5" fill="{ink}" font-family="Inter" font-size="9.8" font-weight="700">{song}</text>
+                    <text x="38" y="28" fill="{dim}" font-family="Inter" font-size="8.2">{now_playing}</text>
                     <path d="M108 15.5L103.5 19L108 22.5Z M102.2 15.8V22.2" fill="{dim}" stroke="{dim}" stroke-width="0.9" stroke-linecap="round"/>
                     <circle cx="122" cy="19" r="9.5" fill="{subtle}"/>
                     <path d="M120 15.2L126 19L120 22.8Z" fill="{ink}"/>
@@ -204,7 +203,7 @@ fn tile_svg(
         "pomodoro" => {
             let mins = bar.dock_pomodoro_minutes.clamp(1, 180);
             format!(
-                r##"<text x="12" y="23.5" fill="{ink}" font-family="sans-serif" font-size="12.5" font-weight="700">{mins:02}:00</text>
+                r##"<text x="12" y="23.5" fill="{ink}" font-family="Inter" font-size="12.5" font-weight="700">{mins:02}:00</text>
                 <circle cx="76" cy="19" r="10" fill="#005CFE"/>
                 <path d="M74.2 15.2L80.2 19L74.2 22.8Z" fill="#ffffff"/>"##
             )
@@ -223,22 +222,10 @@ fn tile_svg(
         }
     };
 
-    let badge = if show_remove_badge {
-        let bx = base_w - 7.5;
-        format!(
-            r##"<circle cx="{bx:.1}" cy="7.5" r="6.5" fill="#ff3b30" stroke="rgba(255,255,255,0.65)" stroke-width="1"/>
-            <rect x="{:.1}" y="6.7" width="6.4" height="1.6" rx="0.8" fill="#ffffff"/>"##,
-            bx - 3.2
-        )
-    } else {
-        String::new()
-    };
-
     let svg_markup = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="{base_w}" height="{base_h}" viewBox="0 0 {base_w} {base_h}">
             <rect x="0.75" y="0.75" width="{:.2}" height="{:.2}" rx="10" fill="{tile_fill}" stroke="{tile_stroke}" stroke-width="1"/>
             {body}
-            {badge}
         </svg>"#,
         base_w - 1.5,
         base_h - 1.5
@@ -250,67 +237,19 @@ fn tile_svg(
         .into()
 }
 
-fn dock_capsule_style(light_bar: bool) -> theme::Container<'static> {
-    theme::Container::custom(move |_theme| cosmic::widget::container::Style {
-        background: Some(Background::Color(if light_bar {
-            Color::from_rgb8(0xEC, 0xEE, 0xF3)
-        } else {
-            Color::from_rgb8(0x16, 0x18, 0x1E)
-        })),
-        border: Border {
-            color: if light_bar {
-                Color::from_rgba(0.0, 0.0, 0.0, 0.09)
-            } else {
-                Color::from_rgba(1.0, 1.0, 1.0, 0.14)
-            },
-            radius: 16.0.into(),
-            width: 1.0,
-        },
-        ..Default::default()
-    })
-}
-
-fn preview_well_style(light_bar: bool) -> theme::Container<'static> {
-    theme::Container::custom(move |_theme| cosmic::widget::container::Style {
-        background: Some(Background::Color(if light_bar {
-            Color::from_rgb8(0xEC, 0xEE, 0xF3)
-        } else {
-            Color::from_rgb8(0x18, 0x1A, 0x20)
-        })),
-        border: Border {
-            color: if light_bar {
-                Color::from_rgba(0.0, 0.0, 0.0, 0.06)
-            } else {
-                Color::from_rgba(1.0, 1.0, 1.0, 0.09)
-            },
-            radius: 4.0.into(),
-            width: 1.0,
-        },
-        ..Default::default()
-    })
-}
-
-fn transparent_tile_button() -> theme::Button {
-    let style = |_focused: bool, _theme: &Theme, hovered: bool| cosmic::widget::button::Style {
-        background: Some(Background::Color(if hovered {
-            Color::from_rgba(1.0, 1.0, 1.0, 0.06)
-        } else {
-            Color::TRANSPARENT
-        })),
-        border_radius: 9.0.into(),
-        border_width: 0.0,
-        border_color: Color::TRANSPARENT,
-        outline_width: 0.0,
-        text_color: None,
-        icon_color: None,
-        ..Default::default()
+/// The Dock behind what is shown of it, in the colours it has itself.
+fn dock_ground(light_bar: bool, radius: f32) -> theme::Container<'static> {
+    let color = if light_bar {
+        Color::from_rgb8(0xF1, 0xF1, 0xF3)
+    } else {
+        Color::from_rgb8(0x1B, 0x1B, 0x1E)
     };
-    theme::Button::Custom {
-        active: Box::new(move |f, t| style(f, t, false)),
-        hovered: Box::new(move |f, t| style(f, t, true)),
-        pressed: Box::new(move |f, t| style(f, t, true)),
-        disabled: Box::new(move |t| style(false, t, false)),
-    }
+    crate::theme::solid_box(color, radius)
+}
+
+/// Whether a card has a line for more than where its widget is.
+fn has_options(widget: &str) -> bool {
+    matches!(widget, "weather" | "cpu_sparkline" | "dot_progress" | "pomodoro")
 }
 
 struct UnifiedCardSpec {
@@ -416,7 +355,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                 });
             }
 
-            // 1. Live Dock Capsule Strip Preview (shows active Dock widgets in exact order, click to remove)
+            // 1. Live Dock Capsule Strip Preview (shows active Dock widgets in exact order)
             let mut root_col = column::with_capacity(6)
                 .spacing(12)
                 .width(Length::Fill)
@@ -431,12 +370,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                     let found = specs.iter().find(|s| &s.key == item);
                     let t_hint = found.map(|s| s.title.as_str()).unwrap_or(item.as_str());
                     let s_hint = found.map(|s| s.sub.as_str()).unwrap_or("");
-                    strip_row = strip_row.push(
-                        button::custom(tile_svg(item, t_hint, s_hint, bar, 0.76, true))
-                            .padding(0)
-                            .class(transparent_tile_button())
-                            .on_press(inner::Message::ToggleDockWidget(item.clone(), false)),
-                    );
+                    strip_row = strip_row.push(tile_svg(item, t_hint, s_hint, bar, 0.76));
                 }
 
                 let dock_capsule = container(
@@ -451,7 +385,7 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                 )
                 .width(Length::Fill)
                 .center_x(Length::Fill)
-                .class(dock_capsule_style(light_bar));
+                .class(dock_ground(light_bar, 14.0));
 
                 root_col = root_col.push(dock_capsule);
             }
@@ -476,18 +410,18 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         .or_else(|| spec.sizes.first().map(String::as_str))
                         .unwrap_or("small");
 
-                    let preview_box = container(tile_svg(wid, &spec.title, &spec.sub, bar, 1.0, false))
+                    let preview_box = container(tile_svg(wid, &spec.title, &spec.sub, bar, 1.0))
                         .width(Length::Fill)
-                        .height(Length::Fixed(52.0))
                         .center_x(Length::Fill)
-                        .center_y(Length::Fixed(52.0))
-                        .class(preview_well_style(light_bar));
+                        .center_y(Length::Fixed(64.0))
+                        .class(dock_ground(light_bar, 9.0));
 
                     // Header row: Widget Title + Dock reorder chevrons
                     let mut title_row = row::with_capacity(4)
                         .align_y(Alignment::Center)
                         .spacing(6)
                         .width(Length::Fill)
+                        .height(Length::Fixed(22.0))
                         .push(text::body(spec.title.clone()))
                         .push(space::horizontal());
 
@@ -495,25 +429,15 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                         && bar.dock_widgets
                         && active_dock_len > 1
                     {
-                        let left_btn = button::custom(text::caption("‹"))
-                            .padding([2, 8])
-                            .class(crate::theme::secondary_button());
-                        let left_btn = if idx > 0 {
-                            left_btn.on_press(inner::Message::MoveDockWidget(spec.key.clone(), -1))
-                        } else {
-                            left_btn
+                        let step = |svg, by: isize, possible: bool| {
+                            crate::widget::small_button(
+                                svg,
+                                possible.then(|| inner::Message::MoveDockWidget(spec.key.clone(), by)),
+                            )
                         };
-
-                        let right_btn = button::custom(text::caption("›"))
-                            .padding([2, 8])
-                            .class(crate::theme::secondary_button());
-                        let right_btn = if idx + 1 < active_dock_len {
-                            right_btn.on_press(inner::Message::MoveDockWidget(spec.key.clone(), 1))
-                        } else {
-                            right_btn
-                        };
-
-                        title_row = title_row.push(left_btn).push(right_btn);
+                        title_row = title_row
+                            .push(step(icons::BACK, -1, idx > 0))
+                            .push(step(icons::CHEVRON, 1, idx + 1 < active_dock_len));
                     }
 
                     // Dual surface placement row: Desktop (with S/M/L size selector) + Dock
@@ -540,37 +464,30 @@ pub(super) fn section() -> Section<crate::pages::Message> {
 
                     place_row = place_row.push(space::horizontal());
 
-                    let desk_btn = if on_desktop {
-                        button::custom(text::caption(format!("✓ {}", &d[desktop_label])))
-                            .padding([3, 9])
-                            .class(crate::theme::primary_button())
-                            .on_press(inner::Message::ToggleDesktopWidget(
+                    let place = |label, placed, message| {
+                        button::custom(text::body(label).size(12.5))
+                            .padding([6, 12])
+                            .class(if placed {
+                                crate::theme::primary_button()
+                            } else {
+                                crate::theme::secondary_button()
+                            })
+                            .on_press(message)
+                    };
+                    place_row = place_row
+                        .push(place(
+                            d[desktop_label].as_str(),
+                            on_desktop,
+                            inner::Message::ToggleDesktopWidget(
                                 spec.key.clone(),
                                 current_desk_size.to_string(),
-                            ))
-                    } else {
-                        button::custom(text::caption(format!("+ {}", &d[desktop_label])))
-                            .padding([3, 9])
-                            .class(crate::theme::secondary_button())
-                            .on_press(inner::Message::ToggleDesktopWidget(
-                                spec.key.clone(),
-                                current_desk_size.to_string(),
-                            ))
-                    };
-
-                    let dock_btn = if in_dock {
-                        button::custom(text::caption(format!("✓ {}", &d[dock_label])))
-                            .padding([3, 9])
-                            .class(crate::theme::primary_button())
-                            .on_press(inner::Message::ToggleDockWidget(spec.key.clone(), false))
-                    } else {
-                        button::custom(text::caption(format!("+ {}", &d[dock_label])))
-                            .padding([3, 9])
-                            .class(crate::theme::secondary_button())
-                            .on_press(inner::Message::ToggleDockWidget(spec.key.clone(), true))
-                    };
-
-                    place_row = place_row.push(desk_btn).push(dock_btn);
+                            ),
+                        ))
+                        .push(place(
+                            d[dock_label].as_str(),
+                            in_dock,
+                            inner::Message::ToggleDockWidget(spec.key.clone(), !in_dock),
+                        ));
 
                     let mut card_col = column::with_capacity(4)
                         .spacing(8)
@@ -586,27 +503,23 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                                 ("°C", bar.dock_weather_unit != "f", inner::Message::DockWeatherUnit("c")),
                                 ("°F", bar.dock_weather_unit == "f", inner::Message::DockWeatherUnit("f")),
                             ]);
-                            let city_input = crate::widget::text_field(&d[auto_loc_label], &bar.dock_weather_location)
+                            let mut city = crate::widget::text_field(&d[auto_loc_label], &bar.dock_weather_location)
                                 .on_input(inner::Message::DockWeatherLocationInput)
                                 .on_submit(|_| inner::Message::DockWeatherLocationApply)
-                                .style(crate::theme::text_input())
                                 .width(Length::Fill);
-
-                            let mut w_row = row::with_capacity(3)
+                            if !bar.dock_weather_location.is_empty() {
+                                city = city
+                                    .padding([4.0, 4.0, 4.0, 10.0])
+                                    .trailing_icon(crate::widget::small_button(
+                                        icons::CLOSE,
+                                        inner::Message::DockWeatherLocationInput(String::new()),
+                                    ));
+                            }
+                            let w_row = row::with_capacity(2)
                                 .align_y(Alignment::Center)
                                 .spacing(6)
-                                .width(Length::Fill)
                                 .push(unit_seg)
-                                .push(city_input);
-
-                            if !bar.dock_weather_location.is_empty() {
-                                w_row = w_row.push(
-                                    button::custom(text::caption("×"))
-                                        .padding([3, 8])
-                                        .class(crate::theme::secondary_button())
-                                        .on_press(inner::Message::DockWeatherLocationInput(String::new())),
-                                );
-                            }
+                                .push(city);
                             card_col = card_col.push(w_row);
                         }
                         "cpu_sparkline" => {
@@ -629,14 +542,18 @@ pub(super) fn section() -> Section<crate::pages::Message> {
                                 inner::Message::DockPomodoroMinutes(minutes),
                             ))));
                         }
+                        // As high as the card beside it.
+                        _ if pair.iter().any(|spec| has_options(&spec.key)) => {
+                            card_col = card_col.push(space::vertical().height(Length::Fixed(30.0)));
+                        }
                         _ => {}
                     }
 
                     pair_row = pair_row.push(
                         container(card_col)
-                            .padding(10)
+                            .padding(12)
                             .width(Length::FillPortion(1))
-                            .class(crate::theme::choice_card(in_dock || on_desktop)),
+                            .class(crate::theme::section_card()),
                     );
                 }
 

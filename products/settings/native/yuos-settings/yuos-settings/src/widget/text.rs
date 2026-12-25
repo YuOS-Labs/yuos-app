@@ -5,7 +5,7 @@ use std::borrow::Cow;
 use cosmic::iced::core::text::LineHeight;
 use cosmic::widget::text::Text;
 
-type SettingsText<'a> = Text<'a, cosmic::Theme, cosmic::Renderer>;
+pub type SettingsText<'a> = Text<'a, cosmic::Theme, cosmic::Renderer>;
 
 pub fn text<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
     cosmic::widget::text(content)
@@ -33,9 +33,7 @@ pub fn heading<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
 }
 
 pub fn caption_heading<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {
-    heading(content)
-        .size(12)
-        .line_height(LineHeight::Absolute(17.0.into()))
+    caption(content).font(cosmic::font::semibold())
 }
 
 pub fn title3<'a>(content: impl Into<Cow<'a, str>> + 'a) -> SettingsText<'a> {

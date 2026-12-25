@@ -1,9 +1,7 @@
 // Copyright 2023 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
-use cosmic::iced::{Alignment, Length};
-use crate::widget::text;
-use cosmic::widget::{self, row, settings};
+use cosmic::widget::{self, settings};
 use cosmic::{Apply, Element};
 use cosmic_comp_config::input::{AccelProfile, ClickMethod, ScrollMethod};
 use yuos_settings_page::Section;
@@ -90,21 +88,8 @@ fn point_and_click() -> Section<crate::pages::Message> {
 
                         let slider = widget::slider(1.0..=100.0, value, |value| {
                             Message::SetMouseSpeed((value / 70.71) - 0.81, true)
-                        })
-                        .width(Length::Fill)
-                        .breakpoints(&[50.0])
-                        .apply(widget::container)
-                        .max_width(250);
-
-                        row::with_capacity(2)
-                            .align_y(Alignment::Center)
-                            .spacing(8)
-                            .push(
-                                text::body(format!("{:.0}", value.round()))
-                                    .width(Length::Fixed(22.0))
-                                    .align_x(Alignment::Center),
-                            )
-                            .push(slider)
+                        }).breakpoints(&[50.0]);
+                        crate::widget::level(format!("{:.0}", value.round()), slider)
                     }),
                 )
                 .add(settings::item::builder(&descriptions[click_finger]).radio(
@@ -150,7 +135,7 @@ fn point_and_click() -> Section<crate::pages::Message> {
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[primary_button]).control(
+                    settings::item::builder(&descriptions[primary_button]).flex_control(
                         crate::widget::segmented_model(&input.touchpad_primary_button, |x| {
                             Message::PrimaryButtonSelected(x, true)
                         }),
@@ -219,21 +204,8 @@ fn scrolling() -> Section<crate::pages::Message> {
 
                     let slider = widget::slider(1.0..=100.0, value, |value| {
                         Message::SetScrollFactor(2f64.powf((value - 50.0) / 10.0), true)
-                    })
-                    .width(Length::Fill)
-                    .breakpoints(&[50.0])
-                    .apply(widget::container)
-                    .max_width(250);
-
-                    row::with_capacity(2)
-                        .align_y(Alignment::Center)
-                        .spacing(8)
-                        .push(
-                            text::body(format!("{:.0}", value.round()))
-                                .width(Length::Fixed(22.0))
-                                .align_x(Alignment::Center),
-                        )
-                        .push(slider)
+                    }).breakpoints(&[50.0]);
+                        crate::widget::level(format!("{:.0}", value.round()), slider)
                 }))
                 .apply(Element::from)
                 .map(crate::pages::Message::Input)
@@ -257,7 +229,7 @@ fn gestures() -> Section<crate::pages::Message> {
             crate::widget::yuos_section()
                 .title(&section.title)
                 .add(
-                    settings::item::builder(&descriptions[switch_spaces]).control(
+                    settings::item::builder(&descriptions[switch_spaces]).flex_control(
                         crate::widget::segmented_model(
                             &input.switch_spaces_model,
                             Message::SwitchSpacesSelected,
@@ -265,7 +237,7 @@ fn gestures() -> Section<crate::pages::Message> {
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[mission_control]).control(
+                    settings::item::builder(&descriptions[mission_control]).flex_control(
                         crate::widget::segmented_model(
                             &input.mission_control_model,
                             Message::MissionControlSelected,

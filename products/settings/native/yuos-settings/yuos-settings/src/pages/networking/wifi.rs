@@ -9,10 +9,9 @@ use std::{
 use cosmic::{
     Apply, Element, Task,
     app::ContextDrawer,
-    iced::core::text::Wrapping,
     iced::{Alignment, Length, widget::operation::focus_next},
     task,
-    widget::{self, column, icon, space::horizontal, text_input::focus},
+    widget::{self, column, settings, text_input::focus},
 };
 use yuos_settings_network_manager_subscription::{
     self as network_manager, NetworkManagerState,
@@ -27,6 +26,7 @@ use secure_string::SecureString;
 use tokio::sync::Mutex;
 
 use crate::pages::networking::SecretSender;
+use crate::widget::icons;
 
 pub static SECURE_INPUT_WIFI: LazyLock<widget::Id> = LazyLock::new(widget::Id::unique);
 
@@ -315,10 +315,6 @@ impl page::Page<crate::pages::Message> for Page {
             )
             .title(fl!("share")),
         )
-    }
-
-    fn header_view(&self) -> Option<cosmic::Element<'_, crate::pages::Message>> {
-        None
     }
 
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
@@ -922,14 +918,12 @@ fn devices_view() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         add_network_txt = fl!("add-network");
         airplane_mode_txt = fl!("airplane-on");
-        connect_txt = fl!("connect");
         connected_txt = fl!("connected");
         connecting_txt = fl!("connecting");
         disconnect_txt = fl!("disconnect");
         forget_txt = fl!("wifi", "forget");
         known_networks_txt = fl!("known-networks");
         no_networks_txt = fl!("no-networks");
-        no_search_results_txt = fl!("no-search-results");
         settings_txt = fl!("settings");
         share_txt = fl!("share");
         visible_networks_txt = fl!("visible-networks");
@@ -943,32 +937,49 @@ fn devices_view() -> Section<crate::pages::Message> {
                 return cosmic::widget::space().into();
             };
 
-            let wifi_badge = widget::container(
-                widget::icon::from_name("preferences-wireless-symbolic")
-                    .size(15)
-                    .symbolic(true)
-                    .icon()
-                    .class(crate::theme::white_icon()),
-            )
-            .width(Length::Fixed(26.0))
-            .height(Length::Fixed(26.0))
-            .align_x(Alignment::Center)
-            .align_y(Alignment::Center)
-            .class(crate::theme::wifi_badge());
+            let descriptions = &section.descriptions;
 
-            let wifi_header_row = widget::row::with_capacity(4)
-                .push(wifi_badge)
-                .push(crate::widget::text::heading(&section.descriptions[wifi_txt]).size(13.5))
-                .push(horizontal())
-                .push(widget::toggler(state.wifi_enabled).on_toggle(Message::WiFiEnable))
-                .spacing(10)
-                .align_y(Alignment::Center)
-                .width(Length::Fill);
+            let mut top_card = crate::widget::yuos_list_column().add(
+                settings::item::builder(&descriptions[wifi_txt])
+                    .toggler(state.wifi_enabled, Message::WiFiEnable),
+            );
 
-            let mut top_card = crate::widget::yuos_list_column().add(wifi_header_row);
+            let menu = |ssid: &network_manager::SSID, connected: bool| {
+                let mut menu = Vec::with_capacity(5);
+                if connected {
+                    menu.push(crate::widget::menu_item(
+                        &descriptions[disconnect_txt],
+                        false,
+                        Message::Disconnect(ssid.clone()),
+                    ));
+                }
+                menu.extend([
+                    crate::widget::menu_item(
+                        &descriptions[settings_txt],
+                        false,
+                        Message::Settings(ssid.clone()),
+                    ),
+                    crate::widget::menu_item(
+                        &descriptions[share_txt],
+                        false,
+                        Message::QRCodeRequest(ssid.clone()),
+                    ),
+                    crate::widget::menu_rule(),
+                    crate::widget::menu_item(
+                        &descriptions[forget_txt],
+                        true,
+                        Message::ForgetRequest(ssid.clone()),
+                    ),
+                ]);
+                crate::widget::more_menu(
+                    page.view_more_popup.as_ref() == Some(ssid),
+                    |open| Message::ViewMore(open.then(|| ssid.clone())),
+                    menu,
+                )
+            };
 
-            // Show current active/connecting Wi-Fi in the top card, matching macOS System Settings.
-            let active_wifi = state
+            // The network in use, or about to be, has its place below the switch.
+            let active = state
                 .active_conns
                 .iter()
                 .find_map(|active| match active {
@@ -997,109 +1008,34 @@ fn devices_view() -> Section<crate::pages::Message> {
                         .map(|ssid| (ssid.as_ref(), false, 75))
                 });
 
-            if let Some((active_ssid, ready, strength)) = active_wifi {
-                let active_ap = state
+            if let Some((ssid, ready, strength)) = active {
+                let access_point = state
                     .wireless_access_points
                     .iter()
                     .chain(state.known_access_points.iter())
-                    .find(|ap| ap.ssid.as_ref() == active_ssid);
-                let is_encrypted = active_ap.is_some_and(|ap| ap.network_type != NetworkType::Open);
-                let strength = active_ap.map_or(strength, |ap| ap.strength);
-
-                let status_dot = widget::container(horizontal().width(Length::Fixed(7.0)))
-                    .width(Length::Fixed(7.0))
-                    .height(Length::Fixed(7.0))
-                    .class(crate::theme::status_dot(ready));
-
-                let status_line = widget::row::with_capacity(2)
-                    .push(status_dot)
-                    .push(
-                        crate::widget::text::caption(if ready {
-                            &section.descriptions[connected_txt]
-                        } else {
-                            &section.descriptions[connecting_txt]
-                        })
-                        .size(12.0)
-                        .class(crate::theme::secondary_text()),
-                    )
-                    .spacing(6)
-                    .align_y(Alignment::Center);
-
-                let left_meta = widget::column::with_capacity(2)
-                    .push(crate::widget::text::heading(active_ssid).size(13.0))
-                    .push(status_line)
-                    .spacing(2);
-
-                let mut right_controls = widget::row::with_capacity(3)
-                    .spacing(10)
-                    .align_y(Alignment::Center);
-                if is_encrypted {
-                    right_controls = right_controls.push(
-                        widget::icon::from_name("connection-secure-symbolic")
-                            .size(13)
-                            .symbolic(true)
-                            .icon()
-                            .class(crate::theme::row_icon()),
-                    );
-                }
-                right_controls = right_controls.push(
-                    widget::icon::from_name(wifi_icon(strength))
-                        .size(15)
-                        .symbolic(true)
-                        .icon()
-                        .class(crate::theme::row_icon()),
-                );
-                if ready {
-                    right_controls = right_controls.push(
-                        crate::widget::standard_button(&section.descriptions[settings_txt])
-                            .on_press(Message::Settings(network_manager::SSID::from(active_ssid))),
-                    );
-                }
-
-                top_card = top_card.add(
-                    widget::row::with_capacity(3)
-                        .push(left_meta)
-                        .push(horizontal())
-                        .push(right_controls)
-                        .spacing(12)
-                        .align_y(Alignment::Center)
-                        .width(Length::Fill),
-                );
+                    .find(|ap| ap.ssid.as_ref() == ssid);
+                top_card = top_card.add(network_row(
+                    ssid,
+                    Some(if ready {
+                        &descriptions[connected_txt]
+                    } else {
+                        &descriptions[connecting_txt]
+                    }),
+                    access_point.map_or(strength, |ap| ap.strength),
+                    ready,
+                    access_point.is_some_and(|ap| ap.network_type != NetworkType::Open),
+                    ready.then(|| menu(&network_manager::SSID::from(ssid), true)),
+                    None,
+                ));
             }
 
-            let mut view = widget::column::with_capacity(5)
-                .push(top_card)
-                .push_maybe(state.airplane_mode.then(|| {
-                    widget::row::with_capacity(2)
-                        .push(
-                            icon::from_name("airplane-mode-symbolic")
-                                .size(15)
-                                .symbolic(true)
-                                .icon()
-                                .class(crate::theme::row_icon()),
-                        )
-                        .push(
-                            crate::widget::text::body(&section.descriptions[airplane_mode_txt])
-                                .class(crate::theme::secondary_text()),
-                        )
-                        .spacing(8)
-                        .align_y(Alignment::Center)
-                        .apply(widget::container)
-                        .center_x(Length::Fill)
-                }));
+            let mut view = widget::column::with_capacity(5).push(top_card);
 
-            if !state.airplane_mode
-                && state.known_access_points.is_empty()
-                && state.wireless_access_points.is_empty()
-            {
-                let no_networks_found = widget::container(
-                    crate::widget::text::body(&section.descriptions[no_networks_txt])
-                        .class(crate::theme::secondary_text()),
-                )
-                .center_x(Length::Fill);
+            if state.airplane_mode {
+                view = view.push(crate::widget::nothing(&descriptions[airplane_mode_txt]));
+            }
 
-                view = view.push(no_networks_found);
-            } else {
+            if state.wifi_enabled && !state.airplane_mode {
                 // Collect known SSIDs for deduplication
                 let known_ssids: BTreeSet<&str> = state
                     .known_access_points
@@ -1114,281 +1050,105 @@ fn devices_view() -> Section<crate::pages::Message> {
                     }))
                     .collect();
 
-                // Build Known Networks section (always unfiltered)
-                let mut known_networks =
-                    crate::widget::yuos_section().title(&section.descriptions[known_networks_txt]);
-                let mut has_known = false;
+                let row = |network, known: bool| {
+                    let network: &AccessPoint = network;
+                    let connected = is_connected(state, network);
+                    let connecting = is_connecting(state, &page.connecting, network);
+                    let encrypted = network.network_type != NetworkType::Open;
+                    network_row(
+                        network.ssid.as_ref(),
+                        if connected {
+                            Some(&descriptions[connected_txt])
+                        } else {
+                            connecting.then_some(&descriptions[connecting_txt])
+                        },
+                        network.strength,
+                        connected,
+                        encrypted,
+                        known.then(|| menu(&network.ssid, connected)),
+                        (!connected && !connecting).then(|| {
+                            if encrypted && !known {
+                                Message::PasswordRequest(network.ssid.clone())
+                            } else {
+                                Message::Connect(network.ssid.clone())
+                            }
+                        }),
+                    )
+                };
 
-                let mut seen_known: BTreeSet<&str> = BTreeSet::new();
-                for network in state
+                let mut seen_known: BTreeSet<&str> =
+                    active.iter().map(|&(ssid, ..)| ssid).collect();
+                let known_networks: Vec<_> = state
                     .wireless_access_points
                     .iter()
                     .filter(|ap| known_ssids.contains(ap.ssid.as_ref()))
                     .chain(state.known_access_points.iter())
-                {
-                    if !seen_known.insert(network.ssid.as_ref()) {
-                        continue;
-                    }
-                    has_known = true;
-                    let connected = is_connected(state, network);
-                    let connecting = is_connecting(state, &page.connecting, network);
-                    let is_encrypted = network.network_type != NetworkType::Open;
-                    let menu_open = page
-                        .view_more_popup
-                        .as_deref()
-                        .is_some_and(|id| id == network.ssid.as_ref());
-
-                    let check_slot: Element<'_, Message> = if connected {
-                        widget::container(
-                            widget::icon::from_name("object-select-symbolic")
-                                .size(13)
-                                .symbolic(true)
-                                .icon()
-                                .class(crate::theme::row_icon()),
-                        )
-                        .width(Length::Fixed(16.0))
-                        .align_x(Alignment::Center)
-                        .align_y(Alignment::Center)
-                        .into()
-                    } else {
-                        horizontal().width(Length::Fixed(16.0)).into()
-                    };
-
-                    let identifier = widget::row::with_capacity(2)
-                        .push(check_slot)
-                        .push(
-                            crate::widget::text::body(network.ssid.as_ref())
-                                .size(13.0)
-                                .wrapping(Wrapping::Glyph),
-                        )
-                        .spacing(8)
-                        .align_y(Alignment::Center);
-
-                    let mut menu = Vec::with_capacity(5);
-                    if connected {
-                        menu.push(crate::widget::menu_item(
-                            &section.descriptions[disconnect_txt],
-                            false,
-                            Message::Disconnect(network.ssid.clone()),
-                        ));
-                    }
-                    menu.extend([
-                        crate::widget::menu_item(
-                            &section.descriptions[settings_txt],
-                            false,
-                            Message::Settings(network.ssid.clone()),
-                        ),
-                        crate::widget::menu_item(
-                            &section.descriptions[share_txt],
-                            false,
-                            Message::QRCodeRequest(network.ssid.clone()),
-                        ),
-                        crate::widget::menu_rule(),
-                        crate::widget::menu_item(
-                            &section.descriptions[forget_txt],
-                            true,
-                            Message::ForgetRequest(network.ssid.clone()),
-                        ),
-                    ]);
-                    let view_more = crate::widget::more_menu(
-                        menu_open,
-                        |open| Message::ViewMore(open.then(|| network.ssid.clone())),
-                        menu,
+                    .filter(|ap| seen_known.insert(ap.ssid.as_ref()))
+                    .map(|network| row(network, true))
+                    .collect();
+                if !known_networks.is_empty() {
+                    view = view.push(
+                        crate::widget::yuos_section()
+                            .title(&descriptions[known_networks_txt])
+                            .extend(known_networks),
                     );
-
-                    let mut controls = widget::row::with_capacity(4)
-                        .align_y(Alignment::Center)
-                        .spacing(10);
-
-                    if !connected {
-                        if connecting {
-                            controls = controls.push(
-                                crate::widget::text::caption(&section.descriptions[connecting_txt])
-                                    .size(12.5)
-                                    .class(crate::theme::secondary_text()),
-                            );
-                        } else {
-                            controls = controls.push(
-                                crate::widget::standard_button(&section.descriptions[connect_txt])
-                                    .on_press(Message::Connect(network.ssid.clone())),
-                            );
-                        }
-                    }
-
-                    if is_encrypted {
-                        controls = controls.push(
-                            widget::icon::from_name("connection-secure-symbolic")
-                                .size(13)
-                                .symbolic(true)
-                                .icon()
-                                .class(crate::theme::row_icon()),
-                        );
-                    }
-                    controls = controls
-                        .push(
-                            widget::icon::from_name(wifi_icon(network.strength))
-                                .size(14)
-                                .symbolic(true)
-                                .icon()
-                                .class(crate::theme::row_icon()),
-                        )
-                        .push(view_more);
-
-                    known_networks = known_networks.add(
-                        widget::row::with_capacity(3)
-                            .push(identifier)
-                            .push(horizontal())
-                            .push(controls)
-                            .spacing(12)
-                            .align_y(Alignment::Center)
-                            .width(Length::Fill),
-                    );
-                }
-
-                if has_known {
-                    view = view.push(known_networks);
                 }
 
                 // Build Visible Networks section (searchable when 15+ networks, filtered when user types)
                 let show_search = state.wireless_access_points.len() >= 15;
                 let search_query_lower = page.search_query.trim().to_lowercase();
-
-                let filtered_visible: Vec<_> = state
+                let visible: Vec<_> = state
                     .wireless_access_points
                     .iter()
                     .filter(|network| !known_ssids.contains(network.ssid.as_ref()))
-                    .filter(|network| {
-                        if show_search && !search_query_lower.is_empty() {
-                            network
-                                .ssid
-                                .as_ref()
-                                .to_lowercase()
-                                .contains(&search_query_lower)
-                        } else {
-                            true
-                        }
-                    })
+                    .filter(|network| active.is_none_or(|(ssid, ..)| ssid != network.ssid.as_ref()))
                     .collect();
 
-                let has_any_visible = state
-                    .wireless_access_points
-                    .iter()
-                    .any(|network| !known_ssids.contains(network.ssid.as_ref()));
-
-                if has_any_visible {
-                    let mut visible_section = widget::column::with_capacity(3).spacing(8);
-
-                    visible_section = visible_section.push(
-                        widget::container(
-                            crate::widget::text::heading(
-                                &section.descriptions[visible_networks_txt],
-                            )
-                            .size(13.0),
-                        )
-                        .padding([0, 4]),
-                    );
-
-                    if show_search {
-                        let search_input = crate::widget::search_field("", &page.search_query)
-                            .on_input(Message::SearchQuery)
-                            .on_clear(Message::SearchQuery(String::new()));
-                        visible_section = visible_section.push(search_input);
-                    }
-
-                    if filtered_visible.is_empty() && show_search && !search_query_lower.is_empty()
-                    {
-                        visible_section = visible_section.push(
-                            widget::container(
-                                crate::widget::text::body(
-                                    &section.descriptions[no_search_results_txt],
-                                )
-                                .class(crate::theme::secondary_text()),
-                            )
-                            .center_x(Length::Fill),
-                        );
-                    } else if !filtered_visible.is_empty() {
-                        let mut visible_networks_list = crate::widget::yuos_list_column();
-                        for network in filtered_visible {
-                            let is_encrypted = network.network_type != NetworkType::Open;
-                            let connecting = is_connecting(state, &page.connecting, network);
-
-                            let identifier = widget::row::with_capacity(2)
-                                .push(horizontal().width(Length::Fixed(16.0)))
-                                .push(
-                                    crate::widget::text::body(network.ssid.as_ref())
-                                        .size(13.0)
-                                        .wrapping(Wrapping::Glyph),
-                                )
-                                .spacing(8)
-                                .align_y(Alignment::Center);
-
-                            let mut controls = widget::row::with_capacity(3)
-                                .spacing(10)
-                                .align_y(Alignment::Center);
-
-                            if connecting {
-                                controls = controls.push(
-                                    crate::widget::text::caption(
-                                        &section.descriptions[connecting_txt],
-                                    )
-                                    .size(12.5)
-                                    .class(crate::theme::secondary_text()),
-                                );
-                            } else {
-                                controls = controls.push(
-                                    crate::widget::standard_button(
-                                        &section.descriptions[connect_txt],
-                                    )
-                                    .on_press(if is_encrypted {
-                                        Message::PasswordRequest(network.ssid.clone())
-                                    } else {
-                                        Message::Connect(network.ssid.clone())
-                                    }),
-                                );
-                            }
-
-                            if is_encrypted {
-                                controls = controls.push(
-                                    widget::icon::from_name("connection-secure-symbolic")
-                                        .size(13)
-                                        .symbolic(true)
-                                        .icon()
-                                        .class(crate::theme::row_icon()),
-                                );
-                            }
-                            controls = controls.push(
-                                widget::icon::from_name(wifi_icon(network.strength))
-                                    .size(14)
-                                    .symbolic(true)
-                                    .icon()
-                                    .class(crate::theme::row_icon()),
-                            );
-
-                            visible_networks_list = visible_networks_list.add(
-                                widget::row::with_capacity(3)
-                                    .push(identifier)
-                                    .push(horizontal())
-                                    .push(controls)
-                                    .spacing(12)
-                                    .align_y(Alignment::Center)
-                                    .width(Length::Fill),
-                            );
+                if !visible.is_empty() {
+                    let mut networks = crate::widget::yuos_list_column();
+                    for network in visible {
+                        if show_search
+                            && !network
+                                .ssid
+                                .to_lowercase()
+                                .contains(&search_query_lower)
+                        {
+                            continue;
                         }
-                        visible_section = visible_section.push(visible_networks_list);
+                        networks = networks.add(row(network, false));
                     }
 
-                    view = view.push(visible_section);
+                    networks = networks.add(crate::widget::action_item(
+                        &descriptions[add_network_txt],
+                        Message::AddNetwork,
+                    ));
+
+                    view = view.push(
+                        widget::column::with_capacity(3)
+                            .push(crate::widget::heading(&descriptions[visible_networks_txt]))
+                            .push_maybe(show_search.then(|| {
+                                crate::widget::search_field(&page.search_query, Message::SearchQuery)
+                            }))
+                            .push(networks)
+                            .spacing(8),
+                    );
+                } else {
+                    view = view.push(
+                        crate::widget::yuos_list_column()
+                            .add(
+                                crate::widget::text::body(&descriptions[no_networks_txt])
+                                    .class(crate::theme::secondary_text()),
+                            )
+                            .add(crate::widget::action_item(
+                                &descriptions[add_network_txt],
+                                Message::AddNetwork,
+                            )),
+                    );
                 }
-            };
+            }
 
-            let footer = crate::widget::button_bar([crate::widget::standard_button(
-                &section.descriptions[add_network_txt],
-            )
-            .on_press(Message::AddNetwork)
-            .into()]);
-
-            view.push(footer)
-                .spacing(16)
+            view
+                .spacing(22)
                 .apply(Element::from)
                 .map(crate::pages::Message::WiFi)
         })
@@ -1499,14 +1259,28 @@ pub fn update_devices(conn: zbus::Connection) -> Task<crate::app::Message> {
     })
 }
 
-fn wifi_icon(strength: u8) -> &'static str {
-    if strength < 25 {
-        "network-wireless-signal-weak-symbolic"
-    } else if strength < 50 {
-        "network-wireless-signal-ok-symbolic"
-    } else if strength < 75 {
-        "network-wireless-signal-good-symbolic"
-    } else {
-        "network-wireless-signal-excellent-symbolic"
-    }
+/// One network: how strong it is, what it is called, how it stands, and more to do with it.
+fn network_row<'a>(
+    name: &'a str,
+    status: Option<&'a String>,
+    strength: u8,
+    connected: bool,
+    encrypted: bool,
+    menu: Option<Element<'a, Message>>,
+    on_press: Option<Message>,
+) -> widget::list::ListItem<'a, Message> {
+    let signal = icons::signal(strength, 18, connected);
+    let controls = widget::row::with_capacity(2)
+        .push_maybe(encrypted.then(|| {
+            icons::drawing(icons::LOCK, 14).class(crate::theme::tertiary_icon())
+        }))
+        .push_maybe(menu)
+        .spacing(12)
+        .align_y(Alignment::Center);
+    let row = settings::item::builder(name).icon(signal);
+    let row = match status {
+        Some(status) => row.description(status.as_str()),
+        None => row,
+    };
+    crate::widget::pressable(row.control(controls), on_press)
 }

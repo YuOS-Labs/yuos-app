@@ -349,15 +349,6 @@ impl page::Page<crate::pages::Message> for Page {
         })
     }
 
-    fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        Some(
-            crate::widget::button_bar([crate::widget::standard_button(fl!("add-network"))
-                .on_press(Message::AddNetwork)
-                .into()])
-            .map(crate::pages::Message::Vpn),
-        )
-    }
-
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
         let (tx, rx) = tokio::sync::mpsc::channel(4);
         self.secret_tx = Some(tx);
@@ -952,7 +943,6 @@ impl Page {
 
 fn devices_view() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
-        vpn_conns_txt = fl!("vpn", "connections");
         remove_txt = fl!("vpn", "remove");
         connect_txt = fl!("connect");
         connected_txt = fl!("connected");
@@ -972,17 +962,14 @@ fn devices_view() -> Section<crate::pages::Message> {
 
             let spacing = cosmic::theme::spacing();
 
-            let mut view = widget::column::with_capacity(4);
+            let vpn_connections = crate::widget::yuos_list_column();
 
-            let vpn_connections =
-                crate::widget::yuos_section().title(&section.descriptions[vpn_conns_txt]);
-
-            if page.known_connections.is_empty() {
-                view = view.push(vpn_connections.add(widget::settings::item_row(vec![
-                    crate::widget::text::body(fl!("no-vpn")).into(),
-                ])));
+            let networks = if page.known_connections.is_empty() {
+                vpn_connections.add(
+                    crate::widget::text::body(fl!("no-vpn")).class(crate::theme::secondary_text()),
+                )
             } else {
-                let known_networks = page.known_connections.iter().fold(
+                page.known_connections.iter().fold(
                     vpn_connections,
                     |networks, (uuid, connection)| {
                         let id = match connection {
@@ -1058,12 +1045,14 @@ fn devices_view() -> Section<crate::pages::Message> {
 
                         networks.add(widget)
                     },
-                );
+                )
+            };
 
-                view = view.push(known_networks);
-            }
-
-            view.spacing(spacing.space_l)
+            networks
+                .add(crate::widget::action_item(
+                    fl!("add-network"),
+                    Message::AddNetwork,
+                ))
                 .apply(Element::from)
                 .map(crate::pages::Message::Vpn)
         })

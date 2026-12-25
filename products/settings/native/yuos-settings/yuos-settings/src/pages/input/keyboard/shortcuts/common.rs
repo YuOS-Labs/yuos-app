@@ -818,7 +818,7 @@ fn context_drawer<'a>(
             children.push(input);
 
             if shortcut.is_saved {
-                let delete_button = crate::widget::icon_action("edit-delete-symbolic")
+                let delete_button = crate::widget::icon_action(crate::widget::icons::REMOVE)
                     .on_press(ShortcutMessage::DeleteBinding(bind_id))
                     .into();
                 children.push(delete_button);
@@ -828,34 +828,30 @@ fn context_drawer<'a>(
         },
     );
 
-    let reset_keybinding_button = if model.modified == 0 || show_action {
-        None
-    } else {
-        let button = crate::widget::standard_button(fl!("reset-to-default"))
-            .on_press(ShortcutMessage::ResetBindings);
-        Some(button)
-    };
-
-    let add_keybinding_button = crate::widget::standard_button(fl!("add-another-keybinding"))
-        .id(add_keybindings_id)
-        .on_press_maybe(if model.bindings.iter().any(|(_, b)| !b.is_saved) {
-            None
-        } else {
-            Some(ShortcutMessage::AddAnotherKeybinding)
-        });
-
-    let buttons = crate::widget::button_bar(
-        reset_keybinding_button
-            .into_iter()
-            .chain(std::iter::once(add_keybinding_button))
-            .map(Element::from),
+    let bindings = bindings.add(
+        crate::widget::action_item(
+            fl!("add-another-keybinding"),
+            model
+                .bindings
+                .iter()
+                .all(|(_, binding)| binding.is_saved)
+                .then_some(ShortcutMessage::AddAnotherKeybinding),
+        )
+        .id(add_keybindings_id),
     );
+    let bindings = if model.modified == 0 || show_action {
+        bindings
+    } else {
+        bindings.add(crate::widget::action_item(
+            fl!("reset-to-default"),
+            ShortcutMessage::ResetBindings,
+        ))
+    };
 
     widget::column::with_capacity(3)
         .spacing(12)
         .push_maybe(action)
         .push(bindings)
-        .push(buttons)
         .into()
 }
 
@@ -870,11 +866,7 @@ fn shortcut_item(
         .iter()
         .take(3)
         .filter(|(_, shortcut)| shortcut.binding.is_set())
-        .map(|(_, shortcut)| {
-            text::body(shortcut.binding.to_string())
-                .class(crate::theme::secondary_text())
-                .into()
-        })
+        .map(|(_, shortcut)| crate::widget::keys(&shortcut.binding.to_string()))
         .collect::<Vec<_>>();
 
     let shortcuts: Element<ShortcutMessage> = if bindings.is_empty() {
@@ -884,6 +876,7 @@ fn shortcut_item(
     } else {
         widget::column::with_children(bindings)
             .align_x(Alignment::End)
+            .spacing(4)
             .into()
     };
 
@@ -901,7 +894,7 @@ fn shortcut_item(
         .push(shortcuts)
         .push(crate::widget::chevron())
         .push_maybe(custom.then(|| {
-            crate::widget::icon_action("edit-delete-symbolic")
+            crate::widget::icon_action(crate::widget::icons::REMOVE)
                 .on_press(ShortcutMessage::DeleteShortcut(id))
         }))
         .align_y(Alignment::Center)

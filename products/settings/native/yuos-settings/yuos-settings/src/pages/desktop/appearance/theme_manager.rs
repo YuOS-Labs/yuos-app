@@ -14,6 +14,9 @@ use crate::app;
 
 use super::ContextView;
 
+/// What the windows of earlier versions were filled with, a blue instead of plain white and grey.
+const FORMER_GROUNDS: [(u8, u8, u8); 2] = [(0xEE, 0xF1, 0xF8), (0x0F, 0x0F, 0x1A)];
+
 #[derive(Debug)]
 pub enum ThemeStaged {
     Current,
@@ -45,7 +48,7 @@ impl From<(Option<Config>, Option<Config>, Option<Vec<Srgba>>)> for ThemeCustomi
             Option<Vec<Srgba>>,
         ),
     ) -> Self {
-        let theme = match Theme::get_entry(theme_config.as_ref().unwrap()) {
+        let mut theme = match Theme::get_entry(theme_config.as_ref().unwrap()) {
             Ok(theme) => theme,
             Err((errs, theme)) => {
                 for err in errs {
@@ -77,6 +80,18 @@ impl From<(Option<Config>, Option<Config>, Option<Vec<Srgba>>)> for ThemeCustomi
             .text_tint(theme.background.on.color);
 
         theme_builder.gaps = theme.gaps;
+
+        let ground = theme.bg_color().color.into_format::<u8>().into_components();
+        if FORMER_GROUNDS.contains(&ground) {
+            let shipped = shipped_builder(theme.is_dark);
+            theme_builder.bg_color = shipped.bg_color;
+            theme_builder.neutral_tint = shipped.neutral_tint;
+            theme_builder.text_tint = shipped.text_tint;
+            if let Err(error) = save(&theme_builder, theme_config.as_ref().unwrap()) {
+                tracing::error!("Could not save the plain window background: {error}");
+            }
+            theme = theme_builder.clone().build();
+        }
 
         let mut customizer = Self {
             builder: (theme_builder, builder_config),
@@ -169,22 +184,71 @@ impl Default for Manager {
     }
 }
 
+/// The theme as it comes with the system.
+fn shipped_builder(is_dark: bool) -> ThemeBuilder {
+    let (id, builder): (&str, fn() -> ThemeBuilder) = if is_dark {
+        (DARK_THEME_BUILDER_ID, ThemeBuilder::dark)
+    } else {
+        (LIGHT_THEME_BUILDER_ID, ThemeBuilder::light)
+    };
+
+    cosmic::cosmic_config::Config::system(id, ThemeBuilder::VERSION).map_or_else(
+        |_| builder(),
+        |config| match ThemeBuilder::get_entry(&config) {
+            Ok(t) => t,
+            Err((errs, t)) => {
+                for err in errs {
+                    tracing::warn!(?err, "Error getting system theme builder");
+                }
+                t
+            }
+        },
+    )
+}
+
+/// Saves what changes in the theme when it is built again.
+fn save(builder: &ThemeBuilder, config: &Config) -> Result<(), cosmic_config::Error> {
+    macro_rules! theme_transaction {
+        ($config:ident, $current_theme:ident, $new_theme:ident, { $($name:ident;)+ }) => {
+            let tx = $config.transaction();
+
+            $(
+                if $current_theme.$name != $new_theme.$name {
+                    tx.set(stringify!($name), $new_theme.$name.clone())?;
+                }
+            )+
+
+            tx.commit()?;
+        }
+    }
+
+    let current_theme = config.entry::<Theme>()?;
+    let new_theme = builder.clone().build();
+    theme_transaction!(config, current_theme, new_theme, {
+        accent;
+        accent_button;
+        background;
+        button;
+        destructive;
+        destructive_button;
+        link_button;
+        icon_button;
+        palette;
+        primary;
+        secondary;
+        shade;
+        success;
+        text_button;
+        warning;
+        warning_button;
+        window_hint;
+        accent_text;
+    });
+    Ok(())
+}
+
 impl Manager {
     pub fn build_theme(&mut self, stage: ThemeStaged) -> Task<app::Message> {
-        macro_rules! theme_transaction {
-            ($config:ident, $current_theme:ident, $new_theme:ident, { $($name:ident;)+ }) => {
-                let tx = $config.transaction();
-
-                $(
-                    if $current_theme.$name != $new_theme.$name {
-                        tx.set(stringify!($name), $new_theme.$name.clone())?;
-                    }
-                )+
-
-                tx.commit()?;
-            }
-        }
-
         let map_data_fn = |customizer: &ThemeCustomizer| {
             (customizer.builder.0.clone(), customizer.theme.1.clone())
         };
@@ -210,30 +274,7 @@ impl Manager {
         cosmic::task::future(async move {
             let result = (|| -> Result<cosmic::Theme, cosmic_config::Error> {
                 for (builder, config) in data.by_ref() {
-                    let config = config.ok_or(cosmic_config::Error::NoConfigDirectory)?;
-                    let current_theme = config.entry::<Theme>()?;
-
-                    let new_theme = builder.build();
-                    theme_transaction!(config, current_theme, new_theme, {
-                        accent;
-                        accent_button;
-                        background;
-                        button;
-                        destructive;
-                        destructive_button;
-                        link_button;
-                        icon_button;
-                        palette;
-                        primary;
-                        secondary;
-                        shade;
-                        success;
-                        text_button;
-                        warning;
-                        warning_button;
-                        window_hint;
-                        accent_text;
-                    });
+                    save(&builder, &config.ok_or(cosmic_config::Error::NoConfigDirectory)?)?;
                 }
                 crate::owner_config::theme()
             })();
@@ -313,26 +354,7 @@ impl Manager {
 
         self.mode.0.is_dark = enabled;
 
-        let (theme_id, builder_fn): (&str, fn() -> ThemeBuilder) = if enabled {
-            (DARK_THEME_BUILDER_ID, ThemeBuilder::dark)
-        } else {
-            (LIGHT_THEME_BUILDER_ID, ThemeBuilder::light)
-        };
-
-        let builder = cosmic::cosmic_config::Config::system(theme_id, ThemeBuilder::VERSION)
-            .map_or_else(
-                |_| builder_fn(),
-                |config| match ThemeBuilder::get_entry(&config) {
-                    Ok(t) => t,
-                    Err((errs, t)) => {
-                        for err in errs {
-                            tracing::warn!(?err, "Error getting system theme builder");
-                        }
-                        t
-                    }
-                },
-            );
-
+        let builder = shipped_builder(enabled);
         self.selected_customizer_mut().set_builder(builder);
 
         Ok(true)

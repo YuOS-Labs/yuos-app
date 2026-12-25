@@ -63,33 +63,37 @@ impl Spec for OnlineAccounts {
         for (id, label, prefix) in PROVIDERS {
             let refresh = format!("{prefix}_REFRESH_TOKEN");
             let connected = names.contains(&refresh);
-            rows.push(Row::Heading(label.to_owned()));
-            rows.push(Row::info(
-                fl!("online-accounts-status"),
-                if connected {
-                    fl!("online-accounts-connected")
-                } else {
-                    fl!("online-accounts-not-connected")
-                },
-            ));
-            if connected {
-                rows.push(Row::button(fl!("online-accounts-sign-out"), move || {
-                    for name in [format!("{prefix}_ACCESS_TOKEN"), refresh.clone()] {
-                        credential(&["revoke", &name, "--namespace", "default"])?;
-                    }
-                    Ok(String::new())
-                }));
+            rows.push(if connected {
+                Row::action(
+                    label.to_owned(),
+                    fl!("online-accounts-connected"),
+                    fl!("online-accounts-sign-out"),
+                    move || {
+                        for name in [format!("{prefix}_ACCESS_TOKEN"), refresh.clone()] {
+                            credential(&["revoke", &name, "--namespace", "default"])?;
+                        }
+                        Ok(String::new())
+                    },
+                )
             } else {
-                rows.push(Row::button(fl!("online-accounts-sign-in"), move || {
-                    launch(&format!(
-                        "yuos-term -e sh -c 'yu credential oauth-login {id}; printf \"\\n[Enter]\"; read _'"
-                    ))
-                }));
-            }
+                Row::action(
+                    label.to_owned(),
+                    fl!("online-accounts-not-connected"),
+                    fl!("online-accounts-sign-in"),
+                    move || {
+                        launch(&format!(
+                            "yuos-term -e sh -c 'yu credential oauth-login {id}; printf \"\\n[Enter]\"; read _'"
+                        ))
+                    },
+                )
+            });
         }
-        rows.push(Row::Heading(fl!("online-accounts-mail")));
-        rows.push(Row::Note(fl!("online-accounts-note")));
-        rows.push(Row::button(fl!("online-accounts-mail-open"), || launch("yuos-mail")));
+        rows.push(Row::action(
+            fl!("online-accounts-mail"),
+            String::new(),
+            fl!("online-accounts-mail-open"),
+            || launch("yuos-mail"),
+        ));
         rows
     }
 }

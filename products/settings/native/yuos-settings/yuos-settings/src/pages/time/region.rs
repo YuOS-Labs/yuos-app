@@ -191,9 +191,7 @@ impl page::Page<crate::pages::Message> for Page {
             )
             .title(fl!("add-language", "context")),
             ContextView::Region => {
-                let search = crate::widget::search_field("", &self.region_search)
-                    .on_input(Message::RegionSearch)
-                    .on_clear(Message::RegionSearch(String::new()))
+                let search = crate::widget::search_field(&self.region_search, Message::RegionSearch)
                     .apply(Element::from)
                     .map(crate::pages::Message::from);
 
@@ -537,14 +535,7 @@ mod preferred_languages {
             .title(fl!("preferred-languages"))
             .descriptions(descriptions)
             .view::<super::Page>(move |_binder, page, section| {
-                let mut content =
-                    crate::widget::yuos_section()
-                        .title(&section.title)
-                        .add(super::add_row(
-                            &section.descriptions[pref_lang_desc],
-                            &section.descriptions[add_lang_txt],
-                            Message::AddLanguageContext,
-                        ));
+                let mut content = crate::widget::yuos_section().title(&section.title);
 
                 if let Some((_config, locales)) = page.config.as_ref() {
                     for (id, locale) in locales.iter().enumerate() {
@@ -558,12 +549,19 @@ mod preferred_languages {
                     }
                 }
 
-                widget::column::with_capacity(2)
+                content = content.add(crate::widget::action_item(
+                    &section.descriptions[add_lang_txt],
+                    Message::AddLanguageContext,
+                ));
+
+                widget::column::with_capacity(3)
                     .push(content)
-                    .push_maybe(page.error.as_deref().map(|error| {
-                        crate::widget::text::caption(error).class(crate::theme::danger_text())
-                    }))
-                    .spacing(cosmic::theme::spacing().space_xxs)
+                    .push(crate::widget::footer(
+                        &section.descriptions[pref_lang_desc],
+                        None,
+                    ))
+                    .push_maybe(page.error.as_deref().map(crate::widget::notice))
+                    .spacing(8)
                     .apply(cosmic::Element::from)
                     .map(Into::into)
             })
@@ -581,7 +579,6 @@ mod app_languages {
 
     pub fn section() -> Section<crate::pages::Message> {
         crate::slab!(descriptions {
-            app_lang_desc = fl!("app-languages", "desc");
             add_app_txt = fl!("app-languages", "add");
         });
 
@@ -591,14 +588,7 @@ mod app_languages {
             .view::<super::Page>(move |_binder, page, section| {
                 let spacing = cosmic::theme::spacing();
 
-                let mut content =
-                    crate::widget::yuos_section()
-                        .title(&section.title)
-                        .add(super::add_row(
-                            &section.descriptions[app_lang_desc],
-                            &section.descriptions[add_app_txt],
-                            Message::AddAppContext,
-                        ));
+                let mut content = crate::widget::yuos_section().title(&section.title);
 
                 for app in &page.apps {
                     let Some(language) = page.app_languages.get(&app.id) else {
@@ -610,9 +600,8 @@ mod app_languages {
                         APP_LANGUAGES.iter().position(|tag| tag == language),
                         move |index| Message::AppLanguage(id.clone(), Some(APP_LANGUAGES[index])),
                     )
-                    .padding([3, 6])
-                    .text_size(13.0);
-                    let remove = crate::widget::icon_action("edit-delete-symbolic")
+;
+                    let remove = crate::widget::icon_action(crate::widget::icons::REMOVE)
                         .on_press(Message::AppLanguage(app.id.clone(), None));
 
                     let row = widget::row::with_capacity(4)
@@ -626,7 +615,13 @@ mod app_languages {
                     content = content.add(row);
                 }
 
-                content.apply(cosmic::Element::from).map(Into::into)
+                content
+                    .add(crate::widget::action_item(
+                        &section.descriptions[add_app_txt],
+                        Message::AddAppContext,
+                    ))
+                    .apply(cosmic::Element::from)
+                    .map(Into::into)
             })
     }
 }
@@ -816,20 +811,6 @@ fn ui_languages(locales: &[String]) -> Vec<String> {
         languages.push(UI_LANGUAGES[0].0.to_owned());
     }
     languages
-}
-
-/// First row of a list that can grow: what it does, and the button adding to it.
-fn add_row<'a>(description: &'a str, label: &'a str, message: Message) -> Element<'a, Message> {
-    widget::settings::item_row(vec![
-        crate::widget::text::caption(description)
-            .class(crate::theme::secondary_text())
-            .width(Length::Fill)
-            .into(),
-        crate::widget::standard_button(label)
-            .on_press(message)
-            .into(),
-    ])
-    .into()
 }
 
 fn language_element(

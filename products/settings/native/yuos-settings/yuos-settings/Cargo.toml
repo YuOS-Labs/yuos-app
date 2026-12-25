@@ -13,9 +13,6 @@ yuos-sdk = { path = "../../../../yuos-sdk/rust" }
 accounts-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
 anyhow = "1.0"
 async-trait = "0.1"
-ashpd = { version = "0.12", default-features = false, features = [
-    "tokio",
-], optional = true }
 chrono = "0.4"
 jiff = "0.2"
 clap = { version = "4.5.59", features = ["derive"] }
@@ -77,7 +74,6 @@ serde_json = "1"
 slab = "0.4.12"
 slotmap = "1.1.1"
 static_init = "1.0.4"
-sunrise = "3.0.0"
 timedate-zbus = { git = "https://github.com/pop-os/dbus-settings-bindings", optional = true }
 tokio = { workspace = true, features = ["fs", "io-util", "process", "sync"] }
 tracing = "0.1.44"
@@ -192,11 +188,10 @@ page-workspaces = ["cosmic-comp-config"]
 
 # Other features
 a11y = ["libcosmic/a11y"]
-ashpd = ["dep:ashpd"]
 cosmic-comp-config = ["dep:cosmic-comp-config"]
 dbus-config = ["libcosmic/dbus-config", "cosmic-config/dbus"]
 single-instance = ["libcosmic/single-instance"]
 test = []
 wayland = ["libcosmic/wayland", "dep:cosmic-panel-config", "dep:cosmic-randr", "iced_winit/cctk"]
 wgpu = ["libcosmic/wgpu"]
-xdg-portal = ["ashpd", "libcosmic/xdg-portal"]
+xdg-portal = ["libcosmic/xdg-portal"]

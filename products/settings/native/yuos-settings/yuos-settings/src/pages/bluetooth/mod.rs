@@ -4,7 +4,7 @@
 use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length};
 use crate::widget::text;
-use cosmic::widget::{self, settings, space::horizontal as horizontal_space};
+use cosmic::widget::{self, settings};
 use cosmic::{Apply, Element, Task};
 use yuos_settings_bluetooth_subscription::*;
 use yuos_settings_page::{self as page, Section, section};
@@ -776,12 +776,22 @@ fn status() -> Section<crate::pages::Message> {
         })
 }
 
-fn device_icon(name: &'static str) -> Element<'static, Message> {
-    widget::icon::from_name(name)
-        .size(16)
-        .icon()
-        .class(crate::theme::row_icon())
-        .into()
+/// Pressing a device that is not in use connects it.
+fn device_row<'a>(
+    path: &OwnedObjectPath,
+    device: &'a Device,
+    battery: Option<String>,
+    controls: widget::Row<'a, Message, cosmic::Theme>,
+) -> widget::list::ListItem<'a, Message> {
+    let row = settings::item::builder(device.alias_or_addr());
+    let row = match battery {
+        Some(battery) => row.description(battery),
+        None => row,
+    };
+    crate::widget::pressable(
+        row.control(controls.spacing(12).align_y(Alignment::Center)),
+        (device.enabled == Active::Disabled).then(|| Message::ConnectDevice(path.clone())),
+    )
 }
 
 fn connected_devices() -> Section<crate::pages::Message> {
@@ -789,7 +799,6 @@ fn connected_devices() -> Section<crate::pages::Message> {
         device_connected = fl!("bluetooth", "connected");
         device_connecting = fl!("bluetooth", "connecting");
         device_disconnecting = fl!("bluetooth", "disconnecting");
-        device_connect = fl!("bluetooth", "connect");
         device_disconnect = fl!("bluetooth", "disconnect");
         device_forget = fl!("bluetooth", "forget");
     });
@@ -840,44 +849,27 @@ fn connected_devices() -> Section<crate::pages::Message> {
                         menu,
                     );
 
-                    Some(settings::item_row(vec![
-                        device_icon(device.icon),
-                        if let Some(battery) = &device.battery {
-                            widget::column::with_capacity(2)
-                                .push(text::body(device.alias_or_addr()))
-                                .push(
-                                    text::caption(fl!(
-                                        "bluetooth-paired",
-                                        "battery",
-                                        percentage = battery
-                                    ))
-                                    .class(crate::theme::secondary_text()),
-                                )
-                                .into()
-                        } else {
-                            crate::widget::text(device.alias_or_addr())
-                                .wrapping(Wrapping::Word)
-                                .into()
-                        },
-                        horizontal_space().into(),
-                        match device.enabled {
-                            Active::Enabled => text(&descriptions[device_connected])
-                                .class(crate::theme::secondary_text())
-                                .into(),
-                            Active::Enabling => text(&descriptions[device_connecting])
-                                .class(crate::theme::secondary_text())
-                                .into(),
-                            Active::Disabling => text(&descriptions[device_disconnecting])
-                                .class(crate::theme::secondary_text())
-                                .into(),
-                            Active::Disabled => {
-                                crate::widget::standard_button(&descriptions[device_connect])
-                                    .on_press(Message::ConnectDevice(path.clone()))
-                                    .into()
-                            }
-                        },
-                        device_menu,
-                    ]))
+                    let status = match device.enabled {
+                        Active::Enabled => Some(&descriptions[device_connected]),
+                        Active::Enabling => Some(&descriptions[device_connecting]),
+                        Active::Disabling => Some(&descriptions[device_disconnecting]),
+                        Active::Disabled => None,
+                    };
+                    let battery = device
+                        .battery
+                        .as_ref()
+                        .map(|battery| fl!("bluetooth-paired", "battery", percentage = battery));
+
+                    Some(device_row(
+                        path,
+                        device,
+                        battery,
+                        widget::row::with_capacity(2)
+                            .push_maybe(status.map(|status| {
+                                text::body(status).class(crate::theme::secondary_text())
+                            }))
+                            .push(device_menu),
+                    ))
                 })
                 .fold(section, crate::widget::SettingsSection::add)
                 .apply(Element::from)
@@ -887,7 +879,6 @@ fn connected_devices() -> Section<crate::pages::Message> {
 
 fn available_devices() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
-        device_connect = fl!("bluetooth", "connect");
         device_connecting = fl!("bluetooth", "connecting");
     });
 
@@ -910,36 +901,23 @@ fn available_devices() -> Section<crate::pages::Message> {
                 .devices_for_adapter(page.model.selected_adapter.as_ref().unwrap())
                 .filter_map(|(path, device)| {
                     if device.paired || device.is_connected() {
-                        return None::<Element<'_, Message>>;
+                        return None;
                     }
 
                     if !device.is_known_device_type() && !device.has_alias() {
-                        return None::<Element<'_, Message>>;
+                        return None;
                     }
 
-                    let mut items = vec![
-                        device_icon(device.icon),
-                        text(device.alias_or_addr()).wrapping(Wrapping::Word).into(),
-                        horizontal_space().into(),
-                    ];
-
-                    if device.enabled == Active::Disabled {
-                        items.push(
-                            crate::widget::standard_button(&descriptions[device_connect])
-                                .on_press(Message::ConnectDevice(path.clone()))
-                                .into(),
-                        )
-                    }
-
-                    if device.enabled == Active::Enabling || device.enabled == Active::Enabled {
-                        items.push(
-                            text(&descriptions[device_connecting])
+                    let connecting = device.enabled != Active::Disabled;
+                    Some(device_row(
+                        path,
+                        device,
+                        None,
+                        widget::row::with_capacity(1).push_maybe(connecting.then(|| {
+                            text::body(&descriptions[device_connecting])
                                 .class(crate::theme::secondary_text())
-                                .into(),
-                        );
-                    }
-
-                    Some(settings::item_row(items).into())
+                        })),
+                    ))
                 })
                 .fold(section, crate::widget::SettingsSection::add)
                 .apply(Element::from)
@@ -968,15 +946,11 @@ fn multiple_adapter() -> Section<crate::pages::Message> {
                 .map(|(path, adapter)| {
                     crate::widget::page_list_item(
                         &adapter.alias,
-                        "",
                         if page.model.adapter_connected(path) {
                             descriptions[device_connected].as_str()
                         } else {
                             ""
                         },
-                        widget::icon::from_name("bluetooth-symbolic")
-                            .symbolic(true)
-                            .handle(),
                         Message::SelectAdapter(Some(path.clone())),
                     )
                 })

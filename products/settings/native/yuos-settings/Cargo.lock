@@ -7136,15 +7136,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6bdef32e8150c2a081110b42772ffe7d7c9032b606bc226c8260fd97e0976601"
 
 [[package]]
-name = "sunrise"
-version = "3.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15eecb5ec59a060dd9fe8f88c48b701abecd6be9d9c28d55081b80bdda73981c"
-dependencies = [
- "chrono",
-]
-
-[[package]]
 name = "svg_fmt"
 version = "0.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9417,7 +9408,6 @@ version = "1.0.12"
 dependencies = [
  "accounts-zbus",
  "anyhow",
- "ashpd 0.12.3",
  "async-trait",
  "bluez-zbus",
  "chrono",
@@ -9472,7 +9462,6 @@ dependencies = [
  "slotmap",
  "smithay-client-toolkit",
  "static_init",
- "sunrise",
  "sysinfo",
  "timedate-zbus",
  "tokio",

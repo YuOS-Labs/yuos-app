@@ -85,16 +85,8 @@ impl page::Page<crate::pages::Message> for Page {
         &self,
         sections: &mut SlotMap<section::Entity, Section<crate::pages::Message>>,
     ) -> Option<page::Content> {
-        crate::slab!(descriptions {
-            wifi_desc = fl!("xdg-entry-wireless-comment");
-            wired_desc = fl!("xdg-entry-wired-comment");
-            vpn_desc = fl!("xdg-entry-vpn-comment");
-        });
-
-        let device_list = Section::default().descriptions(descriptions).view::<Self>(
-            move |_binder, page, section| {
-                let descs = &section.descriptions;
-
+        let device_list = Section::default().view::<Self>(
+            move |_binder, page, _section| {
                 let multiple_wifi_adapters = page
                     .devices
                     .iter()
@@ -119,11 +111,6 @@ impl page::Page<crate::pages::Message> for Page {
                             } else {
                                 fl!("wifi")
                             },
-                            if multiple_wifi_adapters {
-                                ""
-                            } else {
-                                &descs[wifi_desc]
-                            },
                             match device.state {
                                 DeviceState::Activated => fl!("network-device-state", "activated"),
                                 DeviceState::Config => fl!("network-device-state", "config"),
@@ -147,7 +134,6 @@ impl page::Page<crate::pages::Message> for Page {
                                 DeviceState::Unknown => fl!("network-device-state", "unknown"),
                                 DeviceState::Unmanaged => fl!("network-device-state", "unmanaged"),
                             },
-                            cosmic::widget::icon::from_name("preferences-wireless-symbolic").symbolic(true).handle(),
                             Message::OpenPage {
                                 page: page.wifi,
                                 device: Some(DeviceVariant::WiFi(device.clone())),
@@ -165,11 +151,6 @@ impl page::Page<crate::pages::Message> for Page {
                                 fl!("wired", "adapter", id = device.interface.as_str())
                             } else {
                                 fl!("wired")
-                            },
-                            if multiple_wired_adapters {
-                                ""
-                            } else {
-                                &descs[wired_desc]
                             },
                             match device.state {
                                 DeviceState::Activated => fl!("network-device-state", "activated"),
@@ -194,7 +175,6 @@ impl page::Page<crate::pages::Message> for Page {
                                 DeviceState::Unknown => fl!("network-device-state", "unknown"),
                                 DeviceState::Unmanaged => fl!("network-device-state", "unmanaged"),
                             },
-                            cosmic::widget::icon::from_name("preferences-wired-symbolic").symbolic(true).handle(),
                             Message::OpenPage {
                                 page: page.wired,
                                 device: Some(DeviceVariant::Wired(device.clone())),
@@ -219,9 +199,7 @@ impl page::Page<crate::pages::Message> for Page {
                     )
                     .add(crate::widget::page_list_item(
                         fl!("vpn"),
-                        &descs[vpn_desc],
                         "",
-                        cosmic::widget::icon::from_name("preferences-vpn-symbolic").symbolic(true).handle(),
                         Message::OpenPage {
                             page: page.vpn,
                             device: None,
@@ -238,14 +216,15 @@ impl page::Page<crate::pages::Message> for Page {
                 Section::default()
                     .title(fl!("firewall"))
                     .view::<Self>(move |binder, _page, section| {
-                        let mut section = crate::widget::yuos_section().title(&section.title);
-                        if let Some((entity, info)) = binder.find_page_by_id("firewall") {
-                            section = section.add(crate::widget::go_next_item(
-                                &info.description,
+                        let mut list = crate::widget::yuos_list_column();
+                        if let Some((entity, _)) = binder.find_page_by_id("firewall") {
+                            list = list.add(crate::widget::page_list_item(
+                                section.title.as_str(),
+                                "",
                                 crate::pages::Message::Page(entity),
                             ));
                         }
-                        section.apply(Element::from)
+                        Element::from(list)
                     }),
             ),
         ])

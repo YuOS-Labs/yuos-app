@@ -5,9 +5,8 @@
 
 use std::collections::HashMap;
 
-use cosmic::iced::Alignment;
-use cosmic::widget::{button, column, icon, list, row, settings, toggler};
-use cosmic::{Apply, Element, Task};
+use cosmic::widget::{column, settings, toggler};
+use cosmic::{Element, Task};
 use serde_json::{Value, json};
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -56,19 +55,6 @@ impl Category {
             Self::Accessibility => fl!("privacy-cat-accessibility"),
             Self::Notifications => fl!("privacy-cat-notifications"),
             Self::Background => fl!("privacy-cat-background"),
-        }
-    }
-
-    fn icon_name(self) -> &'static str {
-        match self {
-            Self::Location => "find-location-symbolic",
-            Self::Camera => "camera-web-symbolic",
-            Self::Microphone => "audio-input-microphone-symbolic",
-            Self::ScreenRecording => "video-display-symbolic",
-            Self::FilesAndFolders => "folder-symbolic",
-            Self::Accessibility => "preferences-desktop-accessibility-symbolic",
-            Self::Notifications => "preferences-system-notifications-symbolic",
-            Self::Background => "system-run-symbolic",
         }
     }
 
@@ -378,24 +364,13 @@ impl Page {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let note = self
-            .error
-            .as_ref()
-            .map(|error| text::caption(error).class(crate::theme::danger_text()))
-            .or_else(|| {
-                self.status
-                    .as_ref()
-                    .map(|status| text::caption(status).class(crate::theme::secondary_text()))
-            });
+        let note = self.error.as_ref().map(crate::widget::notice).or_else(|| {
+            self.status
+                .as_ref()
+                .map(|status| text::caption(status).class(crate::theme::secondary_text()).into())
+        });
 
         if let Some(category) = self.selected {
-            let back = button::icon(icon::from_name("go-previous-symbolic"))
-                .extra_small()
-                .padding(0)
-                .label(fl!("privacy-back"))
-                .spacing(4)
-                .class(button::ButtonClass::Link)
-                .on_press(Message::OpenCategory(None));
             let mut content = crate::widget::yuos_list_column();
             let mut matched = false;
             for (idx, entry) in self.entries.iter().enumerate() {
@@ -418,16 +393,18 @@ impl Page {
                     text::body(fl!("privacy-empty-category")).class(crate::theme::secondary_text()),
                 );
             }
-            return column::with_capacity(4)
-                .spacing(8)
-                .push(back)
-                .push(text::title3(category.title()))
+            return column::with_capacity(3)
+                .spacing(14)
+                .push(crate::widget::back_header(
+                    category.title(),
+                    Message::OpenCategory(None),
+                ))
                 .push(content)
                 .push_maybe(note)
                 .into();
         }
 
-        let mut perms_section = crate::widget::yuos_section().title(fl!("privacy"));
+        let mut perms_section = crate::widget::yuos_list_column();
         for category in Category::ALL {
             let count = self
                 .entries
@@ -444,19 +421,11 @@ impl Page {
             } else {
                 format!("{granted}/{count}")
             };
-            perms_section = perms_section.add(
-                settings::item::builder(category.title())
-                    .icon(icon::from_name(category.icon_name()).size(18))
-                    .control(
-                        row::with_capacity(2)
-                            .spacing(8)
-                            .align_y(Alignment::Center)
-                            .push(text::body(badge).class(crate::theme::secondary_text()))
-                            .push(crate::widget::chevron()),
-                    )
-                    .apply(list::button)
-                    .on_press(Message::OpenCategory(Some(category))),
-            );
+            perms_section = perms_section.add(crate::widget::page_list_item(
+                category.title(),
+                badge,
+                Message::OpenCategory(Some(category)),
+            ));
         }
 
         let history_section = crate::widget::yuos_section()
@@ -479,7 +448,7 @@ impl Page {
             );
 
         column::with_capacity(3)
-            .spacing(20)
+            .spacing(22)
             .push(perms_section)
             .push(history_section)
             .push_maybe(note)

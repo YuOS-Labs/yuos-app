@@ -10,8 +10,6 @@ error-home = 找不到你的个人文件夹。
 error-shell-config = 桌面的设置文件已损坏。
 error-not-local = { $url } 不是这台电脑上的文件。
 
-number = { $number }
-
 ## Freedesktop desktop entries
 
 app = 设置
@@ -197,7 +195,6 @@ remove-connection-dialog = 要移除连接配置文件吗？
     .wired-description = 以后使用此网络时需要重新创建配置文件。
 
 vpn = VPN
-    .connections = VPN 连接
     .remove = 移除连接配置文件
     .select-file = 选择 VPN 配置文件
 
@@ -217,7 +214,6 @@ vpn-error = VPN 错误
 
 wired = 有线网络
     .adapter = 有线网络适配器 { $id }
-    .connections = 有线连接
     .remove = 移除连接配置文件
 
 wifi = Wi-Fi
@@ -240,7 +236,6 @@ bluetooth = 蓝牙
     .connected = 已连接
     .connecting = 正在连接
     .disconnecting = 正在断开连接
-    .connect = 连接
     .disconnect = 断开连接
     .forget = 忘记
     .dbus-error = 与 DBus 交互时发生错误：{ $why }
@@ -262,8 +257,6 @@ bluetooth-adapters = 蓝牙适配器
 
 accessibility = 辅助功能
     .vision = 视觉
-    .on = 开启
-    .off = 关闭
     .screen-reader = 屏幕阅读器
     .high-contrast = 高对比度
     .invert-colors = 反转颜色
@@ -315,6 +308,13 @@ wallpaper = 壁纸
     .same = 所有显示器使用相同壁纸
     .slide = 幻灯片放映
 
+wallpaper-transition = 切换效果
+    .circle = 圆形
+    .fade = 淡入
+    .liquid = 液态
+    .ink = 水墨
+    .morph = 变形
+
 video-wallpaper = 视频壁纸
     .sound = 视频壁纸声音
     .trim = 修剪
@@ -358,12 +358,6 @@ reset-to-default = 重置为默认值
 rgb = RGB
 window-hint-accent = 活动窗口提示颜色
 window-hint-accent-toggle = 使用强调色作为活动窗口提示颜色
-
-auto-switch = 自动在浅色与深色之间切换
-    .sunrise = 日出时切换到浅色
-    .sunset = 日落时切换到深色
-    .next-sunrise = 下次日出时切换到浅色
-    .next-sunset = 下次日落时切换到深色
 
 shadows-floating = 悬浮窗口
     .clip = 匹配系统圆角并显示阴影
@@ -428,7 +422,6 @@ panel-bottom = 底部
 panel-left = 左侧
 panel-right = 右侧
 panel-top = 顶部
-search-applets = 搜索小部件…
 small = 小
 start-segment = 起始区域
 
@@ -557,7 +550,6 @@ display = 显示器
     .enable = 启用显示器
     .primary = 设为主显示器
     .primary-save-failed = 无法保存主显示器设置。
-    .options = 显示器选项
     .refresh-rate = 刷新率
     .resolution = 分辨率
     .scale = 缩放
@@ -624,6 +616,7 @@ sound-usb-audio = USB 音频
 
 # Profiles for sound card devices
 sound-device-profiles = 设备配置文件
+    .none = 没有声音设备
 
 # Power & Battery settings page
 power = 电源与电池
@@ -741,15 +734,12 @@ keyboard-typing-assist = 键入
     .repeat-rate = 按键重复速率
     .repeat-delay = 重复前延迟
 
-keyboard-numlock-boot = 数字锁定
-    .boot-state = 启动时状态
+keyboard-numlock-boot = 启动时的数字锁定
     .last-boot = 上次启动
     .on = 开启
     .off = 关闭
-    .set = 设置数字锁定启动状态
 
 added = 已添加
-no-search-results = 没有符合搜索的网络。
 show-extended-input-sources = 显示扩展输入源
 
 ## Input: Keyboard: Shortcuts
@@ -947,9 +937,7 @@ time-format = 日期与时间格式
 
 time-region = 语言与地区
 
-keyboard-system-defaults = 将键盘布局应用到系统和登录默认设置
-keyboard-system-defaults-apply = 应用为系统默认设置
-keyboard-system-defaults-description = 通过 systemd-localed 设置登录屏幕和控制台的键盘布局。可能需要管理员验证。
+keyboard-system-defaults = 登录时也使用此布局
 
 formatting = 格式设置
     .dates = 日期
@@ -958,12 +946,11 @@ formatting = 格式设置
     .numbers = 数字
 
 preferred-languages = 首选语言
-    .desc = Yu OS 使用列表中的第一种语言。App 重新打开后即会更改；桌面会在你下次登录时更改。
+    .desc = App 重新打开后更改，桌面下次登录时更改。
 
 add-language = 添加语言
     .context = 添加语言
 app-languages = App
-    .desc = 为单个 App 选择语言，其他 App 都跟随系统。更改会在下次打开该 App 时生效。
     .add = 添加 App
 region = 地区
 region-name = { $region }（{ $language }）
@@ -973,15 +960,10 @@ region-error-save = 无法保存语言与地区设置
 ## Applications
 
 applications = App
-application-settings = App 设置
 app-permissions = App 权限
-app-permissions-description = 选择 App 可以访问的内容。你的选择会一直保留，直到在这里更改。
 app-permissions-app = App
 app-permissions-no-choices = 这个 App 没有可在此更改的权限。
 app-permissions-refresh = 刷新
-app-permissions-cancel = 取消加载
-app-permissions-loading = 正在加载系统权限状态…
-app-permissions-cancelled = 已取消加载。正在进行的更改可能已经完成；请刷新查看。
 app-permissions-service = App 权限服务：{ $error }。请更新系统服务，然后刷新“设置”。
 app-permissions-invalid-catalog = 权限列表无效：{ $error }
 app-permissions-invalid-state = 权限状态无效：{ $error }
@@ -992,8 +974,6 @@ app-permissions-truncated = 列表超出系统服务上限，已被截断。
 app-permissions-refresh-after-change = 选择已保存。重新打开 App 即可使用新设置。
 app-permissions-empty = 没有可用的已验证 App。
 app-permissions-quarantined = 已隔离的软件包
-app-permissions-revoke = 不允许
-app-permissions-request = 始终允许
 
 ## Applications: Default applications
 
@@ -1053,26 +1033,19 @@ ai-budget-limit = 新的每月上限
 ai-budget-unlimited = 不限额
 ai-budget-invalid = 请用 0–9 输入 0 到 9223372036854775807 之间的整数。
 ai-budget-refresh = 刷新
-ai-budget-loading = 正在加载 AI 额度…
-ai-budget-saving = 正在保存 AI 额度…
 ai-budget-load-failed = 无法加载 AI 额度。{ $detail }
 ai-budget-save-failed = 无法确认新的 AI 额度。{ $detail }
 notifications-settings = 通知与专注
 notifications-settings-description = 选择通知渠道并设置勿扰时段。
-notifications-settings-help = 这些选项适用于 Yu OS 通知。弹出通知静音是独立的显示设置。
 notifications-apps = App 通知
 notifications-web = 网页通知
 notifications-desktop = 桌面通知
 notifications-ntfy = ntfy 推送
 notifications-ntfy-requires-topic = 请先配置 ntfy 主题，再启用此渠道。
-notifications-quiet-start = 勿扰开始时间（UTC）
-notifications-quiet-end = 勿扰结束时间（UTC）
-notifications-quiet-time-help = 使用 24 小时制 HH:MM。两项都留空即可关闭定时勿扰。
+notifications-quiet = 勿扰时段（UTC）
 notifications-critical-bypass = 勿扰时允许紧急通知
 notifications-invalid-time = 请为勿扰时段输入有效的 24 小时时间，或将两项都留空。
 notifications-refresh = 刷新
-notifications-loading = 正在加载通知设置…
-notifications-saving = 正在保存通知设置…
 notifications-load-failed = 无法加载通知设置。{ $detail }
 notifications-save-failed = 无法确认通知设置。{ $detail }
 yuos-sign-in = 登录
@@ -1257,7 +1230,6 @@ agent-oauth-denied = 授权被拒绝
 agent-oauth-models-failed = 无法获取模型列表
 
 passwords = 密码
-passwords-search = 搜索密码
 passwords-add = 添加
 passwords-site = 网站
 passwords-username = 用户名
@@ -1419,14 +1391,12 @@ sharing-note = 允许网络上的其他电脑用你的密码登录本设备。�
 
 online-accounts = 互联网账户
 online-accounts-description = Google、Microsoft 和邮件账户。
-online-accounts-status = 状态
 online-accounts-connected = 已连接
 online-accounts-not-connected = 未连接
 online-accounts-sign-in = 登录
 online-accounts-sign-out = 退出登录
 online-accounts-mail = 邮件账户
 online-accounts-mail-open = 打开邮件
-online-accounts-note = 登录时会打开终端完成 Google 或 Microsoft 授权。日历等 App 会使用这些账户。
 
 ## Privacy page
 privacy = 隐私
@@ -1439,7 +1409,6 @@ privacy-cat-files = 文件与文件夹
 privacy-cat-accessibility = 辅助功能
 privacy-cat-notifications = 通知
 privacy-cat-background = 后台运行
-privacy-back = 返回全部类别
 privacy-empty-category = 暂无 App 请求此权限。
 privacy-history = 使用记录
 privacy-clear-action = 清除

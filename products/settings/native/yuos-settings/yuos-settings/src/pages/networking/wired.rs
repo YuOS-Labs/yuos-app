@@ -146,18 +146,6 @@ impl page::Page<crate::pages::Message> for Page {
         })
     }
 
-    fn header_view(&self) -> Option<cosmic::Element<'_, crate::pages::Message>> {
-        Some(
-            crate::widget::button_bar([crate::widget::standard_button(fl!(
-                "add-network",
-                "profile"
-            ))
-            .on_press(Message::AddNetwork)
-            .into()])
-            .map(crate::pages::Message::Wired),
-        )
-    }
-
     fn on_enter(&mut self) -> cosmic::Task<crate::pages::Message> {
         if self.nm_task.is_none() {
             return cosmic::task::future(async move {
@@ -478,18 +466,16 @@ impl Page {
         disconnect_txt: &'a str,
         remove_txt: &'a str,
         settings_txt: &'a str,
-        wired_conns_txt: &'a str,
         unplugged_txt: &'a str,
         device: &'a network_manager::devices::DeviceInfo,
     ) -> Element<'a, Message> {
         let has_multiple_connection_profiles = device.known_connections.len() > 1;
-        let header_txt = wired_conns_txt.to_string();
 
         device
             .known_connections
             .iter()
             .fold(
-                crate::widget::yuos_section().title(header_txt),
+                crate::widget::yuos_list_column(),
                 |networks, connection| {
                     let is_connected = nm_state.active_conns.iter().any(|conn| match conn {
                         ActiveConnectionInfo::Wired { name, .. } => {
@@ -564,13 +550,16 @@ impl Page {
                     networks.add(widget)
                 },
             )
+            .add(crate::widget::action_item(
+                fl!("add-network", "profile"),
+                Message::AddNetwork,
+            ))
             .into()
     }
 }
 
 fn devices_view() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
-        wired_conns_txt = fl!("wired", "connections");
         remove_txt = fl!("wired", "remove");
         connect_txt = fl!("connect");
         connected_txt = fl!("connected");
@@ -605,7 +594,6 @@ fn devices_view() -> Section<crate::pages::Message> {
                     &section.descriptions[disconnect_txt],
                     &section.descriptions[remove_txt],
                     &section.descriptions[settings_txt],
-                    &section.descriptions[wired_conns_txt],
                     &section.descriptions[unplugged_txt],
                     device,
                 )),

@@ -1,8 +1,6 @@
-use crate::widget::text;
 use cosmic::{
     Apply, Element, Task,
     cosmic_theme::{CosmicPalette, ThemeBuilder},
-    iced::core::text::Wrapping,
     surface,
     theme::CosmicTheme,
     widget::{dropdown, settings},
@@ -135,10 +133,7 @@ impl page::AutoBind<crate::pages::Message> for Page {
 pub fn vision() -> section::Section<crate::pages::Message> {
     crate::slab!(descriptions {
         screen_reader = fl!("accessibility", "screen-reader");
-        magnifier = fl!("magnifier");
         vision = fl!("accessibility", "vision");
-        on = fl!("accessibility", "on");
-        off = fl!("accessibility", "off");
         high_contrast = fl!("accessibility", "high-contrast");
         invert_colors = fl!("accessibility", "invert-colors");
         color_filters = fl!("accessibility", "color-filters");
@@ -148,20 +143,8 @@ pub fn vision() -> section::Section<crate::pages::Message> {
     Section::default()
         .title(&descriptions[vision])
         .descriptions(descriptions)
-        .view::<Page>(move |binder, page, section| {
+        .view::<Page>(move |_, page, section| {
             let descriptions = &section.descriptions;
-
-            let (magnifier_entity, _magnifier_info) = binder
-                .info
-                .iter()
-                .find(|(_, v)| v.id == "accessibility_magnifier")
-                .expect("magnifier page not found");
-
-            let status_text = if page.magnifier_state {
-                &descriptions[on]
-            } else {
-                &descriptions[off]
-            };
 
             crate::widget::yuos_section()
                 .title(&section.title)
@@ -173,11 +156,6 @@ pub fn vision() -> section::Section<crate::pages::Message> {
                         },
                     ),
                 )
-                .add(crate::widget::go_next_with_item(
-                    &descriptions[magnifier],
-                    text::body(status_text).wrapping(Wrapping::Word),
-                    crate::pages::Message::Page(magnifier_entity),
-                ))
                 .add(
                     settings::item::builder(&descriptions[high_contrast])
                         .toggler(page.theme.is_high_contrast, |enable| {

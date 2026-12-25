@@ -173,27 +173,30 @@ pub fn app_icon(name: &str, size: u16) -> icon::Icon {
 }
 
 fn list() -> Section<crate::pages::Message> {
-    let cosmic::cosmic_theme::Spacing { space_xxs, space_xs, .. } = cosmic::theme::spacing();
-
     Section::default()
         .title(fl!("installed-apps"))
         .view::<Page>(move |_binder, page, _section| {
-            let mut view = widget::column::with_capacity(2).spacing(space_xxs);
+            let mut view = widget::column::with_capacity(2).spacing(12);
             if let Some(error) = &page.error {
-                view = view.push(text::body(error.as_str()));
+                view = view.push(crate::widget::notice(error.as_str()));
             }
             let Some(apps) = &page.apps else {
-                return view.push(text::body(fl!("installed-apps-loading"))).into();
+                return view
+                    .push(crate::widget::nothing(fl!("installed-apps-loading")))
+                    .into();
             };
             let mut section = crate::widget::yuos_section();
             for (index, app) in apps.iter().enumerate() {
                 let mut row = widget::row::with_capacity(3)
-                    .spacing(space_xs)
+                    .spacing(12)
                     .align_y(Alignment::Center)
-                    .push(app_icon(&app.icon, 32))
+                    .push(app_icon(&app.icon, 28))
                     .push(text::body(app.name.as_str()).width(Length::Fill));
                 if page.busy.as_deref() == Some(app.package.as_str()) {
-                    row = row.push(text::body(fl!("installed-apps-uninstalling")));
+                    row = row.push(
+                        text::body(fl!("installed-apps-uninstalling"))
+                            .class(crate::theme::secondary_text()),
+                    );
                 } else if app.removable {
                     row = row.push(
                         crate::widget::standard_button(fl!("installed-apps-uninstall"))

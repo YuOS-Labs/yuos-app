@@ -5,14 +5,18 @@ fifteen management domains. The `*-manager.*` names are tool namespaces, not
 separate App identities. The domain implementations remain organized under
 `apps/yuos-settings/managers/`; each tool retains its declared capability
 requirements. The complete native workspace and resources also live here.
-Native presentation uses App-local Noto Sans SC text presets, compact category
-navigation and hairline-grouped sections on the normal page background. The
+Native presentation is cards on plain white, or neutral grey in dark mode, with
+the system blue for what is on or chosen. Only the sidebar has icons. Pages are
+made of the parts in `src/widget/mod.rs` and `src/theme.rs`: a row that opens
+something ends in a chevron, a row that does something is blue text, and what a
+page reports shows as `notice` or `nothing`. What moves (the highlight of the
+sidebar and of segments, switches, sliders, steppers and pages that open) comes
+from the toolkit in `shared/rust/toolkit`, which stands still under Reduce motion. The
 sidebar follows the macOS System Settings groups: General holds About,
 Software Update, Storage, Date & Time, Language & Region, Login Items, Sharing
-and Backup. The Appearance page keeps its existing
-theme, roundness and density messages behind the compact controls. These
-presentation choices do not write owner preferences or add device authority;
-all settings still use their existing authenticated clients and error states.
+and Backup. These presentation choices do not write owner preferences or add
+device authority; all settings still use their existing authenticated clients
+and error states.
 The native Settings window runs as the logged-in user and, like upstream COSMIC
 Settings, talks directly to the standard services; polkit authorizes privileged
 changes for the local active session. Desktop preferences are the user's own
@@ -42,7 +46,6 @@ external model/connector names use stable matching numbers. Scale/resolution
 confirmation still restores the previous settings. The selected main display is
 persisted by connector name in the Shell's `quiet-desktop.json` preference; if
 that output is unavailable, the first enabled output is used until it returns.
-Automatic theme switching uses the location portal.
 File choosers use the xdg-desktop-portal; selected files are read and written
 with ordinary file APIs. Errors show the service's own D-Bus/CLI error text.
 
@@ -73,6 +76,10 @@ temporary popup mute.
 Pages declared through `pages/extra.rs` read live state on entry and apply
 each change immediately. Desktop behaviour is written to the shell's
 `~/.config/caelestia/shell.json`, which the shell watches.
+
+The default themes in `resources/default_schema` fill windows with plain white
+and neutral grey. A saved theme that still has the blue of earlier versions is
+built again with these when Settings starts; other colours are kept.
 
 `yuos-settings --set-wallpaper IMAGE` validates and imports the image into
 `~/.local/share/yuos/wallpapers`, registers it in the wallpaper page's custom

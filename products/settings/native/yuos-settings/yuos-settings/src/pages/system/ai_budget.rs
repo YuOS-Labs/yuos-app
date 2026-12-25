@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use crate::widget::text;
-use cosmic::widget::{self, button, settings};
+use cosmic::widget::{self, settings};
 use cosmic::{Task, iced::Length};
 use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
@@ -195,32 +195,29 @@ impl Page {
                     .add(text::caption(fl!("ai-budget-invalid")).class(crate::theme::danger_text()));
             }
             card = Some(content);
-            save = Some(
+            save = (ready && self.changed_limit().is_some()).then(|| {
                 crate::widget::suggested_button(fl!("save"))
-                    .on_press_maybe((ready && self.changed_limit().is_some()).then_some(Message::Save))
-                    .into(),
-            );
+                    .on_press(Message::Save)
+                    .into()
+            });
         }
-        let refresh: cosmic::Element<'_, Message> = crate::widget::standard_button(fl!("ai-budget-refresh"))
-            .on_press_maybe(ready.then_some(Message::Refresh))
-            .into();
+        let refresh = (ready && self.error.is_some()).then(|| {
+            crate::widget::standard_button(fl!("ai-budget-refresh"))
+                .on_press(Message::Refresh)
+                .into()
+        });
         widget::column::with_capacity(5)
             .spacing(8)
             .push_maybe(card)
-            .push(text::caption(fl!("ai-budget-help")).class(crate::theme::secondary_text()))
+            .push(crate::widget::footer(
+                fl!("ai-budget-help"),
+                refresh.into_iter().chain(save),
+            ))
             .push_maybe(
                 self.error
                     .as_ref()
-                    .map(|error| text::caption(error).class(crate::theme::danger_text())),
+                    .map(crate::widget::notice),
             )
-            .push_maybe(self.pending.map(|action| {
-                text::caption(match action {
-                    Request::AiBudgetStatus => fl!("ai-budget-loading"),
-                    Request::AiBudgetApply { .. } => fl!("ai-budget-saving"),
-                })
-                .class(crate::theme::secondary_text())
-            }))
-            .push(crate::widget::button_bar(std::iter::once(refresh).chain(save)))
             .into()
     }
 }

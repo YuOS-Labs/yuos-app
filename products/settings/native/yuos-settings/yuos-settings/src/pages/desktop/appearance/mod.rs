@@ -19,7 +19,7 @@ use cosmic::cosmic_theme::{CornerRadii, Density, ThemeBuilder, ThemeMode};
 #[cfg(feature = "xdg-portal")]
 use cosmic::iced::Subscription;
 use crate::widget::text;
-use cosmic::widget::{color_picker::ColorPickerUpdate, settings, space::horizontal};
+use cosmic::widget::{color_picker::ColorPickerUpdate, settings};
 use cosmic::{Apply, Element, Task, widget};
 #[cfg(feature = "wayland")]
 use cosmic_panel_config::CosmicPanelConfig;
@@ -58,7 +58,6 @@ pub struct Page {
     theme_manager: theme_manager::Manager,
 
     tk_config: Option<Config>,
-    day_time: bool,
 }
 
 impl Default for Page {
@@ -87,7 +86,6 @@ impl From<theme_manager::Manager> for Page {
             density: cosmic::config::interface_density(),
             theme_manager,
             tk_config,
-            day_time: true,
         }
     }
 }
@@ -116,7 +114,6 @@ impl std::fmt::Debug for OpenResponse {
 
 #[derive(Debug, Clone)]
 pub enum Message {
-    Autoswitch(bool),
     DarkMode(bool),
     ThemePreset { auto: bool, dark: bool },
     Density(Density),
@@ -153,7 +150,6 @@ pub enum Message {
     StartImport,
     UseDefaultWindowHint(bool),
     WindowHintSize(u32),
-    Daytime(bool),
 }
 
 impl From<Message> for crate::app::Message {
@@ -225,16 +221,15 @@ impl Page {
         let mut theme_staged: Option<theme_manager::ThemeStaged> = None;
 
         match message {
-            Message::Autoswitch(enabled) => self.theme_manager.auto_switch(enabled),
-
             Message::ThemePreset { auto, dark } => {
                 self.theme_manager.auto_switch(auto);
-                if !auto {
-                    if let Err(err) = self.theme_manager.dark_mode(dark) {
-                        tracing::error!(?err, "Error setting dark mode");
-                    }
-                    self.drawer.reset(&self.theme_manager);
-                    theme_staged = Some(theme_manager::ThemeStaged::Current);
+                if !auto && dark != self.theme_manager.mode().is_dark {
+                    // The Shell pictures the desktop first, then opens the new one in a circle.
+                    crate::display_settings::announce_theme_switch();
+                    tasks.push(cosmic::task::future(async move {
+                        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+                        Message::DarkMode(dark)
+                    }));
                 }
             }
 
@@ -531,11 +526,6 @@ impl Page {
                     .set_window_hint(window_hint);
             }
 
-            Message::Daytime(day_time) => {
-                self.day_time = day_time;
-                return Task::none();
-            }
-
             Message::ThemeModeUpdate(mode) => {
                 let was_dark = self.theme_manager.mode().is_dark;
                 let was_auto = self.theme_manager.mode().auto_switch;
@@ -745,23 +735,21 @@ impl page::Page<crate::pages::Message> for Page {
             sections.insert(style::section()),
             sections.insert(window_management()),
             sections.insert(experimental()),
-            sections.insert(reset_button()),
         ])
     }
 
     #[cfg(feature = "xdg-portal")]
-    fn header_view(&self) -> Option<Element<'_, crate::pages::Message>> {
-        let content = crate::widget::button_bar([
-            crate::widget::standard_button(fl!("import"))
-                .on_press(Message::StartImport)
-                .into(),
-            crate::widget::standard_button(fl!("export"))
-                .on_press(Message::StartExport)
-                .into(),
-        ])
-        .map(crate::pages::Message::Appearance);
-
-        Some(content)
+    fn actions(&self) -> Option<Element<'_, crate::pages::Message>> {
+        let mut card = crate::widget::yuos_list_column()
+            .add(crate::widget::action_item(fl!("import"), Message::StartImport))
+            .add(crate::widget::action_item(fl!("export"), Message::StartExport));
+        if self.can_reset {
+            card = card.add(crate::widget::action_item(
+                fl!("reset-to-default"),
+                Message::Reset,
+            ));
+        }
+        Some(Element::from(card).map(crate::pages::Message::Appearance))
     }
 
     fn info(&self) -> page::Info {
@@ -831,7 +819,7 @@ pub fn window_management() -> Section<crate::pages::Message> {
             crate::widget::yuos_section()
                 .title(&section.title)
                 .add(settings::item::builder(&descriptions[active_hint]).control(
-                    crate::widget::input_box(widget::spin_button(
+                    widget::spin_button(
                         page.theme_manager.builder().active_hint.to_string(),
                         &descriptions[active_hint],
                         page.theme_manager.builder().active_hint,
@@ -839,10 +827,10 @@ pub fn window_management() -> Section<crate::pages::Message> {
                         0,
                         64,
                         Message::WindowHintSize,
-                    )),
+                    ),
                 ))
                 .add(settings::item::builder(&descriptions[gaps]).control(
-                    crate::widget::input_box(widget::spin_button(
+                    widget::spin_button(
                         page.theme_manager.builder().gaps.1.to_string(),
                         &descriptions[gaps],
                         page.theme_manager.builder().gaps.1,
@@ -850,7 +838,7 @@ pub fn window_management() -> Section<crate::pages::Message> {
                         page.theme_manager.builder().active_hint,
                         500,
                         Message::GapSize,
-                    )),
+                    ),
                 ))
                 .apply(Element::from)
                 .map(crate::pages::Message::Appearance)
@@ -910,26 +898,4 @@ pub fn experimental() -> Section<crate::pages::Message> {
         })
 }
 
-#[allow(clippy::too_many_lines)]
-pub fn reset_button() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        reset_to_default = fl!("reset-to-default");
-    });
-
-    Section::default()
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, page, section| {
-            let descriptions = &section.descriptions;
-            if page.can_reset {
-                crate::widget::button_bar([crate::widget::standard_button(
-                    &descriptions[reset_to_default],
-                )
-                .on_press(Message::Reset)
-                .into()])
-            } else {
-                horizontal().width(1.).apply(Element::from)
-            }
-            .map(crate::pages::Message::Appearance)
-        })
-}
 impl page::AutoBind<crate::pages::Message> for Page {}

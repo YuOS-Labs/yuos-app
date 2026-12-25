@@ -14,7 +14,6 @@ pub mod system;
 
 use crate::owner_config::{self as cosmic_config, ConfigGet};
 use cosmic::app::ContextDrawer;
-use cosmic::iced::Length;
 use crate::widget::text;
 use cosmic::widget::{self, list::ListButton};
 use cosmic::{Apply, Element, Task};
@@ -434,13 +433,7 @@ fn shortcuts() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let descriptions = &section.descriptions;
 
-            let search = crate::widget::search_field("", &page.search.input)
-                .width(314.)
-                .on_clear(Message::Search(String::new()))
-                .on_input(Message::Search)
-                .apply(widget::container)
-                .padding([2, 0, 0, 0])
-                .center_x(Length::Fill);
+            let search = crate::widget::search_field(&page.search.input, Message::Search);
 
             // If the search input is not empty, show the category view, else the search results.
             let content = if page.search.input.is_empty() {
@@ -481,7 +474,7 @@ fn shortcuts() -> Section<crate::pages::Message> {
             };
 
             widget::column::with_capacity(2)
-                .spacing(32)
+                .spacing(16)
                 .push(search)
                 .push(content)
                 .apply(Element::from)

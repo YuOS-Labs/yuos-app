@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::process::Stdio;
 
 use cosmic::iced::{Alignment, Length, clipboard};
-use cosmic::widget::{self, button, column, container, row, settings, space};
+use cosmic::widget::{self, button, column, container, row, settings};
 use cosmic::{Element, Task};
 use serde::Deserialize;
 use slotmap::SlotMap;
@@ -13,7 +13,7 @@ use tokio::process::Command;
 use yuos_settings_page::{self as page, Section, section};
 
 use crate::pages;
-use crate::widget::text;
+use crate::widget::{icons, text};
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct CredentialItem {
@@ -644,14 +644,9 @@ impl Page {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let mut root = column::with_capacity(6).spacing(20).width(Length::Fill);
+        let mut root = column::with_capacity(6).spacing(22).width(Length::Fill);
 
-        let mut search = crate::widget::search_field(fl!("passwords-search"), &self.search)
-            .on_input(Message::SearchChanged)
-            .width(Length::Fill);
-        if !self.search.is_empty() {
-            search = search.on_clear(Message::SearchChanged(String::new()));
-        }
+        let search = crate::widget::search_field(&self.search, Message::SearchChanged);
         let add = if self.adding {
             crate::widget::standard_button(fl!("cancel"))
         } else {
@@ -666,7 +661,7 @@ impl Page {
         );
 
         if let Some(error) = &self.error {
-            root = root.push(text::caption(error).class(crate::theme::danger_text()));
+            root = root.push(crate::widget::notice(error));
         } else if let Some(notice) = &self.notice {
             root = root.push(text::caption(notice).class(crate::theme::secondary_text()));
         }
@@ -687,7 +682,11 @@ impl Page {
         } else {
             fl!("passwords-empty")
         };
-        root = root.push(group(fl!("passwords-logins"), logins, Some(empty)));
+        root = root.push(if logins.is_empty() {
+            crate::widget::nothing(empty)
+        } else {
+            group(fl!("passwords-logins"), logins)
+        });
 
         let others: Vec<Element<'_, Message>> = self
             .snapshot
@@ -697,7 +696,7 @@ impl Page {
             .map(|item| self.render_generic_row(item))
             .collect();
         if !others.is_empty() {
-            root = root.push(group(fl!("passwords-credentials"), others, None));
+            root = root.push(group(fl!("passwords-credentials"), others));
         }
 
         root.into()
@@ -762,14 +761,8 @@ impl Page {
             .or(item.origin.as_deref())
             .unwrap_or_default()
             .to_owned();
-        let initial = title
-            .chars()
-            .next()
-            .map(|c| c.to_uppercase().to_string())
-            .unwrap_or_default();
         self.render_row(
             item,
-            crate::widget::row_tile(text::heading(initial)),
             title,
             subtitle,
             Some(item.agent_access.as_deref().unwrap_or("deny")),
@@ -777,13 +770,8 @@ impl Page {
     }
 
     fn render_generic_row<'a>(&'a self, item: &'a CredentialItem) -> Element<'a, Message> {
-        let glyph = widget::icon::from_name("dialog-password-symbolic")
-            .size(16)
-            .symbolic(true)
-            .icon();
         self.render_row(
             item,
-            crate::widget::row_tile(glyph),
             &item.name,
             item.namespace.clone(),
             None,
@@ -793,7 +781,6 @@ impl Page {
     fn render_row<'a>(
         &'a self,
         item: &'a CredentialItem,
-        tile: Element<'a, Message>,
         title: &'a str,
         subtitle: String,
         access: Option<&'a str>,
@@ -813,11 +800,7 @@ impl Page {
             label = label.push(text::monotext(secret));
         }
 
-        let copy = crate::widget::icon_action(if copied {
-            "object-select-symbolic"
-        } else {
-            "edit-copy-symbolic"
-        })
+        let copy = crate::widget::icon_action(if copied { icons::CHECK } else { icons::COPY })
         .tooltip(if copied {
             fl!("passwords-copied")
         } else {
@@ -828,9 +811,9 @@ impl Page {
             name: name(),
         });
         let reveal = crate::widget::icon_action(if revealed.is_some() {
-            "view-conceal-symbolic"
+            icons::HIDE
         } else {
-            "view-reveal-symbolic"
+            icons::SHOW
         })
         .tooltip(if revealed.is_some() {
             fl!("passwords-hide")
@@ -884,7 +867,6 @@ impl Page {
         row::with_capacity(5)
             .spacing(12)
             .align_y(Alignment::Center)
-            .push(tile)
             .push(label)
             .push(copy)
             .push(reveal)
@@ -893,18 +875,8 @@ impl Page {
     }
 }
 
-fn group<'a>(
-    title: String,
-    rows: Vec<Element<'a, Message>>,
-    empty: Option<String>,
-) -> Element<'a, Message> {
-    let mut section = crate::widget::yuos_section().title(title);
-    if rows.is_empty()
-        && let Some(empty) = empty
-    {
-        section = section.add(text::caption(empty).class(crate::theme::secondary_text()));
-    }
-    section.extend(rows).into()
+fn group<'a>(title: String, rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
+    crate::widget::yuos_section().title(title).extend(rows).into()
 }
 
 fn menu_item<'a>(
@@ -913,24 +885,16 @@ fn menu_item<'a>(
     destructive: bool,
     message: Message,
 ) -> Element<'a, Message> {
-    let mark: Element<'a, Message> = if checked {
-        widget::icon::from_name("object-select-symbolic")
-            .size(14)
-            .symbolic(true)
-            .icon()
-            .into()
-    } else {
-        space().width(Length::Fixed(14.0)).into()
-    };
     button::custom(
         row::with_capacity(2)
-            .spacing(8)
             .align_y(Alignment::Center)
-            .push(mark)
-            .push(text::body(label)),
+            .push(text::body(label).width(Length::Fill))
+            .push_maybe(checked.then(|| {
+                icons::drawing(icons::CHECK, 16).class(crate::theme::accent_icon())
+            })),
     )
     .width(Length::Fill)
-    .padding([5, 8])
+    .padding([7, 10])
     .class(crate::theme::menu_item_button(destructive))
     .on_press(message)
     .into()

@@ -114,10 +114,10 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         match &self.context {
             Some(Context::AddApplication(directory_type)) => {
-                let search = crate::widget::search_field("", &self.application_search)
-                    .on_input(|i| Message::ApplicationSearch(i).into())
-                    .on_clear(Message::ApplicationSearch(String::new()).into())
-                    .apply(Element::from);
+                let search = Element::from(crate::widget::search_field(
+                    &self.application_search,
+                    |phrase| Message::ApplicationSearch(phrase).into(),
+                ));
 
                 Some(
                     cosmic::app::context_drawer(
@@ -381,7 +381,10 @@ fn apps() -> Section<crate::pages::Message> {
 
                     if let Some(apps) = startup_apps.apps.get(&directory_type) {
                         if apps.is_empty() {
-                            section = section.add(text::body(fl!("startup-apps", "none")))
+                            section = section.add(
+                                text::body(fl!("startup-apps", "none"))
+                                    .class(crate::theme::secondary_text()),
+                            )
                         } else {
                             for app in apps {
                                 let mut row = widget::row::with_capacity(3)
@@ -400,7 +403,7 @@ fn apps() -> Section<crate::pages::Message> {
                                 }
 
                                 row = row.push(
-                                    crate::widget::icon_action("edit-delete-symbolic").on_press(
+                                    crate::widget::icon_action(crate::widget::icons::REMOVE).on_press(
                                         Message::RemoveStartupApplication(
                                             directory_type.clone(),
                                             app.clone(),
@@ -415,12 +418,12 @@ fn apps() -> Section<crate::pages::Message> {
                         }
                     }
 
-                    let add_startup_app = crate::widget::standard_button(fl!("startup-apps", "add"))
-                        .on_press(Message::ShowApplicationSidebar(directory_type.clone()).into());
-
-                    view = view
-                        .push(section)
-                        .push(crate::widget::button_bar([add_startup_app.into()]));
+                    view = view.push(section.add(crate::widget::action_item(
+                        fl!("startup-apps", "add"),
+                        crate::pages::Message::from(Message::ShowApplicationSidebar(
+                            directory_type.clone(),
+                        )),
+                    )));
                 }
             }
 

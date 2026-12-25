@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use crate::PageCommands;
-use crate::fl;
 use crate::config::Config;
 #[cfg(feature = "page-accessibility")]
 use crate::pages::accessibility;
@@ -23,9 +22,9 @@ use crate::pages::networking;
 use crate::pages::power;
 #[cfg(feature = "page-sound")]
 use crate::pages::sound;
-use crate::pages::{self, general, system, time};
+use crate::pages::{general, system, time};
 use crate::subscription::desktop_files;
-use crate::widget::{scroll_area, search_header, text};
+use crate::widget::{icons, scroll_area, search_header, text};
 #[cfg(feature = "wayland")]
 use cosmic::cctk::{sctk::output::OutputInfo, wayland_client::protocol::wl_output::WlOutput};
 use cosmic::{
@@ -39,8 +38,8 @@ use cosmic::{
     prelude::*,
     surface,
     widget::{
-        button, column, container, icon, id_container, list, mouse_area, nav_bar, row, scrollable,
-        segmented_button, settings, text_input,
+        button, column, container, highlight, icon, id_container, list, mouse_area, nav_bar, row,
+        scrollable, segmented_button, settings,
     },
 };
 #[cfg(feature = "cosmic-comp-config")]
@@ -69,6 +68,7 @@ pub struct SettingsApp {
     config: Config,
     core: Core,
     sidebar_width: f32,
+    width: f32,
     height: f32,
     nav_model: nav_bar::Model,
     pages: page::Binder<crate::pages::Message>,
@@ -84,8 +84,16 @@ pub struct SettingsApp {
     os_version: String,
 }
 
-const SIDEBAR_WIDTH: f32 = 248.0;
+const SIDEBAR_WIDTH: f32 = 240.0;
 const COMPACT_TOPBAR_WIDTH: f32 = 260.0;
+const TOPBAR_HEIGHT: f32 = 64.0;
+/// What the way back takes beside the title.
+const BACK_WIDTH: f32 = 42.0;
+const PAGE_WIDTH: f32 = 700.0;
+/// What fades at the edges of what scrolls.
+const EDGE: f32 = 10.0;
+/// Between the cards of a page.
+const SPACING: u16 = 22;
 /// Height a sheet needs around its scrolling content.
 const SHEET_CHROME: f32 = 228.0;
 
@@ -117,9 +125,9 @@ impl SettingsApp {
         let active_entry = self.sidebar_entry_for(self.active_page);
 
         let ask_yu = button::custom(
-            container(yuos_symbol(17.0))
-                .width(Length::Fixed(30.0))
-                .height(Length::Fixed(30.0))
+            container(yuos_symbol(18.0))
+                .width(Length::Fixed(32.0))
+                .height(Length::Fixed(32.0))
                 .align_x(Alignment::Center)
                 .align_y(Alignment::Center),
         )
@@ -127,33 +135,35 @@ impl SettingsApp {
         .class(crate::theme::tool_button())
         .on_press(Message::AskYu);
 
-        let mut search = crate::widget::search_field(crate::fl!("search"), &self.search_input)
+        let search =
+            crate::widget::search_field(&self.search_input, |phrase| {
+                if phrase.is_empty() {
+                    Message::SearchClear
+                } else {
+                    Message::SearchChanged(phrase)
+                }
+            })
             .id(self.search_id.clone())
-            .size(12.5)
-            .on_input(Message::SearchChanged)
             .on_submit(|_| Message::SearchSubmit);
-        if !self.search_input.is_empty() {
-            search = search.on_clear(Message::SearchClear);
-        }
 
         let top = mouse_area(
             container(
                 row::with_capacity(2)
                     .push(ask_yu)
                     .push(search)
-                    .spacing(8)
+                    .spacing(6)
                     .align_y(Alignment::Center),
             )
             .width(Length::Fill)
-            .height(Length::Fixed(50.0))
-            .padding([0, 12])
+            .height(Length::Fixed(TOPBAR_HEIGHT))
+            .padding([0, 12, 0, 8])
             .align_y(Alignment::Center),
         )
         .on_drag(Message::WindowDrag)
         .on_double_click(Message::WindowToggleMaximize);
 
-        let mut entries = column::with_capacity(32).spacing(1);
-        let mut first_group = true;
+        let mut entries: Vec<Element<'_, Message>> = Vec::with_capacity(32);
+        let mut chosen = None;
         for group in SIDEBAR_GROUPS {
             let ids: Vec<_> = group
                 .iter()
@@ -162,30 +172,31 @@ impl SettingsApp {
             if ids.is_empty() {
                 continue;
             }
-            if !first_group {
-                entries = entries.push(
-                    container(
-                        cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()),
-                    )
-                    .padding([5, 4]),
-                );
+            if !entries.is_empty() {
+                entries.push(cosmic::widget::space::vertical().height(9).into());
             }
-            first_group = false;
             for id in ids {
-                entries = entries.push(self.sidebar_entry(
-                    id,
-                    Some(id) == active_entry && !self.search_active,
-                ));
+                let selected = Some(id) == active_entry && !self.search_active;
+                if selected {
+                    chosen = Some((highlight::key(&id), entries.len()));
+                }
+                entries.push(self.sidebar_entry(id, selected));
             }
         }
+        let entries = highlight(
+            column::with_children(entries).spacing(1),
+            chosen,
+            crate::theme::sidebar_highlight,
+        );
 
-        let nav_scroll = scrollable(container(entries).padding([2, 5, 8, 12]))
+        let entries = scrollable(container(entries).padding([EDGE, 10.0, EDGE, 10.0]))
             .height(Length::Fill)
-            .spacing(4.0)
-            .scrollbar_width(3.0)
-            .scroller_width(3.0)
-            .scrollbar_padding(0.0)
-            .class(cosmic::style::iced::Scrollable::Minimal);
+            .scrollbar_width(0.0)
+            .scroller_width(0.0);
+        let edges = column::with_capacity(3)
+            .push(edge(true))
+            .push(cosmic::widget::space::vertical())
+            .push(edge(false));
 
         let avatar: Element<'_, Message> = if let Some(handle) = &self.user_avatar {
             cosmic::widget::image(handle.clone())
@@ -231,7 +242,7 @@ impl SettingsApp {
                     .align_y(Alignment::Center),
             )
             .width(Length::Fill)
-            .padding([9, 12])
+            .padding(8)
             .align_y(Alignment::Center),
         )
         .width(Length::Fill)
@@ -240,15 +251,18 @@ impl SettingsApp {
         .on_press(Message::OpenUsers);
 
         container(
-            column::with_capacity(4)
-                .push(top)
-                .push(nav_scroll)
-                .push(cosmic::iced::widget::rule::horizontal(1).class(crate::theme::rule()))
-                .push(footer),
+            row::with_capacity(2)
+                .push(
+                    column::with_capacity(3)
+                        .push(top)
+                        .push(cosmic::iced::widget::stack![entries, edges])
+                        .push(container(footer).padding(10)),
+                )
+                .push(cosmic::iced::widget::rule::vertical(1).class(crate::theme::rule())),
         )
         .width(Length::Fixed(self.sidebar_width))
         .height(Length::Fill)
-        .class(crate::theme::sidebar())
+        .clip(true)
         .into()
     }
 
@@ -259,202 +273,113 @@ impl SettingsApp {
         } else {
             text::body(info.title.as_str()).size(13.0)
         };
-        let glyph: Element<'_, Message> = if info.id.as_ref() == "agent" {
-            yuos_symbol(15.0)
-        } else {
-            match page_icon_svg(info.id.as_ref()) {
-                Some(svg) => icon::from_svg_bytes(svg)
-                    .symbolic(true)
-                    .icon()
-                    .size(16)
-                    .class(crate::theme::sidebar_icon(selected))
-                    .into(),
-                None => icon::from_name(info.icon_name.as_ref())
-                    .symbolic(true)
-                    .icon()
-                    .size(16)
-                    .class(crate::theme::sidebar_icon(selected))
-                    .into(),
-            }
-        };
         let content = row::with_capacity(2)
+            .push_maybe(icons::page_tile(info.id.as_ref(), 22.0))
+            .push(label.wrapping(iced::core::text::Wrapping::None))
             .align_y(Alignment::Center)
-            .spacing(9)
-            .push(
-                container(glyph)
-                    .width(Length::Fixed(18.0))
-                    .align_x(Alignment::Center)
-                    .align_y(Alignment::Center),
-            )
-            .push(label);
-        let indicator = container(cosmic::widget::space())
-            .width(Length::Fixed(3.0))
-            .height(Length::Fixed(16.0));
-        let indicator = if selected {
-            indicator.class(crate::theme::accent_bar(1.5))
-        } else {
-            indicator
-        };
+            .spacing(10);
         button::custom(
-            row::with_capacity(2).align_y(Alignment::Center).push(indicator).push(
-                container(content)
-                    .width(Length::Fill)
-                    .height(Length::Fixed(29.0))
-                    .padding([0, 10, 0, 7])
-                    .align_y(Alignment::Center),
-            ),
+            container(content)
+                .width(Length::Fill)
+                .height(Length::Fixed(32.0))
+                .padding([0, 8])
+                .align_y(Alignment::Center),
         )
         .padding(0)
         .width(Length::Fill)
         .selected(selected)
-        .class(crate::theme::navigation_button(selected, false))
+        .class(crate::theme::navigation_button(selected))
         .on_press(Message::SidebarPage(id))
         .into()
     }
 
     fn topbar(&self) -> Element<'_, Message> {
-        let page_info = &self.pages.info[self.active_page];
-        let page = &self.pages.page[self.active_page];
-        let title = |label| {
-            text::title3(label)
-                .size(15.5)
-                .wrapping(iced::core::text::Wrapping::None)
-        };
-
-        let left: Element<'_, Message> = if self.search_active && !self.search_input.is_empty() {
-            title(Cow::from(crate::fl!("search"))).into()
-        } else if let Some(parent) = page_info
-            .parent
-            .filter(|_| self.sidebar_entry_for(self.active_page) != Some(self.active_page))
-        {
-            let parent_title = self.pages.info[parent].title.as_str();
-            let current_title = page.title().unwrap_or(page_info.title.as_str());
-            let back = button::custom(
-                container(
-                    icon::from_name("go-previous-symbolic")
-                        .symbolic(true)
-                        .size(15)
-                        .icon(),
-                )
-                .width(Length::Fixed(28.0))
-                .height(Length::Fixed(28.0))
-                .align_x(Alignment::Center)
-                .align_y(Alignment::Center),
-            )
-            .padding(0)
-            .class(crate::theme::tool_button())
-            .on_press(Message::Page(parent));
-            let crumb = button::custom(
-                container(
-                    text::body(parent_title)
-                        .size(13.5)
-                        .wrapping(iced::core::text::Wrapping::None),
-                )
-                .height(Length::Fixed(28.0))
-                .padding([0, 6])
-                .align_y(Alignment::Center),
-            )
-            .padding(0)
-            .class(crate::theme::tool_button())
-            .on_press(Message::Page(parent));
-            row::with_capacity(4)
-                .push(back)
-                .push(crumb)
-                .push(text::body("/").size(13.0).class(crate::theme::tertiary_text()))
-                .push(title(Cow::from(current_title)))
-                .spacing(4)
-                .align_y(Alignment::Center)
-                .into()
+        let info = &self.pages.info[self.active_page];
+        let searching = self.search_active && !self.search_input.is_empty();
+        let parent = info.parent.filter(|_| {
+            !searching && self.sidebar_entry_for(self.active_page) != Some(self.active_page)
+        });
+        let title = if searching {
+            Cow::from(crate::fl!("search"))
         } else {
-            title(Cow::from(page_info.title.as_str())).into()
+            let own = parent.and_then(|_| self.pages.page[self.active_page].title());
+            Cow::from(own.unwrap_or(info.title.as_str()))
         };
+        let round = crate::widget::round_button::<Message>;
 
-        let is_dark = cosmic::theme::is_dark();
-        let theme_toggle = button::custom(
-            container(
-                row::with_capacity(2)
-                    .push(
-                        icon::from_name(if is_dark {
-                            "weather-clear-symbolic"
-                        } else {
-                            "weather-clear-night-symbolic"
-                        })
-                        .symbolic(true)
-                        .size(13)
-                        .icon(),
-                    )
-                    .push(text::caption_heading(if is_dark {
-                        fl!("light")
-                    } else {
-                        fl!("dark")
-                    }))
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-            )
-            .height(Length::Fixed(28.0))
-            .padding([0, 10])
-            .align_y(Alignment::Center),
-        )
-        .padding(0)
-        .class(crate::theme::secondary_button())
-        .on_press(Message::ToggleDarkMode);
-
-        let win_btn = |name: &'static str, msg: Message, close: bool| {
-            button::custom(
-                container(
-                    icon::from_name(name)
-                        .symbolic(true)
-                        .size(14)
-                        .icon(),
-                )
-                .width(Length::Fixed(28.0))
-                .height(Length::Fixed(28.0))
-                .align_x(Alignment::Center)
-                .align_y(Alignment::Center),
-            )
-            .padding(0)
-            .class(if close {
-                crate::theme::close_button()
-            } else {
-                crate::theme::tool_button()
-            })
-            .on_press(msg)
-        };
-
-        let controls = row::with_capacity(5)
-            .push(theme_toggle)
+        // The title stands above the cards of the page, and the way back beside it if it fits.
+        let pane = self.width - self.sidebar_width;
+        let mut left = ((pane - PAGE_WIDTH) / 2.0).max(f32::from(self.page_margin()));
+        if parent.is_some() && left > 2.0 * BACK_WIDTH {
+            left -= BACK_WIDTH;
+        }
+        let heading = row::with_capacity(2)
+            .push_maybe(parent.map(|parent| round(icons::BACK, 30.0, Message::Page(parent))))
             .push(
-                container(cosmic::iced::widget::rule::vertical(1).class(crate::theme::rule()))
-                    .height(Length::Fixed(18.0))
-                    .padding([0, 4]),
+                text::title2(title)
+                    .size(22.0)
+                    .wrapping(iced::core::text::Wrapping::None),
             )
-            .push(win_btn("window-minimize-symbolic", Message::WindowMinimize, false))
-            .push(win_btn("window-maximize-symbolic", Message::WindowToggleMaximize, false))
-            .push(win_btn("window-close-symbolic", Message::WindowClose, true))
-            .spacing(4)
+            .spacing(BACK_WIDTH - 30.0)
+            .align_y(Alignment::Center);
+        let heading = cosmic::widget::appear(
+            heading,
+            highlight::key(&self.active_page),
+            0,
+            crate::theme::ground,
+        );
+
+        let window_button = |svg: &'static [u8], size: u16, message: Message, close: bool| {
+            button::custom(container(icons::drawing(svg, size)).center(Length::Fixed(28.0)))
+                .padding(0)
+                .class(if close {
+                    crate::theme::close_button()
+                } else {
+                    crate::theme::tool_button()
+                })
+                .on_press(message)
+        };
+        let controls = row::with_capacity(5)
+            .push(round(
+                if cosmic::theme::is_dark() {
+                    icons::SUN
+                } else {
+                    icons::MOON
+                },
+                30.0,
+                Message::ToggleDarkMode,
+            ))
+            .push(cosmic::widget::space::horizontal().width(6))
+            .push(window_button(icons::MINIMIZE, 14, Message::WindowMinimize, false))
+            .push(window_button(icons::MAXIMIZE, 12, Message::WindowToggleMaximize, false))
+            .push(window_button(icons::CLOSE, 16, Message::WindowClose, true))
+            .spacing(2)
             .align_y(Alignment::Center);
 
-        let left_padding = if self.sidebar_width < SIDEBAR_WIDTH {
-            12
-        } else {
-            36
-        };
+        let heading = container(heading)
+            .width(Length::Fill)
+            .clip(true)
+            .padding([0.0, 0.0, 0.0, left]);
         mouse_area(
             container(
                 row::with_capacity(2)
-                    .push(container(left).width(Length::Fill).clip(true))
+                    .push(heading)
                     .push(controls)
-                    .spacing(12)
                     .align_y(Alignment::Center),
             )
             .width(Length::Fill)
-            .height(Length::Fixed(52.0))
-            .padding([0, 14, 0, left_padding])
-            .align_y(Alignment::Center),
+            .height(Length::Fixed(TOPBAR_HEIGHT))
+            .align_y(Alignment::Center)
+            .padding([0, 14, 0, 0]),
         )
         .on_drag(Message::WindowDrag)
         .on_double_click(Message::WindowToggleMaximize)
         .into()
+    }
+
+    /// Between the page and the edges of its pane.
+    fn page_margin(&self) -> u16 {
+        if self.core.is_condensed() { 16 } else { 32 }
     }
 
     fn subtask_to_page(&self, cmd: &PageCommands) -> Option<Entity> {
@@ -625,6 +550,7 @@ impl cosmic::Application for SettingsApp {
     fn on_window_resize(&mut self, id: window::Id, width: f32, height: f32) {
         if self.core.main_window_id() == Some(id) {
             self.sidebar_width = (width - COMPACT_TOPBAR_WIDTH - 1.0).clamp(0.0, SIDEBAR_WIDTH);
+            self.width = width;
             self.height = height;
         }
     }
@@ -646,6 +572,7 @@ impl cosmic::Application for SettingsApp {
             config,
             core,
             sidebar_width: SIDEBAR_WIDTH,
+            width: 1180.0,
             height: 720.0,
             nav_model: nav_bar::Model::default(),
             pages: page::Binder::default(),
@@ -757,12 +684,6 @@ impl cosmic::Application for SettingsApp {
         let page = &self.pages.page[self.active_page];
 
         let subscriptions = vec![
-            #[cfg(feature = "ashpd")]
-            crate::subscription::daytime().map(|daytime| {
-                Message::PageMessage(pages::Message::Appearance(appearance::Message::Daytime(
-                    daytime,
-                )))
-            }),
             event::listen_with(|event, status, _id| match event {
                 #[cfg(feature = "wayland")]
                 iced::Event::PlatformSpecific(PlatformSpecific::Wayland(
@@ -1542,22 +1463,16 @@ impl cosmic::Application for SettingsApp {
             self.page_container(cosmic::widget::space())
         };
 
-        let main_pane = container(
-            column::with_capacity(2)
-                .push(self.topbar())
-                .push(body)
-                .height(Length::Fill)
-                .width(Length::Fill),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .class(crate::theme::page());
+        let pane = column::with_capacity(2)
+            .push(self.topbar())
+            .push(cosmic::iced::widget::stack![body, edge(true)])
+            .height(Length::Fill)
+            .width(Length::Fill);
 
-        row::with_capacity(2)
-            .push(self.sidebar())
-            .push(main_pane)
+        container(row::with_capacity(2).push(self.sidebar()).push(pane))
             .width(Length::Fill)
             .height(Length::Fill)
+            .class(crate::theme::page())
             .into()
     }
 
@@ -1759,8 +1674,6 @@ impl SettingsApp {
 
         if let Some(custom_header) = page.header() {
             sections_column.push(custom_header.map(Message::from));
-        } else if let Some(element) = page.header_view() {
-            sections_column.push(element.map(Message::from));
         }
 
         for id in content.iter().copied() {
@@ -1779,19 +1692,24 @@ impl SettingsApp {
             }
         }
 
-        if matches!(page_info.id.as_ref(), "applications" | "users" | "privacy") {
-            if let Some(sub_pages) = self.pages.sub_pages(self.active_page) {
-                let mut block = column::with_capacity(2).spacing(8);
-                if page_info.id == "applications" {
-                    block = block.push(
-                        container(text::heading(fl!("application-settings"))).padding([0, 4]),
-                    );
-                }
-                sections_column.push(block.push(self.sub_page_list(sub_pages)).into());
-            }
+        // Pages that have a row of their own for every page below them are not among these.
+        let lists_sub_pages = matches!(
+            page_info.id.as_ref(),
+            "accessibility" | "applications" | "display" | "power" | "privacy" | "sound" | "users"
+        );
+        if lists_sub_pages && let Some(sub_pages) = self.pages.sub_pages(self.active_page) {
+            let place = if page_info.id == "applications" {
+                0
+            } else {
+                sections_column.len()
+            };
+            sections_column.insert(place, self.sub_page_list(sub_pages));
+        }
+        if let Some(actions) = page.actions() {
+            sections_column.push(actions.map(Message::from));
         }
 
-        self.page_container(settings::view_column(sections_column).spacing(20))
+        self.page_container(settings::view_column(self.rising(sections_column)).spacing(SPACING))
             .apply(scroll_area)
             .height(Length::Fill)
             .apply(|w| id_container(w, self.id()))
@@ -1880,41 +1798,30 @@ impl SettingsApp {
             let section = &self.pages.sections[section];
             let model = &self.pages.page[page];
 
-            if page != current_page {
-                current_page = page;
-                sections.push(search_header(&self.pages, page));
-            }
-
             if section
                 .show_while
                 .as_ref()
-                .is_none_or(|func| func(model.as_ref()))
+                .is_some_and(|func| !func(model.as_ref()))
             {
-                let section = (section.view_fn)(&self.pages, model.as_ref(), section)
-                    .map(Message::PageMessage)
-                    .apply(container)
-                    .padding([0, 0, 0, cosmic::theme::active().cosmic().space_l()]);
-
-                sections.push(section.into());
+                continue;
             }
+            let found =
+                (section.view_fn)(&self.pages, model.as_ref(), section).map(Message::PageMessage);
+            sections.push(if page == current_page {
+                found
+            } else {
+                current_page = page;
+                iced::widget::column![search_header(&self.pages, page), found]
+                    .spacing(8)
+                    .into()
+            });
         }
 
-        // Empty-state banner — shown only when keyword search returns
-        // nothing. Pairs with the always-shown "Ask Yu OS" callout so
-        // the user has a clear escape hatch.
         if self.search_selections.is_empty() {
-            let banner = container(
-                crate::widget::text::body(crate::fl!(
-                    "ai-search-no-results",
-                    query = self.search_input.clone()
-                ))
-                .width(Length::Fill),
-            )
-            .padding([
-                cosmic::theme::active().cosmic().space_xs(),
-                cosmic::theme::active().cosmic().space_l(),
-            ]);
-            sections.push(banner.into());
+            sections.push(crate::widget::nothing(crate::fl!(
+                "ai-search-no-results",
+                query = self.search_input.clone()
+            )));
         }
 
         // Always-on natural-language fallback: hand the raw query to
@@ -1927,7 +1834,6 @@ impl SettingsApp {
                     .add(
                         settings::item::builder(crate::fl!("ai-search-ask-yu"))
                             .description(format!("\u{201C}{}\u{201D}", self.search_input))
-                            .icon(yuos_symbol(24.0))
                             .control(crate::widget::chevron())
                             .apply(list::button)
                             .on_press(Message::AskYuSearch),
@@ -1936,10 +1842,22 @@ impl SettingsApp {
             );
         }
 
-        self.page_container(settings::view_column(sections))
+        self.page_container(settings::view_column(sections).spacing(SPACING))
             .apply(scroll_area)
             .height(Length::Fill)
             .into()
+    }
+
+    /// Lets the parts of a page rise one after the other when the page opens.
+    fn rising<'a>(&self, parts: Vec<Element<'a, Message>>) -> Vec<Element<'a, Message>> {
+        let page = highlight::key(&self.active_page);
+        parts
+            .into_iter()
+            .enumerate()
+            .map(|(order, part)| {
+                cosmic::widget::appear(part, page, order + 1, crate::theme::ground)
+            })
+            .collect()
     }
 
     fn sub_page_list(&self, sub_pages: &[page::Entity]) -> Element<'_, Message> {
@@ -1952,15 +1870,9 @@ impl SettingsApp {
                     "system-updates" => Cow::Borrowed(self.os_version.as_str()),
                     _ => Cow::Borrowed(""),
                 };
-                let glyph = match page_icon_svg(sub_page.id.as_ref()) {
-                    Some(svg) => icon::from_svg_bytes(svg).symbolic(true),
-                    None => icon::from_name(sub_page.icon_name.as_ref()).symbolic(true).handle(),
-                };
                 list.add(crate::widget::page_list_item(
                     sub_page.title.as_str(),
-                    sub_page.description.as_str(),
                     trailing,
-                    glyph,
                     Message::Page(entity),
                 ))
             })
@@ -1968,7 +1880,7 @@ impl SettingsApp {
     }
 
     fn system_hero_card(&self) -> Element<'_, Message> {
-        let mark = crate::widget::yuos_mark_tile();
+        let mark = icons::yuos_tile(56.0);
 
         let subtitle = if self.kernel_label.is_empty() {
             self.device_label.clone()
@@ -1977,13 +1889,9 @@ impl SettingsApp {
         };
 
         let meta = column::with_capacity(2)
-            .push(text::title3("Yu OS").size(16.0))
-            .push(
-                text::body(subtitle)
-                    .size(12.5)
-                    .class(crate::theme::secondary_text()),
-            )
-            .spacing(2);
+            .push(text::title3("Yu OS").size(18.0))
+            .push(text::body(subtitle).class(crate::theme::secondary_text()))
+            .spacing(3);
 
         container(
             row::with_capacity(2)
@@ -1993,7 +1901,7 @@ impl SettingsApp {
                 .align_y(Alignment::Center),
         )
         .width(Length::Fill)
-        .padding([18, 18])
+        .padding(20)
         .class(crate::theme::section_card())
         .into()
     }
@@ -2008,25 +1916,36 @@ impl SettingsApp {
         }
         blocks.push(self.sub_page_list(sub_pages));
 
-        scroll_area(self.page_container(column::with_children(blocks).spacing(20)))
-            .height(Length::Fill)
-            .into()
+        scroll_area(
+            self.page_container(column::with_children(self.rising(blocks)).spacing(SPACING)),
+        )
+        .height(Length::Fill)
+        .into()
     }
 
     fn page_container<'a, Message: 'static>(
         &self,
         content: impl Into<cosmic::Element<'a, Message>>,
     ) -> cosmic::Element<'a, Message> {
-        let padding: u16 = if self.core.is_condensed() { 16 } else { 36 };
+        let margin = self.page_margin();
 
         container(content.into())
-            .max_width(680)
+            .max_width(PAGE_WIDTH)
             .width(Length::Fill)
             .apply(container)
             .center_x(Length::Fill)
-            .padding([8, padding, 48, padding])
+            .padding([EDGE as u16, margin, 48, margin])
             .into()
     }
+}
+
+/// Softens the edge that content scrolls under.
+fn edge<'a>(above: bool) -> Element<'a, Message> {
+    container(cosmic::widget::space())
+        .width(Length::Fill)
+        .height(Length::Fixed(EDGE))
+        .class(crate::theme::fade(above))
+        .into()
 }
 
 fn shorten_device_name(raw: &str) -> String {
@@ -2134,41 +2053,4 @@ async fn load_accounts_profile() -> Message {
 
 fn yuos_symbol<'a>(size: f32) -> Element<'a, Message> {
     crate::widget::yuos_mark(size)
-}
-
-fn page_icon_svg(id: &str) -> Option<&'static [u8]> {
-    Some(match id {
-        "wifi" => include_bytes!("../res/sidebar-icons/wifi.svg").as_slice(),
-        "bluetooth" => include_bytes!("../res/sidebar-icons/bluetooth.svg").as_slice(),
-        "network-and-wireless" => include_bytes!("../res/sidebar-icons/globe.svg").as_slice(),
-        "power" => include_bytes!("../res/sidebar-icons/battery-charging.svg").as_slice(),
-        "general" => include_bytes!("../res/sidebar-icons/settings.svg").as_slice(),
-        "accessibility" => include_bytes!("../res/sidebar-icons/accessibility.svg").as_slice(),
-        "appearance" => include_bytes!("../res/sidebar-icons/sun-moon.svg").as_slice(),
-        "agent" => include_bytes!("../res/sidebar-icons/sparkles.svg").as_slice(),
-        "desktop" => include_bytes!("../res/sidebar-icons/app-window.svg").as_slice(),
-        "display" => include_bytes!("../res/sidebar-icons/monitor.svg").as_slice(),
-        "wallpaper" => include_bytes!("../res/sidebar-icons/image.svg").as_slice(),
-        "notifications" => include_bytes!("../res/sidebar-icons/bell.svg").as_slice(),
-        "sound" => include_bytes!("../res/sidebar-icons/volume-2.svg").as_slice(),
-        "lock-screen" => include_bytes!("../res/sidebar-icons/lock.svg").as_slice(),
-        "privacy" => include_bytes!("../res/sidebar-icons/hand.svg").as_slice(),
-        "users" => include_bytes!("../res/sidebar-icons/users.svg").as_slice(),
-        "passwords" => include_bytes!("../res/sidebar-icons/key-round.svg").as_slice(),
-        "online-accounts" => include_bytes!("../res/sidebar-icons/at-sign.svg").as_slice(),
-        "applications" => include_bytes!("../res/sidebar-icons/layout-grid.svg").as_slice(),
-        "keyboard" => include_bytes!("../res/sidebar-icons/keyboard.svg").as_slice(),
-        "mouse" => include_bytes!("../res/sidebar-icons/mouse.svg").as_slice(),
-        "touchpad" => include_bytes!("../res/sidebar-icons/touchpad.svg").as_slice(),
-        "printers" => include_bytes!("../res/sidebar-icons/printer.svg").as_slice(),
-        "agent-model-types" => include_bytes!("../res/sidebar-icons/brain-circuit.svg").as_slice(),
-        "ai-budget" => include_bytes!("../res/sidebar-icons/gauge.svg").as_slice(),
-        "agent-llm" => include_bytes!("../res/sidebar-icons/message-square-text.svg").as_slice(),
-        "agent-decision" => include_bytes!("../res/sidebar-icons/split.svg").as_slice(),
-        "agent-tts" => include_bytes!("../res/sidebar-icons/speech.svg").as_slice(),
-        "agent-stt" => include_bytes!("../res/sidebar-icons/mic.svg").as_slice(),
-        "agent-imagegen" => include_bytes!("../res/sidebar-icons/image-plus.svg").as_slice(),
-        "agent-embed" => include_bytes!("../res/sidebar-icons/axis-3d.svg").as_slice(),
-        _ => return None,
-    })
 }

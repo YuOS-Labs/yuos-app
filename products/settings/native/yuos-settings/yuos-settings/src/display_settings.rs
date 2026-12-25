@@ -883,6 +883,15 @@ fn quiet_desktop_paths() -> Vec<PathBuf> {
     ]
 }
 
+/// Tells the Shell, which watches this file, that light and dark are about to change.
+pub fn announce_theme_switch() {
+    for path in quiet_desktop_paths() {
+        if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
+            let _ = std::fs::write(dir.join("theme-switch"), "\n");
+        }
+    }
+}
+
 pub fn take_pending_settings_page() -> Option<String> {
     for path in quiet_desktop_paths() {
         let Some(dir) = path.parent() else {

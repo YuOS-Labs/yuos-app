@@ -455,19 +455,16 @@ impl Page {
             },
         );
 
-        let add_keybinding_button =
-            crate::widget::button_bar([crate::widget::standard_button(fl!(
-                "add-another-keybinding"
-            ))
-            .on_press(Message::AddShortcut)
-            .into()]);
+        let keys = keys.add(crate::widget::action_item(
+            fl!("add-another-keybinding"),
+            Message::AddShortcut,
+        ));
 
         widget::column::with_capacity(4)
             .spacing(12)
             .push(name_input)
             .push(task_input)
             .push(keys)
-            .push(add_keybinding_button)
             .into()
     }
 
@@ -689,26 +686,20 @@ fn shortcuts() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         .view::<Page>(move |_binder, page, _section| {
             let content = if page.model.shortcut_models.is_empty() {
-                crate::widget::yuos_section()
-                    .add(widget::settings::item_row(vec![
-                        crate::widget::text::body(fl!("custom-shortcuts", "none")).into(),
-                    ]))
-                    .into()
+                crate::widget::nothing(fl!("custom-shortcuts", "none"))
             } else {
                 page.model.view().map(Message::Shortcut)
             };
 
-            let add_shortcut = crate::widget::button_bar([crate::widget::standard_button(fl!(
-                "custom-shortcuts",
-                "add"
-            ))
-            .on_press(Message::ShortcutContext)
-            .into()]);
-
             widget::column::with_capacity(2)
                 .push(content)
-                .push(add_shortcut)
-                .spacing(12)
+                .push(
+                    crate::widget::yuos_list_column().add(crate::widget::action_item(
+                        fl!("custom-shortcuts", "add"),
+                        Message::ShortcutContext,
+                    )),
+                )
+                .spacing(22)
                 .apply(Element::from)
                 .map(crate::pages::Message::CustomShortcuts)
         })

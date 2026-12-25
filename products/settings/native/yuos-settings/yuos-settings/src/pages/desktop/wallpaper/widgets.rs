@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 use super::Message;
-use cosmic::iced::Radius;
 use cosmic::iced::core::Border;
 use cosmic::iced::core::{Background, Color, Degrees, Length, gradient::Linear};
 use cosmic::iced::runtime::core::image::Handle as ImageHandle;
@@ -14,16 +13,15 @@ use slotmap::DefaultKey;
 use std::sync::OnceLock;
 
 const COLOR_WIDTH: u16 = 70;
-const COLUMN_SPACING: u16 = 12;
-const ROW_SPACING: u16 = 16;
+const SPACING: u16 = 16;
+/// Corners of what can be chosen.
+const RADIUS: f32 = 9.0;
+/// Four pictures are as wide as a page.
+const PICTURE: [f32; 2] = [163.0, 108.0];
 
 /// A button for selecting a color or gradient.
 #[must_use]
-pub fn color_button(
-    color: wallpaper::Color,
-    removable: bool,
-    selected: bool,
-) -> Element<'static, Message> {
+pub fn color_button(color: wallpaper::Color, removable: bool) -> Element<'static, Message> {
     let content = color_image(color.clone(), COLOR_WIDTH, COLOR_WIDTH, None);
     let on_remove = if removable {
         Some(Message::ColorRemove(color.clone()))
@@ -33,7 +31,6 @@ pub fn color_button(
 
     button::custom_image_button(content, on_remove)
         .padding(0)
-        .selected(selected)
         .class(button::ButtonClass::Image)
         .on_press(Message::ColorSelect(color))
         .into()
@@ -48,7 +45,7 @@ pub fn color_image<'a, M: 'a>(
     border_radius: Option<f32>,
 ) -> Element<'a, M> {
     container(Space::new().width(width).height(height))
-        .class(cosmic::theme::Container::custom(move |theme| {
+        .class(cosmic::theme::Container::custom(move |_| {
             container::Style {
                 icon_color: None,
                 text_color: None,
@@ -74,10 +71,7 @@ pub fn color_image<'a, M: 'a>(
                 }),
 
                 border: Border {
-                    radius: border_radius.map_or_else(
-                        || Radius::from(theme.cosmic().corner_radii.radius_s),
-                        |br| br.into(),
-                    ),
+                    radius: border_radius.unwrap_or(RADIUS).into(),
                     ..Default::default()
                 },
                 shadow: Default::default(),
@@ -102,8 +96,8 @@ pub fn color_select_options(
         sorted
     });
 
-    flex_select_row(
-        context
+    let mut chosen = None;
+    let colors = context
             .custom_colors
             .iter()
             .rev()
@@ -118,11 +112,15 @@ pub fn color_select_options(
                     .then_some((color, true))
             })
             .chain(wallpaper::DEFAULT_COLORS.iter().map(|color| (color, false)))
-            .map(|(color, removable)| {
-                color_button(color.clone(), removable, selected == Some(color))
+            .enumerate()
+            .map(|(place, (color, removable))| {
+                if selected == Some(color) {
+                    chosen = Some(place);
+                }
+                color_button(color.clone(), removable)
             })
-            .collect::<Vec<_>>(),
-    )
+            .collect::<Vec<_>>();
+    flex_select_row(colors, chosen)
 }
 
 /// Background selection list
@@ -133,18 +131,16 @@ pub fn wallpaper_select_options(
     show_custom_images: bool,
 ) -> Element<'_, Message> {
     let mut vec = Vec::with_capacity(page.selection.selection_handles.len());
+    let mut chosen = None;
 
     if show_custom_images {
         // Place removable custom images first
         for id in page.selection.custom_images.iter().rev() {
             let handle = &page.selection.selection_handles[*id];
-
-            vec.push(wallpaper_button(
-                handle,
-                *id,
-                true,
-                selected.is_some_and(|selection| id == &selection),
-            ));
+            if selected == Some(*id) {
+                chosen = Some(vec.len());
+            }
+            vec.push(wallpaper_button(handle, *id, true));
         }
     }
 
@@ -154,16 +150,25 @@ pub fn wallpaper_select_options(
             continue;
         }
 
-        vec.push(wallpaper_button(handle, id, false, selected == Some(id)));
+        if selected == Some(id) {
+            chosen = Some(vec.len());
+        }
+        vec.push(wallpaper_button(handle, id, false));
     }
 
-    flex_select_row(vec)
+    flex_select_row(vec, chosen)
 }
 
-fn flex_select_row(elements: Vec<Element<'_, Message>>) -> Element<'_, Message> {
-    cosmic::widget::flex_row(elements)
-        .column_spacing(COLUMN_SPACING)
-        .row_spacing(ROW_SPACING)
+fn flex_select_row(
+    elements: Vec<Element<'_, Message>>,
+    chosen: Option<usize>,
+) -> Element<'_, Message> {
+    let choices = cosmic::widget::flex_row(elements)
+        .column_spacing(SPACING)
+        .row_spacing(SPACING);
+    cosmic::widget::highlight(choices, chosen.map(|place| (place as u64, place)), |theme| {
+        crate::theme::chosen_outline(theme, RADIUS)
+    })
         .apply(container)
         .center_x(Length::Fill)
         .into()
@@ -173,10 +178,10 @@ fn wallpaper_button(
     handle: &ImageHandle,
     id: DefaultKey,
     removable: bool,
-    selected: bool,
 ) -> Element<'_, Message> {
     cosmic::widget::button::image(handle.clone())
-        .selected(selected)
+        .width(PICTURE[0])
+        .height(PICTURE[1])
         .on_press(Message::Select(id))
         .on_remove_maybe(if removable {
             Some(Message::ImageRemove(id))

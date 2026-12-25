@@ -301,11 +301,12 @@ impl Battery {
             || matches!(battery_state, BatteryState::Charging)
                 && (percent - 100.0_f64).abs() < f64::EPSILON;
 
-        if !is_charging {
-            if let Ok(time) = proxy.time_to_empty().await {
-                remaining_duration = time.seconds();
-            }
-        } else if let Ok(time) = proxy.time_to_full().await {
+        let time = match battery_state {
+            BatteryState::Charging => proxy.time_to_full().await,
+            BatteryState::Discharging => proxy.time_to_empty().await,
+            _ => Ok(0),
+        };
+        if let Ok(time) = time {
             remaining_duration = time.seconds();
         }
 

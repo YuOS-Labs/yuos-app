@@ -25,7 +25,7 @@ pub fn section() -> Section<crate::pages::Message> {
 
             crate::widget::yuos_section()
                 .title(&section.title)
-                .add(settings::item(
+                .add(settings::flex_item(
                     &descriptions[corners],
                     crate::widget::segmented_control([
                         (
@@ -45,7 +45,7 @@ pub fn section() -> Section<crate::pages::Message> {
                         ),
                     ]),
                 ))
-                .add(settings::item(
+                .add(settings::flex_item(
                     &descriptions[density],
                     crate::widget::segmented_control([
                         (

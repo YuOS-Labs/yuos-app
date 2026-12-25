@@ -91,6 +91,10 @@ pub fn view() -> Section<crate::pages::Message> {
                 widget::settings::item::builder(name).control(dropdown)
             });
 
+        if sound_page.model.device_profile_dropdowns.is_empty() {
+            return crate::widget::nothing(fl!("sound-device-profiles", "none"));
+        }
+
         crate::widget::yuos_section().extend(devices).into()
     })
 }

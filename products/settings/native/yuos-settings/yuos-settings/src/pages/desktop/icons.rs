@@ -4,18 +4,14 @@ use std::num::NonZeroU16;
 
 use cosmic::{
     Apply, Element, Task,
-    iced::{Alignment, Length},
-    widget::{container, row, settings, slider},
+    widget::{settings, slider},
 };
 use serde::{Deserialize, Serialize};
 use slotmap::SlotMap;
 use tracing::error;
 use yuos_settings_page::{self as page, Section, section};
 
-use crate::{
-    owner_config::{self as cosmic_config, ConfigGet, ConfigSet},
-    widget::text,
-};
+use crate::owner_config::{self as cosmic_config, ConfigGet, ConfigSet};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize, Serialize)]
 #[serde(default)]
@@ -155,23 +151,10 @@ fn show_on_desktop() -> Section<crate::pages::Message> {
 }
 
 fn percent_slider(value: u16, on_change: fn(u16) -> Message) -> Element<'static, Message> {
-    row::with_capacity(2)
-        .align_y(Alignment::Center)
-        .spacing(10)
-        .width(Length::Fill)
-        .push(
-            text::body(format!("{value}%"))
-                .width(Length::Fixed(46.0))
-                .align_x(Alignment::End),
-        )
-        .push(
-            slider(50..=500, value, on_change)
-                .step(25u16)
-                .width(Length::Fill)
-                .apply(container)
-                .max_width(240),
-        )
-        .into()
+    crate::widget::level(
+        format!("{value}%"),
+        slider(50..=500, value, on_change).step(25u16),
+    )
 }
 
 fn icon_size_and_spacing() -> Section<crate::pages::Message> {

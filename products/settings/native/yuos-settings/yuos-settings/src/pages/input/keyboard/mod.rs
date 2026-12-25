@@ -9,9 +9,8 @@ use crate::owner_config::{self as cosmic_config, ConfigSet};
 use cosmic::{
     Apply, Element, Task,
     app::{ContextDrawer, context_drawer},
-    iced::{Alignment, Length},
     theme,
-    widget::{self, ListColumn, container, list, row, settings},
+    widget::{self, ListColumn, container, list, settings},
 };
 use cosmic_comp_config::{KeyboardConfig, NumlockState, XkbConfig};
 use yuos_settings_page::{self as page, Section, section};
@@ -228,11 +227,9 @@ impl page::Page<crate::pages::Message> for Page {
     ) -> Option<page::Content> {
         Some(vec![
             sections.insert(input_sources()),
-            sections.insert(input_method_link()),
-            sections.insert(special_character_entry()),
-            sections.insert(keyboard_shortcuts()),
             sections.insert(keyboard_typing_assist()),
-            sections.insert(keyboard_num_lock()),
+            sections.insert(more_pages()),
+            sections.insert(special_character_entry()),
         ])
     }
 
@@ -245,9 +242,7 @@ impl page::Page<crate::pages::Message> for Page {
     fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
         self.context.as_ref().map(|context| match context {
             Context::ShowInputSourcesContext => {
-                let search = crate::widget::search_field("", &self.input_source_search)
-                    .on_input(Message::InputSourceSearch)
-                    .on_clear(Message::InputSourceSearch(String::new()))
+                let search = crate::widget::search_field(&self.input_source_search, Message::InputSourceSearch)
                     .apply(Element::from)
                     .map(crate::pages::Message::Keyboard);
 
@@ -269,7 +264,7 @@ impl page::Page<crate::pages::Message> for Page {
                     .map(crate::pages::Message::Keyboard),
                 crate::pages::Message::CloseContextDrawer,
             )
-            .title(fl!("keyboard-numlock-boot", "set")),
+            .title(fl!("keyboard-numlock-boot")),
         })
     }
 
@@ -720,31 +715,20 @@ fn input_sources() -> Section<crate::pages::Message> {
                 }
             }
 
-            let add_input_source =
-                crate::widget::button_bar([crate::widget::standard_button(fl!(
-                    "keyboard-sources",
-                    "add"
+            let sources = section
+                .add(crate::widget::action_item(
+                    fl!("keyboard-sources", "add"),
+                    Message::ShowInputSourcesContext,
                 ))
-                .on_press(Message::ShowInputSourcesContext)
-                .into()]);
+                .add(crate::widget::action_item(
+                    fl!("keyboard-system-defaults"),
+                    (!page.system_pending).then_some(Message::ApplySystemKeyboard),
+                ));
 
-            let system_defaults = crate::widget::yuos_section().add(
-                settings::item::builder(fl!("keyboard-system-defaults"))
-                    .description(fl!("keyboard-system-defaults-description"))
-                    .control(
-                        crate::widget::standard_button(fl!("keyboard-system-defaults-apply"))
-                            .on_press_maybe(
-                                (!page.system_pending).then_some(Message::ApplySystemKeyboard),
-                            ),
-                    ),
-            );
-
-            widget::column::with_capacity(4)
-                .spacing(theme::spacing().space_xxs)
-                .push(section)
-                .push(add_input_source)
-                .push(system_defaults)
-                .push_maybe(page.system_notice.as_ref().map(crate::widget::text::body))
+            widget::column::with_capacity(2)
+                .spacing(8)
+                .push(sources)
+                .push_maybe(page.system_notice.as_ref().map(crate::widget::notice))
                 .apply(Element::from)
                 .map(crate::pages::Message::Keyboard)
         })
@@ -782,44 +766,39 @@ fn special_character_entry() -> Section<crate::pages::Message> {
         })
 }
 
-fn input_method_link() -> Section<crate::pages::Message> {
-    Section::default()
-        .title(fl!("input-method"))
-        .view::<Page>(move |binder, _page, section| {
-            let mut section = crate::widget::yuos_section().title(&section.title);
-            if let Some((entity, info)) = binder.find_page_by_id("input-method") {
-                section = section.add(crate::widget::go_next_item(
-                    &info.description,
-                    crate::pages::Message::Page(entity),
-                ));
-            }
-            section.apply(cosmic::Element::from)
-        })
-}
-
-fn keyboard_shortcuts() -> Section<crate::pages::Message> {
+fn more_pages() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
-        shortcuts_desc = fl!("keyboard-shortcuts", "desc");
+        shortcuts = fl!("keyboard-shortcuts");
+        input_method = fl!("input-method");
+        num_lock = fl!("keyboard-numlock-boot");
     });
 
     Section::default()
-        .title(fl!("keyboard-shortcuts"))
         .descriptions(descriptions)
-        .view::<Page>(move |binder, _page, section| {
+        .view::<Page>(move |binder, page, section| {
             let descriptions = &section.descriptions;
+            let num_lock_state = match page.keyboard_config.numlock_state {
+                NumlockState::BootOff => fl!("keyboard-numlock-boot", "off"),
+                NumlockState::BootOn => fl!("keyboard-numlock-boot", "on"),
+                NumlockState::LastBoot => fl!("keyboard-numlock-boot", "last-boot"),
+            };
 
-            let mut section = crate::widget::yuos_section().title(&section.title);
-            if let Some((shortcuts_entity, _)) = binder
-                .info
-                .iter()
-                .find(|(_, v)| v.id == "keyboard-shortcuts")
-            {
-                section = section.add(crate::widget::go_next_item(
-                    &descriptions[shortcuts_desc],
-                    crate::pages::Message::Page(shortcuts_entity),
-                ));
+            let mut list = crate::widget::yuos_list_column();
+            for (id, title) in [("keyboard-shortcuts", shortcuts), ("input-method", input_method)] {
+                if let Some((entity, _)) = binder.find_page_by_id(id) {
+                    list = list.add(crate::widget::page_list_item(
+                        &descriptions[title],
+                        "",
+                        crate::pages::Message::Page(entity),
+                    ));
+                }
             }
-            section.apply(cosmic::Element::from)
+            list.add(crate::widget::page_list_item(
+                &descriptions[num_lock],
+                num_lock_state,
+                crate::pages::Message::Keyboard(Message::OpenNumlockContext),
+            ))
+            .into()
         })
 }
 
@@ -845,72 +824,36 @@ fn keyboard_typing_assist() -> Section<crate::pages::Message> {
                     settings::item::builder(&descriptions[repeat_delay])
                         .flex_control({
                             // Delay
-                            let delay_slider = cosmic::widget::slider(
+                            crate::widget::range(
+                                &descriptions[short],
+                                &descriptions[long],
+                                cosmic::widget::slider(
                                 KB_REPEAT_DELAY_MIN..=KB_REPEAT_DELAY_MAX,
                                 page.xkb.repeat_delay,
                                 Message::SetRepeatKeysDelay,
                             )
-                            .width(Length::Fill)
-                            .breakpoints(&[KB_REPEAT_DELAY_DEFAULT])
-                            .step(50_u32)
-                            .apply(widget::container)
-                            .max_width(250);
-
-                            row::with_capacity(3)
-                                .align_y(Alignment::Center)
-                                .spacing(theme::spacing().space_s)
-                                .push(crate::widget::text::body(&descriptions[short]))
-                                .push(delay_slider)
-                                .push(crate::widget::text::body(&descriptions[long]))
-                        })
-                        .align_items(Alignment::Center),
+                                .breakpoints(&[KB_REPEAT_DELAY_DEFAULT])
+                                .step(50_u32),
+                            )
+                        }),
                 )
                 .add(
                     settings::item::builder(&descriptions[repeat_rate])
                         .flex_control({
                             // Repeat rate
-                            let rate_slider = cosmic::widget::slider(
+                            crate::widget::range(
+                                &descriptions[slow],
+                                &descriptions[fast],
+                                cosmic::widget::slider(
                                 KB_REPEAT_RATE_MIN..=KB_REPEAT_RATE_MAX,
                                 page.xkb.repeat_rate,
                                 Message::SetRepeatKeysRate,
                             )
-                            .width(Length::Fill)
-                            .breakpoints(&[KB_REPEAT_RATE_DEFAULT])
-                            .step(5_u32)
-                            .apply(widget::container)
-                            .max_width(250);
-
-                            row::with_capacity(3)
-                                .align_y(Alignment::Center)
-                                .spacing(theme::spacing().space_s)
-                                .push(crate::widget::text::body(&descriptions[slow]))
-                                .push(rate_slider)
-                                .push(crate::widget::text::body(&descriptions[fast]))
-                        })
-                        .align_items(Alignment::Center),
+                                .breakpoints(&[KB_REPEAT_RATE_DEFAULT])
+                                .step(5_u32),
+                            )
+                        }),
                 )
-                .apply(cosmic::Element::from)
-                .map(crate::pages::Message::Keyboard)
-        })
-}
-
-fn keyboard_num_lock() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        boot_state = fl!("keyboard-numlock-boot", "boot-state");
-    });
-
-    Section::default()
-        .title(fl!("keyboard-numlock-boot"))
-        .descriptions(descriptions)
-        .view::<Page>(move |_binder, _page, section| {
-            let descriptions = &section.descriptions;
-
-            crate::widget::yuos_section()
-                .title(&section.title)
-                .add(crate::widget::go_next_item(
-                    &descriptions[boot_state],
-                    Message::OpenNumlockContext,
-                ))
                 .apply(cosmic::Element::from)
                 .map(crate::pages::Message::Keyboard)
         })

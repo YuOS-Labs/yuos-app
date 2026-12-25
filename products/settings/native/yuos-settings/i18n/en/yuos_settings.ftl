@@ -10,8 +10,6 @@ error-home = Your home folder can't be found.
 error-shell-config = The desktop's settings file is damaged.
 error-not-local = { $url } isn't a file on this computer.
 
-number = { $number }
-
 ## Freedesktop desktop entries
 
 app = Settings
@@ -197,7 +195,6 @@ remove-connection-dialog = Remove connection profile?
     .wired-description = You'll need to recreate this profile to use it in the future.
 
 vpn = VPN
-    .connections = VPN connections
     .remove = Remove connection profile
     .select-file = Select a VPN configuration file
 
@@ -217,7 +214,6 @@ vpn-error = VPN Error
 
 wired = Wired
     .adapter = Wired adapter { $id }
-    .connections = Wired connections
     .remove = Remove connection profile
 
 wifi = Wi-Fi
@@ -240,7 +236,6 @@ bluetooth = Bluetooth
     .connected = Connected
     .connecting = Connecting
     .disconnecting = Disconnecting
-    .connect = Connect
     .disconnect = Disconnect
     .forget = Forget
     .dbus-error = An error has occurred while interacting with DBus: { $why }
@@ -262,8 +257,6 @@ bluetooth-adapters = Bluetooth adapters
 
 accessibility = Accessibility
     .vision = Vision
-    .on = On
-    .off = Off
     .screen-reader = Screen reader
     .high-contrast = High contrast mode
     .invert-colors = Invert colors
@@ -312,6 +305,13 @@ wallpaper = Wallpaper
     .plural = Wallpapers
     .same = Same wallpaper on all displays
     .slide = Slideshow
+
+wallpaper-transition = Transition
+    .circle = Circle
+    .fade = Fade
+    .liquid = Liquid
+    .ink = Ink
+    .morph = Morph
 
 video-wallpaper = Video wallpaper
     .sound = Video wallpaper sound
@@ -365,12 +365,6 @@ reset-to-default = Reset to default
 rgb = RGB
 window-hint-accent = Active window hint color
 window-hint-accent-toggle = Use theme accent color as active window hint
-
-auto-switch = Automatically switch between light and dark modes
-    .sunrise = Switches to light mode at sunrise
-    .sunset = Switches to dark mode at sunset
-    .next-sunrise = Switches to light mode at next sunrise
-    .next-sunset = Switches to dark mode at next sunset
 
 shadows-floating = Floating windows
     .clip = Match system corners and apply shadows
@@ -435,7 +429,6 @@ panel-bottom = Bottom
 panel-left = Left
 panel-right = Right
 panel-top = Top
-search-applets = Search applets...
 small = Small
 start-segment = Start segment
 
@@ -564,7 +557,6 @@ display = Displays
     .enable = Enable display
     .primary = Make this my main display
     .primary-save-failed = Couldn't save the main display preference.
-    .options = Display options
     .refresh-rate = Refresh rate
     .resolution = Resolution
     .scale = Scale
@@ -630,6 +622,7 @@ sound-usb-audio = USB Audio
 
 # Profiles for sound card devices
 sound-device-profiles = Device profiles
+    .none = No sound devices
 
 # Power & Battery settings page
 power = Power & battery
@@ -755,15 +748,12 @@ keyboard-typing-assist = Typing
     .repeat-rate = Repeat rate
     .repeat-delay = Repeat delay
 
-keyboard-numlock-boot = Numlock
-    .boot-state = State on boot
+keyboard-numlock-boot = Num Lock at startup
     .last-boot = Last boot
     .on = On
     .off = Off
-    .set = Set numlock boot state
 
 added = Added
-no-search-results = No networks match your search.
 show-extended-input-sources = Show extended input sources
 
 ## Input: Keyboard: Shortcuts
@@ -958,9 +948,7 @@ time-format = Date & time format
 
 time-region = Region & language
 
-keyboard-system-defaults = Apply layout to system and login defaults
-keyboard-system-defaults-apply = Apply system defaults
-keyboard-system-defaults-description = Sets the keyboard layout of the login screen and console through systemd-localed. Administrator authentication may be required.
+keyboard-system-defaults = Use this layout at sign-in
 
 formatting = Formatting
     .dates = Dates
@@ -969,12 +957,11 @@ formatting = Formatting
     .numbers = Numbers
 
 preferred-languages = Preferred languages
-    .desc = Yu OS uses the first language in the list. An app changes when you open it again; the desktop changes the next time you sign in.
+    .desc = Apps change when you open them again, the desktop when you next sign in.
 
 add-language = Add language
     .context = Add Language
 app-languages = Apps
-    .desc = Choose the language of a single App. All others follow the system. A change applies the next time you open the App.
     .add = Add App
 region = Region
 region-name = { $region } ({ $language })
@@ -984,15 +971,10 @@ region-error-save = The language and region settings couldn't be saved
 ## Applications
 
 applications = Applications
-application-settings = Application Settings
 app-permissions = App permissions
-app-permissions-description = Choose what an app may access. Your choices stay saved until you change them here.
 app-permissions-app = App
 app-permissions-no-choices = This app has no permissions you can change here.
 app-permissions-refresh = Refresh
-app-permissions-cancel = Cancel loading
-app-permissions-loading = Loading OS permission state…
-app-permissions-cancelled = Loading cancelled. An in-flight change may have completed; refresh to check.
 app-permissions-service = App permission service: { $error }. Update the OS service and refresh Settings.
 app-permissions-invalid-catalog = Invalid permission catalog: { $error }
 app-permissions-invalid-state = Invalid permission state: { $error }
@@ -1003,8 +985,6 @@ app-permissions-truncated = The catalog was truncated by the OS service limit.
 app-permissions-refresh-after-change = Choice saved. Reopen the app to use it with the new setting.
 app-permissions-empty = No verified Apps available.
 app-permissions-quarantined = Quarantined package
-app-permissions-revoke = Don't allow
-app-permissions-request = Always allow
 
 ## Applications: Default applications
 
@@ -1064,26 +1044,19 @@ ai-budget-limit = New monthly limit
 ai-budget-unlimited = Unlimited
 ai-budget-invalid = Enter a whole number from 0 to 9223372036854775807 using digits 0–9.
 ai-budget-refresh = Refresh
-ai-budget-loading = Loading AI budget…
-ai-budget-saving = Saving AI budget…
 ai-budget-load-failed = Could not load the AI budget. { $detail }
 ai-budget-save-failed = Could not confirm the new AI budget. { $detail }
 notifications-settings = Notifications & Focus
 notifications-settings-description = Choose delivery channels and schedule quiet hours.
-notifications-settings-help = These preferences apply to Yu OS notifications. Popup mute is a separate presentation setting.
 notifications-apps = Application Notifications
 notifications-web = Web notifications
 notifications-desktop = Desktop notifications
 notifications-ntfy = ntfy delivery
 notifications-ntfy-requires-topic = Configure an ntfy topic before enabling this channel.
-notifications-quiet-start = Quiet hours start (UTC)
-notifications-quiet-end = Quiet hours end (UTC)
-notifications-quiet-time-help = Use 24-hour HH:MM. Leave both empty to turn off scheduled quiet hours.
+notifications-quiet = Quiet hours (UTC)
 notifications-critical-bypass = Allow critical notifications during quiet hours
 notifications-invalid-time = Enter valid 24-hour times for both quiet-hours fields, or leave both empty.
 notifications-refresh = Refresh
-notifications-loading = Loading notification preferences…
-notifications-saving = Saving notification preferences…
 notifications-load-failed = Could not load notification preferences. { $detail }
 notifications-save-failed = Could not confirm notification preferences. { $detail }
 yuos-sign-in = Sign-in
@@ -1268,7 +1241,6 @@ agent-oauth-denied = Authorization was denied on GitHub.
 agent-oauth-models-failed = Could not fetch the live model list
 
 passwords = Passwords
-passwords-search = Search passwords
 passwords-add = Add
 passwords-site = Website
 passwords-username = Username
@@ -1433,14 +1405,12 @@ sharing-note = Lets other computers on the network sign in to this device with y
 
 online-accounts = Online Accounts
 online-accounts-description = Google, Microsoft and mail accounts.
-online-accounts-status = Status
 online-accounts-connected = Connected
 online-accounts-not-connected = Not connected
 online-accounts-sign-in = Sign in
 online-accounts-sign-out = Sign out
 online-accounts-mail = Mail accounts
 online-accounts-mail-open = Open Mail
-online-accounts-note = Signing in opens a terminal that completes the Google or Microsoft authorization. Calendar and other apps use these accounts.
 
 ## Privacy page
 privacy = Privacy
@@ -1453,7 +1423,6 @@ privacy-cat-files = Files & Folders
 privacy-cat-accessibility = Accessibility
 privacy-cat-notifications = Notifications
 privacy-cat-background = Background Apps
-privacy-back = All Categories
 privacy-empty-category = No apps have requested this permission.
 privacy-history = File History
 privacy-clear-action = Clear

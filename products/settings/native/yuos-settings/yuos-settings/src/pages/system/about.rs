@@ -6,14 +6,13 @@ use yuos_settings_page::{self as page, Section, section};
 
 use super::info::Info;
 use crate::widget::text;
-use cosmic::widget::{editable_input, settings};
+use cosmic::widget::settings;
 use cosmic::{Apply, Task};
 use slotmap::SlotMap;
 
 #[derive(Clone, Debug)]
 pub enum Message {
     Error(String),
-    HostnameEdit(bool),
     HostnameInput(String),
     HostnameSubmit,
     HostnameSuccess(String),
@@ -35,7 +34,6 @@ impl From<Message> for crate::pages::Message {
 #[derive(Clone, Debug, Default)]
 pub struct Page {
     entity: page::Entity,
-    editing_device_name: bool,
     hostname_input: String,
     info: Info,
     on_enter_handle: Option<cosmic::iced::task::Handle>,
@@ -89,10 +87,6 @@ impl page::Page<crate::pages::Message> for Page {
 impl Page {
     pub fn update(&mut self, message: Message) -> cosmic::app::Task<crate::Message> {
         match message {
-            Message::HostnameEdit(editing) => {
-                self.editing_device_name = editing;
-            }
-
             Message::HostnameInput(hostname) => {
                 self.hostname_input = hostname;
             }
@@ -128,7 +122,6 @@ impl Page {
             return Task::none();
         }
 
-        self.editing_device_name = false;
         let hostname = self.hostname_input.clone();
 
         cosmic::Task::future(async move { set_hostname(hostname).await })
@@ -212,29 +205,34 @@ fn device() -> Section<crate::pages::Message> {
         .view::<Page>(move |_binder, page, section| {
             let desc = &section.descriptions;
 
-            let hostname_input = editable_input(
-                "",
-                &page.hostname_input,
-                page.editing_device_name,
-                Message::HostnameEdit,
-            )
-            .width(250.)
-            .on_input(Message::HostnameInput)
-            .on_unfocus(Message::HostnameSubmit)
-            .on_submit(|_| Message::HostnameSubmit);
+            let name = crate::widget::text_field("", &page.hostname_input)
+                .width(240)
+                .on_input(Message::HostnameInput)
+                .on_unfocus(Message::HostnameSubmit)
+                .on_submit(|_| Message::HostnameSubmit);
 
-            let device_name = settings::item::builder(&*desc[device])
-                .description(&*desc[device_desc])
-                .flex_control(hostname_input);
-
-            let mut content = crate::widget::yuos_list_column().add(device_name);
-            if let Some(error) = page.error.as_deref() {
-                content = content.add(text::error(error));
-            }
-            content
+            cosmic::widget::column::with_capacity(2)
+                .push(
+                    crate::widget::yuos_list_column().add(
+                        settings::item::builder(&*desc[device])
+                            .description(&*desc[device_desc])
+                            .control(name),
+                    ),
+                )
+                .push_maybe(page.error.as_deref().map(crate::widget::notice))
+                .spacing(8)
                 .apply(cosmic::Element::from)
                 .map(crate::pages::Message::About)
         })
+}
+
+fn fact<'a>(name: &'a str, value: &'a str) -> cosmic::Element<'a, crate::pages::Message> {
+    settings::flex_item(
+        name,
+        text::body(value).class(crate::theme::secondary_text()),
+    )
+    .align_items(Alignment::Center)
+    .into()
 }
 
 fn hardware() -> Section<crate::pages::Message> {
@@ -255,32 +253,24 @@ fn hardware() -> Section<crate::pages::Message> {
             let mut section_builder = crate::widget::yuos_section()
                 .title(&section.title)
                 .add(
-                    settings::flex_item(&*desc[model], text::body(&page.info.hardware_model))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[model], &page.info.hardware_model),
                 )
                 .add(
-                    settings::flex_item(&*desc[memory], text::body(&page.info.memory))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[memory], &page.info.memory),
                 )
                 .add(
-                    settings::flex_item(&*desc[processor], text::body(&page.info.processor))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[processor], &page.info.processor),
                 );
 
             for card in &page.info.graphics {
                 section_builder = section_builder.add(
-                    settings::flex_item(&*desc[graphics], text::body(card.as_str()))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[graphics], card.as_str()),
                 );
             }
 
             section_builder
                 .add(
-                    settings::flex_item(
-                        &*desc[disk_capacity],
-                        text::body(&page.info.disk_capacity),
-                    )
-                    .align_items(Alignment::Center),
+                    fact(&*desc[disk_capacity], &page.info.disk_capacity),
                 )
                 .into()
         })
@@ -303,30 +293,19 @@ fn os() -> Section<crate::pages::Message> {
             crate::widget::yuos_section()
                 .title(&section.title)
                 .add(
-                    settings::flex_item(&*desc[os], text::body(&page.info.operating_system))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[os], &page.info.operating_system),
                 )
                 .add(
-                    settings::flex_item(&*desc[os_arch], text::body(&page.info.os_architecture))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[os_arch], &page.info.os_architecture),
                 )
                 .add(
-                    settings::flex_item(&*desc[kernel], text::body(&page.info.kernel_version))
-                        .align_items(Alignment::Center),
+                    fact(&*desc[kernel], &page.info.kernel_version),
                 )
                 .add(
-                    settings::flex_item(
-                        &*desc[desktop],
-                        text::body(&page.info.desktop_environment),
-                    )
-                    .align_items(Alignment::Center),
+                    fact(&*desc[desktop], &page.info.desktop_environment),
                 )
                 .add(
-                    settings::flex_item(
-                        &*desc[windowing_system],
-                        text::body(&page.info.windowing_system),
-                    )
-                    .align_items(Alignment::Center),
+                    fact(&*desc[windowing_system], &page.info.windowing_system),
                 )
                 .into()
         })

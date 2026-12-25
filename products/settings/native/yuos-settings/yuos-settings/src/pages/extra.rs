@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use cosmic::Task;
 use cosmic::widget::list::list_column::IntoListItem;
-use cosmic::widget::{column, container, dropdown, settings};
+use cosmic::widget::{column, dropdown, row, settings};
 use serde_json::Value;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
@@ -31,6 +31,7 @@ pub enum Row {
         value: String,
         fraction: f32,
     },
+    /// Explains the row before it, or says why there is none.
     Note(String),
     Toggle {
         label: String,
@@ -43,8 +44,16 @@ pub enum Row {
         selected: Option<usize>,
         set: Arc<dyn Fn(usize) -> Result<(), String> + Send + Sync>,
     },
+    /// A row of its own that does something.
     Button {
         label: String,
+        run: Run,
+    },
+    /// A button at the end of a row about something.
+    Action {
+        label: String,
+        note: String,
+        button: String,
         run: Run,
     },
     Text {
@@ -100,6 +109,20 @@ impl Row {
     ) -> Self {
         Self::Button {
             label,
+            run: Arc::new(run),
+        }
+    }
+
+    pub fn action(
+        label: String,
+        note: String,
+        button: String,
+        run: impl Fn() -> Result<String, String> + Send + Sync + 'static,
+    ) -> Self {
+        Self::Action {
+            label,
+            note,
+            button,
             run: Arc::new(run),
         }
     }
@@ -164,7 +187,7 @@ pub enum Message {
 pub struct Page<S: Spec> {
     rows: Vec<Row>,
     busy: bool,
-    status: Option<String>,
+    outcome: Option<Result<String, String>>,
     drafts: BTreeMap<usize, String>,
     spec: PhantomData<S>,
 }
@@ -174,7 +197,7 @@ impl<S: Spec> Default for Page<S> {
         Self {
             rows: Vec::new(),
             busy: false,
-            status: None,
+            outcome: None,
             drafts: BTreeMap::new(),
             spec: PhantomData,
         }
@@ -203,7 +226,7 @@ impl<S: Spec> page::Page<pages::Message> for Page<S> {
 
     fn on_enter(&mut self) -> Task<pages::Message> {
         self.rows = S::rows();
-        self.status = None;
+        self.outcome = None;
         self.drafts.clear();
         Task::none()
     }
@@ -227,7 +250,7 @@ impl<S: Spec> Page<S> {
                 _ => return Task::none(),
             },
             Message::Press(index) => match self.rows.get(index) {
-                Some(Row::Button { run, .. }) => run.clone(),
+                Some(Row::Button { run, .. } | Row::Action { run, .. }) => run.clone(),
                 _ => return Task::none(),
             },
             Message::Edit(index, value) => {
@@ -251,10 +274,7 @@ impl<S: Spec> Page<S> {
             }
             Message::Done(result) => {
                 self.busy = false;
-                self.status = match result {
-                    Ok(text) if text.is_empty() => None,
-                    Ok(text) | Err(text) => Some(text),
-                };
+                self.outcome = Some(result).filter(|result| *result != Ok(String::new()));
                 self.rows = S::rows();
                 self.drafts.clear();
                 return Task::none();
@@ -264,7 +284,7 @@ impl<S: Spec> Page<S> {
             return Task::none();
         }
         self.busy = true;
-        self.status = None;
+        self.outcome = None;
         Task::future(async move {
             let result = tokio::task::spawn_blocking(move || run())
                 .await
@@ -274,24 +294,47 @@ impl<S: Spec> Page<S> {
     }
 
     fn view(&self) -> cosmic::Element<'_, Message> {
-        let mut page = column::with_capacity(4).spacing(20);
+        let mut page = column::with_capacity(4).spacing(22);
         let mut group = Group::default();
-        for (index, row) in self.rows.iter().enumerate() {
-            let button = matches!(row, Row::Button { .. });
-            if matches!(row, Row::Heading(_)) || (!button && !group.bar.is_empty()) {
-                page = page.push_maybe(std::mem::take(&mut group).finish());
-            }
+        let mut rows = self.rows.iter().enumerate().peekable();
+        while let Some((index, row)) = rows.next() {
+            // What explains a row belongs into it.
+            let mut item = |label| {
+                let item = settings::item::builder(label);
+                match rows.next_if(|(_, next)| matches!(next, Row::Note(_))) {
+                    Some((_, Row::Note(note))) => item.description(note),
+                    _ => item,
+                }
+            };
             match row {
-                Row::Heading(title) => group.heading = Some(title.as_str()),
-                Row::Button { label, .. } => group.bar.push(
-                    crate::widget::standard_button(label)
-                        .on_press_maybe((!self.busy).then_some(Message::Press(index)))
-                        .into(),
-                ),
-                Row::Info(label, value) => group.add(settings::item(
+                Row::Heading(title) => {
+                    page = page.push_maybe(std::mem::take(&mut group).finish());
+                    group.heading = Some(title.as_str());
+                }
+                Row::Button { label, .. } => group.add(crate::widget::action_item(
                     label,
-                    text::body(value).class(crate::theme::secondary_text()),
+                    (!self.busy).then_some(Message::Press(index)),
                 )),
+                Row::Action {
+                    label,
+                    note,
+                    button,
+                    ..
+                } => group.add(
+                    item(label).control(
+                        row::with_capacity(2)
+                            .push(text::body(note).class(crate::theme::secondary_text()))
+                            .push(
+                                crate::widget::standard_button(button)
+                                    .on_press_maybe((!self.busy).then_some(Message::Press(index))),
+                            )
+                            .spacing(12)
+                            .align_y(cosmic::iced::Alignment::Center),
+                    ),
+                ),
+                Row::Info(label, value) => group.add(
+                    item(label).control(text::body(value).class(crate::theme::secondary_text())),
+                ),
                 Row::Meter {
                     label,
                     value,
@@ -304,67 +347,61 @@ impl<S: Spec> Page<S> {
                             label,
                             text::body(value).class(crate::theme::secondary_text()),
                         ))
-                        .push(
-                            cosmic::iced::widget::progress_bar(0.0..=1.0, *fraction)
-                                .length(cosmic::iced::Length::Fill)
-                                .girth(cosmic::iced::Length::Fixed(6.0))
-                                .class(crate::theme::progress_bar_style()),
-                        ),
+                        .push(cosmic::widget::meter(*fraction, 12, crate::theme::meter)),
                 ),
                 Row::Note(note) => {
-                    group.add(text::caption(note).class(crate::theme::secondary_text()));
+                    group.add(text::body(note).class(crate::theme::secondary_text()));
                 }
                 Row::Toggle { label, value, .. } => group.add(
-                    settings::item::builder(label)
-                        .toggler(*value, move |value| Message::Toggle(index, value)),
+                    item(label).toggler(*value, move |value| Message::Toggle(index, value)),
                 ),
                 Row::Choice {
                     label,
                     options,
                     selected,
                     ..
-                } => group.add(settings::item(
-                    label,
-                    dropdown(options, *selected, move |choice| {
-                        Message::Choose(index, choice)
-                    }),
-                )),
+                } => group.add(item(label).control(dropdown(options, *selected, move |choice| {
+                    Message::Choose(index, choice)
+                }))),
                 Row::Text {
                     label,
                     value,
                     placeholder,
                     ..
-                } => group.add(settings::item(
-                    label,
-                    crate::widget::text_field(placeholder, self.drafts.get(&index).unwrap_or(value))
-                        .width(cosmic::iced::Length::Fixed(240.0))
+                } => group.add(
+                    item(label).control(
+                        crate::widget::text_field(
+                            placeholder,
+                            self.drafts.get(&index).unwrap_or(value),
+                        )
+                        .width(cosmic::iced::Length::Fixed(260.0))
                         .on_input(move |value| Message::Edit(index, value))
                         .on_submit(|_| Message::Apply),
-                )),
+                    ),
+                ),
             }
         }
+        page = page.push_maybe(group.finish());
         if !self.drafts.is_empty() {
-            group.bar.push(
-                crate::widget::suggested_button(fl!("apply"))
-                    .on_press_maybe((!self.busy).then_some(Message::Apply))
-                    .into(),
-            );
+            page = page.push(crate::widget::button_bar([crate::widget::suggested_button(
+                fl!("apply"),
+            )
+            .on_press_maybe((!self.busy).then_some(Message::Apply))
+            .into()]));
         }
-        page.push_maybe(group.finish())
-            .push_maybe(self.status.as_ref().map(|status| {
-                container(text::caption(status).class(crate::theme::secondary_text()))
-                    .padding([0, 4])
-            }))
-            .into()
+        page.push_maybe(self.outcome.as_ref().map(|outcome| match outcome {
+            Ok(text) => crate::widget::done(text),
+            Err(text) => crate::widget::notice(text),
+        }))
+        .into()
     }
 }
 
-/// A titled card followed by the buttons that act on it.
+/// A card and its title.
 #[derive(Default)]
 struct Group<'a> {
     heading: Option<&'a str>,
     card: Option<cosmic::widget::ListColumn<'a, Message>>,
-    bar: Vec<cosmic::Element<'a, Message>>,
 }
 
 impl<'a> Group<'a> {
@@ -374,18 +411,11 @@ impl<'a> Group<'a> {
     }
 
     fn finish(self) -> Option<cosmic::Element<'a, Message>> {
-        if self.card.is_none() && self.bar.is_empty() {
-            return None;
-        }
         Some(
-            column::with_capacity(3)
+            column::with_capacity(2)
                 .spacing(8)
-                .push_maybe(
-                    self.heading
-                        .map(|title| container(text::heading(title).size(13.0)).padding([0, 4])),
-                )
-                .push_maybe(self.card)
-                .push_maybe((!self.bar.is_empty()).then(|| crate::widget::button_bar(self.bar)))
+                .push_maybe(self.heading.map(crate::widget::heading))
+                .push(self.card?)
                 .into(),
         )
     }

@@ -63,9 +63,9 @@ pub trait Page<Message: Clone + 'static>: Downcast {
         Task::none()
     }
 
-    /// Alter the contents of the page's header view.
+    /// What else the page can do, below its sections.
     #[inline]
-    fn header_view(&self) -> Option<Element<'_, Message>> {
+    fn actions(&self) -> Option<Element<'_, Message>> {
         None
     }
 

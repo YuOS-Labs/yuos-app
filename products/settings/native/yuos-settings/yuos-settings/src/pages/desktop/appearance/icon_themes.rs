@@ -53,7 +53,7 @@ pub fn button(
             )
             .on_press(callback(id))
             .padding(spacing.space_xs)
-            .class(crate::theme::mode_card_button(selected)),
+            .class(crate::theme::choice_button(selected)),
         )
         .push(
             text::body(if name.len() > ICON_NAME_TRUNC {

@@ -6,15 +6,13 @@ use backend::{Battery, ConnectedDevice, PowerProfile};
 
 use crate::widget::text;
 use cosmic::Task;
-use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::widget::{column, row};
-use cosmic::iced::{self, Alignment, Length, stream};
+use cosmic::iced::{self, Alignment, stream};
 use cosmic::widget::{self, settings, space};
 use cosmic::{Apply, surface};
 use cosmic_config::{Config, ConfigGet, ConfigSet, CosmicConfigEntry};
 use cosmic_idle_config::CosmicIdleConfig;
 use futures::{SinkExt, StreamExt};
-use itertools::Itertools;
 use slab::Slab;
 use slotmap::SlotMap;
 use std::hash::Hash;
@@ -497,21 +495,30 @@ fn battery_info() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         .show_while::<Page>(|page| page.battery.is_present)
         .view::<Page>(move |_binder, page, section| {
-            let battery_icon = widget::icon::from_name(page.battery.icon_name.clone());
-            let remaining_time = page.battery.remaining_time();
-            let battery_label = text::body(if remaining_time.is_empty() {
-                format!("{:.0}%", page.battery.percent)
-            } else {
-                format!("{:.0}% ({})", page.battery.percent, remaining_time)
-            });
+            let charge = column![
+                row![
+                    text::title1(format!("{:.0}%", page.battery.percent)),
+                    space::horizontal(),
+                    text::body(page.battery.remaining_time()).class(crate::theme::secondary_text()),
+                ]
+                .align_y(Alignment::Center)
+                .spacing(6),
+                widget::meter(
+                    page.battery.percent as f32 / 100.0,
+                    20,
+                    if page.battery.percent < 10.0 && !page.battery.is_charging {
+                        crate::theme::empty_battery
+                    } else {
+                        crate::theme::battery
+                    },
+                ),
+            ]
+            .spacing(12)
+            .padding([8, 0]);
 
             let mut content = crate::widget::yuos_section()
                 .title(&section.title)
-                .add(
-                    row!(battery_icon, battery_label)
-                        .align_y(Alignment::Center)
-                        .spacing(cosmic::theme::active().cosmic().space_xxxs()),
-                );
+                .add(charge);
 
             if page.charge_status.supported && !page.charge_status.available_modes.is_empty() {
                 let selected = page.charge_status.mode.and_then(|mode| {
@@ -547,84 +554,31 @@ fn connected_devices() -> Section<crate::pages::Message> {
         .descriptions(descriptions)
         .show_while::<Page>(|page| !page.connected_devices.is_empty())
         .view::<Page>(move |_binder, page, section| {
-            let devices: Vec<cosmic::Element<'_, _>> = page
-                .connected_devices
+            page.connected_devices
                 .iter()
-                .map(|connected_device| {
-                    let battery_icon =
-                        widget::icon::from_name(connected_device.battery.icon_name.clone());
-
-                    let battery_percent_and_time = crate::widget::text(
-                        if connected_device.battery.remaining_duration.is_positive() {
-                            format!(
-                                "{}% - {}",
-                                connected_device.battery.percent,
-                                &connected_device.battery.remaining_time()
-                            )
+                .fold(
+                    crate::widget::yuos_section().title(&section.title),
+                    |list, device| {
+                        let battery = &device.battery;
+                        let remaining = battery.remaining_time();
+                        let charge = if remaining.is_empty() {
+                            format!("{:.0}%", battery.percent)
                         } else {
-                            format!("{}%", connected_device.battery.percent)
-                        },
-                    );
-                    widget::container(
-                        row!(
-                            widget::icon::from_name(connected_device.device_icon).size(48),
-                            column!(
-                                text::heading(&connected_device.model)
-                                    .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
-                                    .height(20.0)
-                                    .width(Length::Fill),
-                                row!(battery_icon, battery_percent_and_time)
-                                    .spacing(4)
-                                    .align_y(Alignment::Center),
-                            )
-                            .height(Length::Shrink)
-                        )
-                        .align_y(Alignment::Center)
-                        .spacing(16)
-                        .padding([8, 16])
-                        .width(Length::Fill)
-                        .height(Length::Fill),
-                    )
-                    .height(64.)
-                    .class(crate::theme::section_card())
-                    .into()
-                })
-                .collect();
-
-            widget::column::with_capacity(2)
-                .spacing(8)
-                .push(text::heading(&section.title))
-                .push(
-                    widget::column::with_capacity(devices.len())
-                        .extend(
-                            devices
-                                .into_iter()
-                                .chunks(2)
-                                .into_iter()
-                                .map(|mut device_row| {
-                                    cosmic::Element::from(
-                                        row!(
-                                            device_row.next().unwrap_or(space::horizontal().into()),
-                                            device_row.next().unwrap_or(space::horizontal().into()),
-                                        )
-                                        .spacing(8),
-                                    )
-                                }),
-                        )
-                        .spacing(8),
+                            format!("{:.0}% · {remaining}", battery.percent)
+                        };
+                        list.add(settings::item(
+                            &device.model,
+                            text::body(charge).class(crate::theme::secondary_text()),
+                        ))
+                    },
                 )
                 .into()
         })
 }
 
 fn profiles() -> Section<crate::pages::Message> {
-    crate::slab!(descriptions {
-        _power_desc = fl!("xdg-entry-power-comment");
-    });
-
     Section::default()
         .title(fl!("power-mode"))
-        .descriptions(descriptions)
         .view::<Page>(move |_binder, page, section| {
             let mut section = crate::widget::yuos_section()
                 .title(&section.title)

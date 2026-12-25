@@ -3,7 +3,7 @@
 use crate::app;
 use crate::widget::text;
 use cosmic::iced::{Alignment, Color, Length};
-use cosmic::widget::{self, button, column, container, row, settings};
+use cosmic::widget::{self, column, container, row, settings};
 use cosmic::{Apply, Element, Task};
 use slotmap::SlotMap;
 use std::fs;
@@ -471,17 +471,6 @@ fn preview_card<'a>(page: &'a Page) -> Element<'a, Message> {
         .into()
 }
 
-fn swatch_button<'a>(color: Color, selected: bool, msg: Message) -> Element<'a, Message> {
-    button::custom(widget::space().width(22).height(22))
-        .padding(0)
-        .selected(selected)
-        .class(crate::theme::color_swatch(color, selected))
-        .on_press(msg)
-        .width(Length::Fixed(22.0))
-        .height(Length::Fixed(22.0))
-        .into()
-}
-
 fn appearance_section() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
         appearance = fl!("im-appearance");
@@ -507,7 +496,7 @@ fn appearance_section() -> Section<crate::pages::Message> {
                 .enumerate()
                 .map(|(i, t)| {
                     let (r, g, b) = if dark_preview { t.swatch_dark } else { t.swatch_light };
-                    swatch_button(
+                    crate::widget::swatch(
                         Color::from_rgb8(r, g, b),
                         page.surface_idx == i,
                         Message::SurfaceSelected(i),
@@ -519,7 +508,7 @@ fn appearance_section() -> Section<crate::pages::Message> {
                 .iter()
                 .enumerate()
                 .map(|(i, a)| {
-                    swatch_button(
+                    crate::widget::swatch(
                         Color::from_rgb8(a.rgb.0, a.rgb.1, a.rgb.2),
                         page.accent_idx == i,
                         Message::AccentSelected(i),
@@ -531,45 +520,31 @@ fn appearance_section() -> Section<crate::pages::Message> {
                 .title(&section.title)
                 .add(preview_card(page))
                 .add(
-                    settings::item::builder(&descriptions[appearance]).control(
+                    settings::item::builder(&descriptions[appearance]).flex_control(
                         crate::widget::segmented_model(&page.appearance_model, Message::AppearanceSelected),
                     ),
                 )
                 .add(
                     settings::item::builder(&descriptions[surface]).flex_control(
-                        row::with_children(surface_swatches)
-                            .spacing(10)
-                            .align_y(Alignment::Center),
+                        crate::widget::swatches(surface_swatches, Some(page.surface_idx)),
                     ),
                 )
                 .add(
                     settings::item::builder(&descriptions[highlight]).flex_control(
-                        row::with_children(accent_swatches)
-                            .spacing(10)
-                            .align_y(Alignment::Center),
+                        crate::widget::swatches(accent_swatches, Some(page.accent_idx)),
                     ),
                 )
                 .add(
-                    settings::item::builder(&descriptions[layout]).control(
+                    settings::item::builder(&descriptions[layout]).flex_control(
                         crate::widget::segmented_model(&page.layout_model, Message::LayoutSelected),
                     ),
                 )
                 .add(
                     settings::item::builder(&descriptions[font_size]).flex_control({
-                        let slider = widget::slider(10..=20, page.font_size, Message::FontSizeChanged)
-                            .width(Length::Fill)
-                            .apply(container)
-                            .max_width(220);
-
-                        row::with_capacity(2)
-                            .align_y(Alignment::Center)
-                            .spacing(8)
-                            .push(
-                                text::body(format!("{}", page.font_size))
-                                    .width(Length::Fixed(24.0))
-                                    .align_x(Alignment::Center),
-                            )
-                            .push(slider)
+                        crate::widget::level(
+                            format!("{}", page.font_size),
+                            widget::slider(10..=20, page.font_size, Message::FontSizeChanged),
+                        )
                     }),
                 )
                 .apply(Element::from)
@@ -597,24 +572,14 @@ fn behavior_section() -> Section<crate::pages::Message> {
                 .title(&section.title)
                 .add(
                     settings::item::builder(&descriptions[page_size]).flex_control({
-                        let slider = widget::slider(3..=9, page.page_size, Message::PageSizeChanged)
-                            .width(Length::Fill)
-                            .apply(container)
-                            .max_width(220);
-
-                        row::with_capacity(2)
-                            .align_y(Alignment::Center)
-                            .spacing(8)
-                            .push(
-                                text::body(format!("{}", page.page_size))
-                                    .width(Length::Fixed(24.0))
-                                    .align_x(Alignment::Center),
-                            )
-                            .push(slider)
+                        crate::widget::level(
+                            format!("{}", page.page_size),
+                            widget::slider(3..=9, page.page_size, Message::PageSizeChanged),
+                        )
                     }),
                 )
                 .add(
-                    settings::item::builder(&descriptions[share_state]).control(
+                    settings::item::builder(&descriptions[share_state]).flex_control(
                         crate::widget::segmented_model(&page.share_state_model, Message::ShareStateSelected),
                     ),
                 )
