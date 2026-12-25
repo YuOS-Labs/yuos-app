@@ -1,6 +1,6 @@
 :root {
-  --ground: #161618;
-  --sheet: #1f1f22;
+  --ground: #131315;
+  --sheet: #1d1d20;
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --faint: #71717a;
@@ -8,12 +8,12 @@
   --wash: #ffffff0f;
   --wash-strong: #ffffff1a;
   --segment: #4a4a50;
-  --accent: #0a84ff;
-  --accent-hover: #0073e6;
+  --accent: #005cfe;
+  --accent-hover: #1a6cfe;
   --accent-ink: #fff;
-  --accent-wash: #0a84ff29;
-  --link: #6cb6ff;
-  --focus: #0a84ff;
+  --accent-wash: #005cfe3d;
+  --link: #5e9bff;
+  --focus: #5e9bff;
   --error: #ff7b80;
   --backdrop: #0006;
   --shadow: 0 10px 48px #0008;
@@ -32,11 +32,11 @@
   --wash: #18181b0b;
   --wash-strong: #18181b14;
   --segment: #fff;
-  --accent: #0a84ff;
+  --accent: #005cfe;
   --accent-ink: #fff;
-  --accent-wash: #0a84ff12;
-  --link: #0a6fd6;
-  --focus: #0a84ff;
+  --accent-wash: #005cfe12;
+  --link: #005cfe;
+  --focus: #005cfe;
   --error: #d13438;
   --backdrop: #00000047;
   --shadow: 0 10px 48px #0000001f;

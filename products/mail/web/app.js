@@ -70,7 +70,7 @@ YuOsApp.ready.then((app) => {
     if (item.id !== EVERY) return avatar(item.name || item.email, item.email || item.id);
     const element = avatar("", "");
     element.replaceChildren(icon("inbox"));
-    element.style.cssText = "--tint:#0a84ff24;--tint-ink:#0a84ff;--tint-dark:#0a84ff33;--tint-ink-dark:#0a84ff";
+    element.style.cssText = "--tint:#005cfe1f;--tint-ink:#005cfe;--tint-dark:#005cfe52;--tint-ink-dark:#5e9bff";
     return element;
   }
 

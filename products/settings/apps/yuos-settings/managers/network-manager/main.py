@@ -154,7 +154,7 @@ def widget_status() -> dict:
         "title": localized("Network"),
         "detail": localized(online.get(current["connectivity"], "Connection unknown")),
         "symbol": "wifi" if enabled else "wifi_off",
-        "tint": "#0a84ff",
+        "tint": "#005cfe",
         "actions": [{"id": "wifi", "arguments": {"state": "off" if enabled else "on"}}],
         "refresh_seconds": 60,
     }

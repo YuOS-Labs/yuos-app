@@ -2,29 +2,29 @@
   color-scheme: light;
   --bg: #fff;
   --panel: #fff;
-  --line: #dddfe3;
-  --text: #1d1d1f;
-  --muted: #606068;
-  --accent: #0071e3;
-  --selected: #076bcf;
-  --side: rgb(226 236 246 / .82);
-  --side-active: rgb(92 112 138 / .15);
-  --row-alt: #f6f7f9;
+  --line: #00000017;
+  --text: #17181c;
+  --muted: #5f626b;
+  --accent: #005cfe;
+  --selected: #005cfe;
+  --side: #fff;
+  --side-active: #00000012;
+  --row-alt: #f7f7f8;
   --danger: #bc0020;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #191c22;
-  --panel: #20242c;
-  --line: #3c414d;
-  --text: #edf0f5;
-  --muted: #a7afbe;
-  --accent: #7ab7ff;
-  --selected: #125ab0;
-  --side: rgb(42 54 71 / .84);
-  --side-active: rgb(170 201 235 / .15);
-  --row-alt: #20242b;
+  --bg: #131315;
+  --panel: #1d1d20;
+  --line: #ffffff1c;
+  --text: #f3f3f5;
+  --muted: #acadb5;
+  --accent: #5e9bff;
+  --selected: #005cfe;
+  --side: #131315;
+  --side-active: #ffffff1c;
+  --row-alt: #1a1a1c;
   --danger: #ff9ca9;
 }
 
@@ -36,7 +36,7 @@ h2 { font-size: 13px; font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
 .clipboard-shell { display: grid; grid-template-columns: clamp(168px, 21vw, 248px) minmax(0, 1fr); min-height: 100vh; }
 main { padding: 0; display: flex; flex-direction: column; min-width: 0; }
-.sidebar { display: flex; flex-direction: column; gap: 14px; padding: 16px 10px 10px; background: var(--side); backdrop-filter: blur(16px); border-inline-end: 1px solid var(--line); }
+.sidebar { display: flex; flex-direction: column; gap: 14px; padding: 16px 10px 10px; background: var(--side); border-inline-end: 1px solid var(--line); }
 .brand { padding-inline: 8px; font-weight: 600; }
 .sidebar h2 { margin: 0 8px 4px; color: var(--muted); font-size: 11.5px; }
 .sidebar button, .sidebar-current { display: flex; align-items: center; justify-content: flex-start; gap: 7px; width: 100%; min-height: 28px; padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: var(--text); text-align: start; }

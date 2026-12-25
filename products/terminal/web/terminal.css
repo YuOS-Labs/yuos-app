@@ -10,11 +10,11 @@
   --field: #fff;
   --field-line: rgba(0, 0, 0, .18);
   --hover: rgba(0, 0, 0, .05);
-  --stripe: #f6f7f9;
-  --accent: #0a84ff;
-  --accent-strong: #0071e3;
-  --sidebar: rgba(226, 236, 246, .82);
-  --icon: #1f7ae0;
+  --stripe: #f7f7f8;
+  --accent: #005cfe;
+  --accent-strong: #004fdb;
+  --sidebar: #fff;
+  --icon: #005cfe;
   --tool: #4a4a4f;
   --danger: #d70015;
   --ok: #1c7a33;
@@ -22,19 +22,19 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #1e1f22;
+  --bg: #131315;
   --text: #f2f2f5;
   --text-2: #a6a6ad;
   --text-3: #75757c;
   --hair: rgba(255, 255, 255, .1);
-  --field: #2a2b2f;
+  --field: #1d1d20;
   --field-line: rgba(255, 255, 255, .16);
   --hover: rgba(255, 255, 255, .07);
   --stripe: rgba(255, 255, 255, .04);
-  --accent: #0a84ff;
-  --accent-strong: #0a84ff;
-  --sidebar: rgba(44, 48, 56, .86);
-  --icon: #4ba1ff;
+  --accent: #005cfe;
+  --accent-strong: #1a6cfe;
+  --sidebar: #131315;
+  --icon: #5e9bff;
   --tool: #c7c7cc;
   --danger: #ff5a5f;
   --ok: #4cd16f;

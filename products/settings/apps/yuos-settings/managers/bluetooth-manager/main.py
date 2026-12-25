@@ -159,7 +159,7 @@ def widget_devices() -> dict:
         "title": localized("Bluetooth"),
         "detail": localized("No adapter"),
         "symbol": "bluetooth",
-        "tint": "#0a84ff",
+        "tint": "#005cfe",
         "refresh_seconds": 60,
     }
     if adapter:

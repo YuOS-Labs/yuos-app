@@ -1211,7 +1211,7 @@ def widget_unread() -> dict:
         "title": localized("Unread mail"),
         "detail": localized("{count} unread", count=count) if count else localized("Inbox zero"),
         "symbol": "mail",
-        "tint": "#0a84ff",
+        "tint": "#005cfe",
         "items": [
             {
                 "title": (message["subject"] or localized("(no subject)"))[:120],
