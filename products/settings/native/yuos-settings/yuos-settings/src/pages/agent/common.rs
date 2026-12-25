@@ -133,6 +133,8 @@ pub struct ProviderEntry {
     #[serde(default)]
     pub needs_credential: bool,
     #[serde(default)]
+    pub chatgpt_plan: bool,
+    #[serde(default)]
     pub default_env: String,
     #[serde(default)]
     pub default_model: String,
@@ -273,16 +275,18 @@ pub enum KeyMode {
     Stored,
     /// Don't store anything; have the kernel read from an env var at runtime.
     EnvVar,
+    ChatGpt,
     /// Provider doesn't need a credential at all (e.g. edge TTS, local
     /// embeddings). Form is read-only.
     NotRequired,
 }
 
 impl KeyMode {
-    pub const PICKER: [KeyMode; 2] = [KeyMode::Stored, KeyMode::EnvVar];
+    pub const PICKER: [KeyMode; 3] = [KeyMode::Stored, KeyMode::EnvVar, KeyMode::ChatGpt];
 
     pub fn label(self) -> String {
         match self {
+            KeyMode::ChatGpt => "ChatGPT".into(),
             KeyMode::Stored => crate::fl!("agent-key-mode-stored"),
             KeyMode::EnvVar => crate::fl!("agent-key-mode-env"),
             KeyMode::NotRequired => crate::fl!("agent-key-mode-none"),
@@ -307,6 +311,7 @@ pub struct State {
     pub env_var_input: String,
     pub key_mode: KeyMode,
     chatgpt: chatgpt::Probe,
+    plan: chatgpt::Plan,
     /// Live values for the selected provider's `extra_fields`, keyed by
     /// `ExtraField.key` (e.g. "base_url" → Azure endpoint URL).
     /// Cleared when the user switches provider.
@@ -381,6 +386,7 @@ impl State {
             env_var_input: String::new(),
             key_mode: KeyMode::Stored,
             chatgpt: chatgpt::Probe::default(),
+            plan: chatgpt::Plan::default(),
             extra_field_values: std::collections::HashMap::new(),
             oauth_device: None,
             oauth_polling: false,
@@ -410,6 +416,23 @@ impl State {
                 .is_some_and(|p| p.name == "openai" && p.available)
     }
 
+    fn supports_plan(&self) -> bool {
+        self.shows_chatgpt_account() && self.selected_provider().is_some_and(|p| p.chatgpt_plan)
+    }
+
+    fn plan_task<F>(&mut self, action: chatgpt::Action, wrap: F) -> Task<pages::Message>
+    where
+        F: Fn(Message) -> pages::Message + Send + Sync + 'static,
+    {
+        if !self.supports_plan() || self.key_mode != KeyMode::ChatGpt || self.plan.pending.is_some() {
+            return Task::none();
+        }
+        let generation = self.plan.begin(action);
+        Task::future(async move {
+            wrap(Message::PlanLoaded(generation, chatgpt::request(action).await))
+        })
+    }
+
     fn refresh_chatgpt<F>(&mut self, wrap: F) -> Task<pages::Message>
     where
         F: Fn(Message) -> pages::Message + Send + Sync + 'static,
@@ -432,6 +455,9 @@ impl State {
         let (Some(status), Some(provider)) = (&self.status, self.selected_provider()) else {
             return false;
         };
+        if self.key_mode == KeyMode::ChatGpt {
+            return status.provider != "chatgpt" || self.plan.model() != Some(status.model.as_str());
+        }
         if provider.name != status.provider {
             return true;
         }
@@ -667,6 +693,9 @@ impl State {
     }
 
     pub fn selected_model_name(&self) -> String {
+        if self.key_mode == KeyMode::ChatGpt {
+            return self.plan.model().unwrap_or_default().into();
+        }
         if let Some(provider) = self.selected_provider() {
             if provider.is_oauth_device() {
                 if let Some(idx) = self.model_idx {
@@ -708,6 +737,8 @@ impl State {
             .map(|s| s.provider.as_str())
             .unwrap_or("");
 
+        let using_plan = self.modality == Modality::Llm && status_provider == "chatgpt";
+        let status_provider = if using_plan { "openai" } else { status_provider };
         let keep_oauth_selection = self.oauth_signed_in
             && self
                 .provider_idx
@@ -799,7 +830,12 @@ impl State {
             if !provider.needs_credential {
                 self.key_mode = KeyMode::NotRequired;
             } else if let Some(status) = &self.status {
-                if status.api_key_env.is_some() {
+                if using_plan && provider.chatgpt_plan && provider.name == "openai" {
+                    self.key_mode = KeyMode::ChatGpt;
+                    self.model_idx = provider.models.iter().position(|m| m.name == provider.default_model);
+                    self.custom_model_active = false;
+                    self.custom_model.clear();
+                } else if status.api_key_env.is_some() {
                     self.key_mode = KeyMode::EnvVar;
                     if let Some(env) = &status.api_key_env {
                         self.env_var_input = env.clone();
@@ -841,6 +877,26 @@ impl State {
         F: Fn(Message) -> pages::Message + Send + Sync + Clone + 'static,
     {
         match msg {
+            Message::PlanAction(action) => return self.plan_task(action, wrap),
+            Message::PlanLoaded(generation, report) => {
+                if self.supports_plan() && self.key_mode == KeyMode::ChatGpt && generation == self.plan.generation {
+                    let saved = self.status.as_ref().filter(|s| s.provider == "chatgpt")
+                        .map(|s| s.model.as_str());
+                    self.plan.finish(generation, report, saved);
+                    if let Some(status) = self.status.as_mut().filter(|s| s.provider == "chatgpt") {
+                        status.ready = self.plan.models.iter().any(|m| m.name == status.model);
+                    }
+                }
+            }
+            Message::PlanModel(index) => {
+                if self.key_mode == KeyMode::ChatGpt && index < self.plan.models.len() {
+                    self.plan.selected = Some(index);
+                    self.last_test = None;
+                }
+            }
+            Message::ManageUsage => {
+                let _ = Command::new("/usr/bin/xdg-open").arg("https://chatgpt.com/settings/usage").spawn();
+            }
             Message::RefreshChatgpt => {
                 if self.shows_chatgpt_account() && self.chatgpt.account != Account::Checking {
                     return self.refresh_chatgpt(wrap);
@@ -865,8 +921,12 @@ impl State {
                         }
                     }
                 }
+                self.plan.clear();
                 self.seed_from_loaded();
                 self.busy = false;
+                if self.key_mode == KeyMode::ChatGpt {
+                    return self.plan_task(chatgpt::Action::Refresh, wrap);
+                }
                 if self.shows_chatgpt_account() {
                     return self.refresh_chatgpt(wrap);
                 }
@@ -897,6 +957,7 @@ impl State {
                 }
             }
             Message::ProviderSelected(idx) => {
+                self.plan.clear();
                 self.provider_idx = Some(idx);
                 self.custom_model_active = false;
                 self.custom_model.clear();
@@ -1001,7 +1062,19 @@ impl State {
             }
             Message::KeyModeSelected(mode) => {
                 if self.selected_provider().is_some_and(|p| p.needs_credential) {
+                    if mode == self.key_mode || (mode == KeyMode::ChatGpt && !self.supports_plan()) {
+                        return Task::none();
+                    }
+                    self.plan.clear();
                     self.key_mode = mode;
+                    self.last_test = None;
+                    self.last_apply = None;
+                    if mode == KeyMode::ChatGpt {
+                        return self.plan_task(chatgpt::Action::Refresh, wrap);
+                    }
+                    if self.shows_chatgpt_account() {
+                        return self.refresh_chatgpt(wrap);
+                    }
                 }
             }
             Message::ExtraFieldInput(key, value) => {
@@ -1382,6 +1455,15 @@ impl State {
     fn build_apply_args(&self) -> Option<ApplyArgs> {
         let provider = self.selected_provider()?;
         let model = self.selected_model_name();
+        if self.key_mode == KeyMode::ChatGpt {
+            return (self.supports_plan() && self.plan.pending.is_none() && !model.is_empty())
+                .then(|| ApplyArgs {
+                    provider: "chatgpt".into(),
+                    model,
+                    credential: CredentialArg::None,
+                    extras: Vec::new(),
+                });
+        }
         let credential = if provider.is_oauth_device() {
             // OAuth providers establish their credential out-of-band via
             // `oauth-poll`. The kernel re-reads it on `apply` so the
@@ -1402,7 +1484,7 @@ impl State {
                     }
                     CredentialArg::Env(self.env_var_input.clone())
                 }
-                KeyMode::NotRequired => CredentialArg::None,
+                KeyMode::NotRequired | KeyMode::ChatGpt => CredentialArg::None,
             }
         } else {
             CredentialArg::None
@@ -1462,6 +1544,10 @@ impl State {
 pub enum Message {
     LoadDone(Loaded),
     RefreshChatgpt,
+    PlanAction(chatgpt::Action),
+    PlanLoaded(u64, chatgpt::ReportResult),
+    PlanModel(usize),
+    ManageUsage,
     ChatgptLoaded(u64, Account),
     ProviderSelected(usize),
     ModelSelected(usize),
@@ -1893,6 +1979,7 @@ fn provider_name(id: &str, modality: Modality) -> String {
     match id {
         "local" | "qwen3-local" | "system-one-local" => crate::fl!("agent-provider-local"),
         "openai" => "OpenAI".to_string(),
+        "chatgpt" => "ChatGPT".to_string(),
         "anthropic" => "Anthropic".to_string(),
         "copilot" => "GitHub Copilot".to_string(),
         "azure" => "Azure OpenAI".to_string(),
@@ -2075,8 +2162,15 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
             }
             return rows;
         }
-        if state.shows_chatgpt_account() {
-            rows.push(chatgpt_account_view(&state.chatgpt.account));
+        if state.key_mode == KeyMode::ChatGpt && state.supports_plan() {
+            if !state.plan.labels.is_empty() {
+                rows.push(form_row(crate::fl!("agent-model"),
+                    dropdown(&state.plan.labels, state.plan.selected, Message::PlanModel)
+                        .padding([3, 6]).text_size(13.0).into()));
+            }
+            rows.push(authentication_row(state));
+            rows.extend(plan_rows(&state.plan));
+            return rows;
         }
         let is_local = state.is_local_provider_selected();
         let dropdown_visible = if provider.is_oauth_device() {
@@ -2134,15 +2228,10 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
         if provider.is_oauth_device() {
             rows.push(oauth_credential_view(state));
         } else if provider.needs_credential {
-            let mode_idx = match state.key_mode {
-                KeyMode::Stored => Some(0usize),
-                KeyMode::EnvVar => Some(1usize),
-                KeyMode::NotRequired => None,
-            };
-            let mode_control = radio_picker(&state.mode_labels, mode_idx, |idx| {
-                Message::KeyModeSelected(KeyMode::PICKER[idx])
-            });
-            rows.push(form_row(crate::fl!("agent-key-mode"), mode_control));
+            rows.push(authentication_row(state));
+            if state.shows_chatgpt_account() {
+                rows.push(chatgpt_account_view(&state.chatgpt.account));
+            }
 
             match state.key_mode {
                 KeyMode::Stored => {
@@ -2166,7 +2255,7 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
                         env_input.apply(Element::from),
                     ));
                 }
-                KeyMode::NotRequired => {}
+                KeyMode::NotRequired | KeyMode::ChatGpt => {}
             }
         }
 
@@ -2195,6 +2284,52 @@ fn configuration_rows(state: &State) -> Vec<Element<'_, Message>> {
         }
     }
 
+    rows
+}
+
+fn authentication_row(state: &State) -> Element<'_, Message> {
+    let count = if state.supports_plan() { 3 } else { 2 };
+    let selected = KeyMode::PICKER.iter().position(|mode| *mode == state.key_mode);
+    let label = if state.supports_plan() { crate::fl!("agent-authentication") } else { crate::fl!("agent-key-mode") };
+    form_row(label, radio_picker(&state.mode_labels[..count], selected, |idx| {
+        Message::KeyModeSelected(KeyMode::PICKER[idx])
+    }))
+}
+
+fn plan_rows(plan: &chatgpt::Plan) -> Vec<Element<'_, Message>> {
+    use chatgpt::Action;
+    let mut rows = Vec::new();
+    let status = match (&plan.pending, &plan.account) {
+        (Some(Action::Login), _) => crate::fl!("agent-plan-browser"),
+        (Some(_), _) | (_, Account::Checking) => crate::fl!("agent-chatgpt-checking"),
+        (_, Account::SignedIn(Some(email))) => email.clone(),
+        (_, Account::SignedIn(None)) => crate::fl!("agent-plan-active"),
+        (_, Account::SignedOut) => crate::fl!("agent-plan-signed-out"),
+        _ => crate::fl!("agent-plan-error"),
+    };
+    rows.push(form_row(crate::fl!("agent-plan-account"), text::body(status).size(13.0).into()));
+    if plan.pending.is_none() {
+        let refresh = crate::widget::standard_button(crate::fl!("yuos-settings-refresh"))
+            .on_press(Message::PlanAction(Action::Refresh));
+        if matches!(plan.account, Account::SignedIn(_)) {
+            let usage = crate::widget::standard_button(crate::fl!("agent-plan-usage"))
+                .on_press(Message::ManageUsage);
+            let logout = crate::widget::standard_button(crate::fl!("agent-oauth-sign-out"))
+                .on_press(Message::PlanAction(Action::Logout));
+            rows.push(form_row(crate::fl!("agent-plan-active"),
+                row::with_capacity(3).spacing(6).push(usage).push(refresh).push(logout).into()));
+            if plan.selected.is_none() {
+                rows.push(crate::widget::notice(crate::fl!("agent-plan-select")));
+            }
+        } else {
+            let login = crate::widget::suggested_button(crate::fl!("agent-plan-login"))
+                .on_press(Message::PlanAction(Action::Login));
+            rows.push(crate::widget::button_bar([refresh.into(), login.into()]));
+        }
+        if plan.unconfirmed {
+            rows.push(crate::widget::notice(crate::fl!("agent-plan-revoke")));
+        }
+    }
     rows
 }
 
@@ -2291,7 +2426,8 @@ fn actions_view(state: &State) -> Element<'_, Message> {
         && !state
             .local_models
             .is_model_installed(&state.selected_model_name());
-    let blocked = provider_unavailable || local_missing;
+    let blocked = provider_unavailable || local_missing
+        || (state.key_mode == KeyMode::ChatGpt && (state.plan.pending.is_some() || state.plan.model().is_none()));
 
     let buttons = crate::widget::button_bar([
         crate::widget::destructive_button(crate::fl!("agent-reset"))
@@ -2375,5 +2511,34 @@ mod chatgpt_tests {
         assert!(state.shows_chatgpt_account());
         state.modality = Modality::Tts;
         assert!(!state.shows_chatgpt_account());
+    }
+}
+
+#[cfg(test)]
+mod plan_tests {
+    use super::*;
+
+    #[test]
+    fn plan_saves_slug_without_key_or_endpoint() {
+        let mut state = State::new(Modality::Llm);
+        state.providers = Some(serde_json::from_str(
+            r#"{"providers":[{"name":"openai","chatgpt_plan":true,"needs_credential":true}]}"#,
+        ).unwrap());
+        state.status = Some(Status { provider: "chatgpt".into(), model: "selected".into(), ..Default::default() });
+        state.seed_from_loaded();
+        assert_eq!(state.key_mode, KeyMode::ChatGpt);
+        assert!(state.build_apply_args().is_none());
+        state.plan.models.push(chatgpt::Model { name: "selected".into(), label: "Display".into() });
+        state.plan.selected = Some(0);
+        state.api_key_input = "unused".into();
+        state.extra_field_values.insert("base_url".into(), "https://example.org".into());
+        let args = state.build_apply_args().unwrap();
+        assert_eq!(args.provider, "chatgpt");
+        assert_eq!(args.model, "selected");
+        assert!(matches!(args.credential, CredentialArg::None));
+        assert!(args.extras.is_empty());
+        assert!(!state.has_unsaved_changes());
+        state.key_mode = KeyMode::Stored;
+        assert!(state.has_unsaved_changes());
     }
 }

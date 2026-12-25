@@ -252,6 +252,11 @@ The native OpenAI text page queries the optional Yu OS helper
 `/usr/local/bin/yuos-openai-account --show-email` on entry, selection or manual
 refresh. This read-only ChatGPT identity stays separate from API credentials,
 provider readiness and MCP output.
+When OpenAI advertises `chatgpt_plan`, the ChatGPT authentication option uses
+`yu agent setup text chatgpt-login`, `chatgpt-models` and `chatgpt-logout`.
+The OS handles browser authorization and token storage. Settings receives
+account metadata and available models, then saves the selected slug with
+provider `chatgpt`. Test connection probes the saved model through Yu OS.
 `appearance-manager` writes `com.yuos.Theme.Mode` and sets wallpapers with
 `yuos-settings --set-wallpaper`. `time-manager` uses timedated and
 `power-manager` adds power profiles and lock. `apps-manager` lists installed

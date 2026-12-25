@@ -147,3 +147,150 @@ mod tests {
         assert_eq!(probe.account, Account::Checking);
     }
 }
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Action {
+    Login,
+    Refresh,
+    Logout,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct Model {
+    pub name: String,
+    pub label: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Plan {
+    pub generation: u64,
+    pub pending: Option<Action>,
+    pub account: Account,
+    pub models: Vec<Model>,
+    pub labels: Vec<String>,
+    pub selected: Option<usize>,
+    pub unconfirmed: bool,
+}
+
+impl Plan {
+    pub fn clear(&mut self) {
+        *self = Self {
+            generation: self.generation.wrapping_add(1),
+            ..Self::default()
+        };
+    }
+
+    pub fn model(&self) -> Option<&str> {
+        self.models.get(self.selected?).map(|m| m.name.as_str())
+    }
+
+    pub fn begin(&mut self, action: Action) -> u64 {
+        self.generation = self.generation.wrapping_add(1);
+        self.pending = Some(action);
+        self.generation
+    }
+
+    pub fn finish(&mut self, generation: u64, report: ReportResult, saved: Option<&str>) {
+        if generation != self.generation || self.pending.is_none() {
+            return;
+        }
+        self.pending = None;
+        let preferred = self.model().or(saved);
+        self.selected = match preferred {
+            Some(id) => report.models.iter().position(|m| m.name == id),
+            None => (!report.models.is_empty()).then_some(0),
+        };
+        self.labels = report.models.iter().map(|m| m.label.clone()).collect();
+        self.models = report.models;
+        self.account = report.account;
+        self.unconfirmed = report.unconfirmed;
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ReportResult {
+    pub account: Account,
+    pub models: Vec<Model>,
+    pub unconfirmed: bool,
+}
+
+fn plan_report(bytes: &[u8]) -> ReportResult {
+    #[derive(Deserialize)]
+    struct Catalog {
+        #[serde(default)]
+        models: Vec<Model>,
+        revoked: Option<bool>,
+    }
+    let mut account = parse(true, bytes);
+    let mut models = Vec::new();
+    let mut unconfirmed = false;
+    if let Ok(doc) = serde_json::from_slice::<Catalog>(bytes) {
+        unconfirmed = doc.revoked == Some(false);
+        if matches!(account, Account::SignedIn(_)) {
+            models = doc.models;
+        }
+    }
+    if matches!(account, Account::SignedIn(_)) && models.is_empty() {
+        account = Account::Unavailable;
+    }
+    ReportResult {
+        account,
+        models,
+        unconfirmed,
+    }
+}
+
+pub async fn request(action: Action) -> ReportResult {
+    let command = match action {
+        Action::Login => "chatgpt-login",
+        Action::Refresh => "chatgpt-models",
+        Action::Logout => "chatgpt-logout",
+    };
+    let mut child = Command::new("/usr/local/bin/yu");
+    child
+        .args(["agent", "setup", "text", command])
+        .env_remove("YUOS_DATA_DIR")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    match timeout(
+        Duration::from_secs(if action == Action::Login { 260 } else { 50 }),
+        child.output(),
+    )
+    .await
+    {
+        Ok(Ok(out)) if out.status.success() => plan_report(&out.stdout),
+        _ => plan_report(&[]),
+    }
+}
+
+#[cfg(test)]
+mod plan_tests {
+    use super::*;
+    #[test]
+    fn catalog_and_generation_are_bound_to_selection() {
+        let mut plan = Plan::default();
+        let stale = plan.begin(Action::Login);
+        plan.clear();
+        let current = plan.begin(Action::Refresh);
+        let catalog = || {
+            plan_report(br#"{"status":"signed_in","models":[{"name":"slug","label":"Display"}]}"#)
+        };
+        plan.finish(stale, catalog(), None);
+        assert!(plan.model().is_none());
+        plan.finish(current, catalog(), Some("retired"));
+        assert!(plan.model().is_none());
+        assert_eq!(plan.labels, ["Display"]);
+        let next = plan.begin(Action::Login);
+        plan.finish(next, catalog(), None);
+        assert_eq!(plan.model(), Some("slug"));
+        let logout = plan.begin(Action::Logout);
+        plan.finish(
+            logout,
+            plan_report(br#"{"status":"signed_out","revoked":false}"#),
+            None,
+        );
+        assert!(plan.model().is_none());
+        assert!(plan.unconfirmed);
+    }
+}
