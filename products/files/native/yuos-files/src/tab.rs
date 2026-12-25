@@ -850,18 +850,28 @@ fn get_desktop_file_icon(path: &Path) -> Option<String> {
     entry.icon().map(str::to_string)
 }
 
-/// Creates an icon handle from a desktop file's Icon field value.
-/// Supports both icon names (looked up in theme) and absolute paths (used directly).
+/// Resolve an exact themed icon before trying Flatpak exports or generic names.
 fn desktop_icon_handle(icon: &str, size: u16) -> widget::icon::Handle {
-    let icon_path = Path::new(icon);
-    if icon_path.is_absolute() && icon_path.exists() {
-        widget::icon::from_path(icon_path.to_path_buf())
-    } else {
-        widget::icon::from_name(icon)
-            .prefer_svg(true)
-            .size(size)
-            .handle()
+    let path = Path::new(icon);
+    if path.is_absolute() {
+        if path.is_file() {
+            return widget::icon::from_path(path.to_path_buf());
+        }
+    } else if !icon.is_empty() {
+        let named = widget::icon::from_name(icon).prefer_svg(true).size(size);
+        if let Some(path) = named
+            .clone()
+            .fallback(None)
+            .path()
+            .or_else(|| crate::applications::flatpak_icon(icon, size))
+            .or_else(|| named.path())
+        {
+            return widget::icon::from_path(path);
+        }
     }
+    widget::icon::from_name("application-x-executable")
+        .size(size)
+        .handle()
 }
 
 fn display_name_for_file(path: &Path, name: &str, get_from_gvfs: bool, is_desktop: bool) -> String {

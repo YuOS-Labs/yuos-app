@@ -8,11 +8,46 @@ use std::path::{Component, Path, PathBuf};
 use std::{env, fs};
 use walkdir::WalkDir;
 
+fn data_home() -> PathBuf {
+    crate::gui_user_path(dirs::data_dir()).unwrap_or_else(|| crate::home_dir().join(".local/share"))
+}
+
+fn flatpak_exports(home: &Path) -> [PathBuf; 2] {
+    [
+        home.join("flatpak/exports/share"),
+        PathBuf::from("/var/lib/flatpak/exports/share"),
+    ]
+}
+
+/// Flatpak exports can be absent from the GUI process's XDG icon search path.
+/// Check the same roots as Applications, including installs made after startup.
+pub(crate) fn flatpak_icon(name: &str, size: u16) -> Option<PathBuf> {
+    exported_icon(&flatpak_exports(&data_home()), name, size)
+}
+
+fn exported_icon(roots: &[PathBuf], name: &str, size: u16) -> Option<PathBuf> {
+    if Path::new(name).file_name() != Some(OsStr::new(name)) {
+        return None;
+    }
+    // Prefer a PNG large enough to downscale, then the largest smaller size.
+    let mut sizes = [16_u16, 22, 24, 32, 48, 64, 96, 128, 256, 512];
+    sizes.sort_unstable_by_key(|&n| (n < size, n.abs_diff(size)));
+    roots.iter().find_map(|root| {
+        let theme = root.join("icons/hicolor");
+        let svg = theme.join("scalable/apps").join(format!("{name}.svg"));
+        std::iter::once(svg)
+            .chain(
+                sizes
+                    .iter()
+                    .map(|n| theme.join(format!("{n}x{n}/apps/{name}.png"))),
+            )
+            .find(|path| path.metadata().is_ok_and(|m| m.is_file() && m.len() > 0))
+    })
+}
+
 pub(crate) fn prepare_directory() -> io::Result<PathBuf> {
-    let data_home = crate::gui_user_path(dirs::data_dir())
-        .unwrap_or_else(|| crate::home_dir().join(".local/share"));
-    let user_flatpak_exports = data_home.join("flatpak/exports/share");
-    let system_flatpak_exports = PathBuf::from("/var/lib/flatpak/exports/share");
+    let data_home = data_home();
+    let [user_flatpak_exports, system_flatpak_exports] = flatpak_exports(&data_home);
     let mut data_dirs = vec![data_home, user_flatpak_exports];
     let configured_data_dirs = env::var_os("XDG_DATA_DIRS")
         .map(|paths| {
@@ -150,4 +185,12 @@ fn create_symlink(source: &Path, destination: &Path) -> io::Result<()> {
 #[cfg(windows)]
 fn create_symlink(source: &Path, destination: &Path) -> io::Result<()> {
     std::os::windows::fs::symlink_file(source, destination)
+}
+
+#[cfg(test)]
+mod tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/test/unit/applications.rs"
+    ));
 }
