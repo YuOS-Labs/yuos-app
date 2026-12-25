@@ -36,7 +36,7 @@ def test_original_default_graph_and_nested_workspace(tmp_path):
         "packagekit", "single-instance", "wgpu", "wayland", "xdg-portal",
     ]
     assert cargo["dependencies"]["libcosmic"]["git"] == "https://github.com/pop-os/libcosmic.git"
-    assert "patch" not in cargo
+    assert cargo["patch"]["https://github.com/pop-os/libcosmic"]["libcosmic"]["path"] == str(tmp_path / "platform/desktop/toolkit")
     for library in ("yuos-sdk",):
         assert cargo["dependencies"][library]["path"] == str(tmp_path / "platform" / library / "rust")
     assert (output / "Cargo.lock").read_bytes() == (NATIVE / "Cargo.lock").read_bytes()
