@@ -79,7 +79,9 @@ each change immediately. Desktop behaviour is written to the shell's
 
 The default themes in `resources/default_schema` fill windows with plain white
 and neutral grey. A saved theme that still has the blue of earlier versions is
-built again with these when Settings starts; other colours are kept.
+built again with these when Settings starts; other colours are kept. Auto
+in Appearance only saves the choice; the desktop shell switches at sunrise and
+sunset.
 
 `yuos-settings --set-wallpaper IMAGE` validates and imports the image into
 `~/.local/share/yuos/wallpapers`, registers it in the wallpaper page's custom
