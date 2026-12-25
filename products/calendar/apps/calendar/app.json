@@ -238,6 +238,7 @@
           {
             "name": "occurrence",
             "kind": "text",
+            "binding": "flag",
             "label": {
               "en": "For a repeating event, the `occurrence` value of the one that is meant.",
               "zh-CN": "对于重复日程，要指定的那一次的 `occurrence` 值。"
