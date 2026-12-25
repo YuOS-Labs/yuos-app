@@ -17,7 +17,8 @@ fn main() {
     let own = env::var("OUT_DIR").expect("cargo sets it");
     let mut arguments = vec![format!("-L{own}"), "-lcalendar_window".into(), format!("-L{libraries}")];
     arguments.extend(MODULES.map(|module| format!("-lQt6{module}")));
-    arguments.push("-lstdc++".into());
+    // aarch64 GCC emits atomics as libgcc helpers, which `-lstdc++` alone does not pull in.
+    arguments.extend(["-lstdc++".into(), "-lgcc".into()]);
     for argument in arguments {
         println!("cargo:rustc-link-arg-bin=yuos-calendar-window={argument}");
     }
