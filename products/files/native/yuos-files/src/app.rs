@@ -503,6 +503,7 @@ pub enum Message {
     ClipboardCached(ClipboardCache),
     PendingCancel(u64),
     PendingCancelAll,
+    OperationsProgress,
     PendingComplete(u64, OperationSelection),
     PendingDismiss,
     PendingError(u64, OperationError),
@@ -1735,6 +1736,27 @@ impl App {
         })
     }
 
+    /// Shows on the Dock icon how far the running operations are together.
+    fn show_dock_progress(&self) {
+        let running = self
+            .pending_operations
+            .values()
+            .filter(|(op, _)| op.show_progress_notification())
+            .map(|(_, controller)| controller.progress());
+        let finished = self
+            .progress_operations
+            .iter()
+            .filter(|id| self.complete_operations.contains_key(id))
+            .map(|_| 1.0);
+        let (count, total) = running
+            .chain(finished)
+            .fold((0, 0.0), |(count, total), progress| (count + 1, total + progress));
+        cosmic::launcher_entry::set_progress(
+            <Self as cosmic::Application>::APP_ID,
+            (count > 0).then(|| total / count as f32),
+        );
+    }
+
     fn handle_completed_operations(
         &mut self,
         completed: Vec<(u64, OperationSelection)>,
@@ -1809,6 +1831,7 @@ impl App {
         {
             self.progress_operations.clear();
         }
+        self.show_dock_progress();
         // Potentially show a notification
         commands.push(self.update_notification());
         // Rescan and select based on operation
@@ -1860,6 +1883,7 @@ impl App {
         {
             self.progress_operations.clear();
         }
+        self.show_dock_progress();
         // Manually rescan any trash tabs after any operation is completed
         tasks.push(self.rescan_trash());
         Task::batch(tasks)
@@ -2986,45 +3010,27 @@ impl App {
         icon::icon(icon::from_svg_bytes(bytes).symbolic(true)).size(size)
     }
 
-    fn sidebar_svg_icon(kind: &str, active: bool, size: u16) -> widget::Icon {
-        let bytes: &[u8] = if active {
-            match kind {
-                "recents" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>"##,
-                "applications" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>"##,
-                "home" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5z"/><path d="M9 21.5V14h6v7.5"/></svg>"##,
-                "desktop" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><line x1="8" y1="20.5" x2="16" y2="20.5"/><line x1="12" y1="16.5" x2="12" y2="20.5"/></svg>"##,
-                "downloads" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8.5M8.5 12.8L12 16.3l3.5-3.5"/></svg>"##,
-                "music" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>"##,
-                "pictures" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.8" fill="#ffffff"/><path d="M21 15l-5-5L5 21"/></svg>"##,
-                "videos" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="#ffffff"/></svg>"##,
-                "disk" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="17" cy="16.5" r="1" fill="#ffffff"/></svg>"##,
-                "phone" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>"##,
-                "network" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>"##,
-                "trash" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>"##,
-                _ => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#ffffff"/></svg>"##,
-            }
-        } else {
-            match kind {
-                "recents" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>"##,
-                "applications" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>"##,
-                "home" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5z"/><path d="M9 21.5V14h6v7.5"/></svg>"##,
-                "desktop" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><line x1="8" y1="20.5" x2="16" y2="20.5"/><line x1="12" y1="16.5" x2="12" y2="20.5"/></svg>"##,
-                "documents" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#2b88ff"/></svg>"##,
-                "accounting" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#f59e0b"/></svg>"##,
-                "design" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#8b5cf6"/></svg>"##,
-                "downloads" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8.5M8.5 12.8L12 16.3l3.5-3.5"/></svg>"##,
-                "music" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>"##,
-                "pictures" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.8" fill="#f59e0b" stroke="none"/><path d="M21 15l-5-5L5 21"/></svg>"##,
-                "videos" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.0" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="#f97316" stroke="none"/></svg>"##,
-                "developer" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#0d9488"/></svg>"##,
-                "disk" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="17" cy="16.5" r="1.3" fill="#10b981" stroke="none"/></svg>"##,
-                "phone" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>"##,
-                "network" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2.0"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>"##,
-                "trash" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>"##,
-                _ => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#2b88ff"/></svg>"##,
-            }
+    fn sidebar_svg_icon(kind: &str, size: u16) -> widget::Icon {
+        let bytes: &[u8] = match kind {
+            "recents" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>"##,
+            "applications" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.0"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>"##,
+            "home" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20v-9.5z"/><path d="M9 21.5V14h6v7.5"/></svg>"##,
+            "desktop" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><line x1="8" y1="20.5" x2="16" y2="20.5"/><line x1="12" y1="16.5" x2="12" y2="20.5"/></svg>"##,
+            "documents" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#2b88ff"/></svg>"##,
+            "accounting" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#f59e0b"/></svg>"##,
+            "design" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#8b5cf6"/></svg>"##,
+            "downloads" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v8.5M8.5 12.8L12 16.3l3.5-3.5"/></svg>"##,
+            "music" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ec4899" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>"##,
+            "pictures" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><circle cx="8.5" cy="8.5" r="1.8" fill="#f59e0b" stroke="none"/><path d="M21 15l-5-5L5 21"/></svg>"##,
+            "videos" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2.0" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="#f97316" stroke="none"/></svg>"##,
+            "developer" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#0d9488"/></svg>"##,
+            "disk" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="17" cy="16.5" r="1.3" fill="#10b981" stroke="none"/></svg>"##,
+            "phone" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>"##,
+            "network" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891b2" stroke-width="2.0"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><line x1="3" y1="12" x2="21" y2="12"/></svg>"##,
+            "trash" => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>"##,
+            _ => br##"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#2b88ff"/></svg>"##,
         };
-        let monochrome = !active && matches!(kind, "disk" | "phone" | "trash");
+        let monochrome = matches!(kind, "disk" | "phone" | "trash");
         icon::icon(icon::from_svg_bytes(bytes).symbolic(monochrome)).size(size)
     }
 
@@ -3238,20 +3244,20 @@ impl App {
 
         let header_rule = cosmic::iced::widget::rule::horizontal(1).class(crate::glass::sidebar_rule());
 
-        let mut list = widget::column::with_capacity(24)
-            .spacing(2)
-            .padding([6, 12, 6, 6])
-            .width(Length::Fill);
+        // Each row, and whether it is the place on display.
+        let mut rows: Vec<(Element<'_, Message>, bool)> = Vec::with_capacity(24);
 
-        list = list.push(
+        rows.push((
             widget::container(
                 widget::text::text(fl!("favourites"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
                     .class(crate::glass::text_tertiary()),
             )
-            .padding([4, 6, 3, 6]),
-        );
+            .padding([4, 6, 3, 6])
+            .into(),
+            false,
+        ));
 
         let sidebar_row = |indent: u16,
                            accessory: Option<(&'static str, Message)>,
@@ -3289,7 +3295,7 @@ impl App {
                         widget::icon::from_name(accessory_icon).size(12).icon(),
                     )
                     .padding([0, 2])
-                    .class(crate::glass::sidebar_chevron_button(active))
+                    .class(crate::glass::sidebar_chevron_button())
                     .on_press(message),
                 );
             }
@@ -3314,12 +3320,12 @@ impl App {
                 .into()
         };
         let nav_row =
-            |indent, chev, icon_kind, label, target: Location, active| -> Element<'_, Message> {
-                with_menu(
+            |indent, chev, icon_kind, label, target: Location, active| -> (Element<'_, Message>, bool) {
+                let row = with_menu(
                     sidebar_row(
                         indent,
                         chev,
-                        Self::sidebar_svg_icon(icon_kind, active, 15),
+                        Self::sidebar_svg_icon(icon_kind, 15),
                         label,
                         open_location(&target),
                         active,
@@ -3328,13 +3334,14 @@ impl App {
                         location: target,
                         recent_is_dir: None,
                     },
-                )
+                );
+                (row, active)
             };
 
         if let Some(applications_dir) = &self.applications_dir {
             let target = Location::Path(applications_dir.clone());
             let active = active_path.as_ref() == Some(applications_dir);
-            list = list.push(nav_row(
+            rows.push(nav_row(
                 0,
                 None,
                 "applications",
@@ -3350,7 +3357,7 @@ impl App {
             .home_dashboard
             .as_ref()
             .filter(|data| self.config.show_recents && !data.recents.is_empty());
-        list = list.push(nav_row(
+        rows.push(nav_row(
             0,
             recents.map(|_| chevron(self.sidebar_recents_expanded, Message::SidebarToggleRecents)),
             "recents",
@@ -3364,7 +3371,7 @@ impl App {
             for recent in &data.recents {
                 let active = active_path.as_ref() == Some(&recent.path);
                 let target = Location::Path(recent.path.clone());
-                list = list.push(with_menu(
+                let row = with_menu(
                     sidebar_row(
                         10,
                         None,
@@ -3377,7 +3384,8 @@ impl App {
                         location: target,
                         recent_is_dir: Some(recent.is_dir),
                     },
-                ));
+                );
+                rows.push((row, active));
             }
         }
 
@@ -3385,7 +3393,7 @@ impl App {
         let home = home_dir();
         let home_expanded = self.sidebar_expanded.contains(&home);
         let home_active = active_path.as_ref() == Some(&home);
-        list = list.push(nav_row(
+        rows.push(nav_row(
             0,
             Some(chevron(home_expanded, Message::SidebarToggleExpand(home.clone()))),
             "home",
@@ -3412,7 +3420,7 @@ impl App {
                     "Developer" => "developer",
                     _ => "folder",
                 };
-                list = list.push(nav_row(
+                rows.push(nav_row(
                     10,
                     has_grandchildren
                         .then(|| chevron(child_expanded, Message::SidebarToggleExpand(child.clone()))),
@@ -3433,7 +3441,7 @@ impl App {
                             "Design" => "design",
                             _ => "folder",
                         };
-                        list = list.push(nav_row(
+                        rows.push(nav_row(
                             20,
                             None,
                             gico,
@@ -3446,19 +3454,21 @@ impl App {
             }
         }
 
-        list = list.push(
+        rows.push((
             widget::container(
                 widget::text::text(fl!("locations"))
                     .size(11.0)
                     .font(cosmic::font::semibold())
                     .class(crate::glass::text_tertiary()),
             )
-            .padding([10, 6, 3, 6]),
-        );
+            .padding([10, 6, 3, 6])
+            .into(),
+            false,
+        ));
 
         let root_path = PathBuf::from("/");
         let root_active = active_path.as_ref() == Some(&root_path);
-        list = list.push(nav_row(
+        rows.push(nav_row(
             0,
             None,
             "disk",
@@ -3552,21 +3562,22 @@ impl App {
             } else {
                 Message::MounterActivate(key, item.clone())
             };
-            list = list.push(sidebar_row(
+            let row = sidebar_row(
                 0,
                 eject,
-                Self::sidebar_svg_icon(if is_phone { "phone" } else { "disk" }, active, 15),
+                Self::sidebar_svg_icon(if is_phone { "phone" } else { "disk" }, 15),
                 label.to_string(),
                 on_press,
                 active,
-            ));
+            );
+            rows.push((row.into(), active));
         }
 
         let net_active = matches!(
             &active_loc,
             Some(Location::Network(uri, _, _)) if uri.starts_with("network:")
         );
-        list = list.push(nav_row(
+        rows.push(nav_row(
             0,
             None,
             "network",
@@ -3576,7 +3587,7 @@ impl App {
         ));
 
         let trash_active = matches!(active_loc, Some(Location::Trash));
-        list = list.push(nav_row(
+        rows.push(nav_row(
             0,
             None,
             "trash",
@@ -3601,7 +3612,7 @@ impl App {
                         .class(crate::glass::text_tertiary()),
                 )
                 .padding([0, 4])
-                .class(crate::glass::sidebar_chevron_button(false))
+                .class(crate::glass::sidebar_chevron_button())
                 .on_press(Message::SidebarPromptNewTag)
                 .into(),
                 widget::button::custom(
@@ -3615,7 +3626,7 @@ impl App {
                     .class(crate::glass::icon_tertiary()),
                 )
                 .padding([0, 2])
-                .class(crate::glass::sidebar_chevron_button(false))
+                .class(crate::glass::sidebar_chevron_button())
                 .on_press(Message::SidebarToggleTags)
                 .into(),
             ])
@@ -3623,7 +3634,7 @@ impl App {
             .spacing(2),
         )
         .padding([10, 6, 3, 6]);
-        list = list.push(tags_header);
+        rows.push((tags_header.into(), false));
 
         if self.sidebar_tags_expanded {
             for tag_def in crate::yuos_glue::tags::sidebar_tags() {
@@ -3638,7 +3649,6 @@ impl App {
                         tag_def.color.rgb(),
                         5.0,
                     )));
-                let edit_target = tag_def.name.clone();
                 let tag_row_inner = widget::row::with_children([
                     widget::container(dot)
                         .width(Length::Fixed(15.0))
@@ -3659,14 +3669,6 @@ impl App {
                         ))
                         .width(Length::Fill)
                         .into(),
-                    widget::button::custom(
-                        widget::text::text("✎")
-                            .size(11.5),
-                    )
-                    .padding([0, 3])
-                    .class(crate::glass::sidebar_chevron_button(tag_active))
-                    .on_press(Message::SidebarPromptRenameTag(edit_target))
-                    .into(),
                 ])
                 .height(Length::Fill)
                 .width(Length::Fill)
@@ -3680,9 +3682,22 @@ impl App {
                     .class(crate::glass::sidebar_item_button(tag_active))
                     .on_press(open_location(&Location::Tag(tag_def.name.clone())));
 
-                list = list.push(with_menu(tag_btn, SidebarMenu::Tag(tag_def.name.clone())));
+                let row = with_menu(tag_btn, SidebarMenu::Tag(tag_def.name.clone()));
+                rows.push((row, tag_active));
             }
         }
+
+        let chosen = rows
+            .iter()
+            .rposition(|(_, active)| *active)
+            .map(|place| (widget::highlight::key(&active_loc), place));
+        let list = widget::highlight(
+            widget::column::with_children(rows.into_iter().map(|(row, _)| row))
+                .spacing(2)
+                .width(Length::Fill),
+            chosen,
+            crate::glass::sidebar_highlight,
+        );
 
         let sb_width = if self.core.is_condensed() {
             Length::Fill
@@ -3692,7 +3707,7 @@ impl App {
         let sidebar_col = widget::column::with_children([
             header.into(),
             header_rule.into(),
-            cosmic::iced::widget::scrollable(list)
+            cosmic::iced::widget::scrollable(widget::container(list).padding([6, 12, 6, 6]))
                 .direction(scrollable::Direction::Vertical(
                     scrollable::Scrollbar::new().width(6).scroller_width(6).margin(2),
                 ))
@@ -4379,7 +4394,7 @@ impl App {
         // Unified floating Composer Card at the bottom (adaptive @context pills, NO horizontal lines!)
         let folder_pill: Element<'_, Message> = widget::container(
             widget::row::with_children([
-                Self::sidebar_svg_icon("documents", false, 11).into(),
+                Self::sidebar_svg_icon("documents", 11).into(),
                 widget::text::text(folder_name.clone())
                     .size(11.0)
                     .font(cosmic::font::default())
@@ -4400,7 +4415,7 @@ impl App {
         let pills: Element<'_, Message> = if let Some(ref sel) = selected_file {
             let sel_pill: Element<'_, Message> = widget::container(
                 widget::row::with_children([
-                    Self::sidebar_svg_icon("accounting", false, 11).into(),
+                    Self::sidebar_svg_icon("accounting", 11).into(),
                     widget::text::text(sel.clone())
                         .size(11.0)
                         .font(cosmic::font::default())
@@ -4615,7 +4630,7 @@ impl App {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_else(|| segment.to_string_lossy().into_owned())
             };
-            children.push(Self::sidebar_svg_icon(ico_kind, false, 13).into());
+            children.push(Self::sidebar_svg_icon(ico_kind, 13).into());
             if idx == last_index {
                 children.push(
                     widget::text::text(label)
@@ -4635,7 +4650,7 @@ impl App {
                     )
                     .on_press(Message::TabMessage(None, tab::Message::Location(target)))
                     .padding([1, 3])
-                    .class(crate::glass::sidebar_chevron_button(false))
+                    .class(crate::glass::sidebar_chevron_button())
                     .into(),
                 );
                 children.push(
@@ -7550,6 +7565,8 @@ impl Application for App {
                     self.progress_operations.remove(id);
                 }
             }
+            // The footer reads the progress as it redraws.
+            Message::OperationsProgress => self.show_dock_progress(),
             Message::PendingComplete(id, op_sel) => {
                 return self.handle_completed_operations(vec![(id, op_sel)]);
             }
@@ -10911,7 +10928,7 @@ impl Application for App {
                 {
                     subscriptions.push(
                         cosmic::iced::time::every(Duration::from_millis(100))
-                            .map(|_| Message::None),
+                            .map(|_| Message::OperationsProgress),
                     );
                 }
             } else {

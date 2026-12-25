@@ -52,15 +52,15 @@ fn rgb(light: u32, dark: u32, is_dark: bool) -> Color {
 }
 
 fn primary(theme: &Theme) -> Color {
-    rgb(0x1f_29_37, 0xe6_ed_f7, theme.cosmic().is_dark)
+    rgb(0x17_18_1c, 0xf3_f3_f5, theme.cosmic().is_dark)
 }
 
 fn secondary(theme: &Theme) -> Color {
-    rgb(0x5a_66_78, 0x9a_a5_b5, theme.cosmic().is_dark)
+    rgb(0x5f_62_6b, 0xac_ad_b5, theme.cosmic().is_dark)
 }
 
 fn tertiary(theme: &Theme) -> Color {
-    rgb(0x7c_89_9c, 0x7f_8b_9d, theme.cosmic().is_dark)
+    rgb(0x90_93_9c, 0x80_82_8b, theme.cosmic().is_dark)
 }
 
 /// Accent for glyphs and labels; the brand blue is too dark to read on the dark surfaces.
@@ -113,25 +113,28 @@ pub fn align_theme(theme: Theme) -> Theme {
         let c = rgb(light, dark_hex, dark);
         CosmicColor::new(c.r, c.g, c.b, alpha)
     };
-    let on = color(0x1b_22_30, 0xee_f2_f7, 1.0);
-    let on_disabled = color(0x1b_22_30, 0xee_f2_f7, 0.45);
-    let divider = color(0x84_92_a6, 0x84_92_a6, 0.32);
+    let on = color(0x22_22_24, 0xf1_f1_f2, 1.0);
+    let on_disabled = color(0x22_22_24, 0xf1_f1_f2, 0.45);
+    let divider = color(0x90_90_94, 0x90_90_94, 0.32);
     let white = CosmicColor::new(1.0, 1.0, 1.0, 1.0);
 
+    let ground = t.background.base;
+    let card = Color::from(theme::card(&theme));
+    let card = CosmicColor::new(card.r, card.g, card.b, 1.0);
     for (container, base, component) in [
-        (&mut t.background, color(0xf7_f9_fc, 0x1b_21_2b, 1.0), color(0xf7_f9_fc, 0x1b_21_2b, 1.0)),
-        (&mut t.primary, color(0xf6_f8_fc, 0x14_19_22, 1.0), color(0xff_ff_ff, 0x1c_22_2d, 1.0)),
-        (&mut t.secondary, color(0xed_f3_fa, 0x18_1d_26, 1.0), color(0xff_ff_ff, 0x1c_22_2d, 1.0)),
+        (&mut t.background, ground, ground),
+        (&mut t.primary, ground, card),
+        (&mut t.secondary, ground, card),
     ] {
         container.base = base;
         container.on = on;
-        container.divider = color(0xe3_e8_f0, 0x28_30_3e, 1.0);
-        container.small_widget = color(0xff_ff_ff, 0x12_16_1f, 1.0);
+        container.divider = color(0xe7_e7_e8, 0x2f_2f_31, 1.0);
+        container.small_widget = color(0xff_ff_ff, 0x16_16_18, 1.0);
         let c = &mut container.component;
         c.base = component;
-        c.hover = color(0xea_f1_fb, 0x28_32_44, 1.0);
+        c.hover = color(0xf0_f0_f1, 0x31_31_33, 1.0);
         c.selected = c.hover;
-        c.pressed = color(0xdd_e8_f8, 0x30_3b_4f, 1.0);
+        c.pressed = color(0xe7_e7_e8, 0x3a_3a_3c, 1.0);
         c.disabled = component;
         c.on = on;
         c.on_disabled = on_disabled;
@@ -140,9 +143,9 @@ pub fn align_theme(theme: Theme) -> Theme {
         c.disabled_border = divider;
     }
 
-    t.button.base = color(0x1b_22_30, 0xee_f2_f7, 0.06);
-    t.button.hover = color(0x1b_22_30, 0xee_f2_f7, 0.10);
-    t.button.pressed = color(0x1b_22_30, 0xee_f2_f7, 0.14);
+    t.button.base = color(0x22_22_24, 0xf1_f1_f2, 0.06);
+    t.button.hover = color(0x22_22_24, 0xf1_f1_f2, 0.10);
+    t.button.pressed = color(0x22_22_24, 0xf1_f1_f2, 0.14);
     t.button.on = on;
     t.button.on_disabled = on_disabled;
     t.accent.on = white;
@@ -188,7 +191,7 @@ pub fn tab_bar() -> theme::SegmentedButton {
     segmented(|theme| {
         [
             (
-                Some(rgb(0xff_ff_ff, 0x28_32_44, theme.cosmic().is_dark)),
+                Some(rgb(0xff_ff_ff, 0x31_31_33, theme.cosmic().is_dark)),
                 hairline(theme, 0.10),
                 primary(theme),
             ),
@@ -242,15 +245,11 @@ pub fn gallery_backdrop(theme: &Theme) -> container::Style {
 
 pub fn content(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x12, 0x16, 0x1f)
-    } else {
-        Color::WHITE
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0xee, 0xf2, 0xf7)
+        Color::from_rgb8(0xf1, 0xf1, 0xf2)
     } else {
-        Color::from_rgb8(0x1b, 0x22, 0x30)
+        Color::from_rgb8(0x22, 0x22, 0x24)
     };
     container::Style {
         icon_color: Some(fg),
@@ -268,15 +267,11 @@ pub fn content(theme: &Theme) -> container::Style {
 
 pub fn sidebar_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x18, 0x1d, 0x26)
-    } else {
-        Color::from_rgb8(0xed, 0xf3, 0xfa)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0xe6, 0xed, 0xf7)
+        Color::from_rgb8(0xec, 0xec, 0xed)
     } else {
-        Color::from_rgb8(0x25, 0x30, 0x41)
+        Color::from_rgb8(0x2f, 0x2f, 0x31)
     };
     container::Style {
         icon_color: Some(fg),
@@ -290,15 +285,11 @@ pub fn sidebar_surface(theme: &Theme) -> container::Style {
 
 pub fn top_toolbar_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x1b, 0x21, 0x2b)
-    } else {
-        Color::from_rgb8(0xf7, 0xf9, 0xfc)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0xee, 0xf2, 0xf7)
+        Color::from_rgb8(0xf1, 0xf1, 0xf2)
     } else {
-        Color::from_rgb8(0x1b, 0x24, 0x32)
+        Color::from_rgb8(0x23, 0x23, 0x25)
     };
     container::Style {
         icon_color: Some(fg),
@@ -312,15 +303,11 @@ pub fn top_toolbar_surface(theme: &Theme) -> container::Style {
 
 pub fn action_strip_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x16, 0x1b, 0x24)
-    } else {
-        Color::from_rgb8(0xfc, 0xfd, 0xff)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0xc7, 0xd0, 0xde)
+        Color::from_rgb8(0xcf, 0xcf, 0xd3)
     } else {
-        Color::from_rgb8(0x46, 0x52, 0x64)
+        Color::from_rgb8(0x50, 0x50, 0x54)
     };
     container::Style {
         icon_color: Some(fg),
@@ -334,15 +321,11 @@ pub fn action_strip_surface(theme: &Theme) -> container::Style {
 
 pub fn table_header_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x17, 0x1c, 0x25)
-    } else {
-        Color::from_rgb8(0xfb, 0xfc, 0xfe)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0x9a, 0xa5, 0xb5)
+        Color::from_rgb8(0xa4, 0xa4, 0xa8)
     } else {
-        Color::from_rgb8(0x54, 0x60, 0x72)
+        Color::from_rgb8(0x5e, 0x5e, 0x62)
     };
     container::Style {
         icon_color: Some(fg),
@@ -356,15 +339,11 @@ pub fn table_header_surface(theme: &Theme) -> container::Style {
 
 pub fn bottom_bar_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x18, 0x1d, 0x26)
-    } else {
-        Color::from_rgb8(0xf6, 0xf8, 0xfc)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0x9a, 0xa5, 0xb5)
+        Color::from_rgb8(0xa4, 0xa4, 0xa8)
     } else {
-        Color::from_rgb8(0x55, 0x62, 0x75)
+        Color::from_rgb8(0x60, 0x60, 0x64)
     };
     container::Style {
         icon_color: Some(fg),
@@ -378,15 +357,11 @@ pub fn bottom_bar_surface(theme: &Theme) -> container::Style {
 
 pub fn ai_drawer_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
-    let bg = if is_dark {
-        Color::from_rgb8(0x14, 0x19, 0x22)
-    } else {
-        Color::from_rgb8(0xf6, 0xf8, 0xfc)
-    };
+    let bg = theme::ground(theme);
     let fg = if is_dark {
-        Color::from_rgb8(0xee, 0xf2, 0xf7)
+        Color::from_rgb8(0xf1, 0xf1, 0xf2)
     } else {
-        Color::from_rgb8(0x1b, 0x22, 0x30)
+        Color::from_rgb8(0x22, 0x22, 0x24)
     };
     container::Style {
         icon_color: Some(fg),
@@ -404,13 +379,13 @@ pub fn ai_pill_surface(theme: &Theme) -> container::Style {
         (
             Color::from_rgba(1.0, 1.0, 1.0, 0.06),
             Color::from_rgba(1.0, 1.0, 1.0, 0.10),
-            Color::from_rgb8(0xd8, 0xe7, 0xff),
+            Color::from_rgb8(0xe5, 0xe5, 0xe6),
         )
     } else {
         (
-            Color::from_rgb8(0xf1, 0xf5, 0xf9),
-            Color::from_rgb8(0xe2, 0xe8, 0xf0),
-            Color::from_rgb8(0x33, 0x41, 0x55),
+            Color::from_rgb8(0xf4, 0xf4, 0xf5),
+            Color::from_rgb8(0xe7, 0xe7, 0xe8),
+            Color::from_rgb8(0x3f, 0x3f, 0x43),
         )
     };
     container::Style {
@@ -431,13 +406,13 @@ pub fn ai_user_bubble(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
     let (bg, fg) = if is_dark {
         (
-            Color::from_rgb8(0x1e, 0x29, 0x3b),
-            Color::from_rgb8(0xf1, 0xf5, 0xf9),
+            Color::from_rgb8(0x28, 0x28, 0x2a),
+            Color::from_rgb8(0xf4, 0xf4, 0xf5),
         )
     } else {
         (
-            Color::from_rgb8(0xe8, 0xf0, 0xfe),
-            Color::from_rgb8(0x17, 0x25, 0x3b),
+            Color::from_rgb8(0xef, 0xef, 0xf0),
+            Color::from_rgb8(0x23, 0x23, 0x25),
         )
     };
     container::Style {
@@ -458,13 +433,13 @@ pub fn ai_composer_card(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
     let (bg, border_col) = if is_dark {
         (
-            Color::from_rgb8(0x1b, 0x22, 0x30),
-            Color::from_rgb8(0x2d, 0x37, 0x48),
+            Color::from_rgb8(0x22, 0x22, 0x24),
+            Color::from_rgb8(0x36, 0x36, 0x38),
         )
     } else {
         (
             Color::WHITE,
-            Color::from_rgb8(0xdc, 0xe4, 0xf0),
+            Color::from_rgb8(0xe3, 0xe3, 0xe4),
         )
     };
     container::Style {
@@ -488,8 +463,8 @@ pub fn view_switcher_group(theme: &Theme) -> container::Style {
         )
     } else {
         (
-            Color::from_rgba8(25, 39, 64, 0.04),
-            Color::from_rgba8(25, 39, 64, 0.08),
+            Color::from_rgba8(38, 38, 40, 0.04),
+            Color::from_rgba8(38, 38, 40, 0.08),
         )
     };
     container::Style {
@@ -520,7 +495,7 @@ fn view_switcher_btn_style(theme: &Theme, active: bool, hovered: bool) -> button
     style.icon_color = Some(secondary(theme));
     if active {
         style.background = Some(Background::Color(if is_dark {
-            Color::from_rgb8(0x28, 0x32, 0x44)
+            Color::from_rgb8(0x31, 0x31, 0x33)
         } else {
             Color::WHITE
         }));
@@ -528,7 +503,7 @@ fn view_switcher_btn_style(theme: &Theme, active: bool, hovered: bool) -> button
         style.border_color = if is_dark {
             Color::from_rgba(1.0, 1.0, 1.0, 0.12)
         } else {
-            Color::from_rgba8(15, 26, 46, 0.08)
+            Color::from_rgba8(25, 25, 27, 0.08)
         };
         style.icon_color = Some(accent_glyph(theme));
         style.text_color = Some(accent_glyph(theme));
@@ -536,7 +511,7 @@ fn view_switcher_btn_style(theme: &Theme, active: bool, hovered: bool) -> button
         style.background = Some(Background::Color(if is_dark {
             Color::from_rgba(1.0, 1.0, 1.0, 0.06)
         } else {
-            Color::from_rgba8(25, 39, 64, 0.06)
+            Color::from_rgba8(38, 38, 40, 0.06)
         }));
     }
     style
@@ -546,13 +521,13 @@ pub fn search_box_surface(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
     let (bg, border_col) = if is_dark {
         (
-            Color::from_rgb8(0x1b, 0x22, 0x30),
-            Color::from_rgb8(0x31, 0x3c, 0x4f),
+            Color::from_rgb8(0x22, 0x22, 0x24),
+            Color::from_rgb8(0x3b, 0x3b, 0x3d),
         )
     } else {
         (
             Color::WHITE,
-            Color::from_rgb8(0xd5, 0xdd, 0xe9),
+            Color::from_rgb8(0xdc, 0xdc, 0xe0),
         )
     };
     container::Style {
@@ -572,9 +547,9 @@ pub fn search_box_surface(theme: &Theme) -> container::Style {
 pub fn divider_rule() -> theme::Rule {
     theme::Rule::Custom(Box::new(|theme| cosmic::iced::widget::rule::Style {
         color: if theme.cosmic().is_dark {
-            Color::from_rgb8(0x28, 0x30, 0x3e)
+            Color::from_rgb8(0x2f, 0x2f, 0x31)
         } else {
-            Color::from_rgb8(0xe3, 0xe8, 0xf0)
+            Color::from_rgb8(0xe7, 0xe7, 0xe8)
         },
         radius: 0.0.into(),
         fill_mode: cosmic::iced::widget::rule::FillMode::Full,
@@ -585,9 +560,9 @@ pub fn divider_rule() -> theme::Rule {
 pub fn sidebar_rule() -> theme::Rule {
     theme::Rule::Custom(Box::new(|theme| cosmic::iced::widget::rule::Style {
         color: if theme.cosmic().is_dark {
-            Color::from_rgb8(0x25, 0x2d, 0x3a)
+            Color::from_rgb8(0x2c, 0x2c, 0x2e)
         } else {
-            Color::from_rgb8(0xd9, 0xe1, 0xec)
+            Color::from_rgb8(0xe0, 0xe0, 0xe4)
         },
         radius: 0.0.into(),
         fill_mode: cosmic::iced::widget::rule::FillMode::Full,
@@ -606,57 +581,44 @@ pub fn splitter_active_rule() -> theme::Rule {
 
 pub fn sidebar_item_button(active: bool) -> theme::Button {
     theme::Button::Custom {
-        active: Box::new(move |_focused, theme| sidebar_item_style(theme, active, false)),
-        hovered: Box::new(move |_focused, theme| sidebar_item_style(theme, active, true)),
-        pressed: Box::new(move |_focused, theme| sidebar_item_style(theme, active, true)),
-        disabled: Box::new(move |theme| sidebar_item_style(theme, active, false)),
+        active: Box::new(|_focused, theme| sidebar_item_style(theme, false)),
+        hovered: Box::new(move |_focused, theme| sidebar_item_style(theme, !active)),
+        pressed: Box::new(move |_focused, theme| sidebar_item_style(theme, !active)),
+        disabled: Box::new(|theme| sidebar_item_style(theme, false)),
     }
 }
 
-fn sidebar_item_style(theme: &Theme, active: bool, hovered: bool) -> button::Style {
-    let is_dark = theme.cosmic().is_dark;
+fn sidebar_item_style(theme: &Theme, hovered: bool) -> button::Style {
     let mut style = button::Style::new();
     style.border_radius = 6.0.into();
-    if active {
-        style.background = Some(Background::Color(accent(theme, 1.0)));
-        style.text_color = Some(Color::WHITE);
-        style.icon_color = Some(Color::WHITE);
-    } else {
-        if hovered {
-            style.background = Some(Background::Color(if is_dark {
-                Color::from_rgba(1.0, 1.0, 1.0, 0.07)
-            } else {
-                Color::from_rgba8(25, 39, 64, 0.06)
-            }));
-        }
-        style.text_color = Some(primary(theme));
-        style.icon_color = Some(secondary(theme));
+    if hovered {
+        style.background = Some(Background::Color(theme::ink(theme, 0.045)));
     }
+    style.text_color = Some(primary(theme));
+    style.icon_color = Some(secondary(theme));
     style
 }
 
-pub fn sidebar_chevron_button(active: bool) -> theme::Button {
+/// The highlight of the place on display, which slides from row to row.
+pub fn sidebar_highlight(theme: &Theme) -> cosmic::widget::highlight::Look {
+    let alpha = if theme.cosmic().is_dark { 0.11 } else { 0.07 };
+    cosmic::widget::highlight::Look::new(theme::ink(theme, alpha), 6.0)
+}
+
+pub fn sidebar_chevron_button() -> theme::Button {
     theme::Button::Custom {
-        active: Box::new(move |_focused, theme| sidebar_chevron_style(theme, active)),
-        hovered: Box::new(move |_focused, theme| sidebar_chevron_style(theme, active)),
-        pressed: Box::new(move |_focused, theme| sidebar_chevron_style(theme, active)),
-        disabled: Box::new(move |theme| sidebar_chevron_style(theme, active)),
+        active: Box::new(|_focused, theme| sidebar_chevron_style(theme)),
+        hovered: Box::new(|_focused, theme| sidebar_chevron_style(theme)),
+        pressed: Box::new(|_focused, theme| sidebar_chevron_style(theme)),
+        disabled: Box::new(sidebar_chevron_style),
     }
 }
 
-fn sidebar_chevron_style(theme: &Theme, active: bool) -> button::Style {
-    let is_dark = theme.cosmic().is_dark;
+fn sidebar_chevron_style(theme: &Theme) -> button::Style {
     let mut style = button::Style::new();
     style.border_radius = 4.0.into();
-    let fg = if active {
-        Color::WHITE
-    } else if is_dark {
-        Color::from_rgb8(0x98, 0xa4, 0xb5)
-    } else {
-        Color::from_rgb8(0x64, 0x74, 0x8b)
-    };
-    style.text_color = Some(fg);
-    style.icon_color = Some(fg);
+    style.text_color = Some(tertiary(theme));
+    style.icon_color = Some(tertiary(theme));
     style
 }
 
@@ -667,8 +629,8 @@ pub fn toolbar_icon_button(active: bool) -> theme::Button {
         pressed: Box::new(move |_focused, theme| toolbar_icon_style(theme, active, true)),
         disabled: Box::new(move |theme| {
             let mut s = toolbar_icon_style(theme, false, false);
-            s.icon_color = Some(Color::from_rgba8(0x87, 0x92, 0xa3, 0.45));
-            s.text_color = Some(Color::from_rgba8(0x87, 0x92, 0xa3, 0.45));
+            s.icon_color = Some(Color::from_rgba8(0x91, 0x91, 0x95, 0.45));
+            s.text_color = Some(Color::from_rgba8(0x91, 0x91, 0x95, 0.45));
             s
         }),
     }
@@ -693,13 +655,13 @@ fn toolbar_icon_style(theme: &Theme, active: bool, hovered: bool) -> button::Sty
             style.background = Some(Background::Color(if is_dark {
                 Color::from_rgba(1.0, 1.0, 1.0, 0.08)
             } else {
-                Color::from_rgba8(25, 39, 64, 0.07)
+                Color::from_rgba8(38, 38, 40, 0.07)
             }));
         }
         let fg = if is_dark {
-            Color::from_rgb8(0xc7, 0xd0, 0xde)
+            Color::from_rgb8(0xcf, 0xcf, 0xd3)
         } else {
-            Color::from_rgb8(0x46, 0x52, 0x64)
+            Color::from_rgb8(0x50, 0x50, 0x54)
         };
         style.icon_color = Some(fg);
         style.text_color = Some(fg);
@@ -725,25 +687,25 @@ fn ai_chip_style(theme: &Theme, hovered: bool) -> button::Style {
         style.background = Some(Background::Color(if is_dark {
             Color::from_rgba8(0x00, 0x5c, 0xfe, 0.18)
         } else {
-            Color::from_rgb8(0xea, 0xf2, 0xff)
+            Color::from_rgb8(0xf1, 0xf1, 0xf2)
         }));
         style.border_color = accent_glyph(theme);
         style.text_color = Some(accent_glyph(theme));
     } else {
         style.background = Some(Background::Color(if is_dark {
-            Color::from_rgb8(0x1e, 0x25, 0x32)
+            Color::from_rgb8(0x24, 0x24, 0x26)
         } else {
             Color::WHITE
         }));
         style.border_color = if is_dark {
-            Color::from_rgb8(0x2d, 0x36, 0x46)
+            Color::from_rgb8(0x35, 0x35, 0x37)
         } else {
-            Color::from_rgb8(0xe2, 0xe8, 0xf0)
+            Color::from_rgb8(0xe7, 0xe7, 0xe8)
         };
         style.text_color = Some(if is_dark {
-            Color::from_rgb8(0xd0, 0xd8, 0xe6)
+            Color::from_rgb8(0xd7, 0xd7, 0xdb)
         } else {
-            Color::from_rgb8(0x33, 0x41, 0x55)
+            Color::from_rgb8(0x3f, 0x3f, 0x43)
         });
     }
     style
@@ -953,12 +915,12 @@ pub fn address_input() -> theme::TextInput {
         let is_dark = theme.cosmic().is_dark;
         let (text, selection) = if is_dark {
             (
-                Color::from_rgb8(0xe6, 0xea, 0xf0),
+                Color::from_rgb8(0xe9, 0xe9, 0xea),
                 Color::from_rgba8(0x3f, 0x78, 0xd8, 0.55),
             )
         } else {
             (
-                Color::from_rgb8(0x1b, 0x24, 0x32),
+                Color::from_rgb8(0x23, 0x23, 0x25),
                 Color::from_rgb8(0xb3, 0xd7, 0xff),
             )
         };
@@ -1003,9 +965,9 @@ pub fn tag_dot_style(rgb: Option<(u8, u8, u8)>, radius: f32) -> impl Fn(&Theme) 
                 background: None,
                 border: Border {
                     color: if is_dark {
-                        Color::from_rgb8(0x8e, 0x99, 0xab)
+                        Color::from_rgb8(0x98, 0x98, 0x9c)
                     } else {
-                        Color::from_rgb8(0x7c, 0x89, 0x9c)
+                        Color::from_rgb8(0x87, 0x87, 0x8b)
                     },
                     width: 1.5,
                     radius: radius.into(),
@@ -1045,7 +1007,7 @@ fn tag_swatch_style(
                 if is_dark {
                     Color::WHITE
                 } else {
-                    Color::from_rgb8(0x0f, 0x17, 0x2a)
+                    Color::from_rgb8(0x17, 0x17, 0x19)
                 }
             } else if hovered {
                 Color::from_rgba(1.0, 1.0, 1.0, 0.85)
@@ -1056,9 +1018,9 @@ fn tag_swatch_style(
         None => {
             style.background = Some(Background::Color(Color::TRANSPARENT));
             let fg = if is_dark {
-                Color::from_rgb8(0xd8, 0xe0, 0xec)
+                Color::from_rgb8(0xdf, 0xdf, 0xe3)
             } else {
-                Color::from_rgb8(0x47, 0x55, 0x69)
+                Color::from_rgb8(0x53, 0x53, 0x57)
             };
             style.text_color = Some(fg);
             style.icon_color = Some(fg);
@@ -1080,9 +1042,9 @@ const SHEET_ACCENT: Color = Color::from_rgb8(0x00, 0x5c, 0xfe);
 pub fn sheet_card(theme: &Theme) -> container::Style {
     let is_dark = theme.cosmic().is_dark;
     let (bg, fg) = if is_dark {
-        (Color::from_rgb8(0x1c, 0x21, 0x2b), Color::from_rgb8(0xee, 0xf2, 0xf7))
+        (Color::from_rgb8(0x21, 0x21, 0x23), Color::from_rgb8(0xf1, 0xf1, 0xf2))
     } else {
-        (Color::WHITE, Color::from_rgb8(0x1b, 0x22, 0x30))
+        (Color::WHITE, Color::from_rgb8(0x22, 0x22, 0x24))
     };
     container::Style {
         icon_color: Some(fg),
@@ -1107,14 +1069,14 @@ pub fn sheet_input() -> theme::TextInput {
         let is_dark = theme.cosmic().is_dark;
         let (bg, text, selection) = if is_dark {
             (
-                Color::from_rgb8(0x12, 0x16, 0x1f),
-                Color::from_rgb8(0xe6, 0xea, 0xf0),
+                Color::from_rgb8(0x16, 0x16, 0x18),
+                Color::from_rgb8(0xe9, 0xe9, 0xea),
                 Color::from_rgba8(0x3f, 0x78, 0xd8, 0.55),
             )
         } else {
             (
                 Color::WHITE,
-                Color::from_rgb8(0x1b, 0x24, 0x32),
+                Color::from_rgb8(0x23, 0x23, 0x25),
                 Color::from_rgb8(0xb3, 0xd7, 0xff),
             )
         };

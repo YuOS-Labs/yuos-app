@@ -262,28 +262,28 @@ fn list_row_appearance(
     } else if highlighted {
         style.background = Some(
             if is_dark {
-                Color::from_rgb8(0x1e, 0x29, 0x3b)
+                Color::from_rgb8(0x28, 0x28, 0x2a)
             } else {
-                Color::from_rgb8(0xea, 0xf1, 0xfb)
+                Color::from_rgb8(0xf0, 0xf0, 0xf1)
             }
             .into(),
         );
         style.text_color = Some(if is_dark {
-            Color::from_rgb8(0xee, 0xf2, 0xf7)
+            Color::from_rgb8(0xf1, 0xf1, 0xf2)
         } else {
-            Color::from_rgb8(0x1f, 0x29, 0x37)
+            Color::from_rgb8(0x28, 0x28, 0x2a)
         });
     } else {
         let bg = if is_dark {
-            Color::from_rgb8(0x12, 0x16, 0x1f)
+            Color::from_rgb8(0x16, 0x16, 0x18)
         } else {
             Color::WHITE
         };
         style.background = Some(bg.into());
         style.text_color = Some(if is_dark {
-            Color::from_rgb8(0xee, 0xf2, 0xf7)
+            Color::from_rgb8(0xf1, 0xf1, 0xf2)
         } else {
-            Color::from_rgb8(0x1f, 0x29, 0x37)
+            Color::from_rgb8(0x28, 0x28, 0x2a)
         });
     }
     style
