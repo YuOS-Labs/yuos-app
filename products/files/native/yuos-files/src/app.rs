@@ -3707,9 +3707,9 @@ impl App {
         let sidebar_col = widget::column::with_children([
             header.into(),
             header_rule.into(),
-            cosmic::iced::widget::scrollable(widget::container(list).padding([6, 12, 6, 6]))
+            cosmic::iced::widget::scrollable(widget::container(list).padding([6, 8]))
                 .direction(scrollable::Direction::Vertical(
-                    scrollable::Scrollbar::new().width(6).scroller_width(6).margin(2),
+                    scrollable::Scrollbar::hidden(),
                 ))
                 .class(cosmic::style::iced::Scrollable::Minimal)
                 .width(Length::Fill)
