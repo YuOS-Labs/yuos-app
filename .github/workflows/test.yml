@@ -96,7 +96,7 @@ jobs:
           restore-keys: |
             native-test-${{ runner.os }}-${{ matrix.product }}-
       - name: Install Editor file chooser dependencies
-        if: matrix.product == 'editor' || matrix.product == 'files' || matrix.product == 'terminal' || matrix.product == 'calendar'
+        if: matrix.product == 'editor' || matrix.product == 'files' || matrix.product == 'terminal'
         run: sudo apt-get install -y libglib2.0-dev
       - name: Install Store native backend dependencies
         if: matrix.product == 'store'
@@ -114,7 +114,7 @@ jobs:
         if: matrix.product == 'pdfcraft'
         run: sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dev libgl1-mesa-dri mesa-vulkan-drivers qpdf poppler-utils
       - name: Install native WebEngine dependencies
-        if: matrix.product == 'workspace' || matrix.product == 'notes'
+        if: matrix.product == 'workspace' || matrix.product == 'notes' || matrix.product == 'calendar'
         run: sudo apt-get install -y ninja-build qt6-base-dev qt6-webchannel-dev qt6-webengine-dev libgl-dev libvulkan-dev
       - run: python3 tools/native_build.py ${{ matrix.product }} test
         if: matrix.product != 'workspace' && matrix.product != 'notes'

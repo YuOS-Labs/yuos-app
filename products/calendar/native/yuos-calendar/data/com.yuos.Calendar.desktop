@@ -1,0 +1,19 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Calendar
+Name[zh_CN]=日历
+GenericName=Calendar
+GenericName[zh_CN]=日历
+Comment=Events and tasks, on your computer and phone
+Comment[zh_CN]=日程与待办，电脑与手机同步
+Exec=yuos-calendar %u
+TryExec=yuos-calendar
+Icon=com.yuos.Calendar
+Terminal=false
+Categories=YuOS;Office;Calendar;
+Keywords=Calendar;Events;Schedule;Meeting;Tasks;Todo;
+Keywords[zh_CN]=日历;日程;会议;待办;任务;提醒;Calendar;Events;Tasks;Todo;
+MimeType=text/calendar;x-scheme-handler/webcal;
+StartupNotify=true
+StartupWMClass=com.yuos.Calendar

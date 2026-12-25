@@ -1,133 +1,75 @@
 # Calendar Product
 
-Own Calendar's native GUI, local events and tasks, Google/Outlook/CalDAV
-integration, CLI/MCP entrypoint, Web UI, manifest and packaging. The system
-Agent coordinates cross-product work; Calendar never calls another App.
+Events and tasks. The window, the Agent Web interface, the phone, the desktop
+widgets, other Apps and Yu all call the same functions on the same data, so a
+change in one shows in the others.
 
 | Path | Responsibility |
 | --- | --- |
-| `apps/calendar/app.json` | Identity, operations, MCP tools and objects |
-| `native/yuos-calendar/` | Native app (COSMIC Calendar + Tasks fork) |
-| `native/yuos-calendar/src/service.rs` | Shared business logic for CLI, MCP and GUI writes |
-| `native/yuos-calendar/src/mcp.rs` | MCP tools over the same service |
-| `native/yuos-calendar/src/invite_ics.rs` | Bounded parser for single-event invitation imports |
-| `native/yuos-calendar/src/app/tasks.rs` | Tasks views, sub-tasks, details and trash |
-| `web/` | Calendar Web UI over the MCP tools |
-| `PROVENANCE.md` | Source origin and ownership |
-| `package.json` | Product-owned installation and native build inputs |
+| `apps/calendar/app.json` | Identity, permissions, tools, objects and widgets |
+| `native/yuos-calendar/src/api.rs` | Every tool by name |
+| `native/yuos-calendar/src/events.rs`, `repeat.rs`, `ics.rs`, `tasks.rs` | Events, how they repeat, iCalendar text, and tasks |
+| `native/yuos-calendar/src/store.rs` | One SQLite database, `calendar.db`, with a version that grows with every change |
+| `native/yuos-calendar/src/online/` | Google, Outlook, CalDAV and followed addresses |
+| `native/yuos-calendar/src/apps.rs`, `invitations.rs`, `assistant.rs` | Workspaces, Notes and Mail; invitations; Yu |
+| `native/yuos-calendar/src/background.rs` | Reminders and syncing, done by whichever process holds the lock |
+| `native/yuos-calendar/src/window.rs`, `window/` | The window: Qt WebEngine around `web/` |
+| `ui/` | The interface (React and Motion); `npm ci && npm run build` writes `web/app.*`, `web/geist.woff2` and `web/licenses.txt` |
+| `web/locales/`, `apps/calendar/locales/` | Simplified Chinese for the page, and for the service; see [App language](../../AGENTS.md#app-language) |
 
-`yuos-calendar` dispatches by launch mode: `--gui` (or a desktop launch) opens
-the window, `YUOS_MCP_SERVER=1` serves MCP over stdio, and otherwise the
-declared operation runs once and prints its JSON result.
+`yuos-calendar` serves the tools. Started any other way it becomes
+`yuos-calendar-window`, a program of its own so that the service, which always
+runs, doesn't load Qt.
 
-Data lives in the App data directory under `calendar/`: one JSON file per
-calendar holds its events and tasks. No legacy SQLite data is migrated.
+## Data
 
-## Credentials
+An event keeps its id for life, also when it moves to another calendar, so
+`app://calendar/local-event?id=ID` stays valid in Workspaces, notes and mail.
+`app://calendar/task?id=ID` is a task. `yuos-calendar LINK` opens the window at
+either, and at `yuos-app://calendar/new-event`, `new-task`, `agenda` and
+`tasks`. It also opens `.ics` files and `webcal:` addresses.
 
-Provider sign-in belongs to the OS (`yu credential oauth-login google` or
-`microsoft`). Calendar only reads `GOOGLE_ACCESS_TOKEN` and
-`MICROSOFT_ACCESS_TOKEN`; the OS refreshes them. CalDAV passwords are stored in
-Calendar's own credential namespace. A missing or rejected credential is an
-explicit `auth_required` error.
+Times carry an offset and a whole day is a date; a whole-day event ends on the
+day after its last one. A repeating event is one event: its tools take the
+`occurrence` that is meant and a `scope` of `this`, `following` or `all`.
 
-## Tasks
+`calendar.lists` with the `version` it last returned says whether anything
+changed. The page and the phone ask that instead of reading everything again.
 
-Tasks are `VTODO` items in a local calendar, so ICS import/export round-trips
-them with other clients. Views follow upstream Tasks: All, My Day, Favorites,
-Completed and Trash. A task has notes, due date, priority, favorite, tags,
-reminder and sub-tasks. Deleting moves a task and its sub-tasks to the trash;
-permanent deletion requires a trashed task.
+What is deleted in the page can be undone for five seconds, and only then goes.
+A window that closes before that deletes it on its way out.
 
-Operations: `lists`, `tasks`, `task`, `task_create`, `task_update`,
-`task_complete`, `task_delete` and `task_restore`. The `task` object type
-resolves `app://calendar/task?...` references. Every task change publishes an
-`app:calendar` task activity event.
+The JSON files of the first Calendar are read once and left where they are.
 
-## Activity event objects
+## Accounts
 
-The `local-event`, `google-event` and `outlook-event` types fix the provider
-in their declaration. Each resolver takes only `--id`, checks its existing
-provider-specific grants and returns a canonical App reference. Local
-resolution reads the existing store and never creates it. Remote IDs are encoded as individual API path segments.
-List/create/update results carry the same references without renaming the
-App, copying account data or treating an object reference as permission.
+The OS signs in to Google and Microsoft and keeps the tokens; Calendar reads
+`GOOGLE_ACCESS_TOKEN` and `MICROSOFT_ACCESS_TOKEN`. A CalDAV password can only
+be entered in Calendar's window, and the OS keeps it with Calendar's
+credentials.
 
-## Provider invitations and responses
+A change goes to the server first and is stored once the server has taken it.
+Outlook lists every occurrence of a series by itself, so its series can be
+changed one by one or as a whole, but not from one occurrence on.
 
-Successful mutations publish owner-bound `app:calendar` events through the
-public SDK and exact named IPC grant. References remain reported data; an
-event does not prove guest delivery or supply task authority. Publication
-failures preserve the original result without repeating the calendar effect.
+## With other Apps
 
-The `today` desktop widget uses `calendar.widget_agenda`, a read-only MCP tool
-that returns this month's busy days and the next local events within a week,
-by the owner's local day. The OS validates the snapshot and renders it;
-Calendar does not supply UI markup. The `tasks` widget uses
-`calendar.widget_tasks` the same way for today's and overdue open tasks, and
-its ticks call `calendar.task_complete`. Agenda and task rows link to their
-corresponding local event or task; the agenda opens the event editor, and task
-rows open task details. The agenda has a New event action, and the tasks
-widget's New task action focuses its task entry field.
+- **Yu** answers in `calendar.ask` with the owner's model. What it wants to
+  change comes back as proposals, which the page makes once the owner accepts.
+- **Mail** passes on the answers to invitations through the OS, which vouches
+  for the mailbox and the organizer: `yuos_sdk.calendar.apply_invitation`.
+- **Notes**: `calendar.note` starts a note about an event and links the two.
+- **Workspaces**: the OS keeps what belongs to a Workspace. Workspace reads its
+  events with `calendar.list` and their `ids`.
+- **Other Apps** add events and tasks through `yuos_sdk.calendar`.
 
-`invite` explicitly creates a Google/Outlook meeting with 1..100 distinct
-attendee addresses and requests provider delivery. `respond` accepts,
-tentatively accepts or declines as the authorized calendar owner. Both require
-explicit confirmation before App policy checks; confirmation is not OS consent.
-Google responses change only the `self` attendee and use the returned ETag
-for conditional patching. Outlook uses its dedicated response actions.
-Times require offsets; Outlook receives explicit UTC date/time values.
-Local event CRUD is unchanged and does not pretend to deliver invitations.
-Returned notification fields report requested delivery, not guest receipt.
-
-## Importing an email invitation
-
-The MCP-only `calendar.import_invite` tool reuses
-the native `import_invite` handler to apply an
-Email-confirmed action to the current owner's local Calendar.
-It takes `ics` and `response`
-(`accept`, `tentative`, or `decline` for `METHOD:REQUEST`; omitted for
-`METHOD:CANCEL`). Success returns only `event_id` and `status` (`accepted`,
-`tentative`, `declined`, or `cancelled`). A decline or cancellation retains the
-receipt ID but leaves no event in the agenda. Calendar does not send RSVP.
-
-Only a single non-recurring `VEVENT` in a UTF-8 iCalendar 2.0 `VCALENDAR` of up
-to 64 KiB is accepted. Requests need a UID, organizer and attendee `mailto:`
-addresses, a summary, and explicit UTC start and end times. Cancels need a UID,
-organizer, and explicit sequence. The parser does not load attachments or URLs;
-recurrences, nested components, all-day dates, and non-UTC times are unsupported.
-
-`calendar/invite-imports.json` holds import receipts under a file lock. Within the owner's partition, each verified source mailbox,
-organizer, and UID maps to one receipt ID. An identical revision returns that
-ID without rewriting the event. A higher sequence can update it; lower or
-conflicting revisions fail. Cancellation must match a previous import and
-retains its revision so stale invitations cannot recreate it. Business errors
-use `invalid_invitation`, `invite_not_applicable`, `stale_invitation`, or
-`invitation_conflict`.
-
-The tool declares `app_access.callers: ["email"]` and accepts the
-`source_mailbox` and `organizer` assertions. Its handler requires both statements
-and an authenticated `app` caller with ID `email`, so Agent/CLI callers cannot
-import invitations. These are claims made by the signed Email App, not facts
-verified by the OS. Email must confirm the user's action and establish the
-source mailbox and organizer before calling. The handler compares the organizer
-assertion against the iCalendar organizer; the arguments contain no authority
-or caller bindings. Calendar does not add a CLI operation or a desktop entry
-for this tool.
-
-Email does not call this tool through the generic App-call route. Its
-`email.invite_respond` MCP tool uses the OS `calendar-invitations` broker
-(`yuos_sdk.calendar.apply_invitation`): the first call returns
-`approval_required` with an `approval_id`; after the owner chooses Allow Once
-in the protected OS review, Email repeats the identical call with that ID, and
-the OS invokes this signed handler with the two assertions. The approval is
-single-use, expires five minutes after proposal, and is bound to the owner,
-both signed packages, the ICS bytes, mailbox, organizer, and response.
-
-From the repository root:
+## Working on it
 
 ```bash
-python3 tools/native_build.py calendar test
-python3 tools/native_build.py calendar build --release \
-  --target-dir build/native-package-target --app-root build/prepared/calendar
+python3 tools/native_build.py calendar build
+YUOS_CALENDAR_SOURCE=. build/native-target/debug/yuos-calendar
 ```
+
+`YUOS_CALENDAR_SOURCE` is the checkout to take the page from. Debug builds also
+take `YUOS_DEV_GOOGLE_URL` and `YUOS_DEV_MICROSOFT_URL` in place of the real
+services.

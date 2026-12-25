@@ -57,6 +57,10 @@
     "browser": [
       "helium-bin (>= 0.22.1.1-1)"
     ],
+    "calendar": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland"
+    ],
     "capture": [
       "xdg-desktop-portal"
     ],

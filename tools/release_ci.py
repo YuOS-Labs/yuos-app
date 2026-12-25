@@ -16,6 +16,7 @@ NATIVE = [
     "libudev-dev", "libinput-dev", "libdbus-1-dev", "libsystemd-dev", "libegl-dev", "libgbm-dev",
 ]
 EXTRA_NATIVE = {
+    "calendar": ["qt6-webengine-dev"],
     "editor": ["libglib2.0-dev"], "files": ["libglib2.0-dev"], "terminal": ["libglib2.0-dev", "nodejs", "npm"],
     "store": ["libflatpak-dev"],
     "wordcraft": ["libgtk-3-dev", "libx11-dev", "libxcursor-dev", "libxrandr-dev", "libxi-dev", "libasound2-dev"],

@@ -1,54 +1,46 @@
-// SPDX-License-Identifier: GPL-3.0-only
+//! The tool server, which also reminds and syncs. Started any other way, it opens the window.
 
-mod app;
-mod features;
-mod invite_ics;
-mod mcp;
-mod service;
-mod shared;
-pub mod config;
-pub mod i18n;
+use std::{env, io, os::unix::process::CommandExt, path::PathBuf, process::Command};
 
-pub use shared::error::{Error, Result};
+use calendar::{api, background};
+use serde_json::Value;
+use yuos_sdk::mcp::{App, AppError, CallContext, ToolResult};
 
-fn main() {
-    if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
-        i18n::init();
-        if let Err(error) = mcp::run() {
-            eprintln!("{error}");
-            std::process::exit(1);
-        }
-        return;
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if env::var("YUOS_MCP_SERVER").as_deref() != Ok("1") {
+        return Err(Command::new(window()?).args(env::args_os().skip(1)).exec().into());
     }
-    let first = std::env::args().nth(1);
-    let command = std::env::var("YUOS_COMMAND").unwrap_or_default();
-    if yuos_sdk::gui::is_gui_launch() || (command.is_empty() && first.is_none_or(|arg| arg == "--gui")) {
-        if let Err(error) = run_desktop() {
-            eprintln!("{error}");
-            std::process::exit(1);
-        }
-        return;
-    }
-    i18n::init();
-    let mut commands = yuos_sdk::app::App::new();
-    for operation in service::OPERATIONS {
-        commands = commands.command(operation, move |args| {
-            Ok(service::run(operation, service::parse_argv(&args)))
-        });
-    }
-    if let Err(error) = commands.desktop(|| run_desktop().map_err(Into::into)).run() {
-        eprintln!("{error}");
-        std::process::exit(1);
-    }
+    background::start();
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build()?;
+    Ok(runtime.block_on(serve())?)
 }
 
-fn run_desktop() -> cosmic::iced::Result {
-    app::init_runtime();
-    let flags = app::flags();
-    let settings = app::settings(flags.keep_running);
-    if flags.keep_running {
-        cosmic::app::run_single_instance::<app::AppModel>(settings, flags)
-    } else {
-        cosmic::app::run::<app::AppModel>(settings, flags)
+/// Beside this program when just built, among the App's resources once installed.
+fn window() -> io::Result<PathBuf> {
+    let own = env::current_exe()?;
+    let built = own.with_file_name("yuos-calendar-window");
+    let installed = own.with_file_name("../resources/usr/share/yuos-calendar/yuos-calendar-window");
+    Ok(if built.exists() { built } else { installed })
+}
+
+async fn serve() -> Result<(), AppError> {
+    let mut app = App::from_environment()?;
+    for (name, _) in api::TOOLS {
+        app.bind_typed(name, move |args: Value, context| answer(name, args, context))?;
+    }
+    app.serve_stdio().await
+}
+
+async fn answer(name: &'static str, mut args: Value, context: CallContext) -> ToolResult {
+    // Mail vouches for these about an invitation.
+    for fact in ["source_mailbox", "organizer"] {
+        if let Some(value) = context.assertion(fact) {
+            args[fact] = value.into();
+        }
+    }
+    match tokio::task::spawn_blocking(move || api::call(name, args)).await {
+        Ok(Ok(value)) => ToolResult::structured(value).unwrap_or_else(|error| ToolResult::error(error.to_string())),
+        Ok(Err(error)) => ToolResult::error(error),
+        Err(error) => ToolResult::error(error.to_string()),
     }
 }

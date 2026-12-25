@@ -83,7 +83,7 @@ already been published or that every physical device has been exercised.
 | Surface | Owner |
 | --- | --- |
 | `products/mail/` | Standalone headless-capable Yu Mail App (`yuos-mail`, with `email.*` MCP tools), Mail AI, three-pane Web UI and desktop launcher; legacy SMTP gateway and Thunderbird tree retired |
-| `products/calendar/` | Local events, Google/Outlook integration, Calendar MCP and Web UI |
+| `products/calendar/` | Events and tasks on this computer and in Google, Outlook, CalDAV and followed calendars; one Rust service behind the native window, the Agent Web interface and the phone |
 | `products/notes/` | Notes in folders and OS Workspaces with a rich Markdown editor, shared by the native window, the Agent Web interface and the phone; Workspace membership stays OS-owned |
 | `products/files/` | Complete native Files UI/library/companion, filesystem MCP and private reviewed file plans, owner-scoped Recoll, shared document parsing and SDK AI |
 | `capabilities/document-engine/` | Legacy `doc` facade, manifest, owning-client MCP bridge and tests; explicitly not another business product |
@@ -188,7 +188,6 @@ The test runner includes each declared App's `test_main.py`, then only the
 explicit extra tests. An App without that default must explicitly select an
 App-local test file, as KV does with `test_server.py`; missing coverage fails.
 The runner never recursively collects a vendored source tree.
-Calendar's event database and provider authority are unchanged by relocation.
 OS integration tests consume the pinned product source to retain coverage of
 real Calendar code crossing the broker and sandbox boundaries.
 

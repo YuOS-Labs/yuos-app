@@ -1,10 +1,9 @@
 # Calendar
 
-Calendar and Tasks in one native Yu OS App: local events, tasks, ICS
-import/export, and Google, Outlook and CalDAV sync. One Rust binary serves the
-desktop GUI, the CLI operations and the MCP tools.
-
-The `calendar` identity and its CLI/MCP contracts are unchanged. The OS owns
-capability enforcement, OAuth sign-in and credential storage.
+Events and tasks for Yu OS, in one place: this computer's own calendars,
+Google, Outlook, iCloud and other CalDAV servers, and calendars followed at an
+address. Yu can read and change them, notes and mail about an event are beside
+it, and an event or a task can belong to a Workspace. The phone shows the same
+calendars.
 
 See [MODULE.md](MODULE.md) for layout and contracts.

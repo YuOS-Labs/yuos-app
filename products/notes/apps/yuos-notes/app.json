@@ -115,6 +115,7 @@
         ],
         "app_access": {
           "callers": [
+            "calendar",
             "workspace"
           ]
         }
@@ -147,7 +148,12 @@
             },
             "recovery": "not_applicable"
           }
-        ]
+        ],
+        "app_access": {
+          "callers": [
+            "calendar"
+          ]
+        }
       },
       {
         "name": "yuos-notes.create",
@@ -184,7 +190,12 @@
             },
             "recovery": "unknown"
           }
-        ]
+        ],
+        "app_access": {
+          "callers": [
+            "calendar"
+          ]
+        }
       },
       {
         "name": "yuos-notes.update",

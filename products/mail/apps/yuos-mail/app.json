@@ -2210,6 +2210,7 @@
         ],
         "app_access": {
           "callers": [
+            "calendar",
             "workspace"
           ]
         }
@@ -2585,6 +2586,7 @@
         ],
         "app_access": {
           "callers": [
+            "calendar",
             "workspace"
           ]
         }
