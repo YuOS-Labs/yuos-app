@@ -49,5 +49,8 @@
   "Choose another name.": "请换一个名称。",
   "There is a key of that name.": "已经有同名的密钥。",
   "The key could not be made.": "无法创建密钥。",
-  "This isn't text.": "内容不是文字。"
+  "This isn't text.": "内容不是文字。",
+  "Your password could not be checked.": "无法验证你的密码。",
+  "Terminal": "终端",
+  "Files": "文件"
 }

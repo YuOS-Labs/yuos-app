@@ -7,8 +7,8 @@
     "zh-CN": "密码"
   },
   "summary": {
-    "en": "Your logins, App secrets and SSH keys, in the system's keyring.",
-    "zh-CN": "系统密钥环中的登录信息、App 密钥和 SSH 密钥。"
+    "en": "Your website and App passwords, and your SSH keys.",
+    "zh-CN": "你的网站密码、App 密码和 SSH 密钥。"
   },
   "runtime": "binary",
   "entry": "bin/yuos-passwords",

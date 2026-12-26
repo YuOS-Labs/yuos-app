@@ -1,4 +1,4 @@
-/** Passwords: the logins in the owner's keyring, what Apps keep there, and SSH keys. */
+/** Passwords: the owner's passwords of websites and Apps, and SSH keys. */
 
 import { Bar, Empty, Search, Side, Slider, Switch, Tool, call, closeSheet, confirm, cx, ease, fail, frame, language, menuAt, openSheet, say, snap, start, store, t } from "@yuos/ui";
 import { AppWindow, Copy, Eye, EyeOff, Globe, KeyRound, LayoutGrid, Pencil, Plus, RefreshCw, ShieldAlert, SquareTerminal, Trash2 } from "lucide-react";
@@ -37,6 +37,7 @@ const Tile = ({ name, size = 34 }: { name: string; size?: number }) => <span cla
 async function refresh(chosen?: string): Promise<void> {
   try {
     const [items, keys] = await Promise.all([call<Item[]>("items"), call<Key[]>("keys")]);
+    for (const item of items) item.app = t(item.app);
     items.sort((a, b) => a.name.localeCompare(b.name) || a.user.localeCompare(b.user));
     set({ items, keys, ...(chosen ? { chosen } : {}) });
   } catch (error) { set({ items: [] }); fail(error); }
@@ -51,7 +52,10 @@ async function copy(text: string, secret = false): Promise<void> {
   if (secret) forgetting = setTimeout(() => void navigator.clipboard.readText().then((now) => { if (now === text) void navigator.clipboard.writeText(""); }), 60_000);
 }
 
-const copySecret = (item: Item): void => void call<string>("secret", { id: item.id }).then((secret) => copy(secret, true), fail);
+/** Yu OS asks for the owner's own password first. Nothing happens when they cancel. */
+const withSecret = (item: Item, take: (secret: string) => void): void => void call<string | null>("secret", { id: item.id }).then((secret) => { if (secret !== null) take(secret); }, fail);
+
+const copySecret = (item: Item): void => withSecret(item, (secret) => void copy(secret, true));
 
 const remove = (item: Item): void => confirm({
   title: t("Delete {name}?", { name: item.name }), text: item.site ? t("The browser won't fill it in anymore.") : t("The App it belongs to may ask you to sign in again."), action: t("Delete"),
@@ -146,14 +150,14 @@ function Secret({ text }: { text: string | null }) {
 function Detail({ item }: { item: Item }) {
   const [secret, setSecret] = useState<string | null>(null);
   const when = new Intl.DateTimeFormat(language(), { dateStyle: "long" }).format(item.changed * 1000);
-  const show = (): void => { if (secret !== null) setSecret(null); else void call<string>("secret", { id: item.id }).then(setSecret, fail); };
+  const show = (): void => { if (secret !== null) setSecret(null); else withSecret(item, setSecret); };
   return (
     <motion.section className="detail scroll" initial={{ opacity: 0, x: 12, filter: "blur(5px)" }} animate={{ opacity: 1, x: 0, filter: "blur(0px)" }} exit={{ opacity: 0, transition: { duration: 0.08 } }} transition={{ duration: 0.28, ease }}>
       <header>
         <Tile name={item.name} size={58} />
         <div><h2>{item.name}</h2><small>{t("Changed on {date}", { date: when })}</small></div>
         <span className="gap" />
-        {item.site && <Tool icon={Pencil} label={t("Edit")} onClick={() => void call<string>("secret", { id: item.id }).then((password) => openSheet(<Edit id={item.id} site={item.origin} user={item.user} password={password} />), fail)} />}
+        {item.site && <Tool icon={Pencil} label={t("Edit")} onClick={() => withSecret(item, (password) => openSheet(<Edit id={item.id} site={item.origin} user={item.user} password={password} />))} />}
         <Tool icon={Trash2} label={t("Delete")} onClick={() => remove(item)} />
       </header>
       {(item.weak || item.reused) && <p className="risk"><ShieldAlert size={16} strokeWidth={1.75} />{item.reused ? t("You use this password on more than one site.") : t("This password is easy to guess.")}</p>}

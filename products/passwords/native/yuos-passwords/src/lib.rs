@@ -1,9 +1,9 @@
-//! The owner's keyring: logins of websites, what Apps keep there, and SSH keys.
+//! The owner's passwords of websites and Apps, kept in the keyring, and SSH keys.
 //!
 //! The logins are the browser's own (`yuos-passwords-host` in Yu OS), so one that is added here is
 //! filled in there. Yu never gets to see a password: its tools only open the window.
 
-use std::{collections::HashMap, fs, path::PathBuf, process::Command};
+use std::{collections::HashMap, fs, path::PathBuf, process::Command, sync::Mutex};
 
 use rand::seq::{IndexedRandom, SliceRandom};
 use secret_service::{
@@ -37,7 +37,7 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
     let said = |name: &str| args[name].as_str().unwrap_or_default();
     match name {
         "items" => with(items),
-        "secret" => with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))),
+        "secret" => if owner()? { with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))) } else { Ok(Value::Null) },
         "save" => with(|keyring| save(keyring, &args)),
         "delete" => with(|keyring| find(keyring, said("id"), |item| item.delete().map(|()| Value::Null).map_err(text))),
         "generate" => Ok(json!(generate(args["length"].as_u64().unwrap_or(20) as usize, args["signs"] != false))),
@@ -45,6 +45,21 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
         "keys" => keys(),
         "new_key" => new_key(said("name")),
         _ => answer(name, args),
+    }
+}
+
+/// Has Yu OS ask for the password the owner signs in with, unless they gave it in the last few
+/// minutes. False when they cancel.
+fn owner() -> Result<bool> {
+    // Another click while it asks is not another question.
+    static ASKING: Mutex<()> = Mutex::new(());
+    let Ok(_asking) = ASKING.try_lock() else { return Ok(false) };
+    let window = std::process::id().to_string();
+    let asked = Command::new("/usr/bin/pkcheck").args(["--action-id", "org.yuos.desktop.passwords", "--allow-user-interaction", "--process", &window]).output().map_err(text)?;
+    match asked.status.code() {
+        Some(0) => Ok(true),
+        Some(3) => Ok(false),
+        _ => Err("Your password could not be checked.".into()),
     }
 }
 
@@ -84,17 +99,24 @@ fn items(keyring: &SecretService) -> Result<Value> {
         for item in own.get_all_items().map_err(text)? {
             let about = item.get_attributes().map_err(text)?;
             let get = |name: &str| about.get(name).cloned().unwrap_or_default();
-            let site = get("application") == BROWSER && !get("origin").is_empty();
+            // Only what the owner typed in. What Apps make for themselves, such as a sign-in token or
+            // the key to their own files, is of no use to the owner, and deleting it signs them out.
+            let (name, user, app) = match (get("application").as_str(), get("xdg:schema").as_str()) {
+                (BROWSER, _) => {
+                    let host = Url::parse(&get("origin")).ok().and_then(|site| Some(site.host_str()?.trim_start_matches("www.").to_owned()));
+                    (host.unwrap_or_default(), get("username"), "")
+                }
+                ("com.yuos.Term", _) => (get("identifier"), String::new(), "Terminal"),
+                (_, "org.gnome.keyring.NetworkPassword") => (get("server"), get("user"), "Files"),
+                _ => continue,
+            };
+            let site = app.is_empty();
             let password = if site { secret(&item).unwrap_or_default() } else { String::new() };
             if site {
                 *used.entry(password.clone()).or_default() += 1;
             }
-            let label = item.get_label().map_err(text)?;
-            let host = Url::parse(&get("origin")).ok().and_then(|site| Some(site.host_str()?.trim_start_matches("www.").to_owned()));
             found.push((password.clone(), json!({
-                "id": item.item_path.as_str(), "site": site, "name": host.filter(|_| site).unwrap_or(label), "origin": get("origin"),
-                "user": if site { get("username") } else { [get("username"), get("user"), get("account")].into_iter().find(|own| !own.is_empty()).unwrap_or_default() },
-                "app": if site { String::new() } else { [get("application"), get("service"), get("xdg:schema")].into_iter().find(|own| !own.is_empty()).unwrap_or_default() },
+                "id": item.item_path.as_str(), "site": site, "name": name, "origin": get("origin"), "user": user, "app": app,
                 "changed": item.get_modified().map_err(text)?, "weak": site && strength(&password) < 2,
             })));
         }
