@@ -1,0 +1,74 @@
+{
+  "id": "yuos-calculator",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Calculator",
+    "zh-CN": "计算器"
+  },
+  "summary": {
+    "en": "Exact sums, units, currencies and dates.",
+    "zh-CN": "精确计算算式、单位、汇率和日期。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-calculator",
+  "permissions": [
+    "network"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Utility"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-calculator",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "calculator.calculate",
+        "summary": {
+          "en": "Work out an expression exactly instead of estimating it. Takes arithmetic of any size, `15% of 80`, `20% off 129`, units (`5 ft 10 in to cm`), today's exchange rates (`100 USD to CNY`), number bases (`255 to hex`) and dates (`@2026-12-25 + 30 days`).",
+          "zh-CN": "精确计算算式，而不是估算。支持任意大小的四则运算、`15% of 80`、`20% off 129`、单位换算（`5 ft 10 in to cm`）、当日汇率（`100 USD to CNY`）、进制（`255 to hex`）和日期（`@2026-12-25 + 30 days`）。"
+        },
+        "args": [
+          {
+            "name": "expression",
+            "kind": "text",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Work out an expression",
+              "zh-CN": "计算算式"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      },
+      {
+        "name": "calculator.history",
+        "summary": {
+          "en": "List what the owner worked out in Calculator, oldest first.",
+          "zh-CN": "列出所有者在计算器里算过的内容，从早到晚。"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read the calculator's history",
+              "zh-CN": "读取计算器历史记录"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      }
+    ]
+  }
+}

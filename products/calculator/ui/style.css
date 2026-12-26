@@ -1,0 +1,37 @@
+.tape { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 12px 8px; mask: linear-gradient(transparent, #000 36px); }
+.tape::before { content: ""; flex: 1; }
+.tape button { display: flex; flex-direction: column; align-items: flex-end; flex: none; padding: 5px 10px; border-radius: 12px; transform-origin: 100% 100%; transition: background 0.16s; }
+.tape button:hover { background: var(--fill); }
+.tape small { color: var(--ink-3); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tape b { font-size: 16px; font-weight: 500; letter-spacing: -0.02em; overflow-wrap: anywhere; text-align: right; }
+
+.line { flex: none; padding: 0 22px 14px; text-align: right; }
+.writing { display: flex; align-items: center; justify-content: flex-end; height: 60px; font-weight: 500; letter-spacing: -0.045em; transition: font-size 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+.writing input { width: 100%; height: 100%; padding: 0; text-align: right; caret-color: var(--now); }
+.writing input.done { width: 3px; flex: none; margin-left: 2px; }
+.digits { display: inline-flex; white-space: pre; }
+.digits > span { display: inline-block; }
+.preview { height: 24px; font-size: 16px; color: var(--ink-3); letter-spacing: -0.02em; overflow: hidden; display: flex; justify-content: flex-end; }
+.preview.trouble { color: var(--bad); font-size: 13px; letter-spacing: 0; align-items: center; }
+
+.keys { flex: none; padding: 0 12px 12px; }
+.basic { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.more { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; overflow: hidden; align-content: start; }
+.key { display: grid; place-items: center; height: 54px; border-radius: 17px; font-size: 19px; font-weight: 450; background: var(--fill); transition: background 0.16s; }
+.key:hover { background: var(--fill-2); }
+.key.other { color: var(--ink-2); font-size: 16px; }
+.key.way { background: var(--fill-2); font-size: 22px; font-weight: 400; }
+.key.way:hover { background: color-mix(in oklab, var(--fill-2), var(--ink) 9%); }
+.key.equals { background: var(--now); color: #fff; font-size: 24px; font-weight: 400; }
+.key.equals:hover { background: color-mix(in oklab, var(--now), #000 7%); }
+.more .key { height: 37px; border-radius: 12px; font-size: 13px; }
+
+.convert { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 6px 16px 16px; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.pair { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.amount { display: flex; flex-direction: column; justify-content: space-between; height: 148px; padding: 14px 18px; border-radius: 20px; background: var(--fill); }
+.amount.to { background: var(--primary); color: var(--on-primary); }
+.unit { align-self: flex-start; display: flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; margin-left: -8px; border-radius: 9px; font-weight: 500; opacity: 0.72; transition: opacity 0.16s, background 0.16s; }
+.unit:hover, .unit.on { opacity: 1; background: color-mix(in oklab, currentColor 9%, transparent); }
+.amount input, .amount output { display: flex; justify-content: flex-end; width: 100%; padding: 0; font-size: 40px; line-height: 1.2; font-weight: 500; letter-spacing: -0.045em; text-align: right; caret-color: var(--now); overflow: hidden; }
+.swap { position: absolute; left: 50%; top: 50%; z-index: 1; width: 40px; height: 40px; margin: -20px; display: grid; place-items: center; border-radius: 99px; background: var(--float); color: var(--ink); box-shadow: var(--shadow-2); }

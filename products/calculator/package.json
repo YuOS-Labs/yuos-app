@@ -1,0 +1,26 @@
+{
+  "web_ui": {
+    "source": "web",
+    "apps": [
+      "yuos-calculator"
+    ]
+  },
+  "apps": [
+    "apps/yuos-calculator"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-calculator": "native/yuos-calculator"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-calculator",
+    "program": "yuos-calculator",
+    "private_resources": [
+      "usr/share/yuos-calculator"
+    ],
+    "private_executables": [
+      "usr/share/yuos-calculator/yuos-calculator-window"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Calculator
+Name[zh_CN]=计算器
+Comment=Sums, units and currencies
+Comment[zh_CN]=算式、单位与汇率换算
+Exec=yuos-calculator
+TryExec=yuos-calculator
+Icon=com.yuos.Calculator
+Terminal=false
+Categories=YuOS;Utility;Calculator;
+Keywords=Calculator;Math;Convert;Units;Currency;
+Keywords[zh_CN]=计算器;算术;换算;单位;汇率;货币;Calculator;
+StartupNotify=true
+StartupWMClass=com.yuos.Calculator
