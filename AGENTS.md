@@ -74,8 +74,8 @@ python3 tools/stage.py document-engine --kind capability --root build/doc-stage
 
 These tests do not replace the native product's build or UI acceptance.
 
-Current manifests declare 58 App identities: 53 product App IDs and five
-capability App IDs across four groups (28 Agent and 29 desktop). Eleven
+Current manifests declare 59 App identities: 54 product App IDs and five
+capability App IDs across four groups (28 Agent and 30 desktop). Eleven
 messaging connectors, the legacy `gateway-email` App, `widget-rail` and `pkg`
 were explicitly retired; do not restore them as source fallbacks. Keep source
 completion separate from pending backend/state/identity consolidation or new

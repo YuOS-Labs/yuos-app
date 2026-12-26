@@ -17,7 +17,7 @@ use std::{
 
 use serde_json::{Map, Value, json};
 use yuos_sdk::{ai, app, gui, i18n};
-use yuos_tools::{Result, text};
+use yuos_tools::{Result, decoded, text};
 
 /// What a call of the page gives back: a value, or the bytes of a picture.
 pub enum Reply {
@@ -63,6 +63,7 @@ unsafe extern "C" {
     fn window_reply(id: u64, kind: *const c_char, payload: *const c_char, size: usize);
     fn window_open(files: *const c_char, token: *const c_char);
     fn window_tell(what: *const c_char, value: *const c_char);
+    fn window_copy_secret(text: *const c_char);
 }
 
 /// Held by every call, so that none is cut off when the window closes.
@@ -137,17 +138,6 @@ fn absolute(file: &str) -> String {
     std::path::absolute(&named).map_or(named, |full| path(&full))
 }
 
-fn decoded(address: &str) -> String {
-    let (mut bytes, mut rest) = (Vec::with_capacity(address.len()), address.as_bytes());
-    while let [first, after @ ..] = rest {
-        let code = after.get(..2).filter(|_| *first == b'%').and_then(|code| std::str::from_utf8(code).ok());
-        let byte = code.and_then(|code| u8::from_str_radix(code, 16).ok());
-        bytes.push(byte.unwrap_or(*first));
-        rest = if byte.is_some() { &after[2..] } else { after };
-    }
-    String::from_utf8_lossy(&bytes).into_owned()
-}
-
 /// In the checkout that `YUOS_APPS_SOURCE` names, beside this program, or in the App's package.
 fn page(window: &Window) -> Result<PathBuf> {
     if let Some(source) = env::var_os("YUOS_APPS_SOURCE") {
@@ -211,6 +201,10 @@ fn answer(name: &str, args: Value) -> Result<Reply> {
         "window.pick" => json!(gui::open_file(said("title"))?),
         "window.pick_folder" => json!(gui::select_folder(said("title"))?),
         "window.save" => json!(gui::save_file(said("name"), said("title"))?),
+        "window.copy_secret" => {
+            unsafe { window_copy_secret(c(said("text")).as_ptr()) };
+            Value::Null
+        }
         "window.open" => app::open_url(said("url")).map_err(text)?,
         "window.launch" => app::launch_app(said("app"), args["uri"].as_str()).map_err(text)?,
         "window.yu" => {

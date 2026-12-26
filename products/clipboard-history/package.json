@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-clipboard-history"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-clipboard-history": "native/yuos-clipboard-history"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-clipboard-history",
+    "program": "yuos-clipboard-history",
+    "private_resources": [
+      "usr/share/yuos-clipboard-history"
+    ],
+    "private_executables": [
+      "usr/share/yuos-clipboard-history/yuos-clipboard-history-window"
+    ]
+  }
+}

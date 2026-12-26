@@ -20,6 +20,18 @@ pub fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
 }
 
+/// The path in a `file:` address.
+pub fn decoded(address: &str) -> String {
+    let (mut bytes, mut rest) = (Vec::with_capacity(address.len()), address.as_bytes());
+    while let [first, after @ ..] = rest {
+        let code = after.get(..2).filter(|_| *first == b'%').and_then(|code| std::str::from_utf8(code).ok());
+        let byte = code.and_then(|code| u8::from_str_radix(code, 16).ok());
+        bytes.push(byte.unwrap_or(*first));
+        rest = if byte.is_some() { &after[2..] } else { after };
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
 /// Serves `tools`, the names that `answer` knows, or becomes the window.
 pub fn main(program: &str, tools: &[&'static str], answer: fn(&str, Value) -> Result<Value>) {
     let done = if env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {

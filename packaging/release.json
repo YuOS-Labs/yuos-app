@@ -101,6 +101,11 @@
       "python3-xlsxwriter",
       "python3-typing-extensions (>= 4.9)"
     ],
+    "clipboard-history": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "wl-clipboard"
+    ],
     "fonts": [
       "libqt6webenginewidgets6",
       "qt6-wayland",

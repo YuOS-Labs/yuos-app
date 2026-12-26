@@ -45,7 +45,7 @@ async function refresh(chosen?: string): Promise<void> {
 /** A password doesn't stay on the clipboard for longer than it is needed. */
 let forgetting: ReturnType<typeof setTimeout>;
 async function copy(text: string, secret = false): Promise<void> {
-  await navigator.clipboard.writeText(text);
+  await (secret ? frame()?.call("copy_secret", { text }) : navigator.clipboard.writeText(text));
   clearTimeout(forgetting);
   say(secret ? t("Copied for one minute") : t("Copied"));
   if (secret) forgetting = setTimeout(() => void navigator.clipboard.readText().then((now) => { if (now === text) void navigator.clipboard.writeText(""); }), 60_000);

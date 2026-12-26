@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        product: [activity-monitor, voice-memos, clock, calculator, photos, camera, disks, fonts, passwords, scanner, logs, notes, mail, calendar, files, workspace, browser, terminal, containers, backup-recovery, store, diagnostics, storage, settings, security, maintenance, events-audit, launcher, clipboard, messaging-channels, notification-delivery, home-integration, editor, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, pdfcraft, lightcraft]
+        product: [activity-monitor, voice-memos, clock, calculator, photos, camera, disks, fonts, passwords, scanner, logs, clipboard-history, notes, mail, calendar, files, workspace, browser, terminal, containers, backup-recovery, store, diagnostics, storage, settings, security, maintenance, events-audit, launcher, clipboard, messaging-channels, notification-delivery, home-integration, editor, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, pdfcraft, lightcraft]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        product: [activity-monitor, voice-memos, clock, calculator, photos, camera, disks, fonts, passwords, scanner, logs, notes, launcher, editor, files, mail, calendar, terminal, store, settings, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, pdfcraft, lightcraft, workspace]
+        product: [activity-monitor, voice-memos, clock, calculator, photos, camera, disks, fonts, passwords, scanner, logs, clipboard-history, notes, launcher, editor, files, mail, calendar, terminal, store, settings, capture, media-player, notifications, wordcraft, gridcraft, deckcraft, pdfcraft, lightcraft, workspace]
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
@@ -114,7 +114,7 @@ jobs:
         if: matrix.product == 'pdfcraft'
         run: sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dev libgl1-mesa-dri mesa-vulkan-drivers qpdf poppler-utils
       - name: Install native WebEngine dependencies
-        if: contains(fromJSON('["workspace", "notes", "calendar", "calculator", "photos", "camera", "disks", "fonts", "passwords", "scanner", "logs"]'), matrix.product)
+        if: contains(fromJSON('["workspace", "notes", "calendar", "calculator", "photos", "camera", "disks", "fonts", "passwords", "scanner", "logs", "clipboard-history"]'), matrix.product)
         run: sudo apt-get install -y ninja-build qt6-base-dev qt6-webchannel-dev qt6-webengine-dev libgl-dev libvulkan-dev
       - run: python3 tools/native_build.py ${{ matrix.product }} test
         if: matrix.product != 'workspace' && matrix.product != 'notes'

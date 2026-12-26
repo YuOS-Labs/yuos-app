@@ -2,6 +2,7 @@
 
 #include <QApplication>
 #include <QBuffer>
+#include <QClipboard>
 #include <QCloseEvent>
 #include <QDir>
 #include <QDropEvent>
@@ -171,7 +172,7 @@ QPointer<Pages> pages;
 
 } // namespace
 
-// Any thread may call these three.
+// Any thread may call these four.
 extern "C" void window_reply(quint64 id, const char *type, const char *payload, size_t size) {
     QMetaObject::invokeMethod(qApp, [id, type = QByteArray(type), payload = QByteArray(payload, qsizetype(size))] {
         if (pages) pages->reply(id, type, payload);
@@ -187,6 +188,16 @@ extern "C" void window_open(const char *files, const char *token) {
 extern "C" void window_tell(const char *what, const char *value) {
     QMetaObject::invokeMethod(qApp, [what = QString::fromUtf8(what), value = "[" + QByteArray(value) + "]"] {
         if (window) window->view()->tell(what, QJsonDocument::fromJson(value).array().at(0));
+    });
+}
+
+// What keeps a history of the clipboard leaves out what carries this mark.
+extern "C" void window_copy_secret(const char *text) {
+    QMetaObject::invokeMethod(qApp, [text = QString::fromUtf8(text)] {
+        auto *data = new QMimeData;
+        data->setText(text);
+        data->setData("x-kde-passwordManagerHint", "secret");
+        QApplication::clipboard()->setMimeData(data);
     });
 }
 

@@ -1,0 +1,27 @@
+[package]
+name = "yuos-clipboard-history"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+name = "clipboard_history"
+
+[[bin]]
+name = "yuos-clipboard-history"
+path = "src/main.rs"
+
+[[bin]]
+name = "yuos-clipboard-history-window"
+path = "src/window.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+yuos-tools = { path = "../../../desktop/tools" }
+yuos-window = { path = "../../../desktop/window" }
+
+[profile.release]
+lto = "thin"
+
+[workspace]

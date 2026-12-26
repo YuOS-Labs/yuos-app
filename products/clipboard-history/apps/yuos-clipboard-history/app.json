@@ -1,0 +1,67 @@
+{
+  "id": "yuos-clipboard-history",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Clipboard",
+    "zh-CN": "剪贴板"
+  },
+  "summary": {
+    "en": "Everything that was copied, to be copied again.",
+    "zh-CN": "找回拷贝过的文字、图片和文件。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-clipboard-history",
+  "permissions": [
+    "clipboard"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Utility"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-clipboard-history",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "clipboard.history",
+        "summary": {
+          "en": "List what the owner copied lately, newest first: texts, links and the names of files. Use it to find something that was copied earlier. What a password manager copied is never in it.",
+          "zh-CN": "列出所有者最近拷贝过的内容，从新到旧，包括文字、链接和文件名。用于找回之前拷贝过的东西。密码管理器拷贝的内容不会出现在其中。"
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "label": {
+              "en": "Part of what was copied.",
+              "zh-CN": "拷贝内容的一部分"
+            }
+          },
+          {
+            "name": "limit",
+            "kind": "integer",
+            "label": {
+              "en": "How many, 20 unless given.",
+              "zh-CN": "数量，默认 20"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read what was copied",
+              "zh-CN": "读取拷贝过的内容"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Clipboard
+Name[zh_CN]=剪贴板
+Comment=Everything that was copied
+Comment[zh_CN]=拷贝过的所有内容
+Exec=yuos-clipboard-history
+TryExec=yuos-clipboard-history
+Icon=com.yuos.ClipboardHistory
+Terminal=false
+Categories=YuOS;Utility;
+Keywords=Clipboard;Copy;Paste;History;
+Keywords[zh_CN]=剪贴板;拷贝;复制;粘贴;历史;Clipboard;
+StartupNotify=true
+StartupWMClass=com.yuos.ClipboardHistory

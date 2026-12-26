@@ -196,8 +196,8 @@ Source composition distinguishes `products/<name>` (business products) from
 commands retain their meaning; capability selection is explicit, never a
 filesystem fallback. Names cannot collide across kinds. Document Engine owns
 `doc`; Storage SDK owns `db` and `kv`; HTTP owns `net`; AI Helpers owns
-`summarize`. Current manifests declare 58 identities: 53 product App IDs and
-five capability App IDs across four groups (28 Agent and 29 desktop).
+`summarize`. Current manifests declare 59 identities: 54 product App IDs and
+five capability App IDs across four groups (28 Agent and 30 desktop).
 Native preparation remains product-only.
 Source completion does not complete shared-state/backend or identity cutovers,
 new UI work, or installed visual/hardware acceptance. Eleven messaging connectors were explicitly

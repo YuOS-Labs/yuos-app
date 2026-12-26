@@ -1,0 +1,21 @@
+{
+  "Clipboard": "剪贴板",
+  "Text": "文字",
+  "Links": "链接",
+  "Colors": "颜色",
+  "Pictures": "图片",
+  "Files": "文件",
+  "All": "全部",
+  "Just now": "刚刚",
+  "and {count} more": "还有 {count} 个",
+  "Copy": "拷贝",
+  "Remove": "移除",
+  "Open link": "打开链接",
+  "Show in Files": "在“文件”中显示",
+  "Clear the clipboard history?": "清空剪贴板历史？",
+  "Clear the clipboard history": "清空剪贴板历史",
+  "Nothing found": "没有找到",
+  "What you copy appears here": "拷贝的内容会出现在这里",
+  "This is no longer in the history.": "历史记录里已经没有这一项了。",
+  "The clipboard could not be reached.": "无法访问剪贴板。"
+}

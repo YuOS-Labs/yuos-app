@@ -19,8 +19,8 @@ own. `launcher_entry::set_progress` shows an App's progress on its Dock icon. Ic
 `rust/toolkit/res/lucide/` are unmodified [Lucide](https://github.com/lucide-icons/lucide)
 SVGs at `46b0ba68379558f380c445483f88abd8f7cf736a`, with their licenses beside them.
 
-Calculator, Photos, Camera, Disks, Fonts, Passwords, Scanner and Logs are made
-of a page and Rust. `yuos_tools::main` serves the tools of `app.json`; started
+Calculator, Photos, Camera, Disks, Fonts, Passwords, Scanner, Logs and Clipboard
+are made of a page and Rust. `yuos_tools::main` serves the tools of `app.json`; started
 any other way the App becomes its second program, `PROGRAM-window`, which calls
 `yuos_window::open`. They are apart so that the tools don't load Qt. A window
 runs as its owner and may do more than the tools, which are confined; what must
