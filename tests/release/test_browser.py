@@ -28,6 +28,13 @@ RESOURCES = {
 HOST_COMMAND = '#!/bin/sh\nexec /usr/bin/python3 -I /usr/lib/yuos/apps/yuos-browser/native_host.py "$@"\n'
 
 
+def packaged(root, resource):
+    """Where a release puts an extension file; its background script gets a new name every time."""
+    if resource == "background.js":
+        resource = json.loads((root / EXTENSION / "manifest.json").read_text())["background"]["service_worker"]
+    return EXTENSION / resource
+
+
 @pytest.fixture
 def browser_source(tmp_path, monkeypatch):
     source = tmp_path / "source/products/browser"
@@ -46,15 +53,17 @@ def test_browser_package_owns_complete_extension_and_the_single_canonical_host(t
     package = tmp_path / "first/yuos-app-browser_1.2.3_all.deb"
     assert digest(package) == digest(tmp_path / "second" / package.name)
     entries = contents(package)
-    assert {Path(name).relative_to(EXTENSION).as_posix() for name, entry in entries.items()
-            if entry.isfile() and Path(name).is_relative_to(EXTENSION)} == RESOURCES
+    payload = tmp_path / "payload"
+    run(["dpkg-deb", "--extract", package, payload])
+    assert {Path(name) for name, entry in entries.items()
+            if entry.isfile() and Path(name).is_relative_to(EXTENSION)} == {
+        packaged(payload, resource) for resource in RESOURCES
+    }
     assert entries[LAUNCHER.as_posix()].mode == 0o755
     assert [name for name in entries if name.endswith("/native_host.py")] == [HOST.as_posix()]
     assert not any(name.startswith(("usr/lib/yuos/browser-agent", "usr/share/yuos-app/browser", "etc/", "home/", "var/"))
                    for name in entries)
     assert all(entry.uid == entry.gid == 0 for entry in entries.values())
-    payload = tmp_path / "payload"
-    run(["dpkg-deb", "--extract", package, payload])
     assert (payload / LAUNCHER).read_text() == HOST_COMMAND
     run(["sh", "-n", payload / LAUNCHER])
     source, declaration = release.stage.load_package("browser")
@@ -62,8 +71,11 @@ def test_browser_package_owns_complete_extension_and_the_single_canonical_host(t
             for origin, target in asset_entries(source, declaration, ["yuos-browser"])] == [
         ("extension", EXTENSION.as_posix()), ("packaging/yuos-browser-host", LAUNCHER.as_posix()),
     ]
-    for resource in RESOURCES:
-        assert (payload / EXTENSION / resource).read_bytes() == (source / "extension" / resource).read_bytes()
+    for resource in RESOURCES - {"manifest.json"}:
+        assert (payload / packaged(payload, resource)).read_bytes() == (source / "extension" / resource).read_bytes()
+    manifest, original = (json.loads((path / "manifest.json").read_text())
+                          for path in (payload / EXTENSION, source / "extension"))
+    assert {key for key in original if manifest.get(key) != original[key]} == {"version", "background"}
     assert (payload / HOST).read_bytes() == (source / "apps/yuos-browser/native_host.py").read_bytes()
     control = fields(run(["dpkg-deb", "-f", package]).stdout.decode().strip())
     assert control["X-YuOS-App-Ids"] == "yuos-browser"
@@ -139,7 +151,7 @@ def test_real_browser_apt_upgrade_updates_extension_and_host_together_without_re
     apt.call("install", "-y", "yuos-app-browser", "yuos-app-unrelated")
     assert apt.installed("yuos-app-browser") == "1.0.0"
     original_host = (apt.root / HOST).read_bytes()
-    original_background = (apt.root / EXTENSION / "background.js").read_bytes()
+    original_background = (apt.root / packaged(apt.root, "background.js")).read_bytes()
     for relative, suffix in (
         ("apps/yuos-browser/native_host.py", b"\n# Independent Browser upgrade fixture.\n"),
         ("extension/background.js", b"\n// Independent Browser upgrade fixture.\n"),
@@ -156,16 +168,18 @@ def test_real_browser_apt_upgrade_updates_extension_and_host_together_without_re
     assert apt.installed("yuos-app-browser") == "1.1.0"
     assert apt.installed("yuos-app-unrelated") == "1.0.0"
     assert (apt.root / HOST).read_bytes() != original_host
-    assert (apt.root / EXTENSION / "background.js").read_bytes() != original_background
+    assert (apt.root / packaged(apt.root, "background.js")).read_bytes() != original_background
     assert (apt.root / HOST).read_bytes() == (browser_source / "apps/yuos-browser/native_host.py").read_bytes()
     assert (apt.root / LAUNCHER).read_text() == HOST_COMMAND
     assert (apt.root / LAUNCHER).stat().st_mode & 0o777 == 0o755
-    for relative in (LAUNCHER, HOST, *(EXTENSION / resource for resource in RESOURCES)):
+    for relative in (LAUNCHER, HOST, *(packaged(apt.root, resource) for resource in RESOURCES)):
         owner = run(["dpkg-query", f"--admindir={apt.root}/var/lib/dpkg",
                      "--search", "/" + relative.as_posix()]).stdout.decode().strip()
         assert owner == f"yuos-app-browser: /{relative.as_posix()}"
-    for resource in RESOURCES:
-        assert (apt.root / EXTENSION / resource).read_bytes() == (browser_source / "extension" / resource).read_bytes()
+    for resource in RESOURCES - {"manifest.json"}:
+        assert (apt.root / packaged(apt.root, resource)).read_bytes() == (
+            browser_source / "extension" / resource
+        ).read_bytes()
     for path, expected in preserved.items():
         assert (path.read_bytes(), path.stat().st_mode, path.stat().st_ino) == expected
     assert not (apt.root / "usr/lib/yuos/browser-agent").exists()

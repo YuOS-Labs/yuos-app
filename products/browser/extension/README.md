@@ -83,7 +83,9 @@ registration authorizes the extension ID derived from this manifest's key.
 It also installs `com.yuos.passwords`, which uses `secret-tool` to save and
 retrieve credentials from GNOME Keyring.
 Browser APT upgrades update the extension and its launcher together; reload
-the extension/browser normally after an update.
+the extension/browser normally after an update. Browsers keep running a cached
+`background.js` until the extension's version and the script's file name both
+change, so `tools/release.py` gives every release new ones.
 
 Load the installed directory unpacked, or this source directory during development:
 

@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 
 from release_common import (
     ROOT, config, control_bytes, license_files, package_record, relative_path, run, version,
@@ -227,6 +228,22 @@ def stage_payload(root, entry):
     stage_wheels(name, root, owner=entry["package"])
 
 
+def refresh_extensions(root, epoch):
+    """Name each release's background script anew, or browsers keep running the copy they cached.
+
+    They replace it only when the extension's version and the script's file name both change.
+    """
+    built = time.gmtime(epoch)
+    number = f"{built.tm_year}.{built.tm_mon * 100 + built.tm_mday}.{built.tm_hour * 100 + built.tm_min}"
+    for path in (root / "usr/share/yuos/extensions").glob("*/manifest.json"):
+        manifest = json.loads(path.read_text())
+        script = path.with_name(manifest["background"]["service_worker"])
+        renamed = script.rename(script.with_stem(f"{script.stem}-{number}"))
+        manifest["version"] = number
+        manifest["background"]["service_worker"] = renamed.name
+        path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+
+
 def native_payload(root, entry):
     if entry["architecture"] == "all":
         return []
@@ -371,6 +388,7 @@ def build(plan, architecture, output, selection=None):
         root.mkdir()
         try:
             stage_payload(root, entry)
+            refresh_extensions(root, plan["source_date_epoch"])
             extra = native_payload(root, entry)
             validate_install_tree(root, allow_control=False)
             licenses(root, entry)
