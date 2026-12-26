@@ -74,6 +74,7 @@ pub struct SettingsApp {
     pages: page::Binder<crate::pages::Message>,
     search_active: bool,
     search_id: cosmic::widget::Id,
+    sheet_search_id: cosmic::widget::Id,
     search_input: String,
     search_selections: Vec<(page::Entity, section::Entity)>,
     user_name: String,
@@ -499,6 +500,7 @@ pub enum Message {
     Error(String),
     None,
     OpenContextDrawer(Entity),
+    SheetSearchEscape,
     #[cfg(feature = "wayland")]
     OutputAdded(OutputInfo, WlOutput),
     #[cfg(feature = "wayland")]
@@ -578,6 +580,7 @@ impl cosmic::Application for SettingsApp {
             pages: page::Binder::default(),
             search_active: false,
             search_id: cosmic::widget::Id::unique(),
+            sheet_search_id: cosmic::widget::Id::unique(),
             search_input: String::new(),
             search_selections: Vec::default(),
             user_name,
@@ -651,11 +654,15 @@ impl cosmic::Application for SettingsApp {
     }
 
     fn on_escape(&mut self) -> Task<Self::Message> {
+        if self.pages.dialog(self.active_page).is_some() {
+            return Task::none();
+        }
+        if self.active_context_page.is_some() {
+            return self.close_context_drawer();
+        }
         if self.search_active {
             self.search_active = false;
             self.search_clear();
-        } else if self.active_context_page.is_some() {
-            return self.close_context_drawer();
         } else {
             self.close_condensed_nav();
         }
@@ -672,6 +679,9 @@ impl cosmic::Application for SettingsApp {
     }
 
     fn on_search(&mut self) -> Task<Self::Message> {
+        if self.modal_open() {
+            return self.focus_sheet_search();
+        }
         self.search_active = true;
         // Search results render in the content area, which the condensed nav overlay hides.
         self.close_condensed_nav();
@@ -692,6 +702,12 @@ impl cosmic::Application for SettingsApp {
                     wayland::Event::Output(wayland::OutputEvent::Removed, o),
                 )) => Some(Message::OutputRemoved(o)),
                 iced::Event::Window(window::Event::Focused) => Some(Message::CheckPendingPage),
+                // TextInput consumes Escape to blur itself. Only a searchable
+                // sheet should also dismiss on that same key press.
+                iced::Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::Escape),
+                    ..
+                }) if status == event::Status::Captured => Some(Message::SheetSearchEscape),
                 iced::Event::Keyboard(keyboard::Event::KeyPressed {
                     key: keyboard::Key::Character(c),
                     modifiers: m,
@@ -782,6 +798,14 @@ impl cosmic::Application for SettingsApp {
             Message::None => (),
 
             Message::SetWindowTitle => return self.set_title(),
+
+            // Typing outside a focused field normally starts sidebar search.
+            // Never change the underlying page or load search results under a modal.
+            Message::SearchActivateWith(_) | Message::SearchChanged(_) | Message::SearchSubmit
+                if self.modal_open() =>
+            {
+                return Task::none();
+            }
 
             Message::SearchChanged(phrase) => {
                 self.search_active = true;
@@ -1421,7 +1445,15 @@ impl cosmic::Application for SettingsApp {
                     return window::close(id);
                 }
             }
-            Message::OpenContextDrawer(page) => self.active_context_page = Some(page),
+            Message::OpenContextDrawer(page) => {
+                self.active_context_page = Some(page);
+                return self.focus_sheet_search();
+            }
+            Message::SheetSearchEscape => {
+                if self.sheet_has_search() {
+                    return self.close_context_drawer();
+                }
+            }
 
             Message::Error(error) => {
                 tracing::error!(error, "error occurred");
@@ -1486,7 +1518,12 @@ impl cosmic::Application for SettingsApp {
             .dialog(self.active_page)
             .map(|dialog| dialog.map(Message::PageMessage))
             .or_else(|| {
-                let drawer = self.pages.context_drawer(self.active_context_page?)?;
+                let mut drawer = self.pages.context_drawer(self.active_context_page?)?;
+                // All Settings sheet headers are local search inputs. Give them
+                // a stable target distinct from the sidebar, even across rerenders.
+                if let Some(search) = drawer.header.as_mut() {
+                    search.as_widget_mut().set_id(self.sheet_search_id.clone());
+                }
                 Some(crate::widget::sheet(
                     drawer.map(Message::from),
                     (self.height - SHEET_CHROME).clamp(80.0, 440.0),
@@ -1642,13 +1679,40 @@ impl SettingsApp {
         cosmic::Task::none()
     }
 
+    fn modal_open(&self) -> bool {
+        self.active_context_page.is_some() || self.pages.dialog(self.active_page).is_some()
+    }
+
+    fn sheet_has_search(&self) -> bool {
+        self.active_context_page
+            .and_then(|page| self.pages.context_drawer(page))
+            .is_some_and(|drawer| drawer.header.is_some())
+            && self.pages.dialog(self.active_page).is_none()
+    }
+
+    fn focus_sheet_search(&self) -> Task<Message> {
+        if self.sheet_has_search() {
+            cosmic::widget::text_input::focus(self.sheet_search_id.clone())
+        } else {
+            Task::none()
+        }
+    }
+
     fn close_context_drawer(&mut self) -> Task<Message> {
-        self.active_context_page = None;
-        self.pages
-            .on_context_drawer_close(self.active_page)
+        let Some(owner) = self.active_context_page.take() else {
+            return Task::none();
+        };
+        let close = self
+            .pages
+            .on_context_drawer_close(owner)
             .unwrap_or(iced::Task::none())
             .map(Message::PageMessage)
-            .map(Into::into)
+            .map(Into::into);
+        if self.search_active {
+            close.chain(cosmic::widget::text_input::focus(self.search_id.clone()))
+        } else {
+            close
+        }
     }
 
     /// Adds a main page to the settings application.
@@ -2071,4 +2135,9 @@ async fn load_accounts_profile() -> Message {
 
 fn yuos_symbol<'a>(size: f32) -> Element<'a, Message> {
     crate::widget::yuos_mark(size)
+}
+
+#[cfg(test)]
+mod modal_tests {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/test/unit/modal_focus.rs"));
 }
