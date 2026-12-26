@@ -12,9 +12,9 @@ registry remain separate; this source move does not consolidate sessions.
 | `apps/yuos-term/exec_backend.py` | Bounded capture, script invocation and background process registry |
 | `apps/yuos-term/test_main.py` | Scratch isolation, shell scope, execution and service regressions |
 | `apps/yuos-term/` | Native descriptor and Terminal tool contracts |
-| `native/yuos-term/` | Full terminal renderer, PTYs, configuration, resources, packaging and tests |
-| `native/yuos-term/src/cli.rs`, `native/yuos-term/test/unit/cli.rs` | Native option/command parsing and bounded GUI argv regressions |
-| `native/yuos-term/src/product.rs` | Compiled-in shared command adapter, direct UI file writes and New Window (spawns itself) |
+| `native/yuos-term/` | The product around ATerm: name and id, MCP server, desktop entry, icon |
+| `native/yuos-term/Cargo.toml` | The pinned ATerm commit, built against the SDK in this repository |
+| `native/yuos-term/src/product.rs` | Compiled-in command adapter and New Window (spawns itself) |
 | `package.json` | Product-owned staging and test inputs |
 
 The single `yuos-term` identity owns both terminal and command tools; the
@@ -22,37 +22,27 @@ The single `yuos-term` identity owns both terminal and command tools; the
 are preserved. Shared environment scrubbing and atomic writes come from
 `yuos-sdk`. Native MCP embeds the canonical command backend as a private
 library, not an App call; its native adapter uses bounded run and PATH lookup,
-never the background registry. The worker's authenticated broker session stays intact:
-caller metadata never replaces it or manufactures snapshot authority. Command
-children retain environment scrubbing and the native Host sandbox/grants.
+never the background registry. The worker's authenticated broker session stays
+intact: caller metadata never replaces it or manufactures snapshot authority.
+Command children retain environment scrubbing and the native Host
+sandbox/grants.
 
-UI state writes go directly to the user's files. MCP cannot use the human UI
-write adapter. New Window and `term.open` spawn this Terminal executable (with
-`--working-directory`), as upstream COSMIC Terminal does; `term.open` first
-checks the existing `proc.spawn:yuos-term` grant.
-Terminal AI runs inside the active PTY, triggered by `@` followed by a space
-at the start of a command line. The standalone ATerm agent lives in
-`native/yuos-term/agent/`, including its tool registry, scheduler, confirmations,
-plan mode, skills, memory, context compression and streaming Markdown.
-Its model adapter invokes this binary's private `--ai-chat` entry, which calls
-`yuos_sdk::ai::chat_stream`; credentials, model selection, consent, budget and
-audit remain OS-owned. The SDK's function-count limit is respected by one
-typed `terminal_tool` dispatcher exposing the complete ATerm tool registry.
-PTY startup, renderer fallback and password-manager integration remain intact.
-The header/menu Agent App launch actions are removed; the old explain-output
-shortcut is accepted in saved configurations but no longer bound to an action.
-Every tab and split has its own conversation and prompt files. No credentials,
-histories or user state are moved.
-PTY shells start through `env -u` without the Terminal App identity
-(`YUOS_APP_ID`, `YUOS_SESSION`, `YUOS_DATA_DIR`, ...), so `yu` typed by the
-user runs as a direct user CLI session, as in macOS/Windows terminals.
+Windows, tabs, PTYs, settings and the agent behind `@` live in ATerm. Change
+them there, then move the pinned commit here and refresh `Cargo.lock`:
 
-The build requires Node.js 22+, npm and the native Rust/toolkit prerequisites.
-Cargo builds the locked agent dependencies and embeds its standalone bundle in
-the signed native binary. Normal launches require Node.js and ripgrep, not
-Copilot CLI or an active system Agent. Temporary query/context files are removed
-after reading; conversation state lasts for the terminal session. ATerm source
-pin and license are recorded in [native provenance](native/PROVENANCE.md).
+```bash
+python3 tools/native_build.py terminal check   # reports the outdated lock
+cd build/terminal-native && cargo generate-lockfile
+cp Cargo.lock ../../products/terminal/native/yuos-term/
+```
+
+ATerm decides at run time that it is on Yu OS (`/etc/os-release` and `yu`). It
+then calls `yuos_sdk::ai::chat_stream`, so credentials, model selection,
+consent, budget and audit remain OS-owned. The agent is the same binary, started
+by the shell as `yuos-term --agent <id>`; every tab and split has its own
+conversation, kept for the terminal session. Shells start without any `YUOS_*`
+variable, so `yu` typed by the user runs as a direct user CLI session.
+Settings are in `~/.config/yuos-term/config.toml`.
 
 ```bash
 python3 tools/test.py terminal
@@ -63,19 +53,10 @@ python3 tools/native_build.py terminal build
 
 Run on Linux/WSL. Background-process tests use mock processes and temporary
 registries; the direct execution regression runs a short-lived Python child.
-`just install` in the generated native tree retains upstream
-desktop/icon/metainfo paths.
 
-Native startup uses shared `yuos-app-gui-argv` with the published SDK's
-GUI-launch signal, removing only one leading Host `--gui` after MCP dispatch.
-The native parser still handles argv0, help/version early exits, working-directory
-values, unknown-argument warnings and unmanaged daemonization as before.
-Managed GUI launches stay in the foreground for the common Host's captured
-lifetime; the GUI-mode signal grants no authority. `-e`, `--command`
-and `--` stop option scanning; every suffix token stays in the command,
-including `--gui` and option-like values. Working-directory OS bytes are
-preserved; shell strings retain the existing terminal backend conversion.
-The included Rust parser regressions use the `cli::tests::` filter.
+`--gui` and `--no-daemon` are accepted and ignored. `-e`, `--command` and `--`
+stop option scanning; every suffix token stays in the command.
+`-w`/`--working-directory` or a plain directory sets where the shell starts.
 
 The native payload now selects one real `bin/yuos-term` for primary GUI and
 MCP, with original resources/licenses in the App snapshot. Its legacy command

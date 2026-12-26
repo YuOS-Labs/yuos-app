@@ -170,7 +170,7 @@ impl Tool for ExecTool {
 // Entry point
 // ---------------------------------------------------------------------------
 
-pub(crate) fn run() -> anyhow::Result<()> {
+pub(crate) fn run() -> Result<(), Box<dyn std::error::Error>> {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?;
@@ -191,5 +191,5 @@ pub(crate) fn run() -> anyhow::Result<()> {
         }
         app.serve_stdio().await
     })
-    .map_err(|error| anyhow::anyhow!("yuos-term MCP server exited: {error}"))
+    .map_err(|error| format!("yuos-term MCP server exited: {error}").into())
 }

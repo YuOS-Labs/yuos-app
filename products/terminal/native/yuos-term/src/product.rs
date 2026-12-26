@@ -1,7 +1,6 @@
-//! Terminal's compiled-in command library and controlled OS service adapters.
+//! Terminal's compiled-in command library.
 
 use std::io::{self, Write};
-use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
@@ -49,7 +48,7 @@ pub fn command(operation: &str, arguments: Value) -> io::Result<Value> {
     Ok(value)
 }
 
-/// Open another Terminal window by spawning this executable, as upstream does.
+/// Open another Terminal window.
 pub fn open(cwd: Option<&str>) -> io::Result<()> {
     let mut command = Command::new(std::env::current_exe()?);
     if let Some(cwd) = cwd {
@@ -57,42 +56,4 @@ pub fn open(cwd: Option<&str>) -> io::Result<()> {
     }
     command.env_remove("YUOS_MCP_SERVER").stdin(Stdio::null()).spawn()?;
     Ok(())
-}
-
-/// Human UI state writes retain policy checks and broker-owned snapshots.
-pub mod files {
-    use super::*;
-
-    fn ui_only() -> io::Result<()> {
-        if std::env::var("YUOS_MCP_SERVER").as_deref() == Ok("1") {
-            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "UI writes are unavailable in MCP"));
-        }
-
-        Ok(())
-    }
-
-    pub fn mkdir(path: impl AsRef<str>) -> Result<(), yuos_sdk::BridgeError> {
-        ui_only()?;
-        let path = std::path::absolute(path.as_ref())?;
-        std::fs::create_dir_all(path)?;
-        Ok(())
-    }
-
-    pub fn write(path: impl AsRef<str>, content: &str) -> Result<(), yuos_sdk::BridgeError> {
-        ui_only()?;
-        let path = path.as_ref();
-        let parent = Path::new(path).parent().filter(|parent| !parent.as_os_str().is_empty());
-        if let Some(parent) = parent {
-            if !parent.exists() {
-                mkdir(parent.to_string_lossy())?;
-            }
-        }
-        std::fs::write(path, content)?;
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/test/unit/product.rs"));
 }

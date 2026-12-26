@@ -1,16 +1,13 @@
 # Terminal
 
-The `yuos-term` App provides the native terminal UI and MCP tools for terminal
-actions (`term.*`) and command execution (`exec.*`). The command tools cover
-bounded execution, scripts, executable lookup and background process
-management.
+The `yuos-term` App is [ATerm](https://github.com/xiaoyu-work/ATerm) under the
+Yu OS name, together with the MCP tools for terminal actions (`term.*`) and
+command execution (`exec.*`): bounded execution, scripts, executable lookup and
+background processes.
 
-Process permissions and sandbox enforcement remain in Yu OS. This source
-move does not migrate user data. The native Terminal includes
-ATerm's own agent: type `@ ` at the start of a shell command line to ask a
-question or perform a task using the current directory and terminal output.
-Replies, tool confirmations and questions appear in the same terminal.
-Tabs and splits keep separate conversations. AI uses the configured Yu OS
-model through the SDK, not Copilot CLI or the system Agent App.
+Type `@` and a space at an empty prompt to ask a question or hand over a task.
+The agent sees the recent commands and their output, and asks before it changes
+anything. ATerm recognizes Yu OS by itself, answers with the configured system
+model through the SDK and hides its own AI settings.
 
 See [MODULE.md](MODULE.md) for implementation boundaries and commands.
