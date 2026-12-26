@@ -16,7 +16,7 @@ fn startup_picker() -> SettingsApp {
     let mut app = SettingsApp {
         active_page,
         active_context_page: None,
-        loaded_pages: BTreeSet::from([active_page]),
+        search_loaded: BTreeSet::new(),
         pages,
         config: Config::default(),
         core: Core::default(),
@@ -29,7 +29,7 @@ fn startup_picker() -> SettingsApp {
         search_id: cosmic::widget::Id::unique(),
         sheet_search_id: cosmic::widget::Id::unique(),
         search_input: String::new(),
-        search_selections: Vec::new(),
+        search_results: search::Results::default(),
         user_name: String::new(),
         user_initials: String::new(),
         user_avatar: None,
@@ -52,7 +52,9 @@ fn picker_blocks_sidebar_typing_and_find_until_escape() {
     let _ = app.update(Message::SearchSubmit);
     assert!(!app.search_active);
     assert!(app.search_input.is_empty());
-    assert!(app.loaded_pages.contains(&app.active_page));
+    assert!(app.search_loaded.is_empty());
+    assert!(app.search_results.titles.is_empty());
+    assert!(app.search_results.sections.is_empty());
     let _ = app.update(Message::SheetSearchEscape);
     assert!(app.dialog().is_none());
     let _ = app.update(Message::SearchActivateWith("w".into()));
