@@ -1,0 +1,46 @@
+.tile { flex: none; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: 28%; font-size: calc(var(--s) * 0.44); font-weight: 600; letter-spacing: 0; color: var(--c); background: color-mix(in oklab, var(--c) 14%, var(--card)); }
+:root[data-theme="dark"] .tile { color: color-mix(in oklab, var(--c) 62%, #fff); background: color-mix(in oklab, var(--c) 28%, var(--card)); }
+
+.pair { flex: 1; min-height: 0; display: grid; grid-template-columns: 268px minmax(0, 1fr); }
+.rows { padding: 0 8px 12px 12px; }
+.rows button { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; height: 54px; padding: 0 10px; border-radius: 14px; text-align: left; }
+.rows button > i { position: absolute; inset: 0; border-radius: inherit; background: var(--fill); }
+.rows button > :not(i) { position: relative; }
+.rows span:not(.tile) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rows b, .rows small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rows b { font-weight: 500; }
+.rows em { width: 7px; height: 7px; border-radius: 9px; background: var(--now); }
+
+.detail { padding: 8px 26px 24px 20px; }
+.detail header { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+.detail header .tool + .tool { margin-left: -12px; }
+.detail h2 { font-size: 20px; overflow-wrap: anywhere; }
+.risk { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; padding: 11px 14px; border-radius: 14px; color: color-mix(in oklab, var(--now) 82%, var(--ink)); background: color-mix(in oklab, var(--now) 10%, transparent); font-weight: 500; }
+.detail dl { border-radius: 18px; background: var(--fill); overflow: hidden; }
+.detail dl > div { display: flex; align-items: center; gap: 2px; min-height: 52px; padding: 8px 10px 8px 18px; }
+.detail dl > div + div { box-shadow: inset 0 1px var(--line); }
+.detail dt { flex: none; width: 84px; color: var(--ink-2); }
+.detail dd { flex: 1; min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; user-select: text; }
+.detail dd button { font-weight: 500; }
+.detail dd button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.detail dl .tool:hover { background: var(--fill-2); }
+code { font: 500 13.5px "JetBrains Mono", monospace; letter-spacing: 0; overflow-wrap: anywhere; }
+code.dots { letter-spacing: 2px; color: var(--ink-2); }
+
+.edit { display: flex; flex-direction: column; gap: 9px; }
+.edit h2 { margin-bottom: 5px; }
+.made { position: relative; padding: 14px 44px 12px 14px; border-radius: 14px; background: var(--fill); }
+.made textarea { display: block; width: 100%; resize: none; field-sizing: content; font: 500 16px/1.45 "JetBrains Mono", monospace; letter-spacing: 0; overflow-wrap: anywhere; word-break: break-all; }
+.made .tool { position: absolute; right: 8px; top: 9px; }
+.strength { display: flex; align-items: center; gap: 4px; height: 16px; margin-top: 8px; }
+.strength i { width: 26px; height: 4px; border-radius: 9px; }
+.strength small { margin-left: 6px; }
+.knobs { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 4px; }
+.edit footer { margin-top: 8px; }
+
+.keys { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
+.keys > div { display: flex; align-items: center; gap: 14px; padding: 14px 14px 14px 18px; border-radius: 16px; background: var(--fill); }
+.keys span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.keys b { font-weight: 500; }
+.keys small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.keys .chip { background: var(--card); }

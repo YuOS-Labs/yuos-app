@@ -1,0 +1,89 @@
+{
+  "id": "yuos-passwords",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Passwords",
+    "zh-CN": "密码"
+  },
+  "summary": {
+    "en": "Your logins, App secrets and SSH keys, in the system's keyring.",
+    "zh-CN": "系统密钥环中的登录信息、App 密钥和 SSH 密钥。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-passwords",
+  "permissions": [
+    "apps"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Utility",
+      "Security"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-passwords",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "passwords.show",
+        "summary": {
+          "en": "Open Passwords in front of the owner and look something up. Yu never sees the password; the owner copies it.",
+          "zh-CN": "在所有者面前打开“密码”并查找。Yu 看不到密码内容，由所有者自己拷贝。"
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "required": true,
+            "label": {
+              "en": "The site, App or user name.",
+              "zh-CN": "网站、App 或用户名"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Look up a password for the owner",
+              "zh-CN": "为所有者查找密码"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "passwords.new",
+        "summary": {
+          "en": "Offer the owner a new strong password for a website. Passwords opens with it filled in, and the owner saves it. Yu never sees the password.",
+          "zh-CN": "为所有者的某个网站提供新的强密码。“密码”会打开并填好，由所有者保存。Yu 看不到密码内容。"
+        },
+        "args": [
+          {
+            "name": "site",
+            "kind": "text",
+            "required": true
+          },
+          {
+            "name": "username",
+            "kind": "text"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Offer a new password",
+              "zh-CN": "提供新密码"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}

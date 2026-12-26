@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-passwords"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-passwords": "native/yuos-passwords"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-passwords",
+    "program": "yuos-passwords",
+    "private_resources": [
+      "usr/share/yuos-passwords"
+    ],
+    "private_executables": [
+      "usr/share/yuos-passwords/yuos-passwords-window"
+    ]
+  }
+}
