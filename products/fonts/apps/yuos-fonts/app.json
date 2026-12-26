@@ -1,0 +1,67 @@
+{
+  "id": "yuos-fonts",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Fonts",
+    "zh-CN": "字体"
+  },
+  "summary": {
+    "en": "Try out fonts, and find symbols and emoji.",
+    "zh-CN": "试用字体，查找符号和表情。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-fonts",
+  "permissions": [
+    "files"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Utility"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-fonts",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "fonts.list",
+        "summary": {
+          "en": "List the installed font families with their styles, to pick one for a document or a design. With `text`, only those that can show every character in it.",
+          "zh-CN": "列出已安装的字体家族及其样式，用于为文稿或设计选择字体。提供 `text` 时，只列出能显示其中所有字符的字体。"
+        },
+        "args": [
+          {
+            "name": "query",
+            "kind": "text",
+            "label": {
+              "en": "Part of the name.",
+              "zh-CN": "名称的一部分"
+            }
+          },
+          {
+            "name": "text",
+            "kind": "text",
+            "label": {
+              "en": "Text that the font has to be able to show.",
+              "zh-CN": "字体需要能够显示的文字"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the installed fonts",
+              "zh-CN": "列出已安装的字体"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      }
+    ]
+  }
+}

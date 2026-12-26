@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-fonts"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-fonts": "native/yuos-fonts"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-fonts",
+    "program": "yuos-fonts",
+    "private_resources": [
+      "usr/share/yuos-fonts"
+    ],
+    "private_executables": [
+      "usr/share/yuos-fonts/yuos-fonts-window"
+    ]
+  }
+}

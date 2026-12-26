@@ -1,0 +1,17 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Fonts
+Name[zh_CN]=字体
+Comment=Fonts, symbols and emoji
+Comment[zh_CN]=字体、符号与表情
+Exec=yuos-fonts %F
+TryExec=yuos-fonts
+Icon=com.yuos.Fonts
+Terminal=false
+Categories=YuOS;Utility;Graphics;
+Keywords=Fonts;Characters;Symbols;Emoji;Typeface;
+Keywords[zh_CN]=字体;字符;符号;表情;Emoji;Fonts;
+MimeType=font/ttf;font/otf;font/collection;font/woff;font/woff2;application/x-font-ttf;application/x-font-otf;
+StartupNotify=true
+StartupWMClass=com.yuos.Fonts
