@@ -57,15 +57,35 @@
     "browser": [
       "helium-bin (>= 0.22.1.1-1)"
     ],
+    "calculator": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland"
+    ],
     "calendar": [
       "libqt6webenginewidgets6",
       "qt6-wayland"
+    ],
+    "camera": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "gstreamer1.0-pipewire",
+      "gstreamer1.0-plugins-base",
+      "gstreamer1.0-plugins-good",
+      "gstreamer1.0-plugins-bad",
+      "gstreamer1.0-plugins-ugly",
+      "gstreamer1.0-libav",
+      "libglib2.0-bin"
     ],
     "capture": [
       "xdg-desktop-portal"
     ],
     "clock": [
       "pipewire-bin"
+    ],
+    "disks": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "udisks2"
     ],
     "files": [
       "coreutils",
@@ -79,8 +99,21 @@
       "python3-xlsxwriter",
       "python3-typing-extensions (>= 4.9)"
     ],
+    "fonts": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "fontconfig",
+      "libglib2.0-bin"
+    ],
     "launcher": [],
-    "mail": ["gnupg"],
+    "logs": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "systemd"
+    ],
+    "mail": [
+      "gnupg"
+    ],
     "media-player": [
       "pipewire-bin",
       "libvulkan1",
@@ -95,6 +128,21 @@
       "qt6-wayland"
     ],
     "notifications": [],
+    "passwords": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "gnome-keyring",
+      "openssh-client"
+    ],
+    "photos": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland"
+    ],
+    "scanner": [
+      "libqt6webenginewidgets6",
+      "qt6-wayland",
+      "sane-utils"
+    ],
     "settings": [
       "xkb-data"
     ],

@@ -16,7 +16,8 @@ NATIVE = [
     "libudev-dev", "libinput-dev", "libdbus-1-dev", "libsystemd-dev", "libegl-dev", "libgbm-dev",
 ]
 EXTRA_NATIVE = {
-    "calendar": ["qt6-webengine-dev"],
+    **dict.fromkeys(["calendar", "calculator", "photos", "disks", "fonts", "passwords", "scanner", "logs"], ["qt6-webengine-dev"]),
+    "camera": ["qt6-webengine-dev", "libgstreamer1.0-dev", "libgstreamer-plugins-base1.0-dev", "libglib2.0-dev"],
     "editor": ["libglib2.0-dev"], "files": ["libglib2.0-dev"], "terminal": ["libglib2.0-dev", "nodejs", "npm"],
     "store": ["libflatpak-dev"],
     "wordcraft": ["libgtk-3-dev", "libx11-dev", "libxcursor-dev", "libxrandr-dev", "libxi-dev", "libasound2-dev"],
