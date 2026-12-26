@@ -1,6 +1,8 @@
 // Copyright 2023 System76 <info@system76.com>
 // SPDX-License-Identifier: GPL-3.0-only
 
+mod search;
+
 use crate::PageCommands;
 use crate::config::Config;
 #[cfg(feature = "page-accessibility")]
@@ -64,7 +66,7 @@ pub struct SettingsApp {
     last_active_page: Box<str>,
     active_page: page::Entity,
     active_context_page: Option<page::Entity>,
-    loaded_pages: BTreeSet<page::Entity>,
+    search_loaded: BTreeSet<page::Entity>,
     config: Config,
     core: Core,
     sidebar_width: f32,
@@ -75,7 +77,7 @@ pub struct SettingsApp {
     search_active: bool,
     search_id: cosmic::widget::Id,
     search_input: String,
-    search_selections: Vec<(page::Entity, section::Entity)>,
+    search_results: search::Results,
     user_name: String,
     user_initials: String,
     user_avatar: Option<cosmic::widget::image::Handle>,
@@ -295,7 +297,7 @@ impl SettingsApp {
 
     fn topbar(&self) -> Element<'_, Message> {
         let info = &self.pages.info[self.active_page];
-        let searching = self.search_active && !self.search_input.is_empty();
+        let searching = self.search_active && !self.search_input.trim().is_empty();
         let parent = info.parent.filter(|_| {
             !searching && self.sidebar_entry_for(self.active_page) != Some(self.active_page)
         });
@@ -568,7 +570,7 @@ impl cosmic::Application for SettingsApp {
             active_page: page::Entity::default(),
             active_context_page: None,
             last_active_page: config.active_page(),
-            loaded_pages: BTreeSet::new(),
+            search_loaded: BTreeSet::new(),
             config,
             core,
             sidebar_width: SIDEBAR_WIDTH,
@@ -579,7 +581,7 @@ impl cosmic::Application for SettingsApp {
             search_active: false,
             search_id: cosmic::widget::Id::unique(),
             search_input: String::new(),
-            search_selections: Vec::default(),
+            search_results: search::Results::default(),
             user_name,
             user_initials,
             user_avatar,
@@ -652,8 +654,7 @@ impl cosmic::Application for SettingsApp {
 
     fn on_escape(&mut self) -> Task<Self::Message> {
         if self.search_active {
-            self.search_active = false;
-            self.search_clear();
+            return self.search_clear();
         } else if self.active_context_page.is_some() {
             return self.close_context_drawer();
         } else {
@@ -794,10 +795,7 @@ impl cosmic::Application for SettingsApp {
                 return self.on_search().chain(self.search_changed(phrase));
             }
 
-            Message::SearchClear => {
-                self.search_active = false;
-                self.search_clear();
-            }
+            Message::SearchClear => return self.search_clear(),
 
             Message::SearchSubmit => {
                 self.search_active = true;
@@ -1452,7 +1450,7 @@ impl cosmic::Application for SettingsApp {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let body = if self.search_active && !self.search_input.is_empty() {
+        let body = if self.search_active && !self.search_input.trim().is_empty() {
             self.search_view()
         } else if let Some(content) = self.pages.content(self.active_page) {
             self.page_view(content)
@@ -1542,8 +1540,6 @@ impl SettingsApp {
         let mut close_context_drawer_task = iced::Task::none();
 
         if current_page != page {
-            self.loaded_pages.remove(&current_page);
-
             close_context_drawer_task = self.close_context_drawer();
 
             leave_task = self
@@ -1556,19 +1552,20 @@ impl SettingsApp {
             self.config.set_active_page(self.last_active_page.clone());
         }
 
-        self.search_clear();
-        self.search_active = false;
+        // Transfer an already loaded section result to normal navigation.
+        let already_loaded = self.search_loaded.remove(&page);
+        let clear_task = self.search_clear();
         self.activate_navbar(page);
         self.close_condensed_nav();
-        self.loaded_pages.insert(page);
 
-        let page_task = self
-            .pages
-            .on_enter(page)
-            .map(Message::PageMessage)
-            .map(Into::into);
+        let page_task = if already_loaded {
+            Task::none()
+        } else {
+            self.pages.on_enter(page).map(Message::PageMessage).map(Into::into)
+        };
 
         Task::batch(vec![
+            clear_task,
             leave_task,
             page_task,
             close_context_drawer_task,
@@ -1726,94 +1723,56 @@ impl SettingsApp {
     }
 
     fn search_changed(&mut self, phrase: String) -> Task<crate::Message> {
-        // If the text was cleared, clear the search results too.
-        if phrase.is_empty() {
-            self.search_clear();
-            return Task::none();
-        }
-
-        let mut tasks = Vec::new();
-
-        // Create a case-insensitive regular expression for the search function.
-        let search_expression = regex::RegexBuilder::new(&phrase)
-            .case_insensitive(true)
-            .unicode(true)
-            .ignore_whitespace(true)
-            .size_limit(16 * 1024)
-            .build();
-
-        if let Ok(expression) = search_expression {
-            // With the new search expression, generate new search results.
-            let results: Vec<_> = self.pages.search(&expression).collect();
-
-            // Use the results if results were found.
-            if !results.is_empty() {
-                self.search_selections = results;
-
-                let mut unload = BTreeSet::new();
-                let mut load = BTreeSet::new();
-
-                'outer: for loaded_page in &self.loaded_pages {
-                    for (page, _) in &self.search_selections {
-                        if loaded_page == page {
-                            continue 'outer;
-                        }
-                    }
-
-                    unload.insert(*loaded_page);
-                }
-
-                for (page, _) in &self.search_selections {
-                    if !self.loaded_pages.contains(page) {
-                        load.insert(*page);
-                    }
-                }
-
-                for page in load {
-                    self.loaded_pages.insert(page);
-                    tasks.push(self.pages.on_enter(page));
-                }
-
-                for page in unload {
-                    self.loaded_pages.remove(&page);
-                    self.pages.on_leave(page);
-                }
-            }
-        }
-
         self.search_input = phrase;
+        self.search_results = search::Results::find(&self.pages, &self.search_input);
 
-        if tasks.is_empty() {
-            Task::none()
-        } else {
-            cosmic::task::batch(tasks)
-                .map(Message::PageMessage)
-                .map(Into::into)
+        // Only inline controls need page resources. Keep the underlying page alive
+        // so clearing the query returns to it without another load.
+        let next: BTreeSet<_> = self
+            .search_results
+            .sections
+            .iter()
+            .map(|&(id, _)| id)
+            .filter(|&id| id != self.active_page)
+            .collect();
+        let mut tasks = Vec::new();
+        for &id in self.search_loaded.difference(&next) {
+            tasks.extend(self.pages.on_leave(id));
         }
+        for &id in next.difference(&self.search_loaded) {
+            tasks.push(self.pages.on_enter(id));
+        }
+        self.search_loaded = next;
+        cosmic::task::batch(tasks)
+            .map(Message::PageMessage)
+            .map(Into::into)
     }
 
-    /// Clears the search results so that the search page will not be shown.
-    fn search_clear(&mut self) {
-        self.search_selections.clear();
-        self.search_input.clear();
+    fn search_clear(&mut self) -> Task<crate::Message> {
+        self.search_active = false;
+        self.search_changed(String::new())
     }
 
     /// Displays the search view.
     fn search_view(&self) -> cosmic::Element<'_, Message> {
         let mut sections: Vec<cosmic::Element<Message>> = Vec::new();
 
+        if !self.search_results.titles.is_empty() {
+            let mut list = crate::widget::yuos_list_column();
+            for &id in &self.search_results.titles {
+                list = list.add(crate::widget::page_list_item(
+                    self.search_path(id),
+                    "",
+                    Message::Page(id),
+                ));
+            }
+            sections.push(list.into());
+        }
+
         let mut current_page = page::Entity::default();
-        for (page, section) in self.search_selections.iter().copied() {
+        for (page, section) in self.search_results.visible_sections(&self.pages) {
             let section = &self.pages.sections[section];
             let model = &self.pages.page[page];
-
-            if section
-                .show_while
-                .as_ref()
-                .is_some_and(|func| !func(model.as_ref()))
-            {
-                continue;
-            }
             let found =
                 (section.view_fn)(&self.pages, model.as_ref(), section).map(Message::PageMessage);
             sections.push(if page == current_page {
@@ -1826,7 +1785,7 @@ impl SettingsApp {
             });
         }
 
-        if self.search_selections.is_empty() {
+        if sections.is_empty() {
             sections.push(crate::widget::nothing(crate::fl!(
                 "ai-search-no-results",
                 query = self.search_input.clone()
