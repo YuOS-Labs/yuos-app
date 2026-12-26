@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Logs
+Name[zh_CN]=日志
+Comment=What the system has been doing
+Comment[zh_CN]=查看系统运行记录
+Exec=yuos-logs
+TryExec=yuos-logs
+Icon=com.yuos.Logs
+Terminal=false
+Categories=YuOS;System;Monitor;
+Keywords=Logs;Journal;Errors;Console;
+Keywords[zh_CN]=日志;记录;错误;控制台;Logs;
+StartupNotify=true
+StartupWMClass=com.yuos.Logs

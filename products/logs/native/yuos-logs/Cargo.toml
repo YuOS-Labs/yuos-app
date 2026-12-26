@@ -1,0 +1,27 @@
+[package]
+name = "yuos-logs"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+name = "logs"
+
+[[bin]]
+name = "yuos-logs"
+path = "src/main.rs"
+
+[[bin]]
+name = "yuos-logs-window"
+path = "src/window.rs"
+
+[dependencies]
+serde_json = "1"
+yuos-sdk = { path = "../../../yuos-sdk/rust" }
+yuos-tools = { path = "../../../desktop/tools" }
+yuos-window = { path = "../../../desktop/window" }
+
+[profile.release]
+lto = "thin"
+
+[workspace]

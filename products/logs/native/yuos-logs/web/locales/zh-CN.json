@@ -1,0 +1,19 @@
+{
+  "Logs": "日志",
+  "Errors": "错误",
+  "Warnings": "警告",
+  "Everything": "全部",
+  "All sources": "所有来源",
+  "Show new lines": "实时显示新记录",
+  "One moment…": "请稍候…",
+  "Nothing found": "没有找到",
+  "All is well": "一切正常",
+  "Last 24 hours": "最近 24 小时",
+  "{count} errors": "{count} 个错误",
+  "{count} warnings": "{count} 个警告",
+  "All day": "全天",
+  "Copied": "已拷贝",
+  "Ask Yu": "问 Yu",
+  "Copy": "拷贝",
+  "Only from {name}": "只看 {name}"
+}

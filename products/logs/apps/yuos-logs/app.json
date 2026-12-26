@@ -1,0 +1,23 @@
+{
+  "id": "yuos-logs",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Logs",
+    "zh-CN": "日志"
+  },
+  "summary": {
+    "en": "See what the system has been doing, and ask Yu what it means.",
+    "zh-CN": "查看系统运行记录，并让 Yu 解释。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-logs",
+  "permissions": [],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "System"
+    ],
+    "single_instance": true
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-logs"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-logs": "native/yuos-logs"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-logs",
+    "program": "yuos-logs",
+    "private_resources": [
+      "usr/share/yuos-logs"
+    ],
+    "private_executables": [
+      "usr/share/yuos-logs/yuos-logs-window"
+    ]
+  }
+}
