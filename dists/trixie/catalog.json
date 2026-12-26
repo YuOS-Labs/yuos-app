@@ -181,6 +181,11 @@
       "sha512": "2ef57b422894dd236f09902cb81c748fde4ed4490e11613959235532c583e931354c57953601916421dcbd16bb635679fa823feddb5800fcafc0816e6c49dea6",
       "size": 14033
     },
+    "main/binary-amd64/by-hash/SHA256/1efd20544da28d07dfd113e53ae401fb8b2e78387e481fed511833346440d813": {
+      "sha256": "1efd20544da28d07dfd113e53ae401fb8b2e78387e481fed511833346440d813",
+      "sha512": "4111a0977ddd6f7aaf548edd515a6abcef4b1b05010b8aff3faff95f4460a16aee4578d8f7d5952c80f2fed702050af0d28dc8b347aacd49634841042accf316",
+      "size": 10560
+    },
     "main/binary-amd64/by-hash/SHA256/1fe5d0b1ddcfc846657f06c7cb3c28f3a6960ef54b8c86966cb36196c88ae3cc": {
       "sha256": "1fe5d0b1ddcfc846657f06c7cb3c28f3a6960ef54b8c86966cb36196c88ae3cc",
       "sha512": "9184c14bd6e8a7464005789a793560d5e6760aeec41eb8678e812a461d40523f54838983281c10df50d1b1d0a7d6a98267b532375bc49b37e588298f9c8eb768",
@@ -555,6 +560,11 @@
       "sha256": "58f612746ddfdb609ccdfc6c62ea3e7650962c301777da6c341c37a12b2b87e7",
       "sha512": "9d22b82a4f39fc10ea57b0465c9fd4a37e26d111c9feb35c07fecdedbdf505b9d14ab34f223abfcca7ec4c9d226f44e36da4251884fdba87e6d15a8b03a45c0a",
       "size": 84118
+    },
+    "main/binary-amd64/by-hash/SHA256/591a2553567590ddce5d63d77dee7fb28a75768ff67dc55c155924edec4bd31b": {
+      "sha256": "591a2553567590ddce5d63d77dee7fb28a75768ff67dc55c155924edec4bd31b",
+      "sha512": "bcbdb78206dd2a292e64684fc6e15d668119780cf0d8f0d0090d303130a0809ec1ce81c4c0d83b90bb15a10a2af315da3dcf0cd200597f286090df7e7e55f589",
+      "size": 11818
     },
     "main/binary-amd64/by-hash/SHA256/5a162141d47b11b70ecb308666b71ab813b9e65f40a416935d649557fc44a460": {
       "sha256": "5a162141d47b11b70ecb308666b71ab813b9e65f40a416935d649557fc44a460",
@@ -1456,6 +1466,11 @@
       "sha512": "8059a7978db851ac63a4145fd8b7d43907e237017c3d02d4284d3b9974e8f36e7c7b1080f2afe6eab6a19133f5512fbc64d68435b322ec21ab0305dea60e694a",
       "size": 8627
     },
+    "main/binary-amd64/by-hash/SHA256/e5fba944df31b2176943aa85c88b35596a72dced5129e355958c49c4be4de030": {
+      "sha256": "e5fba944df31b2176943aa85c88b35596a72dced5129e355958c49c4be4de030",
+      "sha512": "8e5cc6ad1efb7003afdef08453033f38a48fd736bedba987ba968000eda76dd9b52a428badb64619ad680cd417c2112a657cf54c15d7aa4f48395643ed91c777",
+      "size": 64567
+    },
     "main/binary-amd64/by-hash/SHA256/e67025fff5491e1c3b4883538b44c511ac5e978cb09f211d614940696b550f0e": {
       "sha256": "e67025fff5491e1c3b4883538b44c511ac5e978cb09f211d614940696b550f0e",
       "sha512": "7ddd4677500f93b6fb078a4b29727e19b13afd052f68b688a220bb95c8fe56b8f2213930f6fa323804f5f0d76f6234abdde1a81ccc05c8be997fc58eab3028ca",
@@ -2091,6 +2106,11 @@
       "sha512": "406171d706799b62a3479c6afc7495a12ab3bbf38c0294bf45890fc5decc1d9882eea26b0d1e74e0bf2dccc332e02e4f2d63c79c5b8dc777143b0760d1f00fd0",
       "size": 43885
     },
+    "main/binary-amd64/by-hash/SHA512/4111a0977ddd6f7aaf548edd515a6abcef4b1b05010b8aff3faff95f4460a16aee4578d8f7d5952c80f2fed702050af0d28dc8b347aacd49634841042accf316": {
+      "sha256": "1efd20544da28d07dfd113e53ae401fb8b2e78387e481fed511833346440d813",
+      "sha512": "4111a0977ddd6f7aaf548edd515a6abcef4b1b05010b8aff3faff95f4460a16aee4578d8f7d5952c80f2fed702050af0d28dc8b347aacd49634841042accf316",
+      "size": 10560
+    },
     "main/binary-amd64/by-hash/SHA512/41e44b67bbcfa8bf62b0834cbfa8525bd7c8889f86bc36f98a553133406d3541ea0b02b7aee59a68f45504fc26cbffd787007820fe87826641021a607102d9d2": {
       "sha256": "397ecb5bc419b569b94428a88f0753add83142212402dba77e1e6a871daff5cd",
       "sha512": "41e44b67bbcfa8bf62b0834cbfa8525bd7c8889f86bc36f98a553133406d3541ea0b02b7aee59a68f45504fc26cbffd787007820fe87826641021a607102d9d2",
@@ -2566,6 +2586,11 @@
       "sha512": "8e00e28e2daacb2818019d114b0a98371b686ef7a3ed2b668cd3e59aaff8af664df21bf7aa4fdd31702bf5a4a0d929f41645e724d03f0e2e8d47aa9a13a2cbc0",
       "size": 16912
     },
+    "main/binary-amd64/by-hash/SHA512/8e5cc6ad1efb7003afdef08453033f38a48fd736bedba987ba968000eda76dd9b52a428badb64619ad680cd417c2112a657cf54c15d7aa4f48395643ed91c777": {
+      "sha256": "e5fba944df31b2176943aa85c88b35596a72dced5129e355958c49c4be4de030",
+      "sha512": "8e5cc6ad1efb7003afdef08453033f38a48fd736bedba987ba968000eda76dd9b52a428badb64619ad680cd417c2112a657cf54c15d7aa4f48395643ed91c777",
+      "size": 64567
+    },
     "main/binary-amd64/by-hash/SHA512/8ff28513c62415e32b3e757b6896f036902b81125613b5360473c5c7a9fba6519b135a5f64421b1bc1a97911e095670c1ccb2913e64fd9725c0cb70ef912b160": {
       "sha256": "3583c47022539d1c629ff8e3044c9cd32c3a6d4edee3bae5446f82ed93cba148",
       "sha512": "8ff28513c62415e32b3e757b6896f036902b81125613b5360473c5c7a9fba6519b135a5f64421b1bc1a97911e095670c1ccb2913e64fd9725c0cb70ef912b160",
@@ -2840,6 +2865,11 @@
       "sha256": "08ec411020d49ff639ec0867b949d6c0f9dd87120fc2d51de59cd816b7f22d93",
       "sha512": "ba52b4379879d781eed3f8a252e5b2548dfd29675b0ce9a772ee7058fdd90276defeeb1c65152969fc1de3f8cd67fde9ff85fa0e466fa9b74d34844b7d5ffb38",
       "size": 15120
+    },
+    "main/binary-amd64/by-hash/SHA512/bcbdb78206dd2a292e64684fc6e15d668119780cf0d8f0d0090d303130a0809ec1ce81c4c0d83b90bb15a10a2af315da3dcf0cd200597f286090df7e7e55f589": {
+      "sha256": "591a2553567590ddce5d63d77dee7fb28a75768ff67dc55c155924edec4bd31b",
+      "sha512": "bcbdb78206dd2a292e64684fc6e15d668119780cf0d8f0d0090d303130a0809ec1ce81c4c0d83b90bb15a10a2af315da3dcf0cd200597f286090df7e7e55f589",
+      "size": 11818
     },
     "main/binary-amd64/by-hash/SHA512/bced0926952850761f9b70f54f667c64fbe2ba3d56c44590f55bcb48bceb41edd8ae076258bbaa110073a6b2a6a62faaf0415ae86b5777ba645ae8e05e331a2e": {
       "sha256": "8108557f87488f66212de1f30472d2fcf5d99b7e83151a80d2b17d437a515db4",
@@ -3691,6 +3721,11 @@
       "sha512": "62b71ed428be148f1b0a665805b07d4d6f3856b8b56ecbb626e530206713b0b5d3788d9f42552cb91477a30702c9fc0e00eafecd7c58ce2bdcda66065f1a79ae",
       "size": 7960
     },
+    "main/binary-arm64/by-hash/SHA256/419e23cb9995be8c5591b25bfd8fc913581c667490b98b0bad50b53af94c80b1": {
+      "sha256": "419e23cb9995be8c5591b25bfd8fc913581c667490b98b0bad50b53af94c80b1",
+      "sha512": "0e882fdaf55f66a87925331cdcc42afb5a9e0d95324e5be789e4d9eb6012551db2c71f065cf09e2f46b09f93f3f0adcce5247aca395b5b5e10b86859d70c4cd9",
+      "size": 64567
+    },
     "main/binary-arm64/by-hash/SHA256/4277ee064d7e850b23834a53786c0efc714d3b0a4cd7d7a1fb8869c5c81f8e4e": {
       "sha256": "4277ee064d7e850b23834a53786c0efc714d3b0a4cd7d7a1fb8869c5c81f8e4e",
       "sha512": "195c8804a6f8bbe7162002a66d18fe97a6e2ec773526b7169821d4282c502c6474450b1887233bed6f7d3f328a0e36aa001cb8e80032d8d87ec94fae926b0980",
@@ -3700,6 +3735,11 @@
       "sha256": "433f46b81161c538d6afa78ec5a418f804ca2d37cb852db1606a31fb9854e4e6",
       "sha512": "cd5ac7411cddea9b93947b99640844e79ccb7ac6757c4cd743190fbac6da64b1f1f38edbd86a6274e9e2a2fc4bd3ac732c726011e566a5d4cecca0f3a8c69693",
       "size": 51685
+    },
+    "main/binary-arm64/by-hash/SHA256/4340e8f3efb79a26468cb74b01c03a2d28fabf04818cbf3a979b132371424f59": {
+      "sha256": "4340e8f3efb79a26468cb74b01c03a2d28fabf04818cbf3a979b132371424f59",
+      "sha512": "6ec765b6c6f4e09c1889370137450607154fe01f06c2d6682ae592066396ce9d9b44ebdf5a8a0fc42cc056c5a460e40d27fa2421d66b1b3b6b094eabe3c35b46",
+      "size": 10564
     },
     "main/binary-arm64/by-hash/SHA256/441351dc0194b626e7374a42efba7b4825c52fda0e8a1a75847edbe4c754265d": {
       "sha256": "441351dc0194b626e7374a42efba7b4825c52fda0e8a1a75847edbe4c754265d",
@@ -3790,6 +3830,11 @@
       "sha256": "52879e4e92088ff834f48db67b96984dca35d1833da0bc6198ca98e412d918d9",
       "sha512": "5820aef3b67c2a9ab7e172ac748bead91dd97447de1aa8fe8bb268cfa13b5254fd53ec26dd84c7d9c9803380da00e8c02203d9037bb8bf507a870a9acf85da7d",
       "size": 49748
+    },
+    "main/binary-arm64/by-hash/SHA256/52e3634dce2e2bc84e1c448e40e09c74d6e8d1e06df139a9f1ba5ae658155df3": {
+      "sha256": "52e3634dce2e2bc84e1c448e40e09c74d6e8d1e06df139a9f1ba5ae658155df3",
+      "sha512": "df085ece41178e4cf420a94bf428eee27378a57992a62458866124f9cad67ebd25d2dbcafc43de47a15232b182b0f8b1bb6378845768b7d7401bf7863751f242",
+      "size": 11819
     },
     "main/binary-arm64/by-hash/SHA256/532a7a4c2691bc64764d3aacbdd3bc6ce641ca144d538a268d5bfb2105ba8d10": {
       "sha256": "532a7a4c2691bc64764d3aacbdd3bc6ce641ca144d538a268d5bfb2105ba8d10",
@@ -5006,6 +5051,11 @@
       "sha512": "0c505fd0635dd4f407068ab2da51b138d5a2edc852f39e5126ebbfea5060fcad1fc0e483e53f6708e994537b88c3d58e7cde88e665f9add51fdca2c0cb292893",
       "size": 9072
     },
+    "main/binary-arm64/by-hash/SHA512/0e882fdaf55f66a87925331cdcc42afb5a9e0d95324e5be789e4d9eb6012551db2c71f065cf09e2f46b09f93f3f0adcce5247aca395b5b5e10b86859d70c4cd9": {
+      "sha256": "419e23cb9995be8c5591b25bfd8fc913581c667490b98b0bad50b53af94c80b1",
+      "sha512": "0e882fdaf55f66a87925331cdcc42afb5a9e0d95324e5be789e4d9eb6012551db2c71f065cf09e2f46b09f93f3f0adcce5247aca395b5b5e10b86859d70c4cd9",
+      "size": 64567
+    },
     "main/binary-arm64/by-hash/SHA512/0f51fa650b9662012c347e98151fe036ea81f4e8b4b309f4cd028f68ddddb302b00fcabdd7697f8298c5602b9061a72ad1123f6b21894bbe516ee120f455ba0b": {
       "sha256": "556bca3048b7851efb53bc8d9e686e901244c274d2bde70ffcacfdb6ddf5c7a1",
       "sha512": "0f51fa650b9662012c347e98151fe036ea81f4e8b4b309f4cd028f68ddddb302b00fcabdd7697f8298c5602b9061a72ad1123f6b21894bbe516ee120f455ba0b",
@@ -5630,6 +5680,11 @@
       "sha256": "0d8f526787ce1f23c4d7a2d6e7aa1e959f6e4c2f12d1b4e2da7f6e4db514f5b8",
       "sha512": "6e4270cdf02271301bb41e79327aa5c2b11a1dc7e7c016fc67f06c5a2212b2fffbd66a0c61087de81fc540a1159ada2bc47513353a22ce207d01b2d4f69eb69c",
       "size": 12544
+    },
+    "main/binary-arm64/by-hash/SHA512/6ec765b6c6f4e09c1889370137450607154fe01f06c2d6682ae592066396ce9d9b44ebdf5a8a0fc42cc056c5a460e40d27fa2421d66b1b3b6b094eabe3c35b46": {
+      "sha256": "4340e8f3efb79a26468cb74b01c03a2d28fabf04818cbf3a979b132371424f59",
+      "sha512": "6ec765b6c6f4e09c1889370137450607154fe01f06c2d6682ae592066396ce9d9b44ebdf5a8a0fc42cc056c5a460e40d27fa2421d66b1b3b6b094eabe3c35b46",
+      "size": 10564
     },
     "main/binary-arm64/by-hash/SHA512/6f1931fc7052f59d6773b7f6ae6281902a58feb83d7e9fdd35e7d6040f7b2c90894d4efffacb105131fe76a910281ae3f17d3861256dcacf10f81cd0032d4a69": {
       "sha256": "181f45abfdd83b2ae78ed7127afcdd749b822c95498ad1b9fc67e64d563a019c",
@@ -6376,6 +6431,11 @@
       "sha512": "dde50e5df73320ddee2e78cca7ed74190632fec1c9b499fd6711803eb54498d625bd52d5eb213b7239f372d43b9930376f1a55aebccfc215d5f66747aa283975",
       "size": 68003
     },
+    "main/binary-arm64/by-hash/SHA512/df085ece41178e4cf420a94bf428eee27378a57992a62458866124f9cad67ebd25d2dbcafc43de47a15232b182b0f8b1bb6378845768b7d7401bf7863751f242": {
+      "sha256": "52e3634dce2e2bc84e1c448e40e09c74d6e8d1e06df139a9f1ba5ae658155df3",
+      "sha512": "df085ece41178e4cf420a94bf428eee27378a57992a62458866124f9cad67ebd25d2dbcafc43de47a15232b182b0f8b1bb6378845768b7d7401bf7863751f242",
+      "size": 11819
+    },
     "main/binary-arm64/by-hash/SHA512/df199e3d85abf9f85402d1f224b8bb2bac2c42bbf25f4561706a0c27b4142c0f7f255b8107b5dca533259ad9bb69ba10f10058c05d830b960080b24fcb57003d": {
       "sha256": "7917b94ea11b6e0c4570845bf630fa66af7ebf6127ba668a15601edf69263df5",
       "sha512": "df199e3d85abf9f85402d1f224b8bb2bac2c42bbf25f4561706a0c27b4142c0f7f255b8107b5dca533259ad9bb69ba10f10058c05d830b960080b24fcb57003d",
@@ -6620,32 +6680,6 @@
       "sha512": "c210138e97f8180455cd601f58046aeb16048e84ea8f02c654c01c2c48b8095074b4d6eac5fdfbefc818c9ff69a7077dfc196c43d7b705c54378c95b6cf64498",
       "size": 23360,
       "version": "0.1.0.dev2026122503"
-    },
-    {
-      "architecture": "all",
-      "control": {
-        "Architecture": "all",
-        "Depends": "helium-bin (>= 0.22.1.1-1), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)",
-        "Description": "Yu OS Applications - browser (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
-        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
-        "Maintainer": "Yu OS Applications <noreply@github.com>",
-        "Package": "yuos-app-browser",
-        "Priority": "optional",
-        "Section": "misc",
-        "Version": "0.1.0.dev2026122502",
-        "X-YuOS-App-Ids": "yuos-browser",
-        "X-YuOS-Product": "browser",
-        "X-YuOS-Runtime-ABI": "1",
-        "X-YuOS-Source-Kind": "product",
-        "X-YuOS-Source-Revision": "4c5619ce2a309567e75a9313c78aefe5fac91a52",
-        "X-YuOS-Variant": "agent"
-      },
-      "filename": "pool/main/yuos-app-browser/yuos-app-browser_0.1.0.dev2026122502_all.deb",
-      "package": "yuos-app-browser",
-      "sha256": "cc7b5ddb46a90d8042813b37bb68f9db74eb570e467a07b702dad18319c2e916",
-      "sha512": "e3b4ff164b511855b0452a912280e76aa6ce571eca66bdab43828081199b68e530d656085ed4664ed8f0284e04f019eca4d1f41b3558d9c8b383d9855c7853ad",
-      "size": 79248,
-      "version": "0.1.0.dev2026122502"
     },
     {
       "architecture": "all",
@@ -8730,6 +8764,32 @@
       "architecture": "all",
       "control": {
         "Architecture": "all",
+        "Depends": "python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)",
+        "Description": "Yu OS Applications - ai-helpers (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
+        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
+        "Maintainer": "Yu OS Applications <noreply@github.com>",
+        "Package": "yuos-cap-ai-helpers",
+        "Priority": "optional",
+        "Section": "misc",
+        "Version": "0.1.0.dev2026122603",
+        "X-YuOS-App-Ids": "summarize",
+        "X-YuOS-Product": "ai-helpers",
+        "X-YuOS-Runtime-ABI": "1",
+        "X-YuOS-Source-Kind": "capability",
+        "X-YuOS-Source-Revision": "1e724feda346fcffaba46d783663a0466147dd8e",
+        "X-YuOS-Variant": "agent"
+      },
+      "filename": "pool/main/yuos-cap-ai-helpers/yuos-cap-ai-helpers_0.1.0.dev2026122603_all.deb",
+      "package": "yuos-cap-ai-helpers",
+      "sha256": "5d4ae048b0948e0c9ccf43fb16ecb67bee953317d93bc861aaafae9fe2fb6d6c",
+      "sha512": "71b812da523ea224a1cd9261afa99be08439d79a1f0d7bad80cbbea9841c04b9de4479fbccbb07daf4f9bca21eba91a92762511eed9bc53a835a206105e7806b",
+      "size": 15624,
+      "version": "0.1.0.dev2026122603"
+    },
+    {
+      "architecture": "all",
+      "control": {
+        "Architecture": "all",
         "Depends": "python3 (>= 3.11), yuos-app-files, yuos-core (>= 1:0.1.0+r20261205.03)",
         "Description": "Yu OS Applications - document-engine (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
         "Homepage": "https://github.com/xiaoyu-work/yuos-app",
@@ -8751,6 +8811,32 @@
       "sha512": "1e0f58098a61a3ddb830f8618bae8c589e334f5c3e0642f413ea31e6807db716e137754188ac3b28f96cc498c5031f34839ab9c0d0061941ef313c3186b9bbf1",
       "size": 15672,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "architecture": "all",
+      "control": {
+        "Architecture": "all",
+        "Depends": "python3 (>= 3.11), yuos-app-files, yuos-core (>= 1:0.1.0+r20261223.05)",
+        "Description": "Yu OS Applications - document-engine (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
+        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
+        "Maintainer": "Yu OS Applications <noreply@github.com>",
+        "Package": "yuos-cap-document-engine",
+        "Priority": "optional",
+        "Section": "misc",
+        "Version": "0.1.0.dev2026122603",
+        "X-YuOS-App-Ids": "doc",
+        "X-YuOS-Product": "document-engine",
+        "X-YuOS-Runtime-ABI": "1",
+        "X-YuOS-Source-Kind": "capability",
+        "X-YuOS-Source-Revision": "1e724feda346fcffaba46d783663a0466147dd8e",
+        "X-YuOS-Variant": "agent"
+      },
+      "filename": "pool/main/yuos-cap-document-engine/yuos-cap-document-engine_0.1.0.dev2026122603_all.deb",
+      "package": "yuos-cap-document-engine",
+      "sha256": "518c291ea7fa7af354cfb336218cfdbf6f318c4e0fd440241173460b061d0112",
+      "sha512": "ae234dac1a38b714e6702813b24d0f0c0fc61ca4985311334284d5914335372442aee73a1cb141b4c23c75332cd510ec9656263897c17255f8ea827dfe275679",
+      "size": 18536,
+      "version": "0.1.0.dev2026122603"
     },
     {
       "architecture": "all",
@@ -8782,6 +8868,32 @@
       "architecture": "all",
       "control": {
         "Architecture": "all",
+        "Depends": "ca-certificates, curl, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)",
+        "Description": "Yu OS Applications - http (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
+        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
+        "Maintainer": "Yu OS Applications <noreply@github.com>",
+        "Package": "yuos-cap-http",
+        "Priority": "optional",
+        "Section": "misc",
+        "Version": "0.1.0.dev2026122603",
+        "X-YuOS-App-Ids": "net",
+        "X-YuOS-Product": "http",
+        "X-YuOS-Runtime-ABI": "1",
+        "X-YuOS-Source-Kind": "capability",
+        "X-YuOS-Source-Revision": "1e724feda346fcffaba46d783663a0466147dd8e",
+        "X-YuOS-Variant": "agent"
+      },
+      "filename": "pool/main/yuos-cap-http/yuos-cap-http_0.1.0.dev2026122603_all.deb",
+      "package": "yuos-cap-http",
+      "sha256": "bb7237d70e4be671831f0d94d4512dbf0a194adf9cedf3306f612a56a151f09d",
+      "sha512": "f54f30ac1061f8f151613440c3603ab89cfaa478602b023df72f966ee6583ab3ad267ec39b407f6c2363412bdae6e179062d884876623791390864b103e8486c",
+      "size": 18300,
+      "version": "0.1.0.dev2026122603"
+    },
+    {
+      "architecture": "all",
+      "control": {
+        "Architecture": "all",
         "Depends": "python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261205.03)",
         "Description": "Yu OS Applications - storage-sdk (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
         "Homepage": "https://github.com/xiaoyu-work/yuos-app",
@@ -8803,6 +8915,32 @@
       "sha512": "4122568c8fe869ce47a5926f7e7a66ff692d3e53f51348d3cd52e922ac84b478952a25bf5f4dd885db91f4369212c3303cda73dcf28aeb0b037aa1635b43ae37",
       "size": 18704,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "architecture": "all",
+      "control": {
+        "Architecture": "all",
+        "Depends": "python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)",
+        "Description": "Yu OS Applications - storage-sdk (agent)\n Independently updated application payload; authority remains in Yu OS.\n Installed App identities, grants and user data remain separate.",
+        "Homepage": "https://github.com/YuOS-Labs/yuos-app",
+        "Maintainer": "Yu OS Applications <noreply@github.com>",
+        "Package": "yuos-cap-storage-sdk",
+        "Priority": "optional",
+        "Section": "misc",
+        "Version": "0.1.0.dev2026122603",
+        "X-YuOS-App-Ids": "db, kv",
+        "X-YuOS-Product": "storage-sdk",
+        "X-YuOS-Runtime-ABI": "1",
+        "X-YuOS-Source-Kind": "capability",
+        "X-YuOS-Source-Revision": "1e724feda346fcffaba46d783663a0466147dd8e",
+        "X-YuOS-Variant": "agent"
+      },
+      "filename": "pool/main/yuos-cap-storage-sdk/yuos-cap-storage-sdk_0.1.0.dev2026122603_all.deb",
+      "package": "yuos-cap-storage-sdk",
+      "sha256": "931aeab7ab48670b18fcc1f2f7c00d1b8585aa5b4fe650cc64083f8be1df5dae",
+      "sha512": "07c72cf4c0df6673e8bbf192713c580f06f21d7de44aeb72973fa20a14c63857ecadb791d8e4d7d98a2a44256dc3b12581d240f8ff7a78368d1166961eb40a34",
+      "size": 21884,
+      "version": "0.1.0.dev2026122603"
     }
   ],
   "repository": "YuOS-Labs/yuos-app"

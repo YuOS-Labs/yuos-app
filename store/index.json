@@ -287,14 +287,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-b24d2aa454146771c7bde2ba5ad90845bc47dd83dc209c6cf71afbe6a17c5255.tar.gz",
+        "file": "yuos-app-snapshot-6ddf308a371caefee6b8b343c660725794fb8207dc8b4cd1cd8c9d2ad0080758.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "b24d2aa454146771c7bde2ba5ad90845bc47dd83dc209c6cf71afbe6a17c5255",
-        "size": 12837
+        "sha256": "6ddf308a371caefee6b8b343c660725794fb8207dc8b4cd1cd8c9d2ad0080758",
+        "size": 16179
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "102126a8d5a353c92fcb070885ee73b56d1ded8142552ce9750c5fe594491e26"
+        "package_sha256": "931aeab7ab48670b18fcc1f2f7c00d1b8585aa5b4fe650cc64083f8be1df5dae"
       },
       "display": {
         "description": "SQLite database — create, query, and manage databases",
@@ -305,21 +305,21 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "ea968e5373712de180e0a84a032a152b667b23a82d17b8346e7142ef25182ff8",
-        "size": 3374
+        "sha256": "e9ce5132ab6883a1aed7d1331fe0fe902a433e185fabb1e70332b26c69cc911a",
+        "size": 4039
       },
       "provenance": {
-        "content_digest": "sha256:4968e99b0c6dd6b09da2e91dafa5150c76e3dabb7eec7b1ad9a32bb09aa7c1d4",
+        "content_digest": "sha256:6376c4b5625d650b3126c2f3423a6f7abf12a4a154293fb0e579887b0c4cbe37",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "1d201096cb1ff71c4cb128faf07b29cddd0e68c196a9796b046fc0c0d2d3aa26"
+        "sha256": "f5fdc3e18a5f4fd8d34a2a8193e2e75e6e3e6fe01401189b458c04e3bd961bdd"
       },
-      "release_tag": "yuos-cap-storage-sdk-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-cap-storage-sdk-v0.1.0.dev2026122603",
+      "release_version": "0.1.0.dev2026122603",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
-        "sha256": "88d4e42961047ba8aa17d719cd304e63db76219413b356b342de82450ddb457d"
+        "sha256": "bff9e44290a7d213bb8065aa066ba40a3ac6f0b23eec11b843953e48d0c4ce0a"
       }
     },
     {
@@ -409,14 +409,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-4e4af682b9032f2afb3d5bab9a04af7edff98ad3c379a9173e15e851cc779ac3.tar.gz",
+        "file": "yuos-app-snapshot-d3a20841b0f54a19b27e66d1bef0f6296c3ad4b0ad8e82a3f9ad19d2dfcdf5f3.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "4e4af682b9032f2afb3d5bab9a04af7edff98ad3c379a9173e15e851cc779ac3",
-        "size": 11645
+        "sha256": "d3a20841b0f54a19b27e66d1bef0f6296c3ad4b0ad8e82a3f9ad19d2dfcdf5f3",
+        "size": 15081
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "277f1a0e1c8a375e3c2faad718c5e4581ea9bc8204b9012e315fa0c88b8251a0"
+        "package_sha256": "518c291ea7fa7af354cfb336218cfdbf6f318c4e0fd440241173460b061d0112"
       },
       "display": {
         "description": "Universal document reader — any format in, structured text out",
@@ -427,21 +427,21 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "44fa0d3ce0f8f41c57b2ba633ed89e12700a05b7c342f1b36ed5f32ba155e8e6",
-        "size": 8103
+        "sha256": "06961a2c4b47111b4f299ca41e155dcb318f397b6cd9700e98855aba1ed55ece",
+        "size": 9814
       },
       "provenance": {
-        "content_digest": "sha256:8983725e138173ed796624e7cc98dfab443c0601b866121593f1de8264670c68",
+        "content_digest": "sha256:e18b0a47ecb2ae2ebf73b4131eea922812c96c4a77c7f00100a7426e13fa7bd6",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "7f7b748f82d60659e04db4108d1ead27552d6e5a3225cafdfbd217712ea068b7"
+        "sha256": "19df0f7d272d481c118b970a8978223bcbfd86f3400cff02bb307c8651c1474c"
       },
-      "release_tag": "yuos-cap-document-engine-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-cap-document-engine-v0.1.0.dev2026122603",
+      "release_version": "0.1.0.dev2026122603",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
-        "sha256": "3d2c6cbb107c20e04b1d6d2aa6f08009ad2a775cbe36fbc58317adac7a983940"
+        "sha256": "20489aaf8f1079596640748ba062be77283dc8160be25343901936bad6b264fc"
       }
     },
     {
@@ -971,14 +971,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-5e5b5e5fef3fa0a4053752ee8812bfaab01d920d237c1a185789296d80189b1a.tar.gz",
+        "file": "yuos-app-snapshot-30b13183f290737639752dcf0c37290bb3fceb57f53021a564ccbe189a841c2d.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "5e5b5e5fef3fa0a4053752ee8812bfaab01d920d237c1a185789296d80189b1a",
-        "size": 11455
+        "sha256": "30b13183f290737639752dcf0c37290bb3fceb57f53021a564ccbe189a841c2d",
+        "size": 15008
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "102126a8d5a353c92fcb070885ee73b56d1ded8142552ce9750c5fe594491e26"
+        "package_sha256": "931aeab7ab48670b18fcc1f2f7c00d1b8585aa5b4fe650cc64083f8be1df5dae"
       },
       "display": {
         "description": "Persistent string key-value storage",
@@ -989,21 +989,21 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "79a2b57027b45aa55d8c389cc2f0f36a3c46b6a4e5fb467974539c675fbb383c",
-        "size": 3362
+        "sha256": "085f797ea87442db69c3b007ca18e166dc08d53819cec47b4316dbeb380c2381",
+        "size": 4408
       },
       "provenance": {
-        "content_digest": "sha256:326752117960f30b8880af4cf6000fbfbdcd4fa64315a240f94dab0da36198a6",
+        "content_digest": "sha256:192bbcd261c1045e772549d0ba6e3a66cb898743fa3fb0b847287ea242637459",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "8342021ae26121a60080a42cd29baf401319bfba6f68d3990393f856d5ac6777"
+        "sha256": "585a5af825e8d579e357e1d748f0ffc061485416a7a4f7ed35c0371583e0b8ff"
       },
-      "release_tag": "yuos-cap-storage-sdk-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-cap-storage-sdk-v0.1.0.dev2026122603",
+      "release_version": "0.1.0.dev2026122603",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
-        "sha256": "0c41f048e2ecb8bd4a3f7e0efe3b0e4b38d60f4f2a75c7b3bb94c9f07fe90f38"
+        "sha256": "e194cd8bb48e6fc28c2e8dd8e5f7e36a7e66ec0911351e43d01ce377e2e18a2a"
       }
     },
     {
@@ -1131,14 +1131,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-8a005a992d2bb499f3990d7cad32cabf081e3e6ec075b2abd5ed4d09e272002c.tar.gz",
+        "file": "yuos-app-snapshot-b34d6b90777108f9ccecfb1bda9102af6e4a06b8d22d574501be231dc3c5a943.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "8a005a992d2bb499f3990d7cad32cabf081e3e6ec075b2abd5ed4d09e272002c",
-        "size": 11827
+        "sha256": "b34d6b90777108f9ccecfb1bda9102af6e4a06b8d22d574501be231dc3c5a943",
+        "size": 14738
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "c4c795fe46276957367dacf83370b43af02de85c150fa886f1b968e966f91b37"
+        "package_sha256": "bb7237d70e4be671831f0d94d4512dbf0a194adf9cedf3306f612a56a151f09d"
       },
       "display": {
         "description": "HTTP client for API calls",
@@ -1149,21 +1149,21 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "7cf8f9d5a18fed17a21f222bc06e0eba66535c7feaa8ee372953d436f11d979f",
-        "size": 2659
+        "sha256": "653001efc7ed63968be2129203310f181e31463f06d88a69f7d3ed5a8a6d17c3",
+        "size": 3034
       },
       "provenance": {
-        "content_digest": "sha256:2dff04864bf8f4e36bef9d9540d291745581d236c93c9e0bcd4b13bd0ee585f8",
+        "content_digest": "sha256:805ea9c67ad482bad9882c12cddfe33302bea7deb28446ae5ed3cf45e523fc5c",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "28bd5cecea0eaf4423becaba064e7c04e9dbacc9b955bb3cadb31364609a135f"
+        "sha256": "1038943a9399bf0fb5407759ea5369e27668448734e89ecd3c7bd1e5e7ae646f"
       },
-      "release_tag": "yuos-cap-http-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-cap-http-v0.1.0.dev2026122603",
+      "release_version": "0.1.0.dev2026122603",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
-        "sha256": "fc8837569e882aa2f62fe694bad9fbae720ed02d96cf45244e3d1dcbffdebe29"
+        "sha256": "700bb85d70a9427241e050400b6aa2698ec86c1007d853b6e654fc84c9be3988"
       }
     },
     {
@@ -1371,14 +1371,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-7101d6bf1c168e678b570ab321e811818e67f3e1c84dc3522e5ee5d4cdbff185.tar.gz",
+        "file": "yuos-app-snapshot-7662a4e76608018ee4b3f83aeb4d3cb0639c2b78ff13bc3c10e02f82a501f50c.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "7101d6bf1c168e678b570ab321e811818e67f3e1c84dc3522e5ee5d4cdbff185",
-        "size": 9111
+        "sha256": "7662a4e76608018ee4b3f83aeb4d3cb0639c2b78ff13bc3c10e02f82a501f50c",
+        "size": 11792
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "1de67ca3ea8a41e255046d9f97f5b6cbf369743d6a2e8c10bad6d22b56d8e3e1"
+        "package_sha256": "5d4ae048b0948e0c9ccf43fb16ecb67bee953317d93bc861aaafae9fe2fb6d6c"
       },
       "display": {
         "description": "Summarize a block of text using a language model.",
@@ -1389,21 +1389,21 @@
       },
       "manifest": {
         "path": "app.json",
-        "sha256": "fc29bb7ce8e59b900e3704610b127f54b2ca88e44b29d43c8a375086096ee9ae",
-        "size": 1001
+        "sha256": "b80e5eb5c40e933869d29fa4cef33f93c03c831655d476892adc8594a183fc4a",
+        "size": 1139
       },
       "provenance": {
-        "content_digest": "sha256:f5171ecd0133bbcb0052a77c3575b0325e403a0a830d0c2ffb5508fc8630a258",
+        "content_digest": "sha256:66c686605f532502cc911a9e8f49fa9292adc52320854845230a47e8afff244d",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "e468aed6f35633b0db886f593a90a5b3da1ad51c6abc6cbb1a52aa5105e403e2"
+        "sha256": "17fb4160fd9018e851ce71b89c12f9e2c17b41da1ebd250a86bb0ffe78c9e055"
       },
-      "release_tag": "yuos-cap-ai-helpers-v0.1.0.dev2026121104",
-      "release_version": "0.1.0.dev2026121104",
+      "release_tag": "yuos-cap-ai-helpers-v0.1.0.dev2026122603",
+      "release_version": "0.1.0.dev2026122603",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
-        "sha256": "391e491d0779efa86e7804f738779764e0f76467e95785a07c1317cb602d6741"
+        "sha256": "cc4363278ed5fd4391ba7b55d8e7a23bca192eb2cbe81dd3883583724929d747"
       }
     },
     {
@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-09T07:49:42Z",
-  "generation": "1798271382",
-  "issued_at": "2026-12-26T07:49:42Z",
+  "expires_at": "2027-01-09T16:19:58Z",
+  "generation": "1798301998",
+  "issued_at": "2026-12-26T16:19:58Z",
   "packages": [
     {
       "apps": [
@@ -3554,16 +3554,6 @@
       "sha256": "91cf06c23ca61dac5e78f7d0bdbe7730e0e4736831043c398ee34d3fdc05f2b0",
       "size": 23360,
       "version": "0.1.0.dev2026122503"
-    },
-    {
-      "apps": [
-        "yuos-browser"
-      ],
-      "architecture": "all",
-      "package": "yuos-app-browser",
-      "sha256": "cc7b5ddb46a90d8042813b37bb68f9db74eb570e467a07b702dad18319c2e916",
-      "size": 79248,
-      "version": "0.1.0.dev2026122502"
     },
     {
       "apps": [
@@ -4387,6 +4377,16 @@
     },
     {
       "apps": [
+        "summarize"
+      ],
+      "architecture": "all",
+      "package": "yuos-cap-ai-helpers",
+      "sha256": "5d4ae048b0948e0c9ccf43fb16ecb67bee953317d93bc861aaafae9fe2fb6d6c",
+      "size": 15624,
+      "version": "0.1.0.dev2026122603"
+    },
+    {
+      "apps": [
         "doc"
       ],
       "architecture": "all",
@@ -4394,6 +4394,16 @@
       "sha256": "277f1a0e1c8a375e3c2faad718c5e4581ea9bc8204b9012e315fa0c88b8251a0",
       "size": 15672,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "apps": [
+        "doc"
+      ],
+      "architecture": "all",
+      "package": "yuos-cap-document-engine",
+      "sha256": "518c291ea7fa7af354cfb336218cfdbf6f318c4e0fd440241173460b061d0112",
+      "size": 18536,
+      "version": "0.1.0.dev2026122603"
     },
     {
       "apps": [
@@ -4407,6 +4417,16 @@
     },
     {
       "apps": [
+        "net"
+      ],
+      "architecture": "all",
+      "package": "yuos-cap-http",
+      "sha256": "bb7237d70e4be671831f0d94d4512dbf0a194adf9cedf3306f612a56a151f09d",
+      "size": 18300,
+      "version": "0.1.0.dev2026122603"
+    },
+    {
+      "apps": [
         "db",
         "kv"
       ],
@@ -4415,6 +4435,17 @@
       "sha256": "102126a8d5a353c92fcb070885ee73b56d1ded8142552ce9750c5fe594491e26",
       "size": 18704,
       "version": "0.1.0.dev2026121104"
+    },
+    {
+      "apps": [
+        "db",
+        "kv"
+      ],
+      "architecture": "all",
+      "package": "yuos-cap-storage-sdk",
+      "sha256": "931aeab7ab48670b18fcc1f2f7c00d1b8585aa5b4fe650cc64083f8be1df5dae",
+      "size": 21884,
+      "version": "0.1.0.dev2026122603"
     }
   ],
   "repository": "YuOS-Labs/yuos-app",
