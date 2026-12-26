@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+mod methods;
+
+use self::methods::{Method, Methods};
 use crate::app;
 use crate::widget::text;
+use cosmic::app::{ContextDrawer, context_drawer};
 use cosmic::iced::{Alignment, Color, Length};
 use cosmic::widget::{self, column, container, row, settings};
 use cosmic::{Apply, Element, Task};
-use slotmap::SlotMap;
+use slotmap::{Key, SlotMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -174,6 +178,12 @@ pub enum Message {
     InlinePreedit(bool),
     Prediction(bool),
     CloudPinyin(bool),
+    Methods(Result<Methods, String>),
+    MethodMenu(Option<String>),
+    MethodShift(String, isize),
+    MethodRemove(String),
+    MethodAdd(String),
+    ShowMethods,
 }
 
 pub struct Page {
@@ -188,6 +198,11 @@ pub struct Page {
     inline_preedit: bool,
     prediction: bool,
     cloud_pinyin: bool,
+
+    entity: page::Entity,
+    methods: Result<Methods, String>,
+    method_menu: Option<String>,
+    adding: bool,
 
     appearance_model: cosmic::widget::segmented_button::SingleSelectModel,
     layout_model: cosmic::widget::segmented_button::SingleSelectModel,
@@ -230,6 +245,10 @@ impl Default for Page {
             inline_preedit: loaded.inline_preedit,
             prediction: loaded.prediction,
             cloud_pinyin: loaded.cloud_pinyin,
+            entity: page::Entity::null(),
+            methods: Ok(Methods::default()),
+            method_menu: None,
+            adding: false,
             appearance_model,
             layout_model,
             share_state_model,
@@ -328,6 +347,21 @@ impl Page {
                 self.cloud_pinyin = enabled;
                 needs_engine = true;
             }
+            Message::Methods(methods) => self.methods = methods,
+            Message::MethodMenu(open) => self.method_menu = open,
+            Message::MethodShift(id, by) => {
+                return self.change_methods(|methods| methods.shift(&id, by));
+            }
+            Message::MethodRemove(id) => {
+                return self.change_methods(|methods| methods.remove(&id));
+            }
+            Message::MethodAdd(id) => {
+                return self.change_methods(|methods| methods.add(id));
+            }
+            Message::ShowMethods => {
+                self.adding = true;
+                return cosmic::task::message(app::Message::OpenContextDrawer(self.entity));
+            }
         }
 
         if needs_theme {
@@ -362,14 +396,85 @@ impl Page {
 
         Task::none()
     }
+
+    fn change_methods(&mut self, change: impl FnOnce(&mut Methods)) -> Task<app::Message> {
+        self.method_menu = None;
+        self.adding = false;
+        let Ok(methods) = &mut self.methods else {
+            return Task::none();
+        };
+        change(methods);
+        let methods = methods.clone();
+        Task::future(async move { methods_message(methods.save().await) })
+            .map(app::Message::PageMessage)
+    }
+
+    fn add_method_view(&self) -> Element<'_, Message> {
+        let mut view = column::with_capacity(3).spacing(22);
+        if let Ok(methods) = &self.methods {
+            let card = |own: Vec<&Method>| {
+                own.into_iter()
+                    .fold(crate::widget::yuos_list_column(), |card, method| {
+                        let used = methods.uses(&method.id);
+                        let label = if used { fl!("added") } else { fl!("add") };
+                        let add = Message::MethodAdd(method.id.clone());
+                        card.add(
+                            settings::item::builder(method.title.clone()).control(
+                                crate::widget::standard_button(label)
+                                    .on_press_maybe((!used).then_some(add)),
+                            ),
+                        )
+                    })
+            };
+            let (single, languages) = methods.choices();
+            if !single.is_empty() {
+                view = view.push(card(single));
+            }
+            for (language, own) in languages {
+                view = view.push(
+                    column::with_capacity(2)
+                        .spacing(8)
+                        .push(crate::widget::heading(language.to_owned()))
+                        .push(card(own)),
+                );
+            }
+        }
+        view.into()
+    }
+}
+
+fn methods_message(methods: zbus::Result<Methods>) -> crate::pages::Message {
+    crate::pages::Message::InputMethod(Message::Methods(methods.map_err(|why| why.to_string())))
 }
 
 impl page::Page<crate::pages::Message> for Page {
+    fn set_id(&mut self, entity: page::Entity) {
+        self.entity = entity;
+    }
+
+    fn on_enter(&mut self) -> Task<crate::pages::Message> {
+        self.method_menu = None;
+        self.adding = false;
+        Task::future(async { methods_message(Methods::load().await) })
+    }
+
+    fn context_drawer(&self) -> Option<ContextDrawer<'_, crate::pages::Message>> {
+        self.adding.then(|| {
+            context_drawer(
+                self.add_method_view()
+                    .map(crate::pages::Message::InputMethod),
+                crate::pages::Message::CloseContextDrawer,
+            )
+            .title(fl!("input-method", "add"))
+        })
+    }
+
     fn content(
         &self,
         sections: &mut SlotMap<section::Entity, Section<crate::pages::Message>>,
     ) -> Option<page::Content> {
         Some(vec![
+            sections.insert(methods_section()),
             sections.insert(appearance_section()),
             sections.insert(behavior_section()),
         ])
@@ -469,6 +574,60 @@ fn preview_card<'a>(page: &'a Page) -> Element<'a, Message> {
         .align_x(Alignment::Center)
         .padding([12, 8])
         .into()
+}
+
+fn methods_section() -> Section<crate::pages::Message> {
+    Section::default()
+        .view::<Page>(move |_binder, page, _section| {
+            let mut card = crate::widget::yuos_section();
+            match &page.methods {
+                Ok(methods) => {
+                    let used: Vec<&Method> = methods.used().collect();
+                    for (at, method) in used.iter().enumerate() {
+                        let menu = method_menu(page, method, at > 0, at + 1 < used.len());
+                        card = card.add(settings::item(method.title.clone(), menu));
+                    }
+                    card = card.add(crate::widget::action_item(
+                        fl!("input-method", "add"),
+                        Message::ShowMethods,
+                    ));
+                }
+                Err(why) => card = card.add(crate::widget::notice(why)),
+            }
+            Element::from(card).map(crate::pages::Message::InputMethod)
+        })
+}
+
+fn method_menu<'a>(
+    page: &Page,
+    method: &Method,
+    before: bool,
+    after: bool,
+) -> Element<'a, Message> {
+    let shift = |label, by| {
+        crate::widget::menu_item(label, false, Message::MethodShift(method.id.clone(), by))
+    };
+    let mut items = Vec::with_capacity(4);
+    if before {
+        items.push(shift(fl!("keyboard-sources", "move-up"), -1));
+    }
+    if after {
+        items.push(shift(fl!("keyboard-sources", "move-down"), 1));
+    }
+    if !items.is_empty() {
+        items.push(crate::widget::menu_rule());
+    }
+    items.push(crate::widget::menu_item(
+        fl!("keyboard-sources", "remove"),
+        true,
+        Message::MethodRemove(method.id.clone()),
+    ));
+    let id = method.id.clone();
+    crate::widget::more_menu(
+        page.method_menu.as_ref() == Some(&method.id),
+        move |open| Message::MethodMenu(open.then(|| id.clone())),
+        items,
+    )
 }
 
 fn appearance_section() -> Section<crate::pages::Message> {

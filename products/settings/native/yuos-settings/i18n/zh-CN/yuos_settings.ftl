@@ -863,7 +863,9 @@ mouse = 鼠标
 ## Input: Input Method
 
 input-method = 输入法
-xdg-entry-input-method-comment = 候选框颜色、排列、候选词数量与输入状态
+    .add = 添加输入法
+    .chinese = 中文
+xdg-entry-input-method-comment = 添加和排列输入法，设置候选框
 im-candidate-appearance = 候选框外观
 im-appearance = 外观模式
     .auto = 跟随系统

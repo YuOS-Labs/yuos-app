@@ -65,6 +65,11 @@ const PAGES: &[(&str, &str, &str)] = &[
         "About, software update, storage, date & time, language & region, login items, sharing, backup.",
     ),
     ("input", "Input", "Opens Keyboard."),
+    (
+        "input-method",
+        "Input Method",
+        "Add, remove and order input methods (Chinese, Japanese, Korean); candidate window.",
+    ),
     ("keyboard", "Keyboard", "Layouts, repeat rate, shortcuts."),
     (
         "legacy-applications",
@@ -127,7 +132,7 @@ const PAGES: &[(&str, &str, &str)] = &[
     (
         "region-language",
         "Region & Language",
-        "Locale, formats, input methods.",
+        "Locale, formats.",
     ),
     (
         "sound",

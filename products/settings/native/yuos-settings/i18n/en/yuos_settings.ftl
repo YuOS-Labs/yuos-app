@@ -874,7 +874,9 @@ mouse = Mouse
 ## Input: Input Method
 
 input-method = Input Method
-xdg-entry-input-method-comment = Candidate window colors, layout, count, and input state
+    .add = Add input method
+    .chinese = Chinese
+xdg-entry-input-method-comment = Add and order input methods, and set up the candidate window
 im-candidate-appearance = Candidate Window
 im-appearance = Appearance
     .auto = Auto
