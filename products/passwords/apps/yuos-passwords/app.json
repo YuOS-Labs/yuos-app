@@ -19,7 +19,8 @@
     "exec": "--gui",
     "categories": [
       "Utility",
-      "Security"
+      "Security",
+      "X-YuOS-Locked"
     ],
     "single_instance": true
   },

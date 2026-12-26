@@ -1,16 +1,10 @@
 //! The owner's passwords of websites and Apps, kept in the keyring, and SSH keys.
 //!
 //! The logins are the browser's own (`yuos-passwords-host` in Yu OS), so one that is added here is
-//! filled in there. Yu never gets to see a password: its tools only open the window.
+//! filled in there. Yu never gets to see a password: its tools only open the window, and Yu OS shows
+//! that after the owner's sign-in password (`X-YuOS-Locked` in the desktop entry).
 
-use std::{
-    collections::HashMap,
-    fs,
-    path::PathBuf,
-    process::Command,
-    sync::Mutex,
-    time::{Duration, Instant},
-};
+use std::{collections::HashMap, fs, path::PathBuf, process::Command};
 
 use rand::seq::{IndexedRandom, SliceRandom};
 use secret_service::{
@@ -44,7 +38,7 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
     let said = |name: &str| args[name].as_str().unwrap_or_default();
     match name {
         "items" => with(items),
-        "secret" => if owner(said("reason"))? { with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))) } else { Ok(Value::Null) },
+        "secret" => with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))),
         "save" => with(|keyring| save(keyring, &args)),
         "delete" => with(|keyring| find(keyring, said("id"), |item| item.delete().map(|()| Value::Null).map_err(text))),
         "generate" => Ok(json!(generate(args["length"].as_u64().unwrap_or(20) as usize, args["signs"] != false))),
@@ -53,21 +47,6 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
         "new_key" => new_key(said("name")),
         _ => answer(name, args),
     }
-}
-
-/// Whether it's the owner who asks. Yu OS takes their sign-in password, unless they gave it in the
-/// last few minutes.
-fn owner(reason: &str) -> Result<bool> {
-    static GIVEN: Mutex<Option<Instant>> = Mutex::new(None);
-    // Another click while it asks is not another question.
-    let Ok(mut given) = GIVEN.try_lock() else { return Ok(false) };
-    if given.is_none_or(|at| at.elapsed() > Duration::from_secs(5 * 60)) {
-        if !gui::confirm_owner(reason).map_err(|_| "Your password could not be checked.")? {
-            return Ok(false);
-        }
-        *given = Some(Instant::now());
-    }
-    Ok(true)
 }
 
 // ---- The keyring

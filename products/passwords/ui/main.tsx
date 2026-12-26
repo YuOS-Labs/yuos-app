@@ -52,9 +52,7 @@ async function copy(text: string, secret = false): Promise<void> {
   if (secret) forgetting = setTimeout(() => void navigator.clipboard.readText().then((now) => { if (now === text) void navigator.clipboard.writeText(""); }), 60_000);
 }
 
-/** Yu OS asks for the owner's own password first. Nothing happens when they cancel. */
-const withSecret = (item: Item, take: (secret: string) => void): void =>
-  void call<string | null>("secret", { id: item.id, reason: t("Enter your sign-in password to see your saved passwords.") }).then((secret) => { if (secret !== null) take(secret); }, fail);
+const withSecret = (item: Item, take: (secret: string) => void): void => void call<string>("secret", { id: item.id }).then(take, fail);
 
 const copySecret = (item: Item): void => withSecret(item, (secret) => void copy(secret, true));
 const edit = (item: Item): void => withSecret(item, (password) => openSheet(<Edit id={item.id} site={item.origin} user={item.user} password={password} />));
