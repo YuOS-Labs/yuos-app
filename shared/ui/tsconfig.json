@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "types": [],
+    "paths": {
+      "@yuos/ui": ["./kit.tsx"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "motion/react": ["./node_modules/motion/dist/react.d.ts"],
+      "lucide-react": ["./node_modules/lucide-react"]
+    }
+  },
+  "include": ["*.tsx", "../../products/*/ui/*.tsx", "../../products/*/ui/*.ts"],
+  "exclude": ["../../products/calendar"]
+}

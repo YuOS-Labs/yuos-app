@@ -11,5 +11,13 @@
   "Run": "运行",
   "Check the entered values.": "请检查输入的内容。",
   "Additional App tools": "更多 App 工具",
-  "This is a native-only entry. It does not declare an Agent-callable App service.": "这是仅限桌面使用的入口，没有可供 Agent 调用的 App 服务。"
+  "This is a native-only entry. It does not declare an Agent-callable App service.": "这是仅限桌面使用的入口，没有可供 Agent 调用的 App 服务。",
+  "Minimize": "最小化",
+  "Maximize": "最大化",
+  "Close": "关闭",
+  "Search": "搜索",
+  "Clear": "清除",
+  "Undo": "撤销",
+  "This App has stopped. Open it again.": "此 App 已停止，请重新打开。",
+  "The picture could not be read.": "无法读取图片。"
 }

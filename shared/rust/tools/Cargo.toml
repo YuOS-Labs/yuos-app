@@ -1,0 +1,11 @@
+[package]
+name = "yuos-tools"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "The tools of a Yu OS App that is made of a Web page and Rust"
+
+[dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+yuos-sdk = { path = "../../../yuos-sdk/rust" }
