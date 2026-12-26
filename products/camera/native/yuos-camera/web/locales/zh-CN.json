@@ -1,0 +1,15 @@
+{
+  "Camera": "相机",
+  "Mirror": "镜像",
+  "Open": "打开",
+  "Delete": "删除",
+  "Record": "录像",
+  "Take a photo": "拍照",
+  "Video": "视频",
+  "Photo": "照片",
+  "Timer": "倒计时",
+  "No camera was found.": "没有找到摄像头。",
+  "The camera sends no picture.": "摄像头没有画面。",
+  "The camera could not be started.": "无法启动摄像头。",
+  "It could not be deleted.": "无法删除。"
+}

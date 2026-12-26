@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="back" x1="128" y1="24" x2="128" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3E6EC"/></linearGradient>
+    <linearGradient id="ring" x1="128" y1="62" x2="128" y2="208" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3A3B40"/><stop offset="1" stop-color="#131416"/></linearGradient>
+    <radialGradient id="glass" cx="108" cy="112" r="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7FB2FF"/><stop offset="0.45" stop-color="#2A4FD0"/><stop offset="1" stop-color="#0B1440"/></radialGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="52" fill="url(#back)"/>
+  <circle cx="128" cy="135" r="69" fill="url(#ring)"/>
+  <circle cx="128" cy="135" r="46" fill="url(#glass)"/>
+  <circle cx="128" cy="135" r="46" stroke="#FFF" stroke-opacity="0.14" stroke-width="4"/>
+  <circle cx="112" cy="118" r="11" fill="#FFF" fill-opacity="0.85"/>
+  <circle cx="190" cy="66" r="10" fill="#FF4A3A"/>
+</svg>

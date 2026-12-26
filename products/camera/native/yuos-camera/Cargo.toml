@@ -1,0 +1,29 @@
+[package]
+name = "yuos-camera"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+name = "camera"
+
+[[bin]]
+name = "yuos-camera"
+path = "src/main.rs"
+
+[[bin]]
+name = "yuos-camera-window"
+path = "src/window.rs"
+
+[dependencies]
+serde_json = "1"
+gstreamer = "0.25"
+gstreamer-app = "0.25"
+yuos-sdk = { path = "../../../yuos-sdk/rust" }
+yuos-tools = { path = "../../../desktop/tools" }
+yuos-window = { path = "../../../desktop/window" }
+
+[profile.release]
+lto = "thin"
+
+[workspace]

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Camera
+Name[zh_CN]=相机
+Comment=Take photos and videos
+Comment[zh_CN]=拍照和录像
+Exec=yuos-camera %u
+TryExec=yuos-camera
+Icon=com.yuos.Camera
+Terminal=false
+Categories=YuOS;AudioVideo;Video;Recorder;
+Keywords=Camera;Photo;Video;Webcam;
+Keywords[zh_CN]=相机;拍照;录像;摄像头;Camera;
+StartupNotify=true
+StartupWMClass=com.yuos.Camera

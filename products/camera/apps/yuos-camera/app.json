@@ -1,0 +1,85 @@
+{
+  "id": "yuos-camera",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Camera",
+    "zh-CN": "相机"
+  },
+  "summary": {
+    "en": "Take photos and videos.",
+    "zh-CN": "拍照和录像。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-camera",
+  "permissions": [
+    "apps",
+    "camera",
+    "files",
+    "microphone"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "AudioVideo"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-camera",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "camera.take",
+        "summary": {
+          "en": "Take a photo of what the owner's camera sees. Camera opens and counts down in front of the owner, who can stop it. Returns the path of the picture.",
+          "zh-CN": "用所有者的摄像头拍照。相机会打开并当面倒数，所有者可以取消。返回照片路径。"
+        },
+        "args": [
+          {
+            "name": "timer",
+            "kind": "integer",
+            "label": {
+              "en": "Seconds to count down, 1 to 10. 3 when left out.",
+              "zh-CN": "倒数秒数，1 到 10，省略时为 3"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Take a photo with the camera",
+              "zh-CN": "用摄像头拍照"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      },
+      {
+        "name": "camera.list",
+        "summary": {
+          "en": "List the photos and videos that were taken with Camera, newest first.",
+          "zh-CN": "列出用相机拍摄的照片和视频，从新到旧。"
+        },
+        "args": [
+          {
+            "name": "limit",
+            "kind": "integer"
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List what Camera took",
+              "zh-CN": "列出相机拍摄的内容"
+            },
+            "recovery": "not_applicable"
+          }
+        ]
+      }
+    ]
+  }
+}

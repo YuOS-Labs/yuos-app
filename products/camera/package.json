@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-camera"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-camera": "native/yuos-camera"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-camera",
+    "program": "yuos-camera",
+    "private_resources": [
+      "usr/share/yuos-camera"
+    ],
+    "private_executables": [
+      "usr/share/yuos-camera/yuos-camera-window"
+    ]
+  }
+}
