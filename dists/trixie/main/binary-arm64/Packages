@@ -64,6 +64,28 @@ Size: 79248
 SHA256: cc7b5ddb46a90d8042813b37bb68f9db74eb570e467a07b702dad18319c2e916
 SHA512: e3b4ff164b511855b0452a912280e76aa6ce571eca66bdab43828081199b68e530d656085ed4664ed8f0284e04f019eca4d1f41b3558d9c8b383d9855c7853ad
 
+Package: yuos-app-browser
+Version: 0.1.0.dev2026122602
+Architecture: all
+Depends: helium-bin (>= 0.22.1.1-1), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - browser (agent)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-browser
+X-YuOS-Product: browser
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 1e724feda346fcffaba46d783663a0466147dd8e
+X-YuOS-Variant: agent
+Filename: pool/main/yuos-app-browser/yuos-app-browser_0.1.0.dev2026122602_all.deb
+Size: 94612
+SHA256: 6be1a145515cbd4b87e0f445e86302e847e115f8cc05509e62572c85c3dcaa66
+SHA512: bb3cb85b9ec1e61a125bb422a41518ac202a54a5f4d9df8dfd6c8503fb9d862bb0190521d07d84c2f7b87c6a39830cfe95d36709a21d840149753e6003c90885
+
 Package: yuos-app-calculator
 Version: 0.1.0.dev2026122601
 Architecture: arm64
@@ -393,28 +415,6 @@ Filename: pool/main/yuos-app-files/yuos-app-files_0.1.0.dev2026120101_all.deb
 Size: 407916
 SHA256: 51506bcb9cac2e00043afc4202a6f3e45ca136f0fd74a061cc66fc0a336874b7
 SHA512: 0c658ccac030ec533fd85fa4b00e0ff60581457b023b260787f856104094ad6de72931656d2591095903524def01b9de5113827cecf298a8065722ababc7c5f2
-
-Package: yuos-app-files
-Version: 0.1.0.dev2026122502
-Architecture: arm64
-Depends: coreutils, libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.36.0), libxkbcommon0 (>= 0.5.0), python3 (>= 3.11), python3-docx, python3-fitz, python3-lxml, python3-openpyxl, python3-pil, python3-typing-extensions (>= 4.9), python3-xlsxwriter, recollcmd, ripgrep, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - files (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-files
-X-YuOS-Product: files
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 4c5619ce2a309567e75a9313c78aefe5fac91a52
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-files/yuos-app-files_0.1.0.dev2026122502_arm64.deb
-Size: 14385572
-SHA256: f87a137131d8b7e79a758cec70c71222e815b2f67339f9e74c411549854a9e30
-SHA512: c75cacfb370199f56ba3f6d1737f6ca3f27b1b6ea5b6b73f2e1c1f4cd2eec5651e0778bb66f459592210934a29db1c1f0afbd8c14a7ae8805228c08f8eaab258
 
 Package: yuos-app-files
 Version: 0.1.0.dev2026122601
@@ -921,28 +921,6 @@ Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026120105_all.
 Size: 43896
 SHA256: 2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa
 SHA512: d9d0a7921e86ccd548421193e53f4da1002fd92720828380419309cda1f123a6949f0d250b5ee181d9aaa3b40ad1eda10548c1b361a03231eb17f32b4b173dbc
-
-Package: yuos-app-settings
-Version: 0.1.0.dev2026122502
-Architecture: arm64
-Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - settings (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-settings
-X-YuOS-Product: settings
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 4c5619ce2a309567e75a9313c78aefe5fac91a52
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026122502_arm64.deb
-Size: 12007932
-SHA256: 38d169ee14044d3c4123c1b61123ceee29fe49de1a36dd7bf13231c095b8f1f2
-SHA512: eb0153cc7bc34335d39769e9c39f413fc1b8b40d7211368cb78353d27f7e9ae29a665378f5dfc5ec647499aebb51f77d64fa4b0110f95a48219ea1da7f8b5ac4
 
 Package: yuos-app-settings
 Version: 0.1.0.dev2026122601

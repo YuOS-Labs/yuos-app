@@ -1695,14 +1695,14 @@
       "app_version": "0.1.0",
       "architecture": "all",
       "artifact": {
-        "file": "yuos-app-snapshot-2363363d60136d64389b3ff2adcc3b0cdf80f905e4c4d6d981f8904f19f0e467.tar.gz",
+        "file": "yuos-app-snapshot-8dce74ac63948e560274b28e44ec7e6cf9632c1bdf8177ece43d5b84bffa2944.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "2363363d60136d64389b3ff2adcc3b0cdf80f905e4c4d6d981f8904f19f0e467",
-        "size": 32111
+        "sha256": "8dce74ac63948e560274b28e44ec7e6cf9632c1bdf8177ece43d5b84bffa2944",
+        "size": 32242
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "cc7b5ddb46a90d8042813b37bb68f9db74eb570e467a07b702dad18319c2e916"
+        "package_sha256": "6be1a145515cbd4b87e0f445e86302e847e115f8cc05509e62572c85c3dcaa66"
       },
       "display": {
         "description": "Helium desktop browser, attached tab automation, headless web reads, and web search",
@@ -1718,13 +1718,13 @@
         "size": 23831
       },
       "provenance": {
-        "content_digest": "sha256:019af66b1d027ea34c23eaef6b1ccb5b5655e19068628b7004071eb8739f9e00",
+        "content_digest": "sha256:88dda7c5f39a730baa6eaf291f4653552f9973d9cb2a8a95aa4ff3661929f8a5",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "21e9a25e801e641c1426eeceb546b10bbdb6e932519dc56492ce1effb7f4c103"
+        "sha256": "ea299588f9137034f31fcf7d6b6e4937f7c3314deef9a64cbe43f317ef044bab"
       },
-      "release_tag": "yuos-app-browser-v0.1.0.dev2026122502",
-      "release_version": "0.1.0.dev2026122502",
+      "release_tag": "yuos-app-browser-v0.1.0.dev2026122602",
+      "release_version": "0.1.0.dev2026122602",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-09T07:18:56Z",
-  "generation": "1798269536",
-  "issued_at": "2026-12-26T07:18:56Z",
+  "expires_at": "2027-01-09T07:49:42Z",
+  "generation": "1798271382",
+  "issued_at": "2026-12-26T07:49:42Z",
   "packages": [
     {
       "apps": [
@@ -3564,6 +3564,16 @@
       "sha256": "cc7b5ddb46a90d8042813b37bb68f9db74eb570e467a07b702dad18319c2e916",
       "size": 79248,
       "version": "0.1.0.dev2026122502"
+    },
+    {
+      "apps": [
+        "yuos-browser"
+      ],
+      "architecture": "all",
+      "package": "yuos-app-browser",
+      "sha256": "6be1a145515cbd4b87e0f445e86302e847e115f8cc05509e62572c85c3dcaa66",
+      "size": 94612,
+      "version": "0.1.0.dev2026122602"
     },
     {
       "apps": [
@@ -3808,26 +3818,6 @@
       "sha256": "51506bcb9cac2e00043afc4202a6f3e45ca136f0fd74a061cc66fc0a336874b7",
       "size": 407916,
       "version": "0.1.0.dev2026120101"
-    },
-    {
-      "apps": [
-        "yuos-files"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-files",
-      "sha256": "afc9fe5683fdf2acca6fdbc619f7ca4e646a01f3c223c14b977742f7774ab409",
-      "size": 15990968,
-      "version": "0.1.0.dev2026122502"
-    },
-    {
-      "apps": [
-        "yuos-files"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-files",
-      "sha256": "f87a137131d8b7e79a758cec70c71222e815b2f67339f9e74c411549854a9e30",
-      "size": 14385572,
-      "version": "0.1.0.dev2026122502"
     },
     {
       "apps": [
@@ -4216,26 +4206,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "642f2602bd4f12557a82f3ed57d23e4121d64272f52fc517b87357ebcffeaf04",
-      "size": 13481808,
-      "version": "0.1.0.dev2026122502"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "38d169ee14044d3c4123c1b61123ceee29fe49de1a36dd7bf13231c095b8f1f2",
-      "size": 12007932,
-      "version": "0.1.0.dev2026122502"
     },
     {
       "apps": [
