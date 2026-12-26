@@ -43,6 +43,7 @@ fn flatpak_instances() {
 fn hidden_masks_lower_entry() {
     let mut hidden = row("helium.desktop", Scope::Desktop, 0);
     hidden.hidden = true;
+    assert!(visible(&[row("helium.desktop", Scope::Desktop, 2), hidden]).is_empty());
     hidden.launchable = false;
     assert!(visible(&[row("helium.desktop", Scope::Desktop, 2), hidden]).is_empty());
 }
