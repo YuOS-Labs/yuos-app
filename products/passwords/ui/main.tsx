@@ -53,9 +53,11 @@ async function copy(text: string, secret = false): Promise<void> {
 }
 
 /** Yu OS asks for the owner's own password first. Nothing happens when they cancel. */
-const withSecret = (item: Item, take: (secret: string) => void): void => void call<string | null>("secret", { id: item.id }).then((secret) => { if (secret !== null) take(secret); }, fail);
+const withSecret = (item: Item, take: (secret: string) => void): void =>
+  void call<string | null>("secret", { id: item.id, reason: t("Enter your sign-in password to see your saved passwords.") }).then((secret) => { if (secret !== null) take(secret); }, fail);
 
 const copySecret = (item: Item): void => withSecret(item, (secret) => void copy(secret, true));
+const edit = (item: Item): void => withSecret(item, (password) => openSheet(<Edit id={item.id} site={item.origin} user={item.user} password={password} />));
 
 const remove = (item: Item): void => confirm({
   title: t("Delete {name}?", { name: item.name }), text: item.site ? t("The browser won't fill it in anymore.") : t("The App it belongs to may ask you to sign in again."), action: t("Delete"),
@@ -157,12 +159,13 @@ function Detail({ item }: { item: Item }) {
         <Tile name={item.name} size={58} />
         <div><h2>{item.name}</h2><small>{t("Changed on {date}", { date: when })}</small></div>
         <span className="gap" />
-        {item.site && <Tool icon={Pencil} label={t("Edit")} onClick={() => withSecret(item, (password) => openSheet(<Edit id={item.id} site={item.origin} user={item.user} password={password} />))} />}
+        {item.site && <Tool icon={Pencil} label={t("Edit")} onClick={() => edit(item)} />}
         <Tool icon={Trash2} label={t("Delete")} onClick={() => remove(item)} />
       </header>
       {(item.weak || item.reused) && <p className="risk"><ShieldAlert size={16} strokeWidth={1.75} />{item.reused ? t("You use this password on more than one site.") : t("This password is easy to guess.")}</p>}
       <dl>
-        {item.user && <div><dt>{t("User name")}</dt><dd>{item.user}</dd><Tool icon={Copy} label={t("Copy")} size={15} onClick={() => void copy(item.user)} /></div>}
+        {item.user ? <div><dt>{t("User name")}</dt><dd>{item.user}</dd><Tool icon={Copy} label={t("Copy")} size={15} onClick={() => void copy(item.user)} /></div>
+          : item.site && <div><dt>{t("User name")}</dt><dd><button type="button" className="add" onClick={() => edit(item)}>{t("Add")}</button></dd></div>}
         <div><dt>{t("Password")}</dt><dd><Secret text={secret} /></dd><Tool icon={secret === null ? Eye : EyeOff} label={secret === null ? t("Show") : t("Hide")} size={15} onClick={show} /><Tool icon={Copy} label={t("Copy")} size={15} onClick={() => copySecret(item)} /></div>
         {item.site ? <div><dt>{t("Website")}</dt><dd><button type="button" onClick={() => void frame()?.call("open", { url: item.origin }).catch(fail)}>{item.origin.replace(/^https?:\/\//, "")}</button></dd></div>
           : item.app && <div><dt>App</dt><dd>{item.app}</dd></div>}
@@ -177,12 +180,8 @@ function Edit({ id, site: oldSite = "", user: oldUser = "", password: old = "" }
   const [site, setSite] = useState(oldSite);
   const [user, setUser] = useState(oldUser);
   const [password, setPassword] = useState(old);
-  const [length, setLength] = useState(20);
-  const [signs, setSigns] = useState(true);
-  const [strong, setStrong] = useState(0);
-  const make = (length: number, signs: boolean): void => void call<string>("generate", { length, signs }).then(setPassword, fail);
-  useEffect(() => { if (!old) make(length, signs); }, []);
-  useEffect(() => { void call<number>("strength", { password }).then(setStrong, () => {}); }, [password]);
+  // The browser didn't catch the name, so that is what is missing.
+  const nameless = Boolean(oldSite) && !oldUser;
   const save = async (): Promise<void> => {
     try {
       const made = await call<{ id: string }>("save", { id, site, username: user, password });
@@ -194,10 +193,26 @@ function Edit({ id, site: oldSite = "", user: oldUser = "", password: old = "" }
   return (
     <form className="edit" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <h2>{id ? t("Edit") : t("New password")}</h2>
-      <input className="field" autoFocus value={site} placeholder={t("Website")} spellCheck={false} onChange={(event) => setSite(event.target.value)} />
-      <input className="field" value={user} placeholder={t("User name or email")} spellCheck={false} onChange={(event) => setUser(event.target.value)} />
+      <input className="field" autoFocus={!nameless} value={site} placeholder={t("Website")} spellCheck={false} onChange={(event) => setSite(event.target.value)} />
+      <input className="field" autoFocus={nameless} value={user} placeholder={t("User name or email")} spellCheck={false} onChange={(event) => setUser(event.target.value)} />
+      {id ? <input className="field secret" value={password} placeholder={t("Password")} spellCheck={false} onChange={(event) => setPassword(event.target.value)} /> : <Maker password={password} onChange={setPassword} />}
+      <footer><button type="button" className="chip" onClick={closeSheet}>{t("Cancel")}</button><button type="submit" className="primary" disabled={!site.trim() || !password}>{t("Save")}</button></footer>
+    </form>
+  );
+}
+
+/** Makes a password for a new account. One that a site already has is only written down. */
+function Maker({ password, onChange }: { password: string; onChange: (password: string) => void }) {
+  const [length, setLength] = useState(20);
+  const [signs, setSigns] = useState(true);
+  const [strong, setStrong] = useState(0);
+  const make = (length: number, signs: boolean): void => void call<string>("generate", { length, signs }).then(onChange, fail);
+  useEffect(() => make(length, signs), []);
+  useEffect(() => { void call<number>("strength", { password }).then(setStrong, () => {}); }, [password]);
+  return (
+    <>
       <div className="made">
-        <textarea value={password} rows={1} spellCheck={false} aria-label={t("Password")} onChange={(event) => setPassword(event.target.value.replace(/\n/g, ""))} />
+        <textarea value={password} rows={1} spellCheck={false} aria-label={t("Password")} onChange={(event) => onChange(event.target.value.replace(/\n/g, ""))} />
         <Tool icon={RefreshCw} label={t("Another one")} size={14} onClick={() => make(length, signs)} />
         <span className="strength">{[0, 1, 2, 3].map((at) => <motion.i key={at} animate={{ backgroundColor: strong > at ? ["#e5484d", "#e5484d", "#f5a623", "#30a46c", "#30a46c"][strong] : "rgb(128 128 128 / 0.18)" }} transition={{ duration: 0.25, delay: at * 0.03 }} />)}<small>{password && t(STRENGTHS[strong])}</small></span>
       </div>
@@ -205,8 +220,7 @@ function Edit({ id, site: oldSite = "", user: oldUser = "", password: old = "" }
         <Slider label={t("Length")} value={length} min={8} max={40} onChange={(length) => { setLength(length); make(length, signs); }} /><small>{length}</small>
         <span className="gap" /><small>{t("Signs")}</small><Switch label={t("Signs")} on={signs} onChange={(signs) => { setSigns(signs); make(length, signs); }} />
       </div>
-      <footer><button type="button" className="chip" onClick={closeSheet}>{t("Cancel")}</button><button type="submit" className="primary" disabled={!site.trim() || !password}>{t("Save")}</button></footer>
-    </form>
+    </>
   );
 }
 

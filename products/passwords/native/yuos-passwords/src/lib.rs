@@ -3,7 +3,14 @@
 //! The logins are the browser's own (`yuos-passwords-host` in Yu OS), so one that is added here is
 //! filled in there. Yu never gets to see a password: its tools only open the window.
 
-use std::{collections::HashMap, fs, path::PathBuf, process::Command, sync::Mutex};
+use std::{
+    collections::HashMap,
+    fs,
+    path::PathBuf,
+    process::Command,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 use rand::seq::{IndexedRandom, SliceRandom};
 use secret_service::{
@@ -37,7 +44,7 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
     let said = |name: &str| args[name].as_str().unwrap_or_default();
     match name {
         "items" => with(items),
-        "secret" => if owner()? { with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))) } else { Ok(Value::Null) },
+        "secret" => if owner(said("reason"))? { with(|keyring| find(keyring, said("id"), |item| Ok(json!(secret(item)?)))) } else { Ok(Value::Null) },
         "save" => with(|keyring| save(keyring, &args)),
         "delete" => with(|keyring| find(keyring, said("id"), |item| item.delete().map(|()| Value::Null).map_err(text))),
         "generate" => Ok(json!(generate(args["length"].as_u64().unwrap_or(20) as usize, args["signs"] != false))),
@@ -48,19 +55,19 @@ pub fn in_window(name: &str, args: Value) -> Result<Value> {
     }
 }
 
-/// Has Yu OS ask for the password the owner signs in with, unless they gave it in the last few
-/// minutes. False when they cancel.
-fn owner() -> Result<bool> {
+/// Whether it's the owner who asks. Yu OS takes their sign-in password, unless they gave it in the
+/// last few minutes.
+fn owner(reason: &str) -> Result<bool> {
+    static GIVEN: Mutex<Option<Instant>> = Mutex::new(None);
     // Another click while it asks is not another question.
-    static ASKING: Mutex<()> = Mutex::new(());
-    let Ok(_asking) = ASKING.try_lock() else { return Ok(false) };
-    let window = std::process::id().to_string();
-    let asked = Command::new("/usr/bin/pkcheck").args(["--action-id", "org.yuos.desktop.passwords", "--allow-user-interaction", "--process", &window]).output().map_err(text)?;
-    match asked.status.code() {
-        Some(0) => Ok(true),
-        Some(3) => Ok(false),
-        _ => Err("Your password could not be checked.".into()),
+    let Ok(mut given) = GIVEN.try_lock() else { return Ok(false) };
+    if given.is_none_or(|at| at.elapsed() > Duration::from_secs(5 * 60)) {
+        if !gui::confirm_owner(reason).map_err(|_| "Your password could not be checked.")? {
+            return Ok(false);
+        }
+        *given = Some(Instant::now());
     }
+    Ok(true)
 }
 
 // ---- The keyring

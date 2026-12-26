@@ -23,12 +23,14 @@
 .detail dd { flex: 1; min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; user-select: text; }
 .detail dd button { font-weight: 500; }
 .detail dd button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.detail dd .add { color: var(--ink-2); }
 .detail dl .tool:hover { background: var(--fill-2); }
 code { font: 500 13.5px "JetBrains Mono", monospace; letter-spacing: 0; overflow-wrap: anywhere; }
 code.dots { letter-spacing: 2px; color: var(--ink-2); }
 
 .edit { display: flex; flex-direction: column; gap: 9px; }
 .edit h2 { margin-bottom: 5px; }
+.edit .secret { font: 500 14px "JetBrains Mono", monospace; letter-spacing: 0; }
 .made { position: relative; padding: 14px 44px 12px 14px; border-radius: 14px; background: var(--fill); }
 .made textarea { display: block; width: 100%; resize: none; field-sizing: content; font: 500 16px/1.45 "JetBrains Mono", monospace; letter-spacing: 0; overflow-wrap: anywhere; word-break: break-all; }
 .made .tool { position: absolute; right: 8px; top: 9px; }
