@@ -991,7 +991,10 @@ impl Operation {
                                 op_sel.ignored.push(path.clone());
                                 op_sel.selected.push(new_dir.clone());
 
-                                crate::archive::extract(path, &new_dir, &password, &controller)?;
+                                crate::archive::extract(path, &new_dir, &password, &controller)
+                                    .inspect_err(|_| {
+                                        let _ = fs::remove_dir_all(&new_dir);
+                                    })?;
                             }
                         }
 

@@ -89,6 +89,8 @@
     ],
     "files": [
       "coreutils",
+      "7zip",
+      "unar",
       "ripgrep",
       "recollcmd",
       "python3-fitz",

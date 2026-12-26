@@ -1203,8 +1203,7 @@ impl App {
         }
 
         if all_archives {
-            // Use extract to dialog if all selected paths are supported archives
-            return self.extract_to(paths);
+            return self.extract_here(paths.iter().map(|path| path.as_ref().to_owned()).collect());
         }
 
         'outer: for (mime, paths) in groups {
@@ -1431,6 +1430,18 @@ impl App {
         } else {
             Task::none()
         }
+    }
+
+    /// Unpacks archives beside themselves.
+    fn extract_here(&mut self, paths: Box<[PathBuf]>) -> Task<Message> {
+        let Some(to) = paths.first().and_then(|first| first.parent()).map(Path::to_path_buf) else {
+            return Task::none();
+        };
+        self.operation(Operation::Extract {
+            paths,
+            to,
+            password: None,
+        })
     }
 
     fn extract_to(&mut self, paths: &[impl AsRef<Path>]) -> Task<Message> {
@@ -5271,6 +5282,11 @@ impl Application for App {
                     true,
                     Some(vec![path.clone()]),
                 ));
+                // Files is what archives are opened with, from anywhere.
+                let kind = mime_icon::mime_for_path(path, None, false);
+                if crate::archive::SUPPORTED_ARCHIVE_TYPES.contains(&kind.essence_str()) {
+                    commands.push(app.extract_here(Box::new([path.clone()])));
+                }
                 continue;
             }
             commands.push(app.open_tab(location, true, None));
@@ -6694,17 +6710,7 @@ impl Application for App {
             }
             Message::ExtractHere(entity_opt) => {
                 let paths: Box<[_]> = self.selected_paths(entity_opt).collect();
-                if let Some(destination) = paths
-                    .first()
-                    .and_then(|first| first.parent())
-                    .map(Path::to_path_buf)
-                {
-                    return self.operation(Operation::Extract {
-                        paths,
-                        to: destination,
-                        password: None,
-                    });
-                }
+                return self.extract_here(paths);
             }
             Message::ExtractTo(entity_opt) => {
                 let selected_paths: Box<[_]> = self.selected_paths(entity_opt).collect();

@@ -6,27 +6,42 @@ use jiff::Zoned;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
 use std::collections::HashSet;
+use std::ffi::OsString;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::thread;
 use std::time::SystemTime;
 use zip::result::ZipError;
 
 pub const SUPPORTED_ARCHIVE_TYPES: &[&str] = &[
     "application/gzip",
+    "application/java-archive",
+    "application/vnd.android.package-archive",
+    "application/vnd.ms-cab-compressed",
+    "application/vnd.rar",
+    "application/x-7z-compressed",
+    "application/x-arj",
+    "application/x-bzip",
+    "application/x-bzip2",
+    "application/x-cpio",
+    "application/x-java-archive",
+    "application/x-lha",
+    "application/x-lzma",
+    "application/x-lzma-compressed-tar",
+    "application/x-rpm",
+    "application/x-xar",
+    "application/x-xz",
+    "application/x-zstd-compressed-tar",
+    "application/zstd",
     "application/x-compressed-tar",
     "application/x-tar",
     "application/zip",
     #[cfg(feature = "bzip2")]
-    "application/x-bzip",
-    #[cfg(feature = "bzip2")]
     "application/x-bzip-compressed-tar",
     #[cfg(feature = "bzip2")]
-    "application/x-bzip2",
-    #[cfg(feature = "bzip2")]
     "application/x-bzip2-compressed-tar",
-    #[cfg(feature = "lzma-rust2")]
-    "application/x-xz",
     #[cfg(feature = "lzma-rust2")]
     "application/x-xz-compressed-tar",
 ];
@@ -36,9 +51,21 @@ pub const SUPPORTED_EXTENSIONS: &[&str] = &[
     ".tar.gz",
     ".tar.lzma",
     ".tar.xz",
+    ".tar.zst",
     ".tgz",
     ".tar",
     ".zip",
+    ".7z",
+    ".rar",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".zst",
+    ".lzma",
+    ".cab",
+    ".rpm",
+    ".jar",
+    ".apk",
 ];
 
 pub fn extract(
@@ -49,8 +76,14 @@ pub fn extract(
 ) -> Result<(), OperationError> {
     let mime = mime_for_path(path, None, false);
     let password = password.as_deref();
+    // The type may only tell how the tar in it was compressed.
+    let within_tar = path.file_stem().is_some_and(|name| {
+        Path::new(name)
+            .extension()
+            .is_some_and(|kind| kind == "tar")
+    });
     match mime.essence_str() {
-        "application/gzip" | "application/x-compressed-tar" => {
+        "application/x-compressed-tar" => {
             OpReader::new(path, controller.clone())
                 .map(io::BufReader::new)
                 .map(flate2::read::GzDecoder::new)
@@ -78,23 +111,54 @@ pub fn extract(
                 _ => OperationError::from_err(e, controller),
             })?,
         #[cfg(feature = "bzip2")]
-        "application/x-bzip"
-        | "application/x-bzip-compressed-tar"
-        | "application/x-bzip2"
-        | "application/x-bzip2-compressed-tar" => OpReader::new(path, controller.clone())
-            .map(io::BufReader::new)
-            .map(bzip2::read::BzDecoder::new)
-            .map(tar::Archive::new)
-            .and_then(|mut archive| archive.unpack(new_dir))
-            .map_err(|e| OperationError::from_err(e, controller))?,
+        "application/x-bzip-compressed-tar" | "application/x-bzip2-compressed-tar" => {
+            OpReader::new(path, controller.clone())
+                .map(io::BufReader::new)
+                .map(bzip2::read::BzDecoder::new)
+                .map(tar::Archive::new)
+                .and_then(|mut archive| archive.unpack(new_dir))
+                .map_err(|e| OperationError::from_err(e, controller))?
+        }
         #[cfg(feature = "lzma-rust2")]
-        "application/x-xz" | "application/x-xz-compressed-tar" => {
+        "application/x-xz-compressed-tar" => {
             OpReader::new(path, controller.clone())
                 .map(io::BufReader::new)
                 .map(|reader| lzma_rust2::XzReader::new(reader, true))
                 .map(tar::Archive::new)
                 .and_then(|mut archive| archive.unpack(new_dir))
                 .map_err(|e| OperationError::from_err(e, controller))?;
+        }
+        kind if within_tar && SUPPORTED_ARCHIVE_TYPES.contains(&kind) => {
+            fs::create_dir_all(new_dir).map_err(|e| OperationError::from_err(e, controller))?;
+            let mut tar = Command::new("tar");
+            unpack(tar.arg("-xaf").arg(path).arg("-C").arg(new_dir), controller)?;
+        }
+        // 7-Zip comes without RAR, whose code isn't free.
+        "application/vnd.rar" => {
+            let mut unar = Command::new("unar");
+            unar.args(["-quiet", "-no-directory", "-output-directory"]);
+            unar.arg(new_dir);
+            if let Some(password) = password {
+                unar.args(["-password", password]);
+            }
+            unpack(unar.arg(path), controller).map_err(|e| match (password, e.kind) {
+                // A wrong password looks like a broken archive to it.
+                (Some(_), OperationErrorType::Generic(_)) => {
+                    OperationError::from_kind(OperationErrorType::PasswordRequired, controller)
+                }
+                (_, kind) => OperationError { kind },
+            })?;
+        }
+        kind if SUPPORTED_ARCHIVE_TYPES.contains(&kind) => {
+            let mut output = OsString::from("-o");
+            output.push(new_dir);
+            // Even an empty password keeps it from asking for one.
+            let password = format!("-p{}", password.unwrap_or_default());
+            let mut seven = Command::new("7z");
+            seven
+                .args(["x", "-y", "-bd", "-bsp1", &password])
+                .arg(output);
+            unpack(seven.arg("--").arg(path), controller)?;
         }
         _ => Err(OperationError::from_err(
             fl!("error-archive-type", kind = mime.essence_str()),
@@ -104,6 +168,67 @@ pub fn extract(
     Ok(())
 }
 
+/// Runs a program that unpacks, follows the percentage it prints and stops it when asked to.
+fn unpack(command: &mut Command, controller: &Controller) -> Result<(), OperationError> {
+    let failed = |e: io::Error| OperationError::from_err(e, controller);
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn().map_err(failed)?;
+    let errors = child.stderr.take().map(|mut errors| {
+        thread::spawn(move || {
+            let mut said = Vec::new();
+            let _ = errors.read_to_end(&mut said);
+            said
+        })
+    });
+    let mut said = Vec::new();
+    if let Some(mut output) = child.stdout.take() {
+        let mut part = [0; 4096];
+        while let Ok(count @ 1..) = output.read(&mut part) {
+            if let Err(state) = futures::executor::block_on(controller.check()) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(OperationError::from_state(state, controller));
+            }
+            said.extend_from_slice(&part[..count]);
+            let now = String::from_utf8_lossy(&part[..count]);
+            let percent = now.rfind('%').and_then(|at| {
+                let digits = now[..at].rsplit(|c: char| !c.is_ascii_digit()).next()?;
+                digits.parse::<f32>().ok()
+            });
+            if let Some(percent) = percent {
+                controller.set_progress(percent / 100.0);
+            }
+        }
+    }
+    if child.wait().map_err(failed)?.success() {
+        return Ok(());
+    }
+    said.extend(
+        errors
+            .and_then(|errors| errors.join().ok())
+            .unwrap_or_default(),
+    );
+    let said = String::from_utf8_lossy(&said);
+    if said.to_lowercase().contains("password") {
+        return Err(OperationError::from_kind(
+            OperationErrorType::PasswordRequired,
+            controller,
+        ));
+    }
+    let last = said
+        .lines()
+        .rev()
+        .map(str::trim)
+        .find(|line| !line.is_empty());
+    Err(OperationError::from_err(
+        last.unwrap_or_default(),
+        controller,
+    ))
+}
+
 // From https://docs.rs/zip/latest/zip/read/struct.ZipArchive.html#method.extract, with cancellation and progress added
 fn zip_extract<R: io::Read + io::Seek, P: AsRef<Path>>(
     archive: &mut zip::ZipArchive<R>,
@@ -111,7 +236,6 @@ fn zip_extract<R: io::Read + io::Seek, P: AsRef<Path>>(
     password: Option<&str>,
     controller: Controller,
 ) -> zip::result::ZipResult<()> {
-    use std::ffi::OsString;
     use std::fs;
     use zip::result::ZipError;
 
