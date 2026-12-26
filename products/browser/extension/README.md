@@ -22,6 +22,8 @@ Yu OS Core. That host sends Browser AI requests to the configured model through
 `yu ai chat`; it does not call the system Agent or its bridge. Every
 conversation, whether a question or a browser task, is saved in the extension's
 local storage and listed under History; each tab shows its own conversation.
+Tabs the AI opens or moves to stay in the conversation that sent it there; only
+a tab the user opens, or New chat, starts a new one.
 The AI controls the browser with `navigate_tab`, `open_tab`, `switch_tab`,
 `close_tab`, `click_element`, `fill_input`, `press_key`, `select_option`,
 `scroll_page`, `go_back`, `wait`, `read_page`, `group_tabs`, and `ungroup_tabs`.

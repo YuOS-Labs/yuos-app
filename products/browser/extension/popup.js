@@ -434,9 +434,12 @@ async function browser(action, args = {}) {
   }
   const resp = await chrome.runtime.sendMessage({ browserAction: action, args: actionArgs });
   if (!resp?.ok) throw new Error(resp?.error || "Browser action failed");
-  if (action === "open_tab" && resp.result?.opened_tab_id) turn.targetTabId = resp.result.opened_tab_id;
-  if (action === "navigate_tab" && resp.result?.navigated) turn.targetTabId = resp.result.navigated;
-  if (action === "switch_tab" && resp.result?.switched_to) turn.targetTabId = resp.result.switched_to;
+  const movedTo = resp.result?.opened_tab_id || resp.result?.navigated || resp.result?.switched_to;
+  if (movedTo) {
+    turn.targetTabId = movedTo;
+    // The conversation comes along, unless that tab already has one.
+    if (!tabConversations[movedTo]) bindTab(movedTo, conversationId);
+  }
   return resp.result;
 }
 
@@ -475,10 +478,13 @@ async function refreshPage() {
   pageTitle = web ? active.title || host(active.url) : "";
   elements["page-icon"].hidden = !(web && active.favIconUrl);
   if (web && active.favIconUrl) elements["page-icon"].src = active.favIconUrl;
-  if (!turn && activeTabId !== loadedTabId) {
+  if (activeTabId !== loadedTabId) {
     loadedTabId = activeTabId;
-    selectConversation(tabConversations[activeTabId]);
-    render();
+    // A running conversation stays on screen, and is still there when it finishes.
+    if (!turn) {
+      selectConversation(tabConversations[activeTabId]);
+      render();
+    }
   }
   updateScopeOptions();
 }
@@ -634,8 +640,8 @@ async function send(prompt, refs = mentions) {
     conversation = { id: crypto.randomUUID(), title: prompt.slice(0, 100), messages: [] };
     conversations.push(conversation);
     conversationId = conversation.id;
-    if (activeTabId !== undefined) bindTab(activeTabId, conversation.id);
   }
+  if (activeTabId !== undefined) bindTab(activeTabId, conversation.id);
   conversation.scope = scope;
   conversation.state = "running";
   conversation.error = "";
