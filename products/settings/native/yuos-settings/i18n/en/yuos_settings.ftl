@@ -1362,7 +1362,7 @@ storage-empty-trash = Empty Trash
 
 ## Printers page
 printers = Printers
-printers-description = Printers, default printer and test page.
+printers-description = Add and remove printers, and choose the default.
 printers-none = No printers added.
 printers-default = Default printer
 printers-state = Status
@@ -1371,7 +1371,13 @@ printers-state = Status
     .paused = Paused
 printers-test-page = Print test page
 printers-no-default = No default printer.
-printers-add = Add printer…
+printers-remove = Remove
+printers-add = Add Printer
+    .button = Add
+printers-search = Search for printers
+printers-none-found = No new printers found.
+printers-address = IP address
+printers-no-driver = There is no driver for this printer.
 
 ## Device security page
 security = Device security

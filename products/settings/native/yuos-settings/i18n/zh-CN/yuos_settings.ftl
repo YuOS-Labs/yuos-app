@@ -1348,7 +1348,7 @@ storage-empty-trash = 清空废纸篓
 
 ## Printers page
 printers = 打印机
-printers-description = 打印机、默认打印机和测试页。
+printers-description = 添加、移除打印机，选择默认打印机。
 printers-none = 尚未添加打印机。
 printers-default = 默认打印机
 printers-state = 状态
@@ -1357,7 +1357,13 @@ printers-state = 状态
     .paused = 已暂停
 printers-test-page = 打印测试页
 printers-no-default = 没有默认打印机。
-printers-add = 添加打印机…
+printers-remove = 移除
+printers-add = 添加打印机
+    .button = 添加
+printers-search = 查找打印机
+printers-none-found = 没有找到新的打印机。
+printers-address = IP 地址
+printers-no-driver = 没有适合这台打印机的驱动。
 
 ## Device security page
 security = 设备安全
