@@ -324,7 +324,7 @@ impl<const LOGIN: bool> page::Page<pages::Message> for MachinePage<LOGIN> {
                 .title(fl!("yuos-sign-in"))
                 .description(fl!("yuos-sign-in-description"))
         } else {
-            page::Info::new("system-updates", "system-software-update-symbolic")
+            page::Info::new("system-updates", "view-refresh-symbolic")
                 .title(fl!("yuos-system-updates"))
                 .description(fl!("yuos-update-description"))
         }

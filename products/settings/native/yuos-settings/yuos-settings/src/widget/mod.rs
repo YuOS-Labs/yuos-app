@@ -534,11 +534,22 @@ pub fn page_list_item<'a, Message: 'static + Clone>(
     info: impl Into<Cow<'a, str>> + 'a,
     message: Message,
 ) -> list::list_column::ListButton<'a, Message> {
+    page_list_item_with_icon(title, info, None, message)
+}
+
+#[must_use]
+pub fn page_list_item_with_icon<'a, Message: 'static + Clone>(
+    title: impl Into<Cow<'a, str>> + 'a,
+    info: impl Into<Cow<'a, str>> + 'a,
+    icon: Option<Element<'a, Message>>,
+    message: Message,
+) -> list::list_column::ListButton<'a, Message> {
     let info = info.into();
     let info = (!info.is_empty()).then(|| text::body(info).class(crate::theme::secondary_text()));
 
     list::list_column::button(
-        row::with_capacity(3)
+        row::with_capacity(4)
+            .push_maybe(icon)
             .push(text::body(title).width(Length::Fill))
             .push_maybe(info)
             .push(chevron())
