@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-disks"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-disks": "native/yuos-disks"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-disks",
+    "program": "yuos-disks",
+    "private_resources": [
+      "usr/share/yuos-disks"
+    ],
+    "private_executables": [
+      "usr/share/yuos-disks/yuos-disks-window"
+    ]
+  }
+}

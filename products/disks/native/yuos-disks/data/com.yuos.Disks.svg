@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="back" x1="128" y1="24" x2="128" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EDF4"/></linearGradient>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="52" fill="url(#back)"/>
+  <path d="M129.9 90.0A38 38 0 0 1 148.0 160.3L162.7 184.2A66 66 0 0 0 131.3 62.1Z" fill="#4C7DFF"/>
+  <path d="M131.5 58.6A69.5 69.5 0 0 1 187.6 163.8L203.5 173.3A88 88 0 0 0 132.4 40.1Z" fill="#4C7DFF" fill-opacity="0.55"/>
+  <path d="M144.6 162.2A38 38 0 0 1 97.0 149.9L74.1 166.1A66 66 0 0 0 156.8 187.4Z" fill="#12A594"/>
+  <path d="M158.4 190.5A69.5 69.5 0 0 1 89.7 186.0L79.5 201.5A88 88 0 0 0 166.5 207.1Z" fill="#12A594" fill-opacity="0.55"/>
+  <path d="M94.9 146.7A38 38 0 0 1 94.9 109.3L70.6 95.5A66 66 0 0 0 70.6 160.5Z" fill="#FFB224"/>
+  <path d="M97.0 106.1A38 38 0 0 1 126.1 90.0L124.7 62.1A66 66 0 0 0 74.1 89.9Z" fill="#FF5A3C"/>
+  <path d="M71.3 87.9A69.5 69.5 0 0 1 108.7 61.2L103.6 43.5A88 88 0 0 0 56.2 77.2Z" fill="#FF5A3C" fill-opacity="0.55"/>
+</svg>

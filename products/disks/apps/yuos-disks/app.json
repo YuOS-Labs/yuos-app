@@ -1,0 +1,70 @@
+{
+  "id": "yuos-disks",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Disks",
+    "zh-CN": "磁盘"
+  },
+  "summary": {
+    "en": "See what takes up space, and look after your drives.",
+    "zh-CN": "查看空间用在哪里，管理磁盘。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-disks",
+  "permissions": [
+    "apps",
+    "files"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "System"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-disks",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "disks.usage",
+        "summary": {
+          "en": "Measure what takes up space in a folder: its largest folders and files, in bytes on disk.",
+          "zh-CN": "统计文件夹里什么最占空间：最大的文件夹和文件，单位为磁盘上的字节数。"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true,
+            "label": {
+              "en": "The folder.",
+              "zh-CN": "文件夹"
+            }
+          },
+          {
+            "name": "limit",
+            "kind": "integer",
+            "label": {
+              "en": "How many of each, 20 when left out.",
+              "zh-CN": "各列出多少项，省略时为 20"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Measure a folder",
+              "zh-CN": "统计文件夹占用"
+            },
+            "recovery": "not_applicable",
+            "target_arg": "path"
+          }
+        ]
+      }
+    ]
+  }
+}

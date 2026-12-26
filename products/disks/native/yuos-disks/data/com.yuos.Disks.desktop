@@ -1,0 +1,17 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Disks
+Name[zh_CN]=磁盘
+Comment=What takes up space, and your drives
+Comment[zh_CN]=查看空间用在哪里，管理磁盘
+Exec=yuos-disks %f
+TryExec=yuos-disks %f
+Icon=com.yuos.Disks
+Terminal=false
+Categories=YuOS;System;Utility;
+Keywords=Disks;Storage;Space;Format;Usage;
+Keywords[zh_CN]=磁盘;存储;空间;格式化;占用;清理;Disks;
+MimeType=application/x-cd-image;application/vnd.efi.iso;application/x-raw-disk-image;application/vnd.efi.img;
+StartupNotify=true
+StartupWMClass=com.yuos.Disks

@@ -1,0 +1,55 @@
+:root { --l: 0.7; }
+:root[data-theme="dark"] { --l: 0.66; }
+
+.volumes { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.volume { position: relative; display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 0 9px; flex: none; min-height: 38px; padding: 9px 12px; border-radius: 13px; text-align: left; color: var(--ink-2); transition: color 0.16s; }
+.volume > :not(.back) { position: relative; }
+.volume .back { position: absolute; inset: 0; border-radius: inherit; background: var(--card); box-shadow: var(--shadow-1); }
+.volume:hover, .volume.on { color: var(--ink); }
+.volume b { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.volume small { color: var(--ink-3); }
+.meter { grid-column: 1 / -1; height: 4px; margin-top: 9px; border-radius: 9px; background: color-mix(in oklab, var(--ink) 9%, transparent); overflow: hidden; }
+.meter i { display: block; height: 100%; border-radius: inherit; background: var(--ink); }
+.meter .full { background: var(--now); }
+
+.body { flex: 1; min-height: 0; display: flex; }
+.way { display: flex; white-space: nowrap; }
+.way button { color: var(--ink-3); font-weight: 500; letter-spacing: inherit; transition: color 0.16s; }
+.way button:hover { color: var(--ink); }
+.way em { margin: 0 7px; font-style: normal; font-weight: 400; color: var(--ink-3); }
+.sick { padding: 4px 11px; border-radius: 99px; background: color-mix(in oklab, var(--bad) 12%, transparent); color: var(--bad); font-weight: 500; font-size: 12px; }
+.unlock { display: flex; gap: 8px; align-items: center; width: 280px; }
+
+.usage { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 232px; }
+.rings { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0 0 22px 18px; }
+.rings svg { width: 100%; height: 100%; max-height: 560px; }
+.rings path { transition: opacity 0.2s; }
+.middle { position: absolute; inset: 0 0 22px 18px; margin: auto; width: 128px; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.middle b { font-size: 21px; font-weight: 600; letter-spacing: -0.03em; }
+.middle small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.list { padding: 4px 12px 14px 6px; }
+.list button, .list p { display: flex; align-items: center; gap: 9px; width: 100%; height: 32px; padding: 0 10px; border-radius: 10px; text-align: left; transition: background 0.14s; }
+.list button:hover, .list .on { background: var(--fill); }
+.list i { flex: none; width: 9px; height: 9px; border-radius: 9px; background: var(--fill-2); }
+.list span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list p { color: var(--ink-3); }
+
+.scanning { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-bottom: 40px; }
+.scanning b { font-size: 28px; font-weight: 600; letter-spacing: -0.035em; margin-top: 26px; }
+.radar { position: relative; width: 132px; height: 132px; }
+.radar i { position: absolute; inset: 0; border-radius: 99px; border: 1.5px solid var(--ink); opacity: 0; animation: wave 2.7s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+.radar i:nth-child(2) { animation-delay: 0.9s; }
+.radar i:nth-child(3) { animation-delay: 1.8s; }
+@keyframes wave { 0% { scale: 0.12; opacity: 0.7; } 100% { scale: 1; opacity: 0; } }
+
+.erase { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.erase p { margin: -6px 0 4px; }
+.erase .pills { display: flex; }
+.erase .pills button { flex: 1; }
+.erase .meter { height: 6px; margin: 4px 0; }
+.erase footer { align-items: center; margin-top: 8px; }
+.hold { position: relative; overflow: hidden; touch-action: none; }
+.hold i { position: absolute; left: 0; top: 0; bottom: 0; background: rgb(0 0 0 / 28%); }
+.hold span { position: relative; }
+@media (max-width: 760px) { .usage { grid-template-columns: minmax(0, 1fr) 190px; } }
