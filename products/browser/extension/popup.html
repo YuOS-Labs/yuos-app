@@ -19,6 +19,17 @@
       --accent-ink: #fff;
       --ok: #16a34a;
       --warning: #d97706;
+      --link: #0969da;
+      --card: #f6f8fa;
+      --card-line: #d8dee4;
+      --inline-code: #eff1f3;
+      --keyword: #8250df;
+      --string: #0a3069;
+      --comment: #6e7781;
+      --number: #0550ae;
+      --variable: #953800;
+      --added: #116329;
+      --removed: #82071e;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -33,6 +44,17 @@
         --accent-ink: #0b1220;
         --ok: #4ade80;
         --warning: #fbbf24;
+        --link: #58a6ff;
+        --card: #161b22;
+        --card-line: rgb(255 255 255 / .12);
+        --inline-code: #262c36;
+        --keyword: #d2a8ff;
+        --string: #a5d6ff;
+        --comment: #8b949e;
+        --number: #79c0ff;
+        --variable: #ffa657;
+        --added: #7ee787;
+        --removed: #ffa198;
       }
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -43,6 +65,7 @@
       grid-template-rows: auto minmax(0, 1fr) auto;
       height: 100dvh;
       margin: 0;
+      font: inherit; /* Chromium shrinks the text of extension pages to 75%. */
       background: var(--bg);
       color: var(--ink);
     }
@@ -146,15 +169,44 @@
     .step[data-state="error"]::before { content: "✕"; color: var(--warning); }
     @keyframes spin { to { transform: rotate(360deg); } }
 
+    .answer :is(p, ul, ol, blockquote, .code, .table) { margin: 0 0 10px; }
+    .answer :is(h1, h2, h3, h4, h5, h6) { margin: 16px 0 8px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .answer h1 { font-size: 19.5px; }
+    .answer h2 { font-size: 17px; }
+    .answer h3 { font-size: 15.5px; }
+    .answer :is(h5, h6) { font-size: 13px; }
+    .answer hr { margin: 16px 0; border: 0; border-top: 1px solid var(--card-line); }
+    .answer a { color: var(--link); }
+    .answer :is(ul, ol) { padding-left: 22px; }
+    .answer li { margin-bottom: 4px; }
+    .answer li > p { margin-bottom: 4px; }
+    .answer li > :is(ul, ol) { margin-top: 4px; }
+    .answer .task { list-style: none; }
+    .answer .task > p { display: inline; }
+    .answer .task > input { width: 14px; height: 14px; margin: 0 6px 0 -20px; vertical-align: -2px; }
+    .answer blockquote { padding-left: 10px; border-left: 4px solid var(--card-line); }
+    .answer code { font-family: monospace; font-size: 12.5px; }
+    .answer :not(pre) > code { padding: 1.5px 5.5px; border-radius: 5px; background: var(--inline-code); }
+    .answer :is(.code, .table) { border: 1px solid var(--card-line); }
+    .answer .code { border-radius: 10px; background: var(--card); }
+    .code-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px 2px 14px; color: var(--muted); font-size: 12px; }
+    .code-head .icon { width: 26px; height: 26px; }
+    .code-head svg { width: 13px; height: 13px; }
+    .answer pre { margin: 0; padding: 4px 14px 12px; line-height: 1.5; white-space: pre-wrap; }
+    .keyword { color: var(--keyword); }
+    .string { color: var(--string); }
+    .comment { color: var(--comment); }
+    .number { color: var(--number); }
+    .variable { color: var(--variable); }
+    .added { color: var(--added); }
+    .removed { color: var(--removed); }
+    .answer .table { border-radius: 8px; overflow-x: auto; }
+    .answer table { width: 100%; border-collapse: collapse; overflow-wrap: break-word; }
+    .answer :is(th, td) { min-width: 5em; padding: 8px 10px; vertical-align: top; }
+    .answer th { background: var(--card); font-weight: 600; }
+    .answer td { border-top: 1px solid var(--card-line); }
     .answer > :first-child { margin-top: 0; }
-    .answer > :last-child { margin-bottom: 0; }
-    .answer p, .answer ul, .answer ol, .answer pre, .answer h3 { margin: 0 0 10px; }
-    .answer ul, .answer ol { padding-left: 20px; }
-    .answer h3 { font-size: 15px; }
-    .answer code { padding: 1px 4px; border-radius: 4px; background: var(--soft); font-size: 13px; }
-    .answer pre { padding: 10px; border-radius: 10px; background: var(--soft); overflow-x: auto; }
-    .answer pre code { padding: 0; }
-    .answer a { color: var(--accent); }
+    .answer > :last-child, .answer :is(li, blockquote) > :last-child { margin-bottom: 0; }
     .typing > :last-child::after, .typing:empty::after { content: "▍"; margin-left: 2px; color: var(--accent); animation: blink 1s steps(2) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
     .tools { display: flex; gap: 2px; margin: 6px 0 0 -6px; }
@@ -349,6 +401,7 @@
       </div>
     </form>
   </footer>
+  <script src="marked.min.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

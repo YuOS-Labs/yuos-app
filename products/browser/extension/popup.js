@@ -146,73 +146,173 @@ function saveChat() {
   persist();
 }
 
-// --- Markdown ----------------------------------------------------------------
+// --- Rich replies ------------------------------------------------------------
+// The same blocks, colors and highlighting as replies in the Yu OS Agent App.
 
-function inline(text) {
-  const frag = document.createDocumentFragment();
-  const pattern = /(`[^`]+`)|(\*\*[^*]+\*\*)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)/g;
-  let last = 0;
-  for (const m of text.matchAll(pattern)) {
-    frag.append(text.slice(last, m.index));
-    let node;
-    if (m[1]) {
-      node = document.createElement("code");
-      node.textContent = m[1].slice(1, -1);
-    } else if (m[2]) {
-      node = document.createElement("strong");
-      node.textContent = m[2].slice(2, -2);
-    } else {
-      node = document.createElement("a");
-      node.href = m[4] || m[5];
-      node.textContent = m[3] || m[5];
-      node.target = "_blank";
-      node.rel = "noopener noreferrer";
-    }
-    frag.append(node);
-    last = m.index + m[0].length;
+marked.use({
+  breaks: true,
+  tokenizer: {
+    // Standard Markdown misreads `**注意：**请`, where the marks touch Chinese punctuation.
+    emStrong(src, masked) {
+      const bold = /^\*\*(?=\S).+?(?<=\S)\*\*(?!\*)/s.exec(masked.slice(-src.length));
+      if (!bold) return false;
+      const raw = src.slice(0, bold[0].length);
+      const text = raw.slice(2, -2);
+      return { type: "strong", raw, text, tokens: this.lexer.inlineTokens(text) };
+    },
+    // A bare address ends where Chinese punctuation begins.
+    url(src) {
+      return marked.Tokenizer.prototype.url.call(this, src.split(/[\u3000-\u303f\uff00-\uffef]/, 1)[0]);
+    },
+  },
+});
+
+const LANGUAGES = {
+  sh: "Bash", bash: "Bash", zsh: "Bash", shell: "Bash", rs: "Rust", rust: "Rust", py: "Python", python: "Python",
+  js: "JavaScript", javascript: "JavaScript", ts: "TypeScript", typescript: "TypeScript", tsx: "TSX", jsx: "JSX",
+  json: "JSON", toml: "TOML", yaml: "YAML", yml: "YAML", sql: "SQL", html: "HTML", css: "CSS", c: "C",
+  cpp: "C++", "c++": "C++", cxx: "C++", go: "Go", diff: "Diff", text: "", txt: "", plain: "",
+};
+const SCRIPT_KEYWORDS = "function const let var return if else for while import export from default async await class interface type new try catch throw true false null undefined";
+const KEYWORDS = {
+  Bash: "if then else elif fi for in do done while until case esac function local export return exit trap set sudo bash sh true false",
+  Rust: "fn let mut pub struct enum impl trait for in if else match return use mod const static async await where type self Self true false while loop break continue crate super",
+  Python: "def class import from as if elif else for in while return yield try except finally with async await pass break continue and or not is None True False lambda raise",
+  JavaScript: SCRIPT_KEYWORDS, TypeScript: SCRIPT_KEYWORDS, TSX: SCRIPT_KEYWORDS, JSX: SCRIPT_KEYWORDS,
+  JSON: "true false null",
+  SQL: "SELECT FROM WHERE INSERT INTO UPDATE DELETE JOIN LEFT RIGHT ON AND OR ORDER BY GROUP LIMIT AS CREATE TABLE DROP VALUES",
+};
+const HASH_COMMENTS = ["Bash", "Python", "TOML", "YAML"];
+const SLASH_COMMENTS = ["Rust", "JavaScript", "TypeScript", "TSX", "JSX", "C", "C++", "Go"];
+const ENTITIES = { nbsp: "\u00a0", lt: "<", gt: ">", amp: "&", quot: '"', "#39": "'" };
+
+function create(tag, children = [], properties = {}) {
+  const el = Object.assign(document.createElement(tag), properties);
+  el.append(...children);
+  return el;
+}
+
+function highlight(code, language) {
+  if (!language) return [code];
+  if (language === "Diff") {
+    return code.split(/(?<=\n)/).map((line) => create("span", [line], {
+      className: /^\+(?!\+\+)/.test(line) ? "added" : /^-(?!--)/.test(line) ? "removed" : line.startsWith("@@") ? "keyword" : "",
+    }));
   }
-  frag.append(text.slice(last));
-  return frag;
+  const shell = language === "Bash";
+  const never = /(?!)/;
+  const rules = {
+    comment: HASH_COMMENTS.includes(language) ? /(?<!\S)#.*/ : SLASH_COMMENTS.includes(language) ? /\/\/.*/ : never,
+    string: /"(?:\\.|[^"\\\n])*"?|'[^'\n]*'?|`(?:\\.|[^`\\\n])*`?/,
+    variable: shell ? /\$(?:\{[^}\n]*\}?|\w*)/ : never,
+    number: shell ? /(?<!\S)-[\w-]\S*|\b\d[\da-fA-F._xX]*/ : /\b\d[\da-fA-F._xX]*/,
+    word: /[A-Za-z_]\w*/,
+  };
+  const pattern = new RegExp(Object.entries(rules).map(([name, rule]) => `(?<${name}>${rule.source})`).join("|"), "g");
+  const keywords = (KEYWORDS[language] || "if else for while return true false null").split(" ");
+  const nodes = [];
+  let last = 0;
+  for (const match of code.matchAll(pattern)) {
+    const [text] = match;
+    let kind = Object.keys(rules).find((name) => match.groups[name] !== undefined);
+    if (kind === "word") {
+      if (keywords.includes(language === "SQL" ? text.toUpperCase() : text)) kind = "keyword";
+      else if (!shell && /^[A-Z]./.test(text)) kind = "variable";
+      else continue;
+    }
+    nodes.push(code.slice(last, match.index), create("span", [text], { className: kind }));
+    last = match.index + text.length;
+  }
+  nodes.push(code.slice(last));
+  return nodes;
+}
+
+function copyButton(text) {
+  const button = iconButton("i-copy", localized("copy"), async () => {
+    await navigator.clipboard.writeText(text);
+    button.firstChild.firstChild.setAttribute("href", "#i-check");
+    button.title = localized("copied");
+  });
+  return button;
+}
+
+function codeCard(code, info = "") {
+  const name = info.trim().split(/\s/)[0];
+  const language = LANGUAGES[name.toLowerCase()] ?? name.charAt(0).toUpperCase() + name.slice(1);
+  return create("div", [
+    create("div", [language || localized("code"), copyButton(code)], { className: "code-head" }),
+    create("pre", [create("code", highlight(code, language))]),
+  ], { className: "code" });
+}
+
+// Opening it in the background first lets the tab join the conversation before it is shown.
+async function openLink(url) {
+  const tab = await chrome.tabs.create({ url, active: false, windowId });
+  bindTab(tab.id, conversationId);
+  await chrome.tabs.update(tab.id, { active: true });
+}
+
+function link(url, label) {
+  if (!/^(https?|mailto):/i.test(url)) return label;
+  const a = create("a", label, { href: url, target: "_blank", rel: "noopener noreferrer" });
+  if (/^http/i.test(url)) {
+    a.addEventListener("click", (event) => {
+      event.preventDefault();
+      void openLink(url);
+    });
+  }
+  return a;
+}
+
+// Every node is made here, so nothing a page put into a reply can become markup.
+function rich(tokens = []) {
+  return tokens.flatMap((token) => {
+    switch (token.type) {
+      case "space": case "def":
+        return [];
+      case "heading":
+        return create(`h${token.depth}`, rich(token.tokens));
+      case "paragraph":
+        return create("p", rich(token.tokens));
+      case "blockquote": case "strong": case "em": case "del":
+        return create(token.type, rich(token.tokens));
+      case "hr": case "br":
+        return create(token.type);
+      case "code":
+        return codeCard(token.text, token.lang);
+      case "codespan":
+        return create("code", [token.text]);
+      case "list": {
+        const items = token.items.map((item) => create("li", [
+          ...(item.task ? [create("input", [], { type: "checkbox", checked: item.checked, disabled: true })] : []),
+          // Blank lines in a list make each of its texts a paragraph.
+          ...rich(item.loose ? item.tokens.map((part) => (part.type === "text" ? { ...part, type: "paragraph" } : part)) : item.tokens),
+        ], { className: item.task ? "task" : "" }));
+        return token.ordered ? create("ol", items, { start: token.start }) : create("ul", items);
+      }
+      case "table": {
+        const row = (tag, cells) => create("tr", cells.map((cell) => create(tag, rich(cell.tokens), { align: cell.align || "left" })));
+        return create("div", [create("table", [
+          create("thead", [row("th", token.header)]),
+          create("tbody", token.rows.map((cells) => row("td", cells))),
+        ])], { className: "table" });
+      }
+      case "link":
+        return link(token.href, rich(token.tokens));
+      case "image":
+        // Loading a remote image would tell its server that this reply was read.
+        return link(token.href, [token.text || token.href]);
+      case "html":
+        return /^<br\s*\/?>$/i.test(token.text.trim()) ? create("br") : token.text;
+      default:
+        return token.tokens ? rich(token.tokens)
+          : token.text.replace(/&(nbsp|lt|gt|amp|quot|#39);/g, (_, name) => ENTITIES[name]);
+    }
+  });
 }
 
 function markdown(text) {
-  const root = document.createElement("div");
-  root.className = "answer";
-  const lines = text.split("\n");
-  let list = null;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.startsWith("```")) {
-      const pre = document.createElement("pre");
-      const code = document.createElement("code");
-      const body = [];
-      while (++i < lines.length && !lines[i].startsWith("```")) body.push(lines[i]);
-      code.textContent = body.join("\n");
-      pre.append(code);
-      root.append(pre);
-      list = null;
-      continue;
-    }
-    const item = line.match(/^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/);
-    if (item) {
-      const tag = item[1] ? "UL" : "OL";
-      if (list?.tagName !== tag) {
-        list = document.createElement(tag);
-        root.append(list);
-      }
-      const li = document.createElement("li");
-      li.append(inline(item[3]));
-      list.append(li);
-      continue;
-    }
-    list = null;
-    if (!line.trim()) continue;
-    const heading = line.match(/^#{1,6}\s+(.*)$/);
-    const block = document.createElement(heading ? "h3" : "p");
-    block.append(inline(heading ? heading[1] : line));
-    root.append(block);
-  }
-  return root;
+  return create("div", rich(marked.lexer(text)), { className: "answer" });
 }
 
 // --- Rendering ---------------------------------------------------------------
@@ -312,12 +412,7 @@ function renderMessage(message, index) {
   if (!live && message.text) {
     const tools = document.createElement("div");
     tools.className = "tools";
-    const copy = iconButton("i-copy", localized("copy"), async () => {
-      await navigator.clipboard.writeText(message.text);
-      copy.firstChild.firstChild.setAttribute("href", "#i-check");
-      copy.title = localized("copied");
-    });
-    tools.append(copy);
+    tools.append(copyButton(message.text));
     if (index === messages.length - 1) tools.append(iconButton("i-retry", localized("retry"), regenerate));
     row.append(tools);
   }

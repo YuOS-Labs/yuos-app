@@ -20,6 +20,7 @@
   "stepCount": { "message": "Used $1 actions" },
   "copy": { "message": "Copy" },
   "copied": { "message": "Copied" },
+  "code": { "message": "Code" },
   "retry": { "message": "Retry" },
   "remove": { "message": "Remove" },
   "delete": { "message": "Delete" },

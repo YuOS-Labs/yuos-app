@@ -21,7 +21,7 @@ LAUNCHER = Path("usr/lib/yuos/yuos-browser-host")
 HOST = Path("usr/lib/yuos/apps/yuos-browser/native_host.py")
 RESOURCES = {
     "manifest.json", "background.js", "content.js", "passwords.js",
-    "popup.html", "popup.js", "README.md",
+    "popup.html", "popup.js", "marked.min.js", "LICENSE-marked.md", "README.md",
     "_locales/en/messages.json", "_locales/zh_CN/messages.json",
     "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png",
 }

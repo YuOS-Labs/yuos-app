@@ -20,6 +20,7 @@
   "stepCount": { "message": "已执行 $1 个操作" },
   "copy": { "message": "复制" },
   "copied": { "message": "已复制" },
+  "code": { "message": "代码" },
   "retry": { "message": "重新生成" },
   "remove": { "message": "移除" },
   "delete": { "message": "删除" },

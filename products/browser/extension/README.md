@@ -12,7 +12,8 @@ is separate from the system Yu OS Agent.
 | `background.js` | Service worker. Owns the native messaging port to `com.yuos.browser`. Translates verbs into `chrome.tabs.*` / `chrome.scripting.*` and forwards to `content.js`. |
 | `content.js`    | Top-frame DOM helper. Owns the per-page element ref table, executes `query` / `click` / `fill` / `snapshot`. |
 | `passwords.js`  | Password manager, in every frame: autofill dropdown, and the save/update prompt on the page itself. |
-| `popup.html` + `popup.js` | Side panel: one conversation per tab with streamed replies, collapsible action steps, page/tab-group/all-tab context, saved history, and Stop. |
+| `popup.html` + `popup.js` | Side panel: one conversation per tab with streamed rich replies, collapsible action steps, page/tab-group/all-tab context, saved history, and Stop. |
+| `marked.min.js` | [marked](https://github.com/markedjs/marked) 15.0.12, unmodified (`LICENSE-marked.md`). It only splits a reply into Markdown tokens; `popup.js` builds every node from them, with the blocks, colors and code highlighting of the Yu OS Agent App. |
 | `_locales/` | Every text a person sees, in English (`en`) and Simplified Chinese (`zh_CN`). The browser picks the language of its own interface; there is no setting in the extension. |
 | `icons/` | Toolbar and extension-page icons referenced by `manifest.json`. |
 
@@ -22,8 +23,8 @@ Yu OS Core. That host sends Browser AI requests to the configured model through
 `yu ai chat`; it does not call the system Agent or its bridge. Every
 conversation, whether a question or a browser task, is saved in the extension's
 local storage and listed under History; each tab shows its own conversation.
-Tabs the AI opens or moves to stay in the conversation that sent it there; only
-a tab the user opens, or New chat, starts a new one.
+Tabs the AI opens or moves to, and links followed from a reply, stay in that
+conversation; only a tab the user opens, or New chat, starts a new one.
 The AI controls the browser with `navigate_tab`, `open_tab`, `switch_tab`,
 `close_tab`, `click_element`, `fill_input`, `press_key`, `select_option`,
 `scroll_page`, `go_back`, `wait`, `read_page`, `group_tabs`, and `ungroup_tabs`.
