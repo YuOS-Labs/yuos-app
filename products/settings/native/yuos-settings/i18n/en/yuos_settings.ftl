@@ -1014,6 +1014,12 @@ installed-apps-confirm-body = { $name } and its files will be removed from this 
 installed-apps-also = This also removes: { $names }
 installed-apps-failed = Could not uninstall { $name }: { $reason }
 
+app-lock = App Lock
+    .description = Ask for your password before an App opens
+    .note = A locked App opens only with your sign-in password. Its files are not encrypted and still open in Files.
+    .always = Always locked
+    .confirm = Enter your sign-in password to stop locking { $name }.
+
 startup-apps = Startup applications
     .add = Add app
     .user = Applications launched when you log in

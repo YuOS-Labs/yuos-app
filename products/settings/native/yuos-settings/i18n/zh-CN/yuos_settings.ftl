@@ -1003,6 +1003,12 @@ installed-apps-confirm-body = “{ $name }”及其文件将从这台电脑上�
 installed-apps-also = 同时会移除：{ $names }
 installed-apps-failed = 无法卸载“{ $name }”：{ $reason }
 
+app-lock = App 锁
+    .description = 打开 App 前先询问你的密码
+    .note = 锁住的 App 要输入登录密码才能打开。它的文件没有加密，在“文件”里仍然可以打开。
+    .always = 始终上锁
+    .confirm = 请输入登录密码，以便不再锁住“{ $name }”。
+
 startup-apps = 自动启动的 App
     .add = 添加 App
     .user = 登录时启动的 App

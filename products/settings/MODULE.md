@@ -56,6 +56,12 @@ binds changes to the displayed App revision, and reloads the actual state
 after a change. The shared MCP client cannot submit these owner decisions.
 Exact secret and icon-file authority remain separate requirements.
 
+**Applications → App Lock** lists the Apps with a window and saves the ones that open only
+with the sign-in password in `~/.config/yuos/app-locks.json`, by desktop ID. The
+desktop Shell watches that file and does the asking. Taking a lock off asks for the
+password first (`gui::confirm_owner`). An App with `X-YuOS-Locked` in the
+`Categories` of its desktop entry is always on.
+
 **Users → Sign-in** sets greetd automatic login through `yu __system-settings`
 (`yuos-desktop-login`). **General → Software Update** refreshes and lists updates and
 downloads them as a prepared offline update through PackageKit; **Restart and
