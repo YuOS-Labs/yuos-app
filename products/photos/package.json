@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-photos"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-photos": "native/yuos-photos"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-photos",
+    "program": "yuos-photos",
+    "private_resources": [
+      "usr/share/yuos-photos"
+    ],
+    "private_executables": [
+      "usr/share/yuos-photos/yuos-photos-window"
+    ]
+  }
+}

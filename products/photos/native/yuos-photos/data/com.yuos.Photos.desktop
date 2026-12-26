@@ -1,0 +1,17 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Photos
+Name[zh_CN]=照片
+Comment=Look at pictures and touch them up
+Comment[zh_CN]=浏览图片，简单修饰
+Exec=yuos-photos %F
+TryExec=yuos-photos
+Icon=com.yuos.Photos
+Terminal=false
+Categories=YuOS;Graphics;Photography;Viewer;
+Keywords=Photos;Images;Pictures;Viewer;
+Keywords[zh_CN]=照片;图片;看图;相册;Photos;
+MimeType=image/jpeg;image/png;image/gif;image/webp;image/avif;image/bmp;image/svg+xml;image/tiff;image/x-icon;image/vnd.microsoft.icon;image/x-portable-pixmap;image/x-portable-graymap;image/x-portable-anymap;image/x-tga;
+StartupNotify=true
+StartupWMClass=com.yuos.Photos

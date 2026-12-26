@@ -1,0 +1,198 @@
+{
+  "id": "yuos-photos",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Photos",
+    "zh-CN": "照片"
+  },
+  "summary": {
+    "en": "Look at pictures, and crop, turn or convert them.",
+    "zh-CN": "浏览图片，裁剪、旋转或转换格式。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-photos",
+  "permissions": [
+    "apps",
+    "files"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Graphics"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-photos",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "photos.list",
+        "summary": {
+          "en": "List the pictures in a folder, newest first, with their dimensions and when they were taken.",
+          "zh-CN": "列出文件夹中的图片，从新到旧，包括尺寸和拍摄时间。"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true,
+            "label": {
+              "en": "The folder.",
+              "zh-CN": "文件夹"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "List the pictures in a folder",
+              "zh-CN": "列出文件夹中的图片"
+            },
+            "recovery": "not_applicable",
+            "target_arg": "path"
+          }
+        ]
+      },
+      {
+        "name": "photos.info",
+        "summary": {
+          "en": "Read a picture's dimensions, date, camera, exposure and place.",
+          "zh-CN": "读取图片的尺寸、日期、相机、曝光和拍摄地点。"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "read",
+            "label": {
+              "en": "Read about a picture",
+              "zh-CN": "读取图片信息"
+            },
+            "recovery": "not_applicable",
+            "target_arg": "path"
+          }
+        ]
+      },
+      {
+        "name": "photos.edit",
+        "summary": {
+          "en": "Turn, flip, crop, resize or convert a picture, in that order, into a new file. The original stays as it is. The extension of `output` picks the format: jpg, png, webp, tiff or bmp.",
+          "zh-CN": "按顺序旋转、翻转、裁剪、缩放或转换图片，并存为新文件，原图不变。`output` 的扩展名决定格式：jpg、png、webp、tiff 或 bmp。"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true,
+            "label": {
+              "en": "The picture.",
+              "zh-CN": "原图"
+            }
+          },
+          {
+            "name": "output",
+            "kind": "path",
+            "required": true,
+            "label": {
+              "en": "A new file.",
+              "zh-CN": "新文件"
+            }
+          },
+          {
+            "name": "turn",
+            "kind": "integer",
+            "label": {
+              "en": "Clockwise: 90, 180 or 270.",
+              "zh-CN": "顺时针角度：90、180 或 270"
+            }
+          },
+          {
+            "name": "flip",
+            "kind": "text",
+            "choices": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          {
+            "name": "crop",
+            "kind": "json",
+            "label": {
+              "en": "`{x, y, width, height}` in pixels.",
+              "zh-CN": "`{x, y, width, height}`，单位为像素"
+            }
+          },
+          {
+            "name": "width",
+            "kind": "integer",
+            "label": {
+              "en": "Fits within this width; the shape is kept.",
+              "zh-CN": "不超过此宽度，保持比例"
+            }
+          },
+          {
+            "name": "height",
+            "kind": "integer",
+            "label": {
+              "en": "Fits within this height; the shape is kept.",
+              "zh-CN": "不超过此高度，保持比例"
+            }
+          },
+          {
+            "name": "quality",
+            "kind": "integer",
+            "label": {
+              "en": "Of a JPEG, 1 to 100.",
+              "zh-CN": "JPEG 质量，1 到 100"
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "create",
+            "label": {
+              "en": "Make a changed copy of a picture",
+              "zh-CN": "生成修改后的图片副本"
+            },
+            "recovery": "unknown",
+            "target_arg": "output"
+          }
+        ]
+      },
+      {
+        "name": "photos.show",
+        "summary": {
+          "en": "Show a picture to the owner in Photos.",
+          "zh-CN": "在“照片”中向所有者展示图片。"
+        },
+        "args": [
+          {
+            "name": "path",
+            "kind": "path",
+            "required": true
+          }
+        ],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Open a picture",
+              "zh-CN": "打开图片"
+            },
+            "recovery": "unknown",
+            "target_arg": "path"
+          }
+        ]
+      }
+    ]
+  }
+}

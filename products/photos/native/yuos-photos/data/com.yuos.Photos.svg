@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <linearGradient id="back" x1="128" y1="24" x2="128" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8FD3FF"/><stop offset="1" stop-color="#DDF1FF"/></linearGradient>
+    <linearGradient id="far" x1="128" y1="110" x2="128" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7C8CFF"/><stop offset="1" stop-color="#A9B4FF"/></linearGradient>
+    <linearGradient id="near" x1="128" y1="132" x2="128" y2="232" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#1746D1"/></linearGradient>
+    <clipPath id="tile"><rect x="24" y="24" width="208" height="208" rx="52"/></clipPath>
+  </defs>
+  <rect x="24" y="24" width="208" height="208" rx="52" fill="url(#back)"/>
+  <circle cx="84" cy="86" r="25" fill="#FFC53D"/>
+  <g clip-path="url(#tile)">
+    <path d="M84 232L156 118C162 109 175 109 181 118L252 232Z" fill="url(#far)"/>
+    <path d="M4 232L82 145C89 137 101 137 108 145L190 232Z" fill="url(#near)"/>
+  </g>
+</svg>
