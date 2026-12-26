@@ -1232,6 +1232,10 @@ const APP_IDENTITY_ENV: &[&str] = &[
     "YUOS_APP_RESOURCE_DIR",
     "YUOS_APP_OPTIONAL_NEEDS_UNGRANTED_JSON",
     "YUOS_PERMS_MODE",
+    "YUOS_APP_MANIFEST",
+    "YUOS_OWNER_HOME",
+    "YUOS_USER_CONFIG_DIR",
+    "YUOS_CREDENTIALS_DIR",
 ];
 
 pub fn user_shell(program: String, args: Vec<String>) -> tty::Shell {
