@@ -1,0 +1,16 @@
+[Desktop Entry]
+Version=1.5
+Type=Application
+Name=Scanner
+Name[zh_CN]=扫描
+Comment=Scan documents and photos
+Comment[zh_CN]=扫描文稿和照片
+Exec=yuos-scanner %u
+TryExec=yuos-scanner %u
+Icon=com.yuos.Scanner
+Terminal=false
+Categories=YuOS;Graphics;Scanning;Office;
+Keywords=Scan;Scanner;Document;PDF;
+Keywords[zh_CN]=扫描;扫描仪;文稿;PDF;Scanner;
+StartupNotify=true
+StartupWMClass=com.yuos.Scanner

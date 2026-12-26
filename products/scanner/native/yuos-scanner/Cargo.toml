@@ -1,0 +1,28 @@
+[package]
+name = "yuos-scanner"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[lib]
+name = "scanner"
+
+[[bin]]
+name = "yuos-scanner"
+path = "src/main.rs"
+
+[[bin]]
+name = "yuos-scanner-window"
+path = "src/window.rs"
+
+[dependencies]
+serde_json = "1"
+image = "0.25"
+yuos-sdk = { path = "../../../yuos-sdk/rust" }
+yuos-tools = { path = "../../../desktop/tools" }
+yuos-window = { path = "../../../desktop/window" }
+
+[profile.release]
+lto = "thin"
+
+[workspace]

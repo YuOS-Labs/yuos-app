@@ -1,0 +1,20 @@
+{
+  "apps": [
+    "apps/yuos-scanner"
+  ],
+  "tests": [],
+  "native": {
+    "yuos-scanner": "native/yuos-scanner"
+  },
+  "native_kind": "binary",
+  "native_payload": {
+    "app": "yuos-scanner",
+    "program": "yuos-scanner",
+    "private_resources": [
+      "usr/share/yuos-scanner"
+    ],
+    "private_executables": [
+      "usr/share/yuos-scanner/yuos-scanner-window"
+    ]
+  }
+}

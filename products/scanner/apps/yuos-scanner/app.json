@@ -1,0 +1,52 @@
+{
+  "id": "yuos-scanner",
+  "version": "0.1.0",
+  "schema_version": 2,
+  "name": {
+    "en": "Scanner",
+    "zh-CN": "扫描"
+  },
+  "summary": {
+    "en": "Scan paper into a PDF or pictures.",
+    "zh-CN": "把纸质文稿扫描成 PDF 或图片。"
+  },
+  "runtime": "binary",
+  "entry": "bin/yuos-scanner",
+  "permissions": [
+    "apps",
+    "files"
+  ],
+  "desktop": {
+    "exec": "--gui",
+    "categories": [
+      "Office",
+      "Graphics"
+    ],
+    "single_instance": true
+  },
+  "mcp": {
+    "entry": "bin/yuos-scanner",
+    "transport": "stdio",
+    "lifecycle": "lazy",
+    "tools": [
+      {
+        "name": "scanner.scan",
+        "summary": {
+          "en": "Open Scanner and scan the page that is in it, for the owner to look at and save.",
+          "zh-CN": "打开“扫描”并扫描放好的纸张，由所有者查看并保存。"
+        },
+        "args": [],
+        "effects": [
+          {
+            "kind": "external",
+            "label": {
+              "en": "Scan a page",
+              "zh-CN": "扫描一页"
+            },
+            "recovery": "unknown"
+          }
+        ]
+      }
+    ]
+  }
+}
