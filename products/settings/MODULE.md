@@ -63,9 +63,12 @@ password first (`gui::confirm_owner`). An App with `X-YuOS-Locked` in the
 `Categories` of its desktop entry is always on.
 
 **Users → Sign-in** sets greetd automatic login through `yu __system-settings`
-(`yuos-desktop-login`). **General → Software Update** refreshes and lists updates and
-downloads them as a prepared offline update through PackageKit; **Restart and
-install** calls PackageKit `Offline.Trigger("reboot")` and logind `Reboot`.
+(`yuos-desktop-login`). **General → Software Update** checks and downloads the signed
+Yu OS updates through the OS update service (`yu __system-settings check-updates` and
+`prepare-updates`). The update then installs at the next restart, before sign-in,
+whatever way the restart is requested; **Restart and install** only restarts, and
+**Cancel** removes the scheduled install. Nothing is installed or restarted while
+the desktop runs.
 The automatic update/restart policy also uses `yu __system-settings`. These
 controls are not exposed through MCP.
 
@@ -156,7 +159,7 @@ the system-level Remove action is shown only for system-managed models.
 | `native/yuos-settings/yuos-settings/src/mcp.rs` | Static page catalog/search and `settings.open`, which starts `/usr/bin/yuos-settings <page>` |
 | `native/yuos-settings/yuos-settings/src/permissions.rs`, `src/pages/applications/permissions.rs` | OS permission client and Applications UI for lasting owner choices |
 | `native/yuos-settings/yuos-settings/src/pages/time/`, `src/pages/system/about.rs` | timedated, localed and hostnamed |
-| `native/yuos-settings/yuos-settings/src/pages/system/users/`, `src/pages/system/machine.rs` | AccountsService users and automatic login; PackageKit updates |
+| `native/yuos-settings/yuos-settings/src/pages/system/users/`, `src/pages/system/machine.rs` | AccountsService users and automatic login; Yu OS system updates |
 | `native/yuos-settings/yuos-settings/src/pages/system/notifications.rs` | Owner-scoped notification channels, scheduled quiet hours and a switch for each app that has notified |
 | `native/yuos-settings/subscriptions/network-manager/`, `yuos-settings/src/pages/networking/` | NetworkManager D-Bus, secret agent, `nm-connection-editor` and `nmcli` |
 | `native/yuos-settings/subscriptions/bluetooth/`, `yuos-settings/src/pages/bluetooth/` | BlueZ D-Bus and `bluetooth.service` |
@@ -311,11 +314,9 @@ Privileged changes are authorized by polkit for the local active session:
 `org.freedesktop.accounts.change-own-password`,
 `org.freedesktop.accounts.change-own-user-data`,
 `org.freedesktop.accounts.set-login-option`,
-`net.hadess.PowerProfiles.switch-profile`,
-`org.freedesktop.packagekit.system-sources-refresh`,
-`org.freedesktop.packagekit.system-update`,
-`org.freedesktop.packagekit.trigger-offline-update` and
-`org.freedesktop.login1.reboot`.
+`net.hadess.PowerProfiles.switch-profile` and
+`org.freedesktop.login1.reboot`. The Yu OS update actions ask for an administrator
+through the OS `system-updates` polkit action.
 
 OS `desktop/initial-setup/src/page/user.rs` still requests
 `com.yuos.Settings.Users.Admin` for first-boot account setup; that policy
