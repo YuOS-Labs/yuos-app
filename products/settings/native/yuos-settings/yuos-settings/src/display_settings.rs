@@ -618,7 +618,11 @@ pub async fn sync_wallpaper_path(
         )
     })?;
     let target_in_shell = shell_wallpaper_path(&home, &selected_path);
-    if selected_path.is_file() && selected_path != target_in_shell {
+    // The default picture is the system's own file: already in place, and only root can write it.
+    if selected_path.is_file()
+        && selected_path != target_in_shell
+        && target_in_shell.starts_with(&home)
+    {
         if let Some(parent) = target_in_shell.parent() {
             std::fs::create_dir_all(parent)?;
         }
