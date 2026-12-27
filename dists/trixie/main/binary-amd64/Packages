@@ -769,28 +769,6 @@ SHA256: a96a504ae144c6529d7ee9f3a4366f012e4e72de01b505fe79cb31ea779dbbf3
 SHA512: cf15da413f49e3d26e302a88a21ac95fe0e58432c86353e3d7e385fab6475c2f61053149ab51c0c49b144ac84234df8ed0b479149f0771c77639da1e10ae158b
 
 Package: yuos-app-passwords
-Version: 0.1.0.dev2026122601
-Architecture: amd64
-Depends: gnome-keyring, libc6 (>= 2.39), libgcc-s1 (>= 4.2), libqt6core6t64 (>= 6.7.2), libqt6gui6 (>= 6.4.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), openssh-client, python3 (>= 3.11), qt6-wayland, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - passwords (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-passwords
-X-YuOS-Product: passwords
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 260118a70ff06f826176fab23d1e4ca507f21e2c
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-passwords/yuos-app-passwords_0.1.0.dev2026122601_amd64.deb
-Size: 2037716
-SHA256: 5cd4bb2cc2eb06e6674b29aab9e3e85c65353aad1bba198b115558f8ada72487
-SHA512: 6d7f61e8e1ff2dbb14992d841411f318e16cb921b0d6c551719ab0b4bdb6b7e4541860151e0b7e664cee0bde0c5ece7d05ae2546d480d5862a0ac51a7570a085
-
-Package: yuos-app-passwords
 Version: 0.1.0.dev2026122604
 Architecture: amd64
 Depends: gnome-keyring, libc6 (>= 2.39), libgcc-s1 (>= 4.2), libqt6core6t64 (>= 6.7.2), libqt6gui6 (>= 6.4.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), openssh-client, python3 (>= 3.11), qt6-wayland, yuos-core (>= 1:0.1.0+r20261223.05)
@@ -1033,28 +1011,6 @@ SHA256: f7091b5756a162435242a5c0fd35df9e12adbedb1f34f9f4af70a8d3c2117865
 SHA512: feedc9f4922229cae478ffb2df1777deea1c418e4ff7a93937ba20b8ee1cf5830b17a2f7f70a73d2e086c3271e092d07e0e13f861f3a5dee04ff1462db83f405
 
 Package: yuos-app-terminal
-Version: 0.1.0.dev2026122503
-Architecture: amd64
-Depends: bash, libc6 (>= 2.39), libgcc-s1 (>= 4.2), libxkbcommon0 (>= 0.5.0), nodejs (>= 22), python3 (>= 3.11), ripgrep, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - terminal (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-term
-X-YuOS-Product: terminal
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 288af22340c1bde3b4a3bcf6f2a8411b1a941fdb
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-terminal/yuos-app-terminal_0.1.0.dev2026122503_amd64.deb
-Size: 11422656
-SHA256: 441db60231fd35d884ca49b4908f3daff420ee185a18f6f14801bbed03fdef34
-SHA512: 1626165cdb206e95a9f2fb2049b3b527fee6e03e7a6765b7448dd45363269fb9220dabee156cae4d30ff9a4d4dfa26d3e001c8431273361f38bf4705a0946c5a
-
-Package: yuos-app-terminal
 Version: 0.1.0.dev2026122604
 Architecture: amd64
 Depends: bash, libc6 (>= 2.39), libgcc-s1 (>= 4.2), openssh-client, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)
@@ -1075,6 +1031,28 @@ Filename: pool/main/yuos-app-terminal/yuos-app-terminal_0.1.0.dev2026122604_amd6
 Size: 8693136
 SHA256: 4c3ead54057b022adcef36ec7fe8f4ab29de2c46d2a20c7cef07eef9fe5f39eb
 SHA512: 23cb45317e93e100713da6019bf3aaed81ac7bafb83dda0aea9b964be47ece3528f335353c76177d02e8598e65ed449466e074f6aabfe46def265143a5d02983
+
+Package: yuos-app-terminal
+Version: 0.1.0.dev2026122701
+Architecture: amd64
+Depends: bash, libc6 (>= 2.39), libgcc-s1 (>= 4.2), openssh-client, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - terminal (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-term
+X-YuOS-Product: terminal
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: b2d3bff99d978b3dee9fedcd4ad30ce5e80939b8
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-terminal/yuos-app-terminal_0.1.0.dev2026122701_amd64.deb
+Size: 8693088
+SHA256: 7930d78ed03cf922852e25dca5372d7b8e8b87326de449a1bd4f81836ffd8ce3
+SHA512: b1c45905c1b117449461a4b3d513b502c0af4b8d4dab5a4164839ecfbe24aea485d52d30de59e38338a033f8cdeb961ac22184f49dc466abe8b37d179f28262d
 
 Package: yuos-app-voice-memos
 Version: 0.1.0.dev2026122503
