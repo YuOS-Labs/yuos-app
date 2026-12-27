@@ -305,7 +305,6 @@ wallpaper = 壁纸
     .folder-dialog = 选择壁纸文件夹
     .image-dialog = 选择壁纸图片
     .plural = 壁纸
-    .same = 所有显示器使用相同壁纸
     .slide = 幻灯片放映
 
 wallpaper-transition = 切换效果

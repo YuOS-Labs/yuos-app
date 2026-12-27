@@ -95,7 +95,7 @@ sunset.
 
 `yuos-settings --set-wallpaper IMAGE` validates and imports the image into
 `~/.local/share/yuos/wallpapers`, registers it in the wallpaper page's custom
-images, persists the background choice and updates the shell's watched path.
+images, persists the background choice and shows it on the display in use.
 It exits after applying, without opening Settings. The saved copy is independent
 of the original file and duplicate imports reuse the same content-based name.
 

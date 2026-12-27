@@ -303,7 +303,6 @@ wallpaper = Wallpaper
     .folder-dialog = Choose wallpaper folder
     .image-dialog = Choose wallpaper image
     .plural = Wallpapers
-    .same = Same wallpaper on all displays
     .slide = Slideshow
 
 wallpaper-transition = Transition
