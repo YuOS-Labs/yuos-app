@@ -3,7 +3,7 @@
 //! What the window asks of the mail engine, Yu AI, Calendar and Workspace.
 
 use crate::page::{self, Images, Pictures};
-use crate::{fl, localize, service, time};
+use crate::{fl, localize, service};
 use cosmic::iced::futures::Stream;
 use cosmic::iced::futures::channel::mpsc;
 use serde::Deserialize;

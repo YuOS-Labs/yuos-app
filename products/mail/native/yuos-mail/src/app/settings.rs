@@ -398,7 +398,7 @@ impl MailApp {
                 .align_y(Alignment::Center)
                 .into()
         };
-        let times = [0, 5, 10, 30];
+        let times = [0_i64, 5, 10, 30];
         column![group([
             choice(
                 fl!("opens-with"),
