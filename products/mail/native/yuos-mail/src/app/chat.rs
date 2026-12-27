@@ -12,7 +12,7 @@ use crate::backend::{self, FullMessage, MessageSummary};
 use crate::writing::MailTo;
 use crate::{fl, glass, icons, time};
 use cosmic::app::Task;
-use cosmic::iced::widget::{Column, Row, column, container, row, scrollable};
+use cosmic::iced::widget::{Column, Row, column, container, mouse_area, row, scrollable};
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::space::horizontal as h_space;
 use cosmic::widget::{Id, button, text, text_input, tooltip};
@@ -52,6 +52,9 @@ pub enum Change {
     Submit,
     Progress(u64, Progress),
     Accept(usize, usize),
+    /// What the owner accepted did not work, so the proposal stands again.
+    Refused(usize, usize, String),
+    Focus,
     /// The message to answer is here, with Yu's words for it.
     Answering(String, bool, Result<FullMessage, String>),
 }
@@ -147,15 +150,21 @@ impl MailApp {
                     }
                 }
             }
-            Change::Accept(turn, offer) => {
-                let turn = self.chat.turns.get_mut(turn);
-                let Some((offer, taken)) = turn.and_then(|turn| turn.offers.get_mut(offer)) else {
+            Change::Accept(turn, at) => {
+                let Some((offer, taken)) = self.offer(turn, at) else {
                     return Task::none();
                 };
                 *taken = true;
                 let offer = offer.clone();
-                return self.accept(offer);
+                return self.accept(offer, turn, at);
             }
+            Change::Refused(turn, at, error) => {
+                if let Some((_, taken)) = self.offer(turn, at) {
+                    *taken = false;
+                }
+                self.tell(error);
+            }
+            Change::Focus => return text_input::focus(input_id()),
             Change::Answering(text, all, Ok(message)) => {
                 let opened = self.open_message(message);
                 return Task::batch([opened, self.reply(all, &text)]);
@@ -172,7 +181,17 @@ impl MailApp {
         })
     }
 
-    fn accept(&mut self, offer: Offer) -> Task<Message> {
+    fn offer(&mut self, turn: usize, at: usize) -> Option<&mut (Offer, bool)> {
+        self.chat.turns.get_mut(turn)?.offers.get_mut(at)
+    }
+
+    fn accept(&mut self, offer: Offer, turn: usize, at: usize) -> Task<Message> {
+        let added = move |result: Result<(), String>, notice: String| {
+            action::app(match result {
+                Ok(()) => Message::Handed(Ok(Some(notice))),
+                Err(error) => chat(Change::Refused(turn, at, error)),
+            })
+        };
         match offer {
             Offer::Reply { mail, text, all } => self.answer(mail.id, all, text),
             Offer::Letter { to, subject, text } => self.compose_to(MailTo {
@@ -193,12 +212,12 @@ impl MailApp {
                 };
                 self.mark_several(mails, state)
             }
-            Offer::Event(event) => Task::perform(backend::add_proposal(event), |result| {
-                action::app(Message::Handed(result.map(|()| Some(fl!("event-added")))))
+            Offer::Event(event) => Task::perform(backend::add_proposal(event), move |result| {
+                added(result, fl!("event-added"))
             }),
             Offer::Task { title, due } => {
-                Task::perform(backend::add_task_titled(title, due), |result| {
-                    action::app(Message::Handed(result.map(|()| Some(fl!("task-added")))))
+                Task::perform(backend::add_task_titled(title, due), move |result| {
+                    added(result, fl!("task-added"))
                 })
             }
         }
@@ -265,7 +284,7 @@ impl MailApp {
             )
             .into()
         };
-        container(
+        let field = container(
             row![
                 back,
                 text_input::text_input(
@@ -292,8 +311,8 @@ impl MailApp {
             .align_y(Alignment::Center),
         )
         .padding([5, 6, 5, 9])
-        .class(theme::Container::custom(glass::ask))
-        .into()
+        .class(theme::Container::custom(glass::ask));
+        mouse_area(field).on_press(chat(Change::Focus)).into()
     }
 
     fn turn<'a>(&'a self, at: usize, turn: &'a Turn) -> Element<'a, Message> {

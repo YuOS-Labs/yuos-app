@@ -55,8 +55,8 @@ account added with an app password.
 ## Home, categories and codes
 
 The home page shows sign-in codes of the last 30 minutes, a briefing, open
-invitations and to-dos, read messages from people without an answer (14 days),
-and new mail. Only the briefing uses AI: the engine sends the newest 30 messages
+invitations and to-dos, read messages of 14 days in which people asked something
+or answered the owner and that have no answer yet, and new mail. Only the briefing uses AI: the engine sends the newest 30 messages
 of three days without newsletters and codes, and keeps the answer in
 `$YUOS_DATA_DIR/mail/briefings.json`. The window asks for another one when newer
 mail came and half an hour passed.

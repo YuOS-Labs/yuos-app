@@ -371,7 +371,12 @@ fn load_images(message: &FullMessage, remote: bool) -> Task<Message> {
 /// The first `count` characters, or all of a text.
 fn until(text: &str, count: Option<usize>) -> String {
     match count {
-        Some(count) => text.chars().take(count).collect(),
+        Some(count) => text
+            .chars()
+            .take(count)
+            .collect::<String>()
+            .trim_end()
+            .into(),
         None => text.to_string(),
     }
 }

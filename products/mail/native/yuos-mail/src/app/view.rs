@@ -1283,6 +1283,8 @@ impl MailApp {
         // The last message can scroll clear of the field that floats over the list.
         let below = if full && !self.chat.open { 72 } else { 12 };
         let mut rows = Column::new().spacing(1).padding([0, 8, below, 8]);
+        // The space above the next group.
+        let mut top = 4;
         if self.searching() {
             rows = rows.push(
                 button::custom(
@@ -1302,6 +1304,7 @@ impl MailApp {
                 .on_press(Message::Chat(chat::Change::Ask(self.search.clone()))),
             );
         } else if self.active_folder == "INBOX" && self.prefs.aside {
+            top = 14;
             for category in self.inbox_categories() {
                 let any = if self.unread_only {
                     category.unread_count
@@ -1348,12 +1351,12 @@ impl MailApp {
                 // Waiting messages are in the order of their time, which each one shows.
                 let grouped = !matches!(self.active_folder.as_str(), "Outbox" | "Snoozed");
                 if next != group && (grouped || self.searching()) {
-                    let top = if group.is_empty() { 4 } else { 18 };
                     rows = rows.push(
                         container(label(next.clone(), 12.0).class(glass::muted()))
                             .padding([top, 12, 6, 12]),
                     );
                     group = next;
+                    top = 18;
                 }
                 rows = rows.push(if full {
                     self.wide_row(message, today)
