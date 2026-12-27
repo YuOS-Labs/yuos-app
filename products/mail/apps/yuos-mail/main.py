@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from email.utils import formatdate, getaddresses, make_msgid, parseaddr
 import hashlib
 from html import escape
+import inspect
 import json
 import mimetypes
 import os
@@ -1848,9 +1849,11 @@ def next_due() -> int | None:
         ).fetchone()[0]
 
 
-def _notify(title: str, text: str) -> bool:
+def _notify(title: str, text: str, code: str = "") -> bool:
+    # Yu OS before 20261227.02 has no Copy button.
+    button = {"copy": code} if code and "copy" in inspect.signature(app.notify).parameters else {}
     try:
-        app.notify(title, text)
+        app.notify(title, text, **button)
         return True
     except (OSError, RuntimeError, kernel.KernelDenied, kernel.KernelUnavailable):
         return False  # The owner may have turned notifications off.
@@ -2896,14 +2899,17 @@ def _announce(account_id: str) -> tuple[int, str | None]:
     def sender(message: dict) -> str:
         return next((name or address for name, address in getaddresses([message["from"]])), "") or localized("New message")
 
-    notes = [(localized("Code {code}", code=message["code"]), sender(message)) for message in arrived if message["code"]]
+    notes = [
+        (localized("Code {code}", code=message["code"]), sender(message), message["code"])
+        for message in arrived if message["code"]
+    ]
     arrived = [message for message in arrived if not message["code"]]
     if len(arrived) > 3:
         notes.append((localized("{count} new messages", count=len(arrived)), arrived[-1]["subject"]))
     else:
         notes += [(sender(message), f"{message['subject']}\n{message['snippet'][:120]}".strip()) for message in arrived]
-    for title, text in notes:
-        if not _notify(title, text):
+    for note in notes:
+        if not _notify(*note):
             break
     return published, problem
 

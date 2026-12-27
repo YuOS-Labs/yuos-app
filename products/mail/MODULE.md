@@ -63,7 +63,8 @@ mail came and half an hour passed.
 
 `sorting.py` gives every incoming message a category. The inbox list shows
 notices and newsletters as one line each; starred messages, returned ones and
-fresh codes stay in the list. `email.list` takes `category`. The owner can move a
+fresh codes stay in the list. The notification of a code has a Copy button.
+`email.list` takes `category`. The owner can move a
 sender to another category, which also applies to later mail.
 
 ## Outbox
