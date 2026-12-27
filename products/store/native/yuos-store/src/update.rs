@@ -449,10 +449,10 @@ impl App {
                     self.handle_update(Message::PackageIntent(id, crate::package::Mode::Status))
                 }));
             }
-            Message::OpenDesktopId(desktop_id) => {
+            Message::OpenDesktopId(desktop_ids) => {
                 #[cfg(feature = "desktop")]
                 {
-                    self.open_desktop_id(desktop_id);
+                    self.open_desktop_id(desktop_ids);
                 }
             }
             Message::Operation(kind, backend_name, package_id, info) => {
