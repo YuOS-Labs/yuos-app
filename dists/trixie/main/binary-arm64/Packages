@@ -218,6 +218,28 @@ Size: 1199308
 SHA256: da0eaf296289cf318c6f89c5d01df6e3b3c4d50a4be886d45c570411539f5b6c
 SHA512: 51c1ccf00adf77392dd80d36d70137a4193efb0e352a5d78c300c92a6882e05be731c5cdc2e561c3974c033803e873da4610f531e2c6c181f77d3fe579aa5344
 
+Package: yuos-app-clipboard-history
+Version: 0.1.0.dev2026122702
+Architecture: arm64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libqt6core6t64 (>= 6.7.2), libqt6gui6 (>= 6.4.0), libqt6webenginecore6 (>= 6.6.0), libqt6webenginecore6-bin (>= 6.6.0), libqt6webenginewidgets6, libqt6webenginewidgets6 (>= 6.6.0), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 5), python3 (>= 3.11), qt6-wayland, wl-clipboard, yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - clipboard-history (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-clipboard-history
+X-YuOS-Product: clipboard-history
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 5906612b78312823999374f16e5bad70668e32a8
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-clipboard-history/yuos-app-clipboard-history_0.1.0.dev2026122702_arm64.deb
+Size: 1196740
+SHA256: 458effa9cbc4c27100e5a822cc93bf237729a27d92cbb65f2640f56028618798
+SHA512: c1a2250c8a235c932cf6afa02868766170e8f3403fad24cf3fec2eb621050cf824aaad2c3e86009248bbf914a591d5c0ab1d95cba48fe7ff5520f04e03721345
+
 Package: yuos-app-clock
 Version: 0.1.0.dev2026122503
 Architecture: arm64
@@ -922,6 +944,28 @@ Size: 12085472
 SHA256: 831487d99ea88639f3041774ed022ffe052b2a0ba3e6b9882c986c5d3de7fd2b
 SHA512: 8585ab414a2613cc4723d47ad2be90461b8f8e862523cefcf2309e99b1dd5309ccf5aa5a50c086369a57473b87ad181cc1ec5d07162fe07e98a958f5ec3c2fde
 
+Package: yuos-app-settings
+Version: 0.1.0.dev2026122702
+Architecture: arm64
+Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - settings (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-settings
+X-YuOS-Product: settings
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 5906612b78312823999374f16e5bad70668e32a8
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026122702_arm64.deb
+Size: 12086272
+SHA256: 6b8cefc02e7cfc71445764e35af3bd7f49f5dba597a6545aa53ca275844f5c55
+SHA512: 0e3496989a59a489ca3cbc4ee54b4f794116c4a417ee12b59cadc45ddf3a9e73134e0fdbef0b1ccacdb1d509d024195f18aadb9f334aef74f7b362fa82ff15bb
+
 Package: yuos-app-storage
 Version: 0.1.0.dev2026122503
 Architecture: all
@@ -1009,28 +1053,6 @@ Filename: pool/main/yuos-app-terminal/yuos-app-terminal_0.1.0.dev2026120105_all.
 Size: 21404
 SHA256: f7091b5756a162435242a5c0fd35df9e12adbedb1f34f9f4af70a8d3c2117865
 SHA512: feedc9f4922229cae478ffb2df1777deea1c418e4ff7a93937ba20b8ee1cf5830b17a2f7f70a73d2e086c3271e092d07e0e13f861f3a5dee04ff1462db83f405
-
-Package: yuos-app-terminal
-Version: 0.1.0.dev2026122604
-Architecture: arm64
-Depends: bash, libc6 (>= 2.39), libgcc-s1 (>= 4.2), openssh-client, python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - terminal (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-term
-X-YuOS-Product: terminal
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 5e8ed4ee196c2646c1b3bdf52c87125fb8ad1e09
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-terminal/yuos-app-terminal_0.1.0.dev2026122604_arm64.deb
-Size: 7793636
-SHA256: bd52748e69d42df04173b764104b4d2b8dc1ca216d8db5ce7aa539fe96b8e7ec
-SHA512: bc11203c2a1efdef97e8a46cc64217dc7993c0c8578fd3a45ccf4cb404082bf1f776fd639f9ce24ced4b8cd4fb37c6d4be0b1db6df74f7d42bf07e8f99a941e4
 
 Package: yuos-app-terminal
 Version: 0.1.0.dev2026122701

@@ -1890,14 +1890,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-aed3819c37bb4f5a7fec4a0def6af08a9d70b92e56030a740373ff3c4d57956a.tar.gz",
+        "file": "yuos-app-snapshot-74371e4196d032b5c463e9d0d40f9745bbd33d6279e38ab453b893b712d7ca26.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "aed3819c37bb4f5a7fec4a0def6af08a9d70b92e56030a740373ff3c4d57956a",
-        "size": 2624966
+        "sha256": "74371e4196d032b5c463e9d0d40f9745bbd33d6279e38ab453b893b712d7ca26",
+        "size": 2625781
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "39272b7545df3c3f1942675995a6cee73a9caaf8eddde73bf8c2ea803dd30cf6"
+        "package_sha256": "bfe0022173e947e69540eaa40e9f5b5510c9850cc33de9c0a83c74281ab97999"
       },
       "display": {
         "description": "Everything that was copied, to be copied again.",
@@ -1913,27 +1913,27 @@
         "size": 1848
       },
       "provenance": {
-        "content_digest": "sha256:0ff6598e35c829fe52f879ee54b0cae93c5ddea6709903e19c55b45aa532e7c2",
+        "content_digest": "sha256:7ce7da20c08ef24f26154ab581e89147a263c308daf413fec8f4dc3cc834b86c",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "bbe0104848c45ec9ac36e9d2aa6ef8d153b83fc8b486ac15b01ea576b5c6b1e6"
+        "sha256": "ce05b129583cc43e0d1352ac3ed9d261c6cc61956fb57400dd8555c1c8311a36"
       },
-      "release_tag": "yuos-app-clipboard-history-v0.1.0.dev2026122601",
-      "release_version": "0.1.0.dev2026122601"
+      "release_tag": "yuos-app-clipboard-history-v0.1.0.dev2026122702",
+      "release_version": "0.1.0.dev2026122702"
     },
     {
       "app_id": "yuos-clipboard-history",
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-ea4bad43cc1b1e230e2f6a622f4d794a5e876cf175345bffd6b686e0cc09e782.tar.gz",
+        "file": "yuos-app-snapshot-9b24b341ea06da0dec44e2dea5582447743ff232c75d30ac6e5fc38604361413.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "ea4bad43cc1b1e230e2f6a622f4d794a5e876cf175345bffd6b686e0cc09e782",
-        "size": 2461325
+        "sha256": "9b24b341ea06da0dec44e2dea5582447743ff232c75d30ac6e5fc38604361413",
+        "size": 2461999
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "da0eaf296289cf318c6f89c5d01df6e3b3c4d50a4be886d45c570411539f5b6c"
+        "package_sha256": "458effa9cbc4c27100e5a822cc93bf237729a27d92cbb65f2640f56028618798"
       },
       "display": {
         "description": "Everything that was copied, to be copied again.",
@@ -1949,13 +1949,13 @@
         "size": 1848
       },
       "provenance": {
-        "content_digest": "sha256:5aa44feece4c324505380a09b73655db7342f52f2f52fef179be9aa39c5c61a9",
+        "content_digest": "sha256:a51c977010e1f5911f71ad2f7c056b51934464ae3f04e82a9a80472862088b59",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "4b04d93aabb72e1cad556d2762e06382f0942c40dd1bb88ddf8c306b74e0ebf3"
+        "sha256": "706edaca7ededd7ac7a980613df9cb858fbaff83b1aee87364c7fa58e74fedd5"
       },
-      "release_tag": "yuos-app-clipboard-history-v0.1.0.dev2026122601",
-      "release_version": "0.1.0.dev2026122601"
+      "release_tag": "yuos-app-clipboard-history-v0.1.0.dev2026122702",
+      "release_version": "0.1.0.dev2026122702"
     },
     {
       "app_id": "yuos-clock",
@@ -3202,14 +3202,14 @@
       "app_version": "0.1.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-e331bfabcce2f81ca4921c994b156d344213654c06c083d1eeef86ccba358855.tar.gz",
+        "file": "yuos-app-snapshot-90c140fb78c986e0054d022592183b5bfa07815dc67e960bcf6ea104e985f774.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e331bfabcce2f81ca4921c994b156d344213654c06c083d1eeef86ccba358855",
-        "size": 22236193
+        "sha256": "90c140fb78c986e0054d022592183b5bfa07815dc67e960bcf6ea104e985f774",
+        "size": 22208511
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "fafd078336c548d5b59a88e3f7eafb5d19b9ef74256cc604d8600b15c37d3b30"
+        "package_sha256": "f68d868cffa1326a04c773890b08257ca4cef0aad9d808752cadbaa25cc1c750"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -3226,13 +3226,13 @@
         "size": 84129
       },
       "provenance": {
-        "content_digest": "sha256:16efbf934264c9d88668d298a51d0ebada8ccfcd38c32ee99c6813940ac0751d",
+        "content_digest": "sha256:adccf6ab84c36a5163e0ddb8d61f37096d279fc60045734031a6d10aaa98c029",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "4a3ad637026e373f7bb472a6f8662b5b6a89154d6e82106e11590fd2467a8fc0"
+        "sha256": "846a22d4894617ef64a6a34f5a7054523c4ebb9d4c6a547197a50fd5a2042e98"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026122601",
-      "release_version": "0.1.0.dev2026122601",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026122702",
+      "release_version": "0.1.0.dev2026122702",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3244,14 +3244,14 @@
       "app_version": "0.1.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-e0704b66adf1b20a9e86d4a6d2e6d3b7daf160aa5ffba695693d62711a3c9a3c.tar.gz",
+        "file": "yuos-app-snapshot-8be6195485ff26d4eb075074e9bf4b42aa82b685d93a081c8759c363a621c6c2.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e0704b66adf1b20a9e86d4a6d2e6d3b7daf160aa5ffba695693d62711a3c9a3c",
-        "size": 20964018
+        "sha256": "8be6195485ff26d4eb075074e9bf4b42aa82b685d93a081c8759c363a621c6c2",
+        "size": 20994477
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "831487d99ea88639f3041774ed022ffe052b2a0ba3e6b9882c986c5d3de7fd2b"
+        "package_sha256": "6b8cefc02e7cfc71445764e35af3bd7f49f5dba597a6545aa53ca275844f5c55"
       },
       "display": {
         "description": "Discover and open Settings pages and manage owner-scoped App permission requests and revocations through the OS.",
@@ -3268,13 +3268,13 @@
         "size": 84129
       },
       "provenance": {
-        "content_digest": "sha256:0dff5c36adbeccc4411139477d0aec84ef8def5cf387265dd276f6a809c2ecc8",
+        "content_digest": "sha256:e961065e1e93e844e415eb1d57238ef8cf369e3a35570c3783e8fa40029d2d64",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "ec89da6920af8f2f2709d243f006d07dce4ea00588966df66f01019c812c2cda"
+        "sha256": "6957b9498010c95c0e467df0476e337c6b7b2966a4b2deda7bf97c64481d58bc"
       },
-      "release_tag": "yuos-app-settings-v0.1.0.dev2026122601",
-      "release_version": "0.1.0.dev2026122601",
+      "release_tag": "yuos-app-settings-v0.1.0.dev2026122702",
+      "release_version": "0.1.0.dev2026122702",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-10T01:37:46Z",
-  "generation": "1798335466",
-  "issued_at": "2026-12-27T01:37:46Z",
+  "expires_at": "2027-01-10T02:46:54Z",
+  "generation": "1798339614",
+  "issued_at": "2026-12-27T02:46:54Z",
   "packages": [
     {
       "apps": [
@@ -3684,6 +3684,26 @@
       "sha256": "da0eaf296289cf318c6f89c5d01df6e3b3c4d50a4be886d45c570411539f5b6c",
       "size": 1199308,
       "version": "0.1.0.dev2026122601"
+    },
+    {
+      "apps": [
+        "yuos-clipboard-history"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-clipboard-history",
+      "sha256": "bfe0022173e947e69540eaa40e9f5b5510c9850cc33de9c0a83c74281ab97999",
+      "size": 1357472,
+      "version": "0.1.0.dev2026122702"
+    },
+    {
+      "apps": [
+        "yuos-clipboard-history"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-clipboard-history",
+      "sha256": "458effa9cbc4c27100e5a822cc93bf237729a27d92cbb65f2640f56028618798",
+      "size": 1196740,
+      "version": "0.1.0.dev2026122702"
     },
     {
       "apps": [
@@ -4219,6 +4239,26 @@
     },
     {
       "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-settings",
+      "sha256": "f68d868cffa1326a04c773890b08257ca4cef0aad9d808752cadbaa25cc1c750",
+      "size": 13492376,
+      "version": "0.1.0.dev2026122702"
+    },
+    {
+      "apps": [
+        "yuos-settings"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-settings",
+      "sha256": "6b8cefc02e7cfc71445764e35af3bd7f49f5dba597a6545aa53ca275844f5c55",
+      "size": 12086272,
+      "version": "0.1.0.dev2026122702"
+    },
+    {
+      "apps": [
         "storage-manager"
       ],
       "architecture": "all",
@@ -4266,26 +4306,6 @@
       "sha256": "f7091b5756a162435242a5c0fd35df9e12adbedb1f34f9f4af70a8d3c2117865",
       "size": 21404,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-term"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-terminal",
-      "sha256": "4c3ead54057b022adcef36ec7fe8f4ab29de2c46d2a20c7cef07eef9fe5f39eb",
-      "size": 8693136,
-      "version": "0.1.0.dev2026122604"
-    },
-    {
-      "apps": [
-        "yuos-term"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-terminal",
-      "sha256": "bd52748e69d42df04173b764104b4d2b8dc1ca216d8db5ce7aa539fe96b8e7ec",
-      "size": 7793636,
-      "version": "0.1.0.dev2026122604"
     },
     {
       "apps": [
