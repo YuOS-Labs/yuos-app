@@ -141,11 +141,11 @@ pub struct Page {
     error: Option<String>,
     status: Option<String>,
     remember_recent: bool,
-    /// `None` while loading, and on a Yu OS without the weekly check-in.
+    /// `None` while loading, and on a Yu OS without the check-in.
     check_in: Option<bool>,
 }
 
-/// The weekly check-in that lets Yu OS count its installations.
+/// The check-in that lets Yu OS count its installations.
 async fn check_in(action: &str) -> Result<bool, String> {
     let value = super::machine::system_settings(action).await?;
     serde_json::from_value(value["enabled"].clone()).map_err(|why| why.to_string())

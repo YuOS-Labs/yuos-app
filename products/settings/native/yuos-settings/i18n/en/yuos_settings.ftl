@@ -1445,7 +1445,7 @@ privacy-clear-recent = Clear recent files
 privacy-clear-thumbnails = Clear thumbnail cache
 privacy-cleared = Cleared.
 privacy-check-in = Count this computer
-privacy-check-in-description = Tells Yu OS once a week that this computer is in use. It sends no name or ID.
+privacy-check-in-description = Tells Yu OS every week and month that this computer is in use. It sends no name or ID.
 
 ## Backup page
 backup = Backup
