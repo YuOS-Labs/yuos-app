@@ -542,7 +542,8 @@ their App directories and exports only common-Host compatibility launchers.
 `--app-root` prepares an unsigned App directory for the existing signer;
 `--install-root` additionally validates the supported legacy exports.
 Release builds exclude `native_examples` test executables, strip the installed
-ELFs, check their architecture, and fail if a product is still a library or
+ELFs except for their compressed function names, which crash records need, check
+their architecture, and fail if a product is still a library or
 its real binary/resources are missing.
 
 Development and native builds use the checked-in `yuos-sdk/rust`,
