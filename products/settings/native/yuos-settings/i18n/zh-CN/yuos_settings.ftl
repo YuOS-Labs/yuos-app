@@ -1430,6 +1430,8 @@ privacy-recent = 记住最近使用的文件
 privacy-clear-recent = 清除最近使用的文件
 privacy-clear-thumbnails = 清除缩略图缓存
 privacy-cleared = 已清除。
+privacy-check-in = 计入 Yu OS 装机统计
+privacy-check-in-description = 每周告诉 Yu OS 一次这台电脑还在使用，不发送姓名或设备标识。
 
 ## Backup page
 backup = 备份

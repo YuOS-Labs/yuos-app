@@ -128,7 +128,7 @@ brightness indicator and the shell's status alerts.
 
 **General → Sharing** turns remote login on or off with `pkexec systemctl enable|disable --now ssh` and shows the `ssh user@address` command for each IPv4 address.
 
-**Privacy & Security** sets GTK file history (`org.gnome.desktop.privacy` `remember-recent-files` and `recent-files-max-age`) and clears `recently-used.xbel` and the thumbnail cache.
+**Privacy & Security** sets GTK file history (`org.gnome.desktop.privacy` `remember-recent-files` and `recent-files-max-age`) and clears `recently-used.xbel` and the thumbnail cache. Its last switch turns the weekly check-in of `yuosd` on or off; a Yu OS without the check-in does not show it.
 
 **General → Backup** rsyncs the home folder (excluding cache and Trash) to `Yu OS Backup/<user>` on a mounted external drive, shows the last backup time, runs on demand, and can enable a daily `yuos-backup.timer` systemd user timer.
 

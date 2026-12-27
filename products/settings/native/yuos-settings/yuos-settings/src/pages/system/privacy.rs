@@ -127,6 +127,9 @@ pub enum Message {
     ToggleRecent(bool),
     ClearRecent,
     ClearThumbnails,
+    CheckInLoaded(Option<bool>),
+    ToggleCheckIn(bool),
+    CheckInSaved(Result<bool, String>),
 }
 
 #[derive(Default)]
@@ -138,6 +141,14 @@ pub struct Page {
     error: Option<String>,
     status: Option<String>,
     remember_recent: bool,
+    /// `None` while loading, and on a Yu OS without the weekly check-in.
+    check_in: Option<bool>,
+}
+
+/// The weekly check-in that lets Yu OS count its installations.
+async fn check_in(action: &str) -> Result<bool, String> {
+    let value = super::machine::system_settings(action).await?;
+    serde_json::from_value(value["enabled"].clone()).map_err(|why| why.to_string())
 }
 
 fn read_remember_recent() -> bool {
@@ -290,9 +301,16 @@ impl Page {
         self.error = None;
         self.remember_recent = read_remember_recent();
         let epoch = self.epoch;
-        Task::future(async move {
-            pages::Message::Privacy(Message::Loaded(epoch, load_all_entries().await))
-        })
+        Task::batch([
+            Task::future(async move {
+                pages::Message::Privacy(Message::Loaded(epoch, load_all_entries().await))
+            }),
+            Task::future(async {
+                pages::Message::Privacy(Message::CheckInLoaded(
+                    check_in("check-in-status").await.ok(),
+                ))
+            }),
+        ])
     }
 
     pub fn update(&mut self, message: Message) -> Task<pages::Message> {
@@ -357,6 +375,20 @@ impl Page {
                     }
                     Err(err) => self.error = Some(err.to_string()),
                 }
+            }
+            Message::CheckInLoaded(on) => self.check_in = on,
+            Message::ToggleCheckIn(on) => {
+                self.check_in = Some(on);
+                self.error = None;
+                return Task::future(async move {
+                    let action = if on { "enable-check-in" } else { "disable-check-in" };
+                    pages::Message::Privacy(Message::CheckInSaved(check_in(action).await))
+                });
+            }
+            Message::CheckInSaved(Ok(on)) => self.check_in = Some(on),
+            Message::CheckInSaved(Err(err)) => {
+                self.check_in = self.check_in.map(|on| !on);
+                self.error = Some(err).filter(|err| !err.is_empty());
             }
             _ => {}
         }
@@ -447,10 +479,19 @@ impl Page {
                 ),
             );
 
-        column::with_capacity(3)
+        let check_in_section = self.check_in.map(|on| {
+            crate::widget::yuos_section().add(
+                settings::item::builder(fl!("privacy-check-in"))
+                    .description(fl!("privacy-check-in-description"))
+                    .control(toggler(on).on_toggle(Message::ToggleCheckIn)),
+            )
+        });
+
+        column::with_capacity(4)
             .spacing(22)
             .push(perms_section)
             .push(history_section)
+            .push_maybe(check_in_section)
             .push_maybe(note)
             .into()
     }
