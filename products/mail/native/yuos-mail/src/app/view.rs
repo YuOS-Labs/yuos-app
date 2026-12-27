@@ -12,6 +12,7 @@ use crate::backend::{
     Proposal, STARRED, json_in,
 };
 use crate::clip::Clip;
+use crate::panes::Divider;
 use crate::{fl, glass, icons, time, writing};
 use cosmic::iced::alignment::Horizontal;
 use cosmic::iced::clipboard::dnd::DndAction;
@@ -21,7 +22,7 @@ use cosmic::iced::widget::{
     Column, Row, column, container, mouse_area, row, scrollable as iced_scrollable, stack,
     text_editor,
 };
-use cosmic::iced::{Alignment, Length, Padding};
+use cosmic::iced::{Alignment, Length, Padding, mouse};
 use cosmic::widget::dnd_destination::dnd_destination_for_data;
 use cosmic::widget::popover::{Position, popover};
 use cosmic::widget::space::{horizontal as h_space, vertical as v_space};
@@ -31,11 +32,9 @@ use cosmic::{Element, Renderer, Theme, font, theme};
 type Text<'a> = cosmic::iced::widget::Text<'a, Theme, Renderer>;
 
 const BAR: f32 = 52.0;
-const SIDEBAR: f32 = 228.0;
-const LIST: f32 = 324.0;
 const READING_WIDTH: f32 = 700.0;
-/// Below this the reader takes the place of the list instead of sitting beside it.
-pub const SPLIT_WIDTH: f32 = 960.0;
+/// Width of the strip that takes hold of a divider.
+const GRIP: f32 = 8.0;
 
 pub fn compose_to_id() -> Id {
     Id::new("compose-to")
@@ -138,19 +137,30 @@ pub(super) fn scroll_within<'a>(
         .into()
 }
 
-fn drag<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
-    mouse_area(content)
-        .on_drag(Message::WindowDrag)
-        .on_double_click(Message::WindowToggleMaximize)
-        .into()
-}
-
-fn drag_space<'a>() -> Element<'a, Message> {
-    drag(
+/// The top of the window. It lies under everything else and moves the window
+/// wherever nothing above it takes the press.
+fn title_bar<'a>() -> Element<'a, Message> {
+    mouse_area(
         container(h_space())
             .width(Length::Fill)
+            .height(Length::Fixed(BAR + 9.0)),
+    )
+    .on_drag(Message::WindowDrag)
+    .on_double_click(Message::WindowToggleMaximize)
+    .into()
+}
+
+fn grip<'a>(divider: Divider) -> Element<'a, Message> {
+    mouse_area(
+        container(v_space())
+            .width(Length::Fixed(GRIP))
             .height(Length::Fill),
     )
+    .interaction(mouse::Interaction::ResizingHorizontally)
+    .on_press(Message::DividerPressed(divider))
+    .on_release(Message::DividerReleased)
+    .on_double_press(Message::DividerReset(divider))
+    .into()
 }
 
 fn tool<'a>(
@@ -192,6 +202,50 @@ fn dot<'a>(visible: bool) -> Element<'a, Message> {
     } else {
         space.into()
     }
+}
+
+fn compose_button<'a>() -> Element<'a, Message> {
+    tooltip(
+        button::custom(icons::line(icons::COMPOSE, 16))
+            .padding(8)
+            .class(glass::primary(9.0))
+            .on_press(Message::Compose),
+        text::caption(fl!("compose")),
+        tooltip::Position::Bottom,
+    )
+    .into()
+}
+
+/// A place in the folded sidebar, with a dot where unread mail waits.
+fn rail_item<'a>(
+    icon: &'static [u8],
+    name: String,
+    active: bool,
+    unread: bool,
+    message: Message,
+) -> Element<'a, Message> {
+    let icon = icons::line(icon, 16);
+    let icon = if active {
+        icon
+    } else {
+        icon.class(glass::muted_icon())
+    };
+    tooltip(
+        button::custom(stack![
+            container(icon)
+                .center_x(Length::Fixed(24.0))
+                .center_y(Length::Fixed(23.0)),
+            container(dot(unread))
+                .width(Length::Fill)
+                .align_x(Horizontal::Right),
+        ])
+        .padding([5, 6])
+        .class(glass::item(active))
+        .on_press(message),
+        text::caption(name),
+        tooltip::Position::Right,
+    )
+    .into()
 }
 
 fn pill<'a>(icon: &'static [u8], content: String, message: Message) -> Element<'a, Message> {
@@ -575,10 +629,10 @@ fn prose<'a>(content: String) -> Text<'a> {
 
 impl MailApp {
     pub(super) fn root(&self) -> Element<'_, Message> {
-        let base: Element<'_, Message> = if self.accounts.is_empty() && !self.loading_accounts {
-            self.welcome()
+        let mut layers = if self.accounts.is_empty() && !self.loading_accounts {
+            stack![self.welcome()]
         } else {
-            let split = self.width >= SPLIT_WIDTH;
+            let split = self.panes.split(self.width);
             let content: Element<'_, Message> = match (self.selected_id.is_some(), split) {
                 (false, _) => self.list(true),
                 (true, false) => self.reader(false),
@@ -586,8 +640,12 @@ impl MailApp {
                     row![self.list(false), glass::v_hairline(), self.reader(true)].into()
                 }
             };
-            container(row![
-                self.sidebar(),
+            let base = container(row![
+                if self.panes.folded {
+                    self.rail()
+                } else {
+                    self.sidebar()
+                },
                 container(
                     container(content)
                         .width(Length::Fill)
@@ -601,11 +659,19 @@ impl MailApp {
             ])
             .width(Length::Fill)
             .height(Length::Fill)
-            .class(theme::Container::custom(glass::ground))
-            .into()
+            .class(theme::Container::custom(glass::ground));
+            stack![base, self.dividers(split && self.selected_id.is_some())]
         };
-
-        let mut layers = stack![base];
+        if self.dragging.is_some() {
+            layers = layers.push(
+                mouse_area(
+                    container(h_space())
+                        .width(Length::Fill)
+                        .height(Length::Fill),
+                )
+                .interaction(mouse::Interaction::ResizingHorizontally),
+            );
+        }
         if let Some(state) = &self.compose {
             layers = layers.push(self.composer(state));
         } else if let Some(state) = &self.add_account
@@ -624,7 +690,22 @@ impl MailApp {
             let undo = self.undo.is_some().then_some(Message::Undo);
             layers = layers.push(toast(notice, undo));
         }
-        layers.into()
+        layers.push_under(title_bar()).into()
+    }
+
+    /// Strips over the lines between the panes, to move them by.
+    fn dividers(&self, split: bool) -> Element<'_, Message> {
+        let mut line = row![
+            h_space().width(Length::Fixed(self.panes.sidebar(self.width) - GRIP / 2.0)),
+            grip(Divider::Sidebar),
+        ];
+        if split {
+            // Clear of the list's scrollbar.
+            line = line
+                .push(h_space().width(Length::Fixed(self.panes.list(self.width) - GRIP + 3.0)))
+                .push(grip(Divider::List));
+        }
+        line.into()
     }
 
     fn window_controls(&self) -> Element<'_, Message> {
@@ -684,25 +765,26 @@ impl MailApp {
         else {
             return h_space().into();
         };
-        let trigger = button::custom(
-            row![
-                self.account_avatar(account, 24.0),
-                one_line(strong(
-                    if account.name.is_empty() {
-                        account_title(account)
-                    } else {
-                        account.name.clone()
-                    },
-                    13.5
-                )),
-                icons::line(icons::CHEVRON_DOWN, 14).class(glass::faint_icon()),
-            ]
+        let mut face = row![self.account_avatar(account, 24.0)]
             .spacing(8)
-            .align_y(Alignment::Center),
-        )
-        .padding([5, 7])
-        .class(glass::item(self.menu == Some(Menu::Accounts)))
-        .on_press(Message::ToggleMenu(Menu::Accounts));
+            .align_y(Alignment::Center);
+        if !self.panes.folded {
+            let name = if account.name.is_empty() {
+                account_title(account)
+            } else {
+                account.name.clone()
+            };
+            face = face
+                .push(
+                    container(one_line(strong(name, 13.5)))
+                        .max_width(self.panes.sidebar(self.width) - 166.0),
+                )
+                .push(icons::line(icons::CHEVRON_DOWN, 14).class(glass::faint_icon()));
+        }
+        let trigger = button::custom(face)
+            .padding([5, 6])
+            .class(glass::item(self.menu == Some(Menu::Accounts)))
+            .on_press(Message::ToggleMenu(Menu::Accounts));
 
         let anchor = popover(trigger)
             .position(Position::Bottom)
@@ -759,17 +841,12 @@ impl MailApp {
 
     fn sidebar(&self) -> Element<'_, Message> {
         let top = row![
-            container(self.account_switcher()).max_width(SIDEBAR - 60.0),
-            drag_space(),
-            tooltip(
-                button::custom(icons::line(icons::COMPOSE, 16))
-                    .padding(8)
-                    .class(glass::primary(9.0))
-                    .on_press(Message::Compose),
-                text::caption(fl!("compose")),
-                tooltip::Position::Bottom,
-            ),
+            self.account_switcher(),
+            h_space(),
+            tool(icons::SIDEBAR, fl!("hide-sidebar"), Message::FoldSidebar),
+            compose_button(),
         ]
+        .spacing(4)
         .height(Length::Fixed(BAR))
         .align_y(Alignment::Center);
 
@@ -817,12 +894,7 @@ impl MailApp {
             ]
             .spacing(10)
             .align_y(Alignment::Center);
-            // Every letter in the Outbox still wants something.
-            let count = if folder.id == "Outbox" {
-                folder.total_count
-            } else {
-                folder.unread_count
-            };
+            let count = folder.waiting();
             if count > 0 {
                 line = line.push(label(count.to_string(), 12.0).class(glass::muted()));
             }
@@ -874,7 +946,51 @@ impl MailApp {
             ));
         }
         container(content)
-            .width(Length::Fixed(SIDEBAR))
+            .width(Length::Fixed(self.panes.sidebar(self.width)))
+            .height(Length::Fill)
+            .padding([4, 12, 12, 12])
+            .into()
+    }
+
+    /// The sidebar as icons alone.
+    fn rail(&self) -> Element<'_, Message> {
+        let searching = self.searching();
+        let folders = self
+            .folders
+            .iter()
+            .fold(Column::new().spacing(2), |folders, folder| {
+                folders.push(rail_item(
+                    folder_icon(folder),
+                    folder_label(folder),
+                    folder.id == self.active_folder && !searching,
+                    folder.waiting() > 0,
+                    Message::FolderSelected(folder.id.clone()),
+                ))
+            });
+        let mut content = column![
+            container(self.account_switcher()).center_y(Length::Fixed(BAR)),
+            tool(icons::SIDEBAR, fl!("show-sidebar"), Message::FoldSidebar),
+            compose_button(),
+            rail_item(
+                icons::SEARCH,
+                fl!("search"),
+                searching,
+                false,
+                Message::Shortcut('/'),
+            ),
+            scroll(Id::new("folders"), folders),
+        ]
+        .spacing(8)
+        .align_x(Alignment::Center);
+        if let Some(error) = self.sync_error() {
+            content = content.push(tool(
+                icons::OFFLINE,
+                error.to_string(),
+                (!self.syncing).then_some(Message::Sync),
+            ));
+        }
+        container(content)
+            .width(Length::Fixed(self.panes.sidebar(self.width)))
             .height(Length::Fill)
             .padding([4, 12, 12, 12])
             .into()
@@ -908,7 +1024,7 @@ impl MailApp {
         if !self.searching() {
             bar = bar.push_maybe(self.folder_actions());
         }
-        bar = bar.push(drag_space());
+        bar = bar.push(h_space());
         if !self.searching() && self.active_folder != "Outbox" {
             bar = bar.push(segments(
                 vec![
@@ -1003,7 +1119,7 @@ impl MailApp {
                     .on_press(Message::PickAll),
             );
         }
-        bar = bar.push(drag_space());
+        bar = bar.push(h_space());
         if picked(|message| message.folder == "Outbox") {
             return bar;
         }
@@ -1246,7 +1362,7 @@ impl MailApp {
             .width(if full {
                 Length::Fill
             } else {
-                Length::Fixed(LIST)
+                Length::Fixed(self.panes.list(self.width))
             })
             .height(Length::Fill)
             .into()
@@ -1334,11 +1450,13 @@ impl MailApp {
         let mut line = row![
             dot(message.unread),
             self.picker(message, &name, &address, 28.0),
-            weight(name).width(Length::Fixed(if self.width < SPLIT_WIDTH {
-                120.0
-            } else {
-                170.0
-            })),
+            weight(name).width(Length::Fixed(
+                if self.width - self.panes.sidebar(self.width) < 730.0 {
+                    120.0
+                } else {
+                    170.0
+                }
+            )),
             row![
                 weight(subject),
                 one_line(label(message.snippet.as_str(), 13.5).class(glass::muted()))
@@ -1451,7 +1569,7 @@ impl MailApp {
                 .push(self.more_menu(message))
                 .push(self.assistant_menu());
         }
-        bar = bar.push(drag_space()).push(self.window_controls());
+        bar = bar.push(h_space()).push(self.window_controls());
 
         let mut page = column![container(bar).padding([0, 8])]
             .width(Length::Fill)
@@ -2238,7 +2356,7 @@ impl MailApp {
             None => v_space().into(),
         };
         let page = column![
-            container(row![drag_space(), self.window_controls()].align_y(Alignment::Center))
+            container(row![h_space(), self.window_controls()].align_y(Alignment::Center))
                 .height(Length::Fixed(BAR))
                 .padding([0, 8]),
             container(container(setup).width(Length::Fixed(340.0)))
@@ -2583,6 +2701,7 @@ pub(super) fn overlay<'a>(
             .padding(32)
             .class(theme::Container::custom(glass::backdrop)),
     )
+    .interaction(mouse::Interaction::Idle)
     .on_press(outside)
     .into()
 }

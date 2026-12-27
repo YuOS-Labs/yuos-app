@@ -1,5 +1,7 @@
 app-title = 邮件
 search = 搜索
+show-sidebar = 展开侧栏
+hide-sidebar = 收起侧栏
 add-account = 添加账户
 unknown-sender = 未知发件人
 no-subject = （无主题）

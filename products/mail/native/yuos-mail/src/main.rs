@@ -8,6 +8,7 @@ mod icons;
 mod localize;
 mod mcp;
 mod page;
+mod panes;
 mod service;
 mod time;
 mod writing;

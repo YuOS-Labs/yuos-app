@@ -10,13 +10,14 @@ use crate::backend::{
     MessageSummary, Moved, Proposal, Query, Queued, STARRED, SystemAccounts,
 };
 use crate::page::{Images, Page, Pictures};
+use crate::panes::{Divider, Panes};
 use crate::{fl, service, time, writing};
 use compose::ComposeState;
 use cosmic::app::{Core, CosmicFlags, Task};
 use cosmic::iced::keyboard::key::Named;
 use cosmic::iced::keyboard::{Event as KeyEvent, Key, Modifiers};
 use cosmic::iced::widget::scrollable;
-use cosmic::iced::{Event, Subscription, event, window};
+use cosmic::iced::{Event, Subscription, event, mouse, touch, window};
 use cosmic::widget::text_input;
 use cosmic::{Application, ApplicationExt, Element, action};
 use std::time::{Duration, SystemTime};
@@ -163,6 +164,11 @@ pub enum Message {
     WindowToggleMaximize,
     WindowClose,
     Rescaled(f32),
+    FoldSidebar,
+    DividerPressed(Divider),
+    DividerReleased,
+    DividerReset(Divider),
+    PointerMoved(f32),
     Escape,
     Shortcut(char),
     ToggleMenu(Menu),
@@ -301,6 +307,9 @@ pub struct MailApp {
     loading_messages: bool,
     menu: Option<Menu>,
     width: f32,
+    panes: Panes,
+    /// The divider under the owner's hand, and how far beside it they took hold.
+    dragging: Option<(Divider, Option<f32>)>,
     scale: f32,
     notice: Option<String>,
     /// How long the notice has been up, in ticks.
@@ -591,12 +600,17 @@ impl MailApp {
         };
         self.messages.remove(at);
         match self.messages.get(at) {
-            Some(next) if self.width >= view::SPLIT_WIDTH => {
+            Some(next) if self.panes.split(self.width) => {
                 let id = next.id.clone();
                 self.update(Message::MessageSelected(id))
             }
             _ => Task::none(),
         }
+    }
+
+    fn fold(&mut self, folded: bool) {
+        self.panes.folded = folded;
+        self.panes.save();
     }
 
     fn step(&mut self, forward: bool) -> Task<Message> {
@@ -750,6 +764,8 @@ impl Application for MailApp {
             loading_messages: true,
             menu: None,
             width: 1080.0,
+            panes: Panes::load(),
+            dragging: None,
             scale: 1.0,
             notice: None,
             notice_age: 0,
@@ -821,6 +837,28 @@ impl Application for MailApp {
                 }
             }
             Message::Rescaled(scale) => self.scale = scale,
+            Message::FoldSidebar => {
+                if self.compose.is_none() {
+                    self.fold(!self.panes.folded);
+                }
+            }
+            Message::DividerPressed(divider) => self.dragging = Some((divider, None)),
+            Message::DividerReleased => {
+                if self.dragging.take().is_some() {
+                    self.panes.save();
+                }
+            }
+            Message::DividerReset(divider) => {
+                self.panes.reset(divider);
+                self.panes.save();
+            }
+            Message::PointerMoved(x) => {
+                if let Some((divider, grip)) = &mut self.dragging {
+                    let at = self.panes.at(*divider, self.width);
+                    let grip = *grip.get_or_insert(x - at);
+                    self.panes.pull(*divider, x - grip, self.width);
+                }
+            }
             Message::ToggleMenu(menu) => {
                 self.menu = (self.menu != Some(menu)).then_some(menu);
             }
@@ -886,7 +924,10 @@ impl Application for MailApp {
                         None => Task::none(),
                     },
                     'c' => self.update(Message::Compose),
-                    '/' => text_input::focus(view::search_id()),
+                    '/' => {
+                        self.fold(false);
+                        text_input::focus(view::search_id())
+                    }
                     'j' => self.step(true),
                     'k' => self.step(false),
                     'r' if open => self.update(Message::Reply { all: false }),
@@ -1765,6 +1806,7 @@ impl Application for MailApp {
                     "a" => Some(Message::PickAll),
                     "p" => Some(Message::Print),
                     "z" => Some(Message::Undo),
+                    "b" => Some(Message::FoldSidebar),
                     _ => None,
                 },
                 Key::Character(text) if !modifiers.alt() && !modifiers.logo() => {
@@ -1776,6 +1818,21 @@ impl Application for MailApp {
         });
         // Mail also changes in the background and at the Agent's hands.
         let changes = cosmic::iced::time::every(Duration::from_secs(2)).map(|_| Message::Tick);
-        Subscription::batch([events, changes])
+        if self.dragging.is_none() {
+            return Subscription::batch([events, changes]);
+        }
+        // A drag goes on wherever the pointer is, also outside the window.
+        let drag = event::listen_with(|event, _status, _id| match event {
+            Event::Mouse(mouse::Event::CursorMoved { position })
+            | Event::Touch(touch::Event::FingerMoved { position, .. }) => {
+                Some(Message::PointerMoved(position.x))
+            }
+            Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+            | Event::Touch(touch::Event::FingerLifted { .. } | touch::Event::FingerLost { .. }) => {
+                Some(Message::DividerReleased)
+            }
+            _ => None,
+        });
+        Subscription::batch([events, changes, drag])
     }
 }

@@ -1,5 +1,7 @@
 app-title = Email
 search = Search
+show-sidebar = Show sidebar
+hide-sidebar = Hide sidebar
 add-account = Add Account
 unknown-sender = Unknown
 no-subject = (No subject)

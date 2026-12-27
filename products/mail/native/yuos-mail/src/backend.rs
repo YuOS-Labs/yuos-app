@@ -40,6 +40,17 @@ pub struct Folder {
     pub total_count: u64,
 }
 
+impl Folder {
+    /// Letters that want something: unread ones, and every one in the Outbox.
+    pub fn waiting(&self) -> u64 {
+        if self.id == "Outbox" {
+            self.total_count
+        } else {
+            self.unread_count
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct MessageSummary {
