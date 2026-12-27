@@ -126,6 +126,16 @@ pub fn assistant(theme: &Theme) -> container::Style {
     )
 }
 
+/// The field in which the owner writes to Yu.
+pub fn ask(theme: &Theme) -> container::Style {
+    floating(theme, 22.0, 14.0)
+}
+
+/// What the owner said to Yu.
+pub fn said(theme: &Theme) -> container::Style {
+    surface(wash(theme, 0.06), ink(theme), 16.0)
+}
+
 pub fn tag(theme: &Theme) -> container::Style {
     surface(wash(theme, 0.07), ink(theme), 6.0)
 }

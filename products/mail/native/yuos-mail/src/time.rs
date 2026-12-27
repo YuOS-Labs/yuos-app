@@ -18,6 +18,9 @@ pub fn local(iso: &str) -> Option<Local> {
 
 /// A date, or a time without a zone, already names the owner's own time.
 fn wall_clock(iso: &str) -> Option<Local> {
+    if iso.len() < 10 {
+        return None;
+    }
     let full = format!("{iso}{}Z", "0000-01-01T00:00:00".get(iso.len()..)?);
     let number = |range| full.get::<std::ops::Range<usize>>(range)?.parse().ok();
     Some(Local {
@@ -36,17 +39,37 @@ pub fn is_ahead(iso: &str) -> bool {
         .is_ok_and(|at| at > jiff::Timestamp::now())
 }
 
+/// Whether a moment is less than some minutes ago.
+pub fn within(iso: &str, minutes: i64) -> bool {
+    iso.parse::<jiff::Timestamp>().is_ok_and(|at| {
+        jiff::Timestamp::now().duration_since(at) < jiff::SignedDuration::from_mins(minutes)
+    })
+}
+
+/// A moment in the owner's time for a model, such as `2026-12-26 19:05`.
+pub fn plain(iso: &str) -> String {
+    local(iso).map_or_else(
+        || iso.to_string(),
+        |at| {
+            format!(
+                "{}-{:02}-{:02} {:02}:{:02}",
+                at.year, at.month, at.day, at.hour, at.minute
+            )
+        },
+    )
+}
+
 /// A moment some seconds from now, for the engine.
 pub fn seconds_from_now(seconds: i64) -> String {
     let at = jiff::Timestamp::now() + jiff::SignedDuration::from_secs(seconds);
     at.strftime("%Y-%m-%dT%H:%M:%SZ").to_string()
 }
 
-/// Today's date for a model that has to understand "next Monday".
-pub fn today_iso() -> String {
-    now().map_or_else(String::new, |at| {
-        format!("{}-{:02}-{:02}", at.year, at.month, at.day)
-    })
+/// This moment for a model that has to understand "next Monday".
+pub fn now_plain() -> String {
+    jiff::Zoned::now()
+        .strftime("%A, %Y-%m-%d %H:%M")
+        .to_string()
 }
 
 fn now() -> Option<Local> {

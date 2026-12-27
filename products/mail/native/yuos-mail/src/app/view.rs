@@ -4,17 +4,17 @@
 
 use super::compose::{Change, ComposeState, Field, Style};
 use super::{
-    AccountField, AddAccountState, Assistant, FolderForm, MailApp, Menu, Message, Provider,
-    Question, later, parse_sender,
+    AccountField, AddAccountState, FolderForm, MailApp, Menu, Message, Provider, Translated, chat,
+    foreign, later, parse_sender, settings, until,
 };
 use crate::backend::{
-    Account, AiAction, AttachmentSummary, EVERY, Folder, FullMessage, Invitation, MessageSummary,
-    Proposal, STARRED, json_in,
+    self, Account, AttachmentSummary, Category, EVERY, Folder, FullMessage, HOME, Invitation,
+    MessageSummary, STARRED,
 };
 use crate::clip::Clip;
-use crate::panes::Divider;
+use crate::panes::{Divider, GAP};
 use crate::{fl, glass, icons, time, writing};
-use cosmic::iced::alignment::Horizontal;
+use cosmic::iced::alignment::{Horizontal, Vertical};
 use cosmic::iced::clipboard::dnd::DndAction;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::widget::text_editor::Binding;
@@ -31,7 +31,7 @@ use cosmic::{Element, Renderer, Theme, font, theme};
 
 type Text<'a> = cosmic::iced::widget::Text<'a, Theme, Renderer>;
 
-const BAR: f32 = 52.0;
+pub(super) const BAR: f32 = 52.0;
 const READING_WIDTH: f32 = 700.0;
 /// Width of the strip that takes hold of a divider.
 const GRIP: f32 = 8.0;
@@ -106,11 +106,11 @@ pub(super) fn strong<'a>(
 }
 
 /// Overlay scrollbar that stays hidden until the pointer is over the content.
-fn scroll<'a>(id: Id, content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+pub(super) fn scroll<'a>(id: Id, content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
     scroller(id, content).into()
 }
 
-fn scroller<'a>(
+pub(super) fn scroller<'a>(
     id: Id,
     content: impl Into<Element<'a, Message>>,
 ) -> iced_scrollable::Scrollable<'a, Message, Theme, Renderer> {
@@ -125,16 +125,6 @@ fn scroller<'a>(
         .class(theme::iced::Scrollable::Minimal)
         .width(Length::Fill)
         .height(Length::Fill)
-}
-
-/// Content that scrolls once it is higher than `height`.
-pub(super) fn scroll_within<'a>(
-    content: impl Into<Element<'a, Message>>,
-    height: f32,
-) -> Element<'a, Message> {
-    container(scroller(Id::new("dialog"), content).height(Length::Shrink))
-        .max_height(height)
-        .into()
 }
 
 /// The top of the window. It lies under everything else and moves the window
@@ -163,7 +153,7 @@ fn grip<'a>(divider: Divider) -> Element<'a, Message> {
     .into()
 }
 
-fn tool<'a>(
+pub(super) fn tool<'a>(
     icon: &'static [u8],
     hint: String,
     message: impl Into<Option<Message>>,
@@ -248,7 +238,11 @@ fn rail_item<'a>(
     .into()
 }
 
-fn pill<'a>(icon: &'static [u8], content: String, message: Message) -> Element<'a, Message> {
+pub(super) fn pill<'a>(
+    icon: &'static [u8],
+    content: String,
+    message: Message,
+) -> Element<'a, Message> {
     button::custom(
         row![icons::line(icon, 15), label(content, 13.0)]
             .spacing(7)
@@ -329,9 +323,21 @@ pub(super) fn folder_label(folder: &Folder) -> String {
     }
 }
 
+/// What the owner reads for the inbox's notices or newsletters.
+fn category_name(id: &str) -> String {
+    match id {
+        "notice" => fl!("notices"),
+        "newsletter" => fl!("newsletters"),
+        _ => fl!("personal"),
+    }
+}
+
 pub(super) fn folder_icon(folder: &Folder) -> &'static [u8] {
     if folder.id == STARRED {
         return icons::STAR;
+    }
+    if folder.id == HOME {
+        return icons::HOME;
     }
     let by_name = |name: &str| match name {
         "inbox" => Some(icons::INBOX),
@@ -375,7 +381,7 @@ fn clock(at: &time::Local) -> String {
     format!("{:02}:{:02}", at.hour, at.minute)
 }
 
-fn list_date(iso: &str, today: i64) -> String {
+pub(super) fn list_date(iso: &str, today: i64) -> String {
     let Some(at) = time::local(iso) else {
         return iso.chars().take(10).collect();
     };
@@ -478,7 +484,7 @@ pub(super) fn printed(message: &FullMessage) -> String {
 }
 
 /// When an event takes place, without repeating the date for its end.
-fn event_time(start: &str, end: &str, all_day: bool) -> String {
+pub(super) fn event_time(start: &str, end: &str, all_day: bool) -> String {
     match (time::local(start), time::local(end)) {
         (Some(from), _) if all_day => day(&from),
         (Some(from), Some(to)) if from.day_number == to.day_number => {
@@ -506,124 +512,51 @@ fn file_size(bytes: u64) -> String {
     }
 }
 
-/// Shows a structured triage reply as tags and one reason instead of raw JSON.
-fn triage_view<'a>(output: &str) -> Option<Element<'a, Message>> {
-    let value = json_in(output, '{', '}')?;
-    let category = value.get("category")?.as_str()?;
-    let mut tags = vec![category.to_string()];
-    tags.extend(
-        value
-            .get("priority")
-            .and_then(|priority| priority.as_str())
-            .map(str::to_string),
-    );
-    if let Some(extra) = value.get("tags").and_then(|tags| tags.as_array()) {
-        tags.extend(
-            extra
-                .iter()
-                .filter_map(|tag| tag.as_str())
-                .map(str::to_string),
-        );
-    }
-    let tags = Row::with_children(
-        tags.into_iter()
-            .map(|tag| {
-                container(label(tag, 12.5))
-                    .padding([2, 8])
-                    .class(theme::Container::custom(glass::tag))
-                    .into()
-            })
-            .collect::<Vec<_>>(),
-    )
-    .spacing(6)
-    .wrap();
-    let mut content = column![tags].spacing(8);
-    if let Some(reason) = value.get("reason").and_then(|reason| reason.as_str()) {
-        content = content.push(label(reason.to_string(), 13.5));
-    }
-    Some(content.into())
-}
-
-/// Suggested replies to pick from.
-fn replies_view<'a>(output: &str) -> Option<Element<'a, Message>> {
-    let value = json_in(output, '[', ']')?;
-    let replies = value.as_array()?.iter().filter_map(|reply| reply.as_str());
-    Some(
-        Column::with_children(
-            replies
-                .map(|reply| {
-                    button::custom(label(reply.to_string(), 13.5))
-                        .width(Length::Fill)
-                        .padding([10, 14])
-                        .class(glass::tile())
-                        .on_press(Message::ReplyWith(reply.to_string()))
-                        .into()
-                })
-                .collect::<Vec<_>>(),
-        )
-        .spacing(8)
-        .into(),
-    )
-}
-
-/// An event Yu AI found, ready for Calendar.
-fn proposal_view<'a>(output: &str) -> Option<Element<'a, Message>> {
-    let value = json_in(output, '{', '}')?;
-    let proposal: Proposal = serde_json::from_value(value).ok()?;
-    if proposal.start.is_empty() {
-        return Some(label(fl!("no-event"), 13.5).into());
-    }
-    let mut details = column![
-        strong(proposal.title.clone(), 14.0),
-        label(
-            event_time(&proposal.start, &proposal.end, proposal.start.len() == 10),
-            13.0
-        )
-        .class(glass::muted()),
-    ]
-    .spacing(2)
-    .width(Length::Fill);
-    if !proposal.location.is_empty() {
-        details = details.push(label(proposal.location.clone(), 13.0).class(glass::muted()));
-    }
-    Some(
-        row![
-            details,
-            pill(
-                icons::CALENDAR,
-                fl!("add-to-calendar"),
-                Message::AddProposal(proposal)
-            ),
-        ]
-        .spacing(12)
-        .align_y(Alignment::Center)
-        .into(),
-    )
-}
-
-/// A quiet card for what Yu AI wrote.
-fn assistant_card<'a>(
+/// Content on a tinted tile that opens something.
+pub(super) fn button_row<'a>(
     content: impl Into<Element<'a, Message>>,
-    close: Message,
+    message: Message,
 ) -> Element<'a, Message> {
-    container(
-        row![
-            container(icons::line(icons::SPARKLE, 16).class(glass::accent_icon())).padding([2, 0]),
-            container(content).width(Length::Fill),
-            button::custom(icons::line(icons::CLOSE, 14))
-                .padding(3)
-                .class(glass::ghost(false))
-                .on_press(close),
-        ]
-        .spacing(12),
-    )
-    .padding([14, 14, 14, 16])
-    .width(Length::Fill)
-    .class(theme::Container::custom(glass::assistant))
-    .into()
+    button::custom(content)
+        .width(Length::Fill)
+        .padding([8, 12])
+        .class(glass::tile())
+        .on_press(message)
+        .into()
 }
 
-fn prose<'a>(content: String) -> Text<'a> {
+/// A tinted block of its own.
+pub(super) fn group_card<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+    container(content)
+        .padding([12, 16])
+        .width(Length::Fill)
+        .class(theme::Container::custom(glass::group))
+        .into()
+}
+
+pub(super) fn copy_button<'a>(code: &str) -> Element<'a, Message> {
+    pill(icons::COPY, fl!("copy"), Message::Copy(code.to_string()))
+}
+
+/// The code of a message that just arrived, to copy it without opening the message.
+fn code_chip(message: &MessageSummary) -> Option<Element<'_, Message>> {
+    (!message.code.is_empty() && time::within(&message.date, 30)).then(|| {
+        button::custom(
+            row![
+                icons::line(icons::COPY, 12),
+                label(message.code.as_str(), 12.0)
+            ]
+            .spacing(5)
+            .align_y(Alignment::Center),
+        )
+        .padding([1, 8])
+        .class(glass::soft())
+        .on_press(Message::Copy(message.code.clone()))
+        .into()
+    })
+}
+
+pub(super) fn prose<'a>(content: String) -> Text<'a> {
     label(content, 13.5).line_height(cosmic::iced::core::text::LineHeight::Relative(1.6))
 }
 
@@ -632,35 +565,57 @@ impl MailApp {
         let mut layers = if self.accounts.is_empty() && !self.loading_accounts {
             stack![self.welcome()]
         } else {
-            let split = self.panes.split(self.width);
-            let content: Element<'_, Message> = match (self.selected_id.is_some(), split) {
-                (false, _) => self.list(true),
-                (true, false) => self.reader(false),
-                (true, true) => {
-                    row![self.list(false), glass::v_hairline(), self.reader(true)].into()
+            let room = self.room();
+            let split = self.panes.split(room);
+            let beside = self.chat_beside();
+            let content: Element<'_, Message> = if self.chat.open && beside.is_none() {
+                self.chat_pane(false)
+            } else {
+                match (self.selected_id.is_some(), split && !self.at_home()) {
+                    (false, _) if self.at_home() => self.home_page(),
+                    (false, _) => self.list(true),
+                    (true, false) => self.reader(false),
+                    (true, true) => {
+                        row![self.list(false), glass::v_hairline(), self.reader(true)].into()
+                    }
                 }
             };
-            let base = container(row![
-                if self.panes.folded {
-                    self.rail()
-                } else {
-                    self.sidebar()
-                },
-                container(
-                    container(content)
-                        .width(Length::Fill)
-                        .height(Length::Fill)
-                        .padding(1)
-                        .class(theme::Container::custom(glass::sheet)),
-                )
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .padding([8, 8, 8, 0]),
-            ])
+            let base = container(
+                row![
+                    if self.panes.folded {
+                        self.rail()
+                    } else {
+                        self.sidebar()
+                    },
+                    container(
+                        container(content)
+                            .width(Length::Fill)
+                            .height(Length::Fill)
+                            .padding(1)
+                            .class(theme::Container::custom(glass::sheet)),
+                    )
+                    .width(Length::Fill)
+                    .height(Length::Fill)
+                    .padding([8, 8, 8, 0]),
+                ]
+                .push_maybe(beside.map(|width| {
+                    container(
+                        container(self.chat_pane(true))
+                            .width(Length::Fill)
+                            .height(Length::Fill)
+                            .padding(1)
+                            .class(theme::Container::custom(glass::sheet)),
+                    )
+                    .width(Length::Fixed(width + GAP))
+                    .height(Length::Fill)
+                    .padding([8, 8, 8, 0])
+                })),
+            )
             .width(Length::Fill)
             .height(Length::Fill)
             .class(theme::Container::custom(glass::ground));
-            stack![base, self.dividers(split && self.selected_id.is_some())]
+            let listed = split && self.selected_id.is_some() && !self.at_home();
+            stack![base, self.dividers(listed)]
         };
         if self.dragging.is_some() {
             layers = layers.push(
@@ -679,7 +634,7 @@ impl MailApp {
         {
             layers = layers.push(self.account_dialog(state));
         } else if let Some(form) = &self.account_form {
-            layers = layers.push(self.account_settings(form));
+            layers = layers.push(self.settings_window(form));
         } else if let Some(form) = &self.folder_form {
             layers = layers.push(folder_dialog(form));
         }
@@ -695,20 +650,28 @@ impl MailApp {
 
     /// Strips over the lines between the panes, to move them by.
     fn dividers(&self, split: bool) -> Element<'_, Message> {
-        let mut line = row![
-            h_space().width(Length::Fixed(self.panes.sidebar(self.width) - GRIP / 2.0)),
-            grip(Divider::Sidebar),
-        ];
+        let room = self.room();
+        let mut places = vec![(Divider::Sidebar, self.panes.at(Divider::Sidebar, room))];
         if split {
             // Clear of the list's scrollbar.
+            places.push((Divider::List, self.panes.at(Divider::List, room) + 3.0));
+        }
+        if self.chat_beside().is_some() {
+            places.push((Divider::Chat, self.panes.at(Divider::Chat, self.width)));
+        }
+        let mut line = Row::new();
+        let mut end = 0.0;
+        for (divider, at) in places {
+            let start = at - GRIP / 2.0;
             line = line
-                .push(h_space().width(Length::Fixed(self.panes.list(self.width) - GRIP + 3.0)))
-                .push(grip(Divider::List));
+                .push(h_space().width(Length::Fixed(start - end)))
+                .push(grip(divider));
+            end = start + GRIP;
         }
         line.into()
     }
 
-    fn window_controls(&self) -> Element<'_, Message> {
+    pub(super) fn window_controls(&self) -> Element<'_, Message> {
         let control = |bytes: &'static [u8], message: Message, class: theme::Button| {
             button::custom(icons::line(bytes, 16))
                 .padding(8)
@@ -777,7 +740,7 @@ impl MailApp {
             face = face
                 .push(
                     container(one_line(strong(name, 13.5)))
-                        .max_width(self.panes.sidebar(self.width) - 166.0),
+                        .max_width(self.panes.sidebar(self.room()) - 166.0),
                 )
                 .push(icons::line(icons::CHEVRON_DOWN, 14).class(glass::faint_icon()));
         }
@@ -816,7 +779,7 @@ impl MailApp {
                 entry = entry.push(tool(
                     icons::SETTINGS,
                     fl!("account-settings"),
-                    Message::Settings(super::settings::Change::Open(candidate.id.clone())),
+                    Message::Settings(settings::Change::Open(candidate.id.clone())),
                 ));
             }
             items = items.push(entry);
@@ -927,6 +890,18 @@ impl MailApp {
             scroll(Id::new("folders"), folders),
         ]
         .spacing(12);
+        let settings = button::custom(
+            row![
+                icons::line(icons::SETTINGS, 16).class(glass::muted_icon()),
+                label(fl!("settings"), 13.5)
+            ]
+            .spacing(10)
+            .align_y(Alignment::Center),
+        )
+        .width(Length::Fill)
+        .padding([7, 10])
+        .class(glass::item(false))
+        .on_press(Message::Settings(settings::Change::Start));
         if let Some(error) = self.sync_error() {
             content = content.push(tooltip(
                 button::custom(
@@ -945,8 +920,8 @@ impl MailApp {
                 tooltip::Position::Top,
             ));
         }
-        container(content)
-            .width(Length::Fixed(self.panes.sidebar(self.width)))
+        container(content.push(settings))
+            .width(Length::Fixed(self.panes.sidebar(self.room())))
             .height(Length::Fill)
             .padding([4, 12, 12, 12])
             .into()
@@ -989,8 +964,13 @@ impl MailApp {
                 (!self.syncing).then_some(Message::Sync),
             ));
         }
-        container(content)
-            .width(Length::Fixed(self.panes.sidebar(self.width)))
+        let settings = tool(
+            icons::SETTINGS,
+            fl!("settings"),
+            Message::Settings(settings::Change::Start),
+        );
+        container(content.push(settings))
+            .width(Length::Fixed(self.panes.sidebar(self.room())))
             .height(Length::Fill)
             .padding([4, 12, 12, 12])
             .into()
@@ -999,6 +979,13 @@ impl MailApp {
     fn list_title(&self) -> (String, u64) {
         if self.searching() {
             return (fl!("search"), 0);
+        }
+        if let Some(category) = backend::aside(&self.active_folder) {
+            let known = self.inbox_categories().find(|item| item.id == category);
+            return (
+                category_name(category),
+                known.map_or(0, |item| item.unread_count),
+            );
         }
         self.folders
             .iter()
@@ -1009,7 +996,15 @@ impl MailApp {
             )
     }
 
+    fn inbox_categories(&self) -> impl Iterator<Item = &Category> {
+        self.folders
+            .iter()
+            .filter(|folder| folder.id == "INBOX")
+            .flat_map(|folder| &folder.categories)
+    }
+
     fn list_bar(&self) -> Row<'_, Message, Theme> {
+        let aside = backend::aside(&self.active_folder).is_some() && !self.searching();
         let (title, unread) = self.list_title();
         let mut heading = row![one_line(strong(title, 16.0))]
             .spacing(8)
@@ -1017,10 +1012,18 @@ impl MailApp {
         if unread > 0 {
             heading = heading.push(label(unread.to_string(), 13.0).class(glass::muted()));
         }
-        let mut bar = row![heading]
+        let mut bar = Row::new()
             .spacing(4)
             .height(Length::Fixed(BAR))
             .align_y(Alignment::Center);
+        if aside {
+            bar = bar.push(tool(
+                icons::BACK,
+                fl!("folder-inbox"),
+                Message::FolderSelected("INBOX".into()),
+            ));
+        }
+        bar = bar.push(heading);
         if !self.searching() {
             bar = bar.push_maybe(self.folder_actions());
         }
@@ -1033,6 +1036,9 @@ impl MailApp {
                 ],
                 usize::from(self.unread_only),
             ));
+        }
+        if aside && self.messages.iter().any(|message| message.unread) {
+            bar = bar.push(tool(icons::READ, fl!("read-all"), Message::ReadAll));
         }
         bar.push(tool(
             icons::REFRESH,
@@ -1216,7 +1222,7 @@ impl MailApp {
         self.folders.iter().filter(move |folder| {
             !matches!(
                 folder.id.as_str(),
-                STARRED | "Drafts" | "Sent" | "Outbox" | "Snoozed"
+                HOME | STARRED | "Drafts" | "Sent" | "Outbox" | "Snoozed"
             ) && folder.id != from
         })
     }
@@ -1270,13 +1276,42 @@ impl MailApp {
         } else {
             self.picked_bar(full)
         };
-        if full {
+        if full && self.chat_beside().is_none() {
             bar = bar.push(self.window_controls());
         }
 
-        let mut rows = Column::new().spacing(1).padding([0, 8, 12, 8]);
+        // The last message can scroll clear of the field that floats over the list.
+        let below = if full && !self.chat.open { 72 } else { 12 };
+        let mut rows = Column::new().spacing(1).padding([0, 8, below, 8]);
         if self.searching() {
-            rows = rows.push(self.mailbox_question());
+            rows = rows.push(
+                button::custom(
+                    row![
+                        icons::line(icons::SPARKLE, 16).class(glass::accent_icon()),
+                        one_line(label(
+                            fl!("ask-mailbox", question = self.search.trim()),
+                            13.5
+                        )),
+                    ]
+                    .spacing(12)
+                    .align_y(Alignment::Center),
+                )
+                .width(Length::Fill)
+                .padding([10, 12])
+                .class(glass::item(false))
+                .on_press(Message::Chat(chat::Change::Ask(self.search.clone()))),
+            );
+        } else if self.active_folder == "INBOX" && self.prefs.aside {
+            for category in self.inbox_categories() {
+                let any = if self.unread_only {
+                    category.unread_count
+                } else {
+                    category.total_count
+                };
+                if any > 0 {
+                    rows = rows.push(self.aside_row(category, full));
+                }
+            }
         }
         let body: Element<'_, Message> = if self.messages.is_empty() {
             let content: Element<'_, Message> = if self.loading_messages {
@@ -1357,73 +1392,65 @@ impl MailApp {
                 .into()
         };
 
-        let left = if self.picked.is_empty() { 20 } else { 10 };
-        container(column![container(bar).padding([0, 8, 0, left]), body])
+        let flush = !self.picked.is_empty() || backend::aside(&self.active_folder).is_some();
+        let left = if flush { 10 } else { 20 };
+        let list = container(column![container(bar).padding([0, 8, 0, left]), body])
             .width(if full {
                 Length::Fill
             } else {
-                Length::Fixed(self.panes.list(self.width))
+                Length::Fixed(self.panes.list(self.room()))
             })
-            .height(Length::Fill)
-            .into()
+            .height(Length::Fill);
+        if !full || self.chat.open {
+            return list.into();
+        }
+        stack![
+            list,
+            container(container(self.ask_field()).max_width(560.0))
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(Horizontal::Center)
+                .align_y(Vertical::Bottom)
+                .padding([0, 20, 16, 20])
+        ]
+        .into()
     }
 
-    /// Lets the owner ask about their mail, and shows the answer with its sources.
-    fn mailbox_question(&self) -> Element<'_, Message> {
-        let Some(Question {
-            answer,
-            sources,
-            running,
-            ..
-        }) = &self.question
-        else {
-            return button::custom(
-                row![
-                    icons::line(icons::SPARKLE, 16).class(glass::accent_icon()),
-                    one_line(label(
-                        fl!("ask-mailbox", question = self.search.trim()),
-                        13.5
-                    )),
-                ]
-                .spacing(12)
-                .align_y(Alignment::Center),
-            )
-            .width(Length::Fill)
-            .padding([10, 12])
-            .class(glass::item(false))
-            .on_press(Message::AskMailbox)
-            .into();
-        };
-        let mut content = Column::new().spacing(10);
-        content = content.push(if answer.is_empty() {
-            prose(fl!("thinking")).class(glass::muted())
+    /// The inbox's notices or newsletters in one line.
+    fn aside_row<'a>(&self, category: &'a Category, full: bool) -> Element<'a, Message> {
+        let size = if full { 28.0 } else { 32.0 };
+        let icon = if category.id == "notice" {
+            icons::BELL
         } else {
-            prose(answer.trim().to_string())
-        });
-        if !running {
-            for (index, message) in sources.iter().enumerate() {
-                let mark = format!("[{}]", index + 1);
-                if !answer.contains(&mark) {
-                    continue;
-                }
-                content = content.push(
-                    button::custom(
-                        row![
-                            label(mark, 12.5).class(glass::muted()),
-                            one_line(label(subject_or_placeholder(&message.subject), 13.0))
-                                .width(Length::Fill),
-                        ]
-                        .spacing(8),
-                    )
-                    .width(Length::Fill)
-                    .padding([5, 8])
-                    .class(glass::item(false))
-                    .on_press(Message::MessageSelected(message.id.clone())),
-                );
-            }
+            icons::NEWS
+        };
+        let name = category_name(&category.id);
+        let unread = category.unread_count > 0;
+        let name = if unread {
+            strong(name, 13.5)
+        } else {
+            label(name, 13.5)
+        };
+        let mut line = row![
+            dot(false),
+            container(icons::line(icon, 15).class(glass::muted_icon()))
+                .center_x(Length::Fixed(size))
+                .center_y(Length::Fixed(size))
+                .class(theme::Container::custom(glass::tag_round)),
+            name,
+            one_line(label(category.senders.join(", "), 13.0).class(glass::muted()))
+                .width(Length::Fill),
+        ]
+        .spacing(if full { 12 } else { 10 })
+        .align_y(Alignment::Center);
+        if unread {
+            line = line.push(label(category.unread_count.to_string(), 12.5).class(glass::muted()));
         }
-        container(assistant_card(content, Message::CloseAnswer))
-            .padding([2, 4, 10, 4])
+        button::custom(line)
+            .width(Length::Fill)
+            .padding(if full { [8, 12] } else { [7, 10] })
+            .class(glass::item(false))
+            .on_press(Message::FolderSelected(backend::aside_view(&category.id)))
             .into()
     }
 
@@ -1451,7 +1478,7 @@ impl MailApp {
             dot(message.unread),
             self.picker(message, &name, &address, 28.0),
             weight(name).width(Length::Fixed(
-                if self.width - self.panes.sidebar(self.width) < 730.0 {
+                if self.room() - self.panes.sidebar(self.room()) < 730.0 {
                     120.0
                 } else {
                     170.0
@@ -1466,7 +1493,8 @@ impl MailApp {
             .width(Length::Fill),
         ]
         .spacing(12)
-        .align_y(Alignment::Center);
+        .align_y(Alignment::Center)
+        .push_maybe(code_chip(message));
         if message.starred {
             line = line.push(icons::line(icons::STAR_FULL, 14).class(glass::star_icon()));
         }
@@ -1495,7 +1523,8 @@ impl MailApp {
         };
         let mut second = row![weight(subject, 13.0)]
             .spacing(6)
-            .align_y(Alignment::Center);
+            .align_y(Alignment::Center)
+            .push_maybe(code_chip(message));
         if message.starred {
             second = second.push(icons::line(icons::STAR_FULL, 13).class(glass::star_icon()));
         }
@@ -1565,11 +1594,12 @@ impl MailApp {
             if folder == "INBOX" {
                 bar = bar.push(self.later_button(Menu::Later, later::Purpose::Message));
             }
-            bar = bar
-                .push(self.more_menu(message))
-                .push(self.assistant_menu());
+            bar = bar.push(self.more_menu(message));
         }
-        bar = bar.push(h_space()).push(self.window_controls());
+        bar = bar.push(h_space());
+        if self.chat_beside().is_none() {
+            bar = bar.push(self.window_controls());
+        }
 
         let mut page = column![container(bar).padding([0, 8])]
             .width(Length::Fill)
@@ -1610,26 +1640,40 @@ impl MailApp {
                 .on_press(Message::SendDraft),
             ]
         } else {
-            row![
+            let more = |icon: &'static [u8], hint: String, message: Message| {
+                tooltip(
+                    button::custom(icons::line(icon, 15))
+                        .padding(9)
+                        .class(glass::soft())
+                        .on_press(message),
+                    text::caption(hint),
+                    tooltip::Position::Top,
+                )
+            };
+            let mut answers = row![
                 pill(icons::REPLY, fl!("reply"), Message::Reply { all: false }),
-                pill(
+                more(
                     icons::REPLY_ALL,
                     fl!("reply-all"),
                     Message::Reply { all: true }
                 ),
-                pill(icons::FORWARD, fl!("forward"), Message::Forward),
-            ]
+                more(icons::FORWARD, fl!("forward"), Message::Forward),
+            ];
+            if !self.chat.open {
+                answers = answers.push(self.ask_field());
+            }
+            answers
         };
         page.push(glass::hairline())
             .push(
                 container(
-                    container(actions.spacing(8))
+                    container(actions.spacing(8).align_y(Alignment::Center))
                         .width(Length::Fill)
                         .max_width(READING_WIDTH),
                 )
                 .width(Length::Fill)
                 .center_x(Length::Fill)
-                .padding([12, 32]),
+                .padding([10, 32]),
             )
             .into()
     }
@@ -1685,6 +1729,25 @@ impl MailApp {
             if !matches!(message.summary.folder.as_str(), "Sent" | "Junk") {
                 items = items.push(menu_item(Some(icons::BLOCK), fl!("block"), Message::Block));
             }
+            if message.summary.folder == "INBOX" {
+                items = items.push(menu_line()).push(
+                    container(label(fl!("sort-sender"), 12.0).class(glass::muted()))
+                        .padding([2, 10]),
+                );
+                for (category, icon) in [
+                    ("personal", icons::INBOX),
+                    ("notice", icons::BELL),
+                    ("newsletter", icons::NEWS),
+                ] {
+                    if message.summary.category != category {
+                        items = items.push(menu_item(
+                            Some(icon),
+                            category_name(category),
+                            Message::SortSender(category),
+                        ));
+                    }
+                }
+            }
             items = items.push(menu_line()).push(
                 container(label(fl!("move-to"), 12.0).class(glass::muted())).padding([2, 10]),
             );
@@ -1697,60 +1760,6 @@ impl MailApp {
             }
         }
         anchor.popup(menu(items, 208.0)).into()
-    }
-
-    fn assistant_menu(&self) -> Element<'_, Message> {
-        let open = self.menu == Some(Menu::Assistant);
-        let trigger = button::custom(
-            row![icons::line(icons::SPARKLE, 16), label("Yu AI", 13.0)]
-                .spacing(6)
-                .align_y(Alignment::Center),
-        )
-        .padding([7, 10])
-        .class(glass::ghost(open))
-        .on_press(Message::ToggleMenu(Menu::Assistant));
-        let anchor = popover(trigger)
-            .position(Position::Bottom)
-            .on_close(Message::CloseMenus);
-        if !open {
-            return anchor.into();
-        }
-        let items = [
-            (fl!("summarize"), AiAction::Summarize),
-            (fl!("smart-reply"), AiAction::Reply),
-            (fl!("triage"), AiAction::Triage),
-            (fl!("find-event"), AiAction::Event),
-            (fl!("translate-en"), AiAction::TranslateEn),
-            (fl!("translate-zh"), AiAction::TranslateZh),
-        ]
-        .into_iter()
-        .fold(Column::new(), |items, (name, action)| {
-            items.push(menu_item(None, name, Message::RunAi(action)))
-        })
-        .push(menu_line())
-        .push(menu_item(None, fl!("ask-yu"), Message::AskYu));
-        anchor.popup(menu(items, 184.0)).into()
-    }
-
-    fn assistant<'a>(&self, assistant: &'a Assistant) -> Element<'a, Message> {
-        let text = assistant.text.trim();
-        let structured = matches!(
-            assistant.action,
-            AiAction::Reply | AiAction::Triage | AiAction::Event
-        );
-        let content: Element<'a, Message> = if text.is_empty() || (structured && assistant.running)
-        {
-            label(fl!("thinking"), 13.5).class(glass::muted()).into()
-        } else {
-            match assistant.action {
-                AiAction::Reply => replies_view(text),
-                AiAction::Triage => triage_view(text),
-                AiAction::Event => proposal_view(text),
-                _ => None,
-            }
-            .unwrap_or_else(|| prose(text.to_string()).into())
-        };
-        assistant_card(content, Message::CloseAssistant)
     }
 
     fn invitation<'a>(&self, invitation: &'a Invitation) -> Element<'a, Message> {
@@ -1813,47 +1822,37 @@ impl MailApp {
         .into()
     }
 
-    /// The rest of the conversation, each message one line.
-    fn conversation<'a>(&self, messages: &'a [MessageSummary]) -> Element<'a, Message> {
-        let today = time::today();
-        container(
-            Column::with_children(
-                messages
-                    .iter()
-                    .map(|message| {
-                        let (name, address) = parse_sender(&message.sender);
-                        button::custom(
-                            row![
-                                avatar(&name, &address, 22.0),
-                                one_line(strong(name, 13.0)),
-                                one_line(
-                                    label(message.snippet.as_str(), 13.0).class(glass::muted())
-                                )
-                                .width(Length::Fill),
-                                label(list_date(&message.date, today), 12.0).class(glass::muted()),
-                            ]
-                            .spacing(10)
-                            .align_y(Alignment::Center),
-                        )
-                        .width(Length::Fill)
-                        .padding([7, 10])
-                        .class(glass::item(false))
-                        .on_press(Message::MessageSelected(message.id.clone()))
-                        .into()
-                    })
-                    .collect::<Vec<_>>(),
-            )
-            .spacing(1),
-        )
-        .padding(4)
+    fn letter<'a>(&'a self, message: &'a FullMessage) -> Column<'a, Message, Theme> {
+        let subject = match &self.translated {
+            Translated::Shown(translation) => &translation.subject,
+            _ => &message.summary.subject,
+        };
+        let mut letter = column![
+            strong(subject_or_placeholder(subject), 22.0)
+                .line_height(cosmic::iced::core::text::LineHeight::Relative(1.3)),
+        ]
+        .spacing(20)
         .width(Length::Fill)
-        .class(theme::Container::custom(glass::group))
-        .into()
+        .push_maybe(self.waiting(message))
+        .push(self.open_part(message, true));
+        for part in message.conversation.iter().rev() {
+            letter =
+                letter
+                    .push(glass::hairline())
+                    .push(if self.folded.contains(&part.summary.id) {
+                        folded_part(part)
+                    } else {
+                        self.open_part(part, false)
+                    });
+        }
+        letter
     }
 
-    fn letter<'a>(&'a self, message: &'a FullMessage) -> Column<'a, Message, Theme> {
-        let (name, address) = parse_sender(&message.summary.sender);
-        let everyone = message.summary.recipients.iter().chain(&message.cc);
+    /// One message of the conversation. The `first` is the one the owner opened.
+    fn open_part<'a>(&'a self, message: &'a FullMessage, first: bool) -> Element<'a, Message> {
+        let summary = &message.summary;
+        let (name, address) = parse_sender(&summary.sender);
+        let everyone = summary.recipients.iter().chain(&message.cc);
         let recipients = everyone.map(String::as_str).collect::<Vec<_>>().join(", ");
         let mut identity = row![one_line(strong(name.clone(), 14.0))]
             .spacing(8)
@@ -1864,7 +1863,7 @@ impl MailApp {
         for seal in &message.security {
             identity = identity.push_maybe(security_seal(seal));
         }
-        if !message.unsubscribe.is_empty() {
+        if first && !message.unsubscribe.is_empty() {
             identity = identity.push(
                 button::custom(label(fl!("unsubscribe"), 12.0))
                     .padding([1, 8])
@@ -1878,43 +1877,61 @@ impl MailApp {
                 one_line(label(format!("{} {recipients}", fl!("to")), 12.5)).class(glass::muted()),
             );
         }
-
-        let mut letter = column![
-            strong(subject_or_placeholder(&message.summary.subject), 22.0)
-                .line_height(cosmic::iced::core::text::LineHeight::Relative(1.3)),
-            row![
-                avatar(&name, &address, 38.0),
-                people,
-                label(full_date(&message.summary.date), 12.5).class(glass::muted()),
-            ]
-            .spacing(12)
-            .align_y(Alignment::Center),
+        let head = row![
+            avatar(&name, &address, 38.0),
+            people,
+            label(full_date(&summary.date), 12.5).class(glass::muted()),
         ]
-        .spacing(20)
-        .width(Length::Fill);
+        .spacing(12)
+        .align_y(Alignment::Center);
+        let head: Element<'_, Message> = if first {
+            head.into()
+        } else {
+            mouse_area(head)
+                .interaction(mouse::Interaction::Pointer)
+                .on_press(Message::FoldMessage(summary.id.clone()))
+                .into()
+        };
 
-        if let Some(state) = self.waiting(message) {
-            letter = letter.push(state);
-        }
-        if !message.conversation.is_empty() {
-            letter = letter.push(self.conversation(&message.conversation));
-        }
-        if let Some(assistant) = &self.assistant {
-            letter = letter.push(self.assistant(assistant));
+        let mut part = column![head].spacing(20).width(Length::Fill);
+        if first && !summary.code.is_empty() && time::within(&summary.date, 24 * 60) {
+            part = part.push(group_card(
+                row![
+                    label(summary.code.as_str(), 22.0)
+                        .font(font::mono())
+                        .width(Length::Fill),
+                    copy_button(&summary.code),
+                ]
+                .align_y(Alignment::Center),
+            ));
         }
         if let Some(invitation) = &message.invitation {
-            letter = letter.push(self.invitation(invitation));
+            part = part.push(self.invitation(invitation));
         }
-
-        if message.remote_images > 0 && !self.images_shown {
-            letter = letter.push(pill(
+        if first && !self.images_shown && self.has_remote_images(message) {
+            part = part.push(pill(
                 icons::PICTURE,
                 fl!("show-images"),
                 Message::ShowImages,
             ));
         }
+
+        let translation = match &self.translated {
+            Translated::Shown(translation) if first => Some(translation),
+            _ => None,
+        };
+        if first {
+            part = part.push_maybe(self.language_help(message));
+        }
+        let (text, quote) = translation.map_or((&message.body, &message.quote), |translation| {
+            (&translation.body, &translation.quote)
+        });
+        // What it repeats is right below, unless the owner wants to see it here too.
+        let alone = first && message.conversation.is_empty();
+        let hides = !alone && !self.quoting.contains(&summary.id);
         let dark = theme::is_dark();
-        let body: Element<'_, Message> = match &self.page {
+        let page = self.pages.get(&summary.id);
+        let body: Element<'_, Message> = match page {
             Some(page) if page.needs_paper(dark) => {
                 container(page.view(self.scale, dark, Message::OpenLink))
                     .padding(16)
@@ -1922,27 +1939,59 @@ impl MailApp {
                     .into()
             }
             Some(page) => page.view(self.scale, dark, Message::OpenLink),
-            None => label(message.body.as_str(), 14.5)
+            None => label(until(text, quote.body.filter(|_| hides)), 14.5)
                 .line_height(cosmic::iced::core::text::LineHeight::Relative(1.65))
                 .into(),
         };
-        letter = letter.push(body);
+        part = part.push(body);
+        let quoted = if page.is_some() {
+            quote.html
+        } else {
+            quote.body
+        };
+        if hides && quoted.is_some() {
+            part = part.push(
+                button::custom(icons::line(icons::MORE, 14))
+                    .padding([2, 10])
+                    .class(glass::soft())
+                    .on_press(Message::ShowQuote(summary.id.clone())),
+            );
+        }
 
         if message.attachments.iter().any(|file| !file.inline) {
-            letter = letter.push(
+            part = part.push(
                 Row::with_children(
                     message
                         .attachments
                         .iter()
                         .filter(|file| !file.inline)
-                        .map(attachment_card)
+                        .map(|file| attachment_card(&summary.id, file))
                         .collect::<Vec<_>>(),
                 )
                 .spacing(10)
                 .wrap(),
             );
         }
-        letter
+        part.into()
+    }
+
+    /// Offers a translation, but only of what the owner may not understand.
+    fn language_help(&self, message: &FullMessage) -> Option<Element<'_, Message>> {
+        let name = match &self.translated {
+            Translated::No | Translated::Hidden(_) if foreign(&message.body) => fl!("translate"),
+            Translated::Shown(_) => fl!("show-original"),
+            Translated::Running => {
+                return Some(label(fl!("translating"), 13.5).class(glass::muted()).into());
+            }
+            _ => return None,
+        };
+        Some(pill(icons::TRANSLATE, name, Message::Translate))
+    }
+
+    fn has_remote_images(&self, message: &FullMessage) -> bool {
+        std::iter::once(message)
+            .chain(&message.conversation)
+            .any(|part| part.remote_images > 0)
     }
 
     /// Why a letter has not left yet, or when a message comes back.
@@ -2523,7 +2572,29 @@ impl MailApp {
     }
 }
 
-fn subject_or_placeholder(subject: &str) -> String {
+/// A message of the conversation in one line.
+fn folded_part(message: &FullMessage) -> Element<'_, Message> {
+    let summary = &message.summary;
+    let (name, address) = parse_sender(&summary.sender);
+    button::custom(
+        row![
+            avatar(&name, &address, 22.0),
+            one_line(strong(name, 13.0)),
+            one_line(label(summary.snippet.as_str(), 13.0).class(glass::muted()))
+                .width(Length::Fill),
+            label(list_date(&summary.date, time::today()), 12.0).class(glass::muted()),
+        ]
+        .spacing(10)
+        .align_y(Alignment::Center),
+    )
+    .width(Length::Fill)
+    .padding([7, 10])
+    .class(glass::item(false))
+    .on_press(Message::FoldMessage(summary.id.clone()))
+    .into()
+}
+
+pub(super) fn subject_or_placeholder(subject: &str) -> String {
     if subject.trim().is_empty() {
         fl!("no-subject")
     } else {
@@ -2532,7 +2603,7 @@ fn subject_or_placeholder(subject: &str) -> String {
 }
 
 /// Opens the file; the arrow saves it.
-fn attachment_card(attachment: &AttachmentSummary) -> Element<'_, Message> {
+fn attachment_card<'a>(message: &str, attachment: &'a AttachmentSummary) -> Element<'a, Message> {
     let extension = attachment
         .name
         .rsplit_once('.')
@@ -2567,7 +2638,11 @@ fn attachment_card(attachment: &AttachmentSummary) -> Element<'_, Message> {
             tool(
                 icons::DOWNLOAD,
                 fl!("save-attachment"),
-                Message::SaveAttachment(attachment.id.clone(), attachment.name.clone()),
+                Message::SaveAttachment(
+                    message.to_string(),
+                    attachment.id.clone(),
+                    attachment.name.clone()
+                ),
             ),
         ]
         .spacing(10)
@@ -2576,7 +2651,10 @@ fn attachment_card(attachment: &AttachmentSummary) -> Element<'_, Message> {
     .width(Length::Fixed(236.0))
     .padding([8, 6, 8, 8])
     .class(glass::tile())
-    .on_press(Message::OpenAttachment(attachment.id.clone()))
+    .on_press(Message::OpenAttachment(
+        message.to_string(),
+        attachment.id.clone(),
+    ))
     .into()
 }
 

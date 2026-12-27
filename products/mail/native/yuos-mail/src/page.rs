@@ -245,6 +245,16 @@ impl Page {
         Self::with(html, Arc::new(Offline(images)))
     }
 
+    /// Other HTML with the same images.
+    pub fn with_html(&self, html: &str) -> Self {
+        Self::with(html, self.images.clone())
+    }
+
+    /// The same HTML with other images.
+    pub fn with_images(&self, images: Images) -> Self {
+        Self::new(&self.html, images)
+    }
+
     pub fn pictures(&self) -> Pictures {
         self.images.clone()
     }

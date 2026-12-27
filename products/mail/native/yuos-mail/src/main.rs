@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 mod app;
+mod assistant;
 mod backend;
 mod clip;
 mod glass;
@@ -9,6 +10,7 @@ mod localize;
 mod mcp;
 mod page;
 mod panes;
+mod prefs;
 mod service;
 mod time;
 mod writing;

@@ -2,7 +2,7 @@
 
 //! The composer's state and what the owner does in it.
 
-use super::{MailApp, Message, REGRET, Undo, later, parse_sender, view};
+use super::{MailApp, Message, Undo, later, parse_sender, view};
 use crate::backend::{self, AiProgress, AttachmentSummary, Contact, Draft, Letter, Queued, Source};
 use crate::clip::Clip;
 use crate::writing::{self, MailTo};
@@ -387,6 +387,7 @@ impl MailApp {
 
     /// Hand the letter to the Outbox, to go out at a time or once the owner can no longer regret it.
     pub(super) fn send_letter(&mut self, at: Option<jiff::civil::DateTime>) -> Task<Message> {
+        let regret = self.prefs.regret;
         let Some(letter) = &mut self.compose else {
             return Task::none();
         };
@@ -401,7 +402,7 @@ impl MailApp {
         letter.error = None;
         let shown = at.map(view::short_moment);
         let letter = Letter {
-            at: at.map_or_else(|| time::seconds_from_now(REGRET), later::plain),
+            at: at.map_or_else(|| time::seconds_from_now(regret), later::plain),
             ..letter.letter()
         };
         Task::perform(backend::send(letter), move |result| {
@@ -565,6 +566,7 @@ impl MailApp {
             }
             Change::Send => return self.send_letter(None),
             Change::Sent(later, Ok(queued)) => {
+                let regrets = later.is_some() || self.prefs.regret > 0;
                 self.tell(match later {
                     Some(time) => fl!("scheduled", time = time),
                     None => fl!("sent"),
@@ -578,7 +580,9 @@ impl MailApp {
                 if let Some(letter) = &mut letter {
                     letter.busy = false;
                 }
-                self.undo = Some(Undo::Letter(queued, letter.map(Box::new)));
+                if regrets {
+                    self.undo = Some(Undo::Letter(queued, letter.map(Box::new)));
+                }
                 return self.reload_folders();
             }
         }
