@@ -398,7 +398,7 @@ impl MailApp {
                 .align_y(Alignment::Center)
                 .into()
         };
-        let times = [0_i64, 5, 10, 30];
+        let times = [0, 5, 10, 30];
         column![group([
             choice(
                 fl!("opens-with"),
@@ -439,16 +439,16 @@ impl MailApp {
                 segments(
                     times
                         .iter()
-                        .map(|seconds| {
-                            let name = if *seconds == 0 {
+                        .map(|&seconds: &i64| {
+                            let name = if seconds == 0 {
                                 fl!("off")
                             } else {
-                                fl!("seconds", count = *seconds)
+                                fl!("seconds", count = seconds)
                             };
                             (
                                 name,
                                 set(Prefs {
-                                    regret: *seconds,
+                                    regret: seconds,
                                     ..prefs
                                 }),
                             )
