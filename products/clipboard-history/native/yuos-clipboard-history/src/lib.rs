@@ -4,6 +4,7 @@ use std::{
     cmp::Reverse,
     env,
     fs::{self, DirBuilder, File},
+    io,
     os::unix::{fs::DirBuilderExt, process::CommandExt},
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -144,6 +145,8 @@ fn paste(args: &[&str]) -> Result<Vec<u8>> {
 
 /// Remembers what is on the clipboard now.
 pub fn remember() -> Result<()> {
+    // The watcher hands over a copy of its own. `wl-copy` answers nobody else before that is read.
+    io::copy(&mut io::stdin(), &mut io::sink()).map_err(text)?;
     // An empty clipboard is no mistake.
     let Ok(offered) = paste(&["--list-types"]) else { return Ok(()) };
     let offered = String::from_utf8_lossy(&offered);
