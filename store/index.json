@@ -2500,14 +2500,14 @@
       "app_version": "0.3.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-c0d020c2b4cf407763ba8821f667fe9a9fa47f447637194166060af0ed7b7749.tar.gz",
+        "file": "yuos-app-snapshot-3fcacfb16ab874877b03a4f8a81f8d935892bade05a84f1fe9472097855c7ece.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "c0d020c2b4cf407763ba8821f667fe9a9fa47f447637194166060af0ed7b7749",
-        "size": 19962402
+        "sha256": "3fcacfb16ab874877b03a4f8a81f8d935892bade05a84f1fe9472097855c7ece",
+        "size": 19985913
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "616d4eab09f22da58fe76b9ee5f97732f1600eaed385f667121c59f978baf4ba"
+        "package_sha256": "8b31f9195474b41bac3b42caac81fb291e5a713940958551d0ea6740856816b5"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
@@ -2523,13 +2523,13 @@
         "size": 120693
       },
       "provenance": {
-        "content_digest": "sha256:ab1372adb489ed0870c2ed3ddbf43d0767e66a2bda21ca2b3d2fc05c5e75f529",
+        "content_digest": "sha256:455a5aa94c8d385c24c154bd7563a1b02a11223d8bdb0ff218408ef28ee2785f",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "69289f4051ad61c78897eefd531445580dc7508c92b8eaa6cbb88a52c3a270ba"
+        "sha256": "94a3f3631f8331d7a8e9d82631b8b2426e805f3bd1e916319cf4c40f935a2849"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026122503",
-      "release_version": "0.1.0.dev2026122503",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026122703",
+      "release_version": "0.1.0.dev2026122703",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2541,14 +2541,14 @@
       "app_version": "0.3.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-e43a7105859b753049edd56b2b56a46c90e3df4f4f77312a0a54a8e240035aa0.tar.gz",
+        "file": "yuos-app-snapshot-97e016a59e80e8f4ae18d386600ecded0c61ad588d67a23b5c9e59d849d513c2.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "e43a7105859b753049edd56b2b56a46c90e3df4f4f77312a0a54a8e240035aa0",
-        "size": 18632525
+        "sha256": "97e016a59e80e8f4ae18d386600ecded0c61ad588d67a23b5c9e59d849d513c2",
+        "size": 18647520
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "ba849b4beb09ee8c87e3f05bf328a7aee0ea5de262f5776288ac8ddb1a097241"
+        "package_sha256": "b5c1f61c1c1a10c27e0fb6d7640aba10c98b38a76da1feb77a5c2ee1f17bd860"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
@@ -2564,13 +2564,13 @@
         "size": 120693
       },
       "provenance": {
-        "content_digest": "sha256:978ad0da5d2a4306d510d805e071628b3f0a326726ba44cd83e5dc8957575655",
+        "content_digest": "sha256:a522d7c1a707550615455f720c5c4445e3e37f52a98bd22b91274a9674006fff",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "c75542e9d0a8b15649142f170e71926e861f64bf84ae9dc41995896a42157b03"
+        "sha256": "ec3a9e29b4a63afa159e45839b478623735b18d5e9c1b4e380ba1a6444584d6d"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026122503",
-      "release_version": "0.1.0.dev2026122503",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026122703",
+      "release_version": "0.1.0.dev2026122703",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-10T02:46:54Z",
-  "generation": "1798339614",
-  "issued_at": "2026-12-27T02:46:54Z",
+  "expires_at": "2027-01-10T04:19:12Z",
+  "generation": "1798345152",
+  "issued_at": "2026-12-27T04:19:12Z",
   "packages": [
     {
       "apps": [
@@ -3664,26 +3664,6 @@
       "sha256": "89a0560d35ac1a9ddb947f4fb2112a84c7d52b0f06141fa963a47fdefb26e46e",
       "size": 23932,
       "version": "0.1.0.dev2026122503"
-    },
-    {
-      "apps": [
-        "yuos-clipboard-history"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-clipboard-history",
-      "sha256": "39272b7545df3c3f1942675995a6cee73a9caaf8eddde73bf8c2ea803dd30cf6",
-      "size": 1357692,
-      "version": "0.1.0.dev2026122601"
-    },
-    {
-      "apps": [
-        "yuos-clipboard-history"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-clipboard-history",
-      "sha256": "da0eaf296289cf318c6f89c5d01df6e3b3c4d50a4be886d45c570411539f5b6c",
-      "size": 1199308,
-      "version": "0.1.0.dev2026122601"
     },
     {
       "apps": [
@@ -4001,6 +3981,26 @@
     },
     {
       "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-mail",
+      "sha256": "8b31f9195474b41bac3b42caac81fb291e5a713940958551d0ea6740856816b5",
+      "size": 12785096,
+      "version": "0.1.0.dev2026122703"
+    },
+    {
+      "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-mail",
+      "sha256": "b5c1f61c1c1a10c27e0fb6d7640aba10c98b38a76da1feb77a5c2ee1f17bd860",
+      "size": 11196892,
+      "version": "0.1.0.dev2026122703"
+    },
+    {
+      "apps": [
         "config-editor",
         "systemd"
       ],
@@ -4216,26 +4216,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "fafd078336c548d5b59a88e3f7eafb5d19b9ef74256cc604d8600b15c37d3b30",
-      "size": 13535444,
-      "version": "0.1.0.dev2026122601"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "831487d99ea88639f3041774ed022ffe052b2a0ba3e6b9882c986c5d3de7fd2b",
-      "size": 12085472,
-      "version": "0.1.0.dev2026122601"
     },
     {
       "apps": [
