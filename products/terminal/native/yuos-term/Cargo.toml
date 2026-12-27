@@ -6,7 +6,7 @@ license = "Apache-2.0"
 rust-version = "1.90"
 
 [dependencies]
-aterm = { git = "https://github.com/xiaoyu-work/ATerm.git", rev = "ef0b659d209bbf961eaa0d864b9e23ce74bd25d2" }
+aterm = { git = "https://github.com/xiaoyu-work/ATerm.git", rev = "f8a617ba95952c40c361b7ad66606fa12569bcd6" }
 yuos-sdk = { path = "../../../yuos-sdk/rust" }
 async-trait = "0.1"
 serde_json = "1"
