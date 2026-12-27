@@ -32,6 +32,7 @@ from yuos_sdk.paths import safe_realpath  # noqa: E402
 import html_mail  # noqa: E402
 import invite  # noqa: E402
 import pgp  # noqa: E402
+import sorting  # noqa: E402
 import transport  # noqa: E402
 from yuos_sdk import ai, app, calendar, events, kernel  # noqa: E402
 from yuos_sdk.i18n import localized  # noqa: E402
@@ -172,6 +173,7 @@ _ADDED_COLUMNS = {
     # An empty ``remote_id`` means the message exists only on this computer.
     # ``due_ms`` is when a letter in the Outbox goes out, and otherwise until
     # when the inbox hides a message. ``problem`` keeps a letter in the Outbox.
+    # ``category`` and ``code`` are what ``sorting`` found out.
     "messages": {
         "in_reply_to": "TEXT NOT NULL DEFAULT ''",
         "references_header": "TEXT NOT NULL DEFAULT ''",
@@ -184,6 +186,10 @@ _ADDED_COLUMNS = {
         "due_ms": "INTEGER NOT NULL DEFAULT 0",
         "attempts": "INTEGER NOT NULL DEFAULT 0",
         "problem": "TEXT NOT NULL DEFAULT ''",
+        "category": "TEXT NOT NULL DEFAULT ''",
+        "code": "TEXT NOT NULL DEFAULT ''",
+        # The owner decided that this message needs no reply.
+        "settled": "INTEGER NOT NULL DEFAULT 0",
     },
     "attachments": {"content_id": "TEXT NOT NULL DEFAULT ''"},
 }
@@ -267,6 +273,17 @@ def _init_tables(conn: sqlite3.Connection) -> None:
             PRIMARY KEY (account_id, uid)
         );
         CREATE TABLE IF NOT EXISTS image_senders (address TEXT PRIMARY KEY);
+        -- Categories the owner chose for all mail of a sender.
+        CREATE TABLE IF NOT EXISTS sorted_senders (address TEXT PRIMARY KEY, category TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS translations (
+            rfc_message_id TEXT NOT NULL,
+            language TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            body TEXT NOT NULL,
+            html TEXT NOT NULL,
+            made_ms INTEGER NOT NULL,
+            PRIMARY KEY (rfc_message_id, language)
+        );
         -- What happens to arriving mail. The account ``*`` stands for every account.
         CREATE TABLE IF NOT EXISTS rules (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -291,6 +308,9 @@ def _init_tables(conn: sqlite3.Connection) -> None:
         conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
     if any(name == "content_id" for _, name, _ in missing):
         _rewrite_markup_bodies(conn)
+    if any(name == "category" for _, name, _ in missing):
+        for row in conn.execute("SELECT * FROM messages WHERE folder_id NOT IN ('Sent', 'Drafts', 'Outbox')").fetchall():
+            conn.execute("UPDATE messages SET category = ?, code = ? WHERE seq = ?", (*_sorted(conn, dict(row)), row["seq"]))
     if any(name == "due_ms" for _, name, _ in missing):
         for row in conn.execute("SELECT id FROM accounts").fetchall():
             _seed_standard_folders(conn, row["id"])
@@ -307,6 +327,26 @@ def _rewrite_markup_bodies(conn: sqlite3.Connection) -> None:
                 "UPDATE messages SET body = ?, snippet = ? WHERE seq = ?",
                 (body, _snippet(body), row["seq"]),
             )
+
+
+def _sorted(conn: sqlite3.Connection, row: dict) -> tuple[str, str]:
+    """The category of a message and the code it brings."""
+    address = _sender_address(row["sender"])
+    code = sorting.code(row["subject"], row["body"] or html_mail.to_text(row["html"]))
+    chosen = conn.execute("SELECT category FROM sorted_senders WHERE address = ?", (address,)).fetchone()
+    if chosen:
+        return chosen["category"], code
+    known = address and conn.execute(
+        "SELECT 1 FROM messages WHERE folder_id = 'Sent' AND instr(lower(recipients || ' ' || cc), ?) LIMIT 1", (address,)
+    ).fetchone()
+    invitation = conn.execute(
+        "SELECT 1 FROM attachments WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ? AND content_type = 'text/calendar'",
+        (row["account_id"], row["folder_id"], row["rfc_message_id"]),
+    ).fetchone()
+    return sorting.category(
+        address, known=bool(known), answers=bool(row["in_reply_to"]), invitation=bool(invitation),
+        unsubscribe=bool(row["unsubscribe"]), has_code=bool(code),
+    ), code
 
 
 # Where a reply stops and its signature or the message it answers begins.
@@ -605,7 +645,7 @@ def _sender_address(sender: str) -> str:
     return next((address for _, address in getaddresses([sender])), "").lower()
 
 
-def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: bool = False) -> dict:
+def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: bool = False, alone: bool = False) -> dict:
     item = dict(row)
     msg_id = encode_message_id(item["account_id"], item["folder_id"], item["rfc_message_id"])
     atts = _attachments_for(
@@ -629,6 +669,8 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
         "in_reply_to": item.get("in_reply_to", ""),
         "references": item.get("references_header", ""),
         "due": _iso(item["due_ms"]) if item["due_ms"] else "",
+        "category": item["category"] or "personal",
+        "code": item["code"],
         "has_attachments": bool(files),
         "attachment_count": files,
         "object": _reference("mail-message", msg_id),
@@ -657,7 +699,7 @@ def _format_message(conn: sqlite3.Connection, row: sqlite3.Row | dict, *, full: 
             "problem": _problem(item),
             "waiting": bool(item["attempts"]),
             "invitation": _invitation(conn, item),
-            "conversation": _conversation(conn, item),
+            "conversation": [] if alone else [_format_message(conn, other) for other in _conversation(conn, item)],
         })
         if not payload["invitation"]:
             for att in atts:
@@ -698,13 +740,13 @@ def _invitation(conn: sqlite3.Connection, item: dict) -> dict | None:
     return {**found, "response": answer["response"] if answer else None}
 
 
-def _conversation(conn: sqlite3.Connection, item: dict) -> list[dict]:
+def _conversation(conn: sqlite3.Connection, item: dict) -> list[sqlite3.Row]:
     """The other messages of the same conversation, oldest first."""
     own = item["rfc_message_id"]
     earlier = list(dict.fromkeys(f"{item['references_header']} {item['in_reply_to']}".split()))[-50:]
     root = earlier[0] if earlier else own
     marks = ",".join("?" for _ in earlier) or "''"
-    rows = conn.execute(
+    return conn.execute(
         f"""
         SELECT * FROM messages WHERE account_id = ? AND rfc_message_id != ?
           AND folder_id NOT IN ('Drafts', 'Outbox', 'Trash', 'Junk')
@@ -713,7 +755,37 @@ def _conversation(conn: sqlite3.Connection, item: dict) -> list[dict]:
         """,
         (item["account_id"], own, *earlier, own, root),
     ).fetchall()
-    return [_format_message(conn, row) for row in rows]
+
+
+def quoted(message: dict) -> dict:
+    """A message with the places where it starts to repeat an earlier one."""
+    body = _QUOTED.search(message["body"])
+    return {
+        **message,
+        "quote": {
+            "html": html_mail.quote_at(message["html"]),
+            "body": body.start() if body and message["body"][:body.start()].strip() else None,
+        },
+    }
+
+
+def message(reference: str) -> dict:
+    """A message with everything its conversation says, for the window."""
+    def whole(row) -> dict:
+        return quoted(_format_message(conn, row, full=True, alone=True))
+
+    account_id, folder_id, rfc_id = decode_message_id(reference)
+    with _mailbox_ro() as conn:
+        # Whoever kept the reference may not know that the message moved since.
+        row = conn.execute(
+            "SELECT * FROM messages WHERE account_id = ? AND rfc_message_id = ? ORDER BY folder_id = ? DESC, seq DESC LIMIT 1",
+            (account_id, rfc_id, folder_id),
+        ).fetchone()
+        if row is None:
+            raise ValueError(localized("message not found in the selected mailbox"))
+        others = _conversation(conn, row)
+        # The newest twenty say enough of a long one.
+        return {**whole(row), "conversation": [whole(other) for other in others[-20:]]}
 
 
 def _draft_review_fingerprint(message: dict) -> str:
@@ -856,10 +928,12 @@ def _insert_message_in_tx(
             for att in attachments or []
         ],
     )
-    return conn.execute(
-        "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?",
-        (account_id, folder_id, rfc_message_id),
-    ).fetchone()
+    stored = "SELECT * FROM messages WHERE account_id = ? AND folder_id = ? AND rfc_message_id = ?"
+    key = (account_id, folder_id, rfc_message_id)
+    if folder_id not in ("Sent", "Drafts", "Outbox"):
+        row = dict(conn.execute(stored, key).fetchone())
+        conn.execute("UPDATE messages SET category = ?, code = ? WHERE seq = ?", (*_sorted(conn, row), row["seq"]))
+    return conn.execute(stored, key).fetchone()
 
 
 def _stored_attachments(conn: sqlite3.Connection, row: dict) -> list[dict]:
@@ -1069,6 +1143,33 @@ def cmd_account_remove(args: list[str]) -> dict:
     return {"account": options.account, "removed": True}
 
 
+# How long a code is of use.
+CODE_MS = 30 * 60_000
+# Notices and newsletters, except those that want the owner's attention now.
+_ASIDE = "category = ? AND starred = 0 AND due_ms = 0 AND (code = '' OR date_ms <= ?)"
+_IN_VIEW = "(category NOT IN ('notice', 'newsletter') OR starred != 0 OR due_ms > 0 OR (code != '' AND date_ms > ?))"
+
+
+def _aside(conn: sqlite3.Connection, account_id: str) -> list[dict]:
+    """The notices and the newsletters of an inbox, each in a few words."""
+    found = []
+    for category in sorting.CATEGORIES[1:]:
+        rows = conn.execute(
+            f"SELECT sender, date_iso, unread FROM messages WHERE account_id = ? AND folder_id = 'INBOX' AND {_ASIDE}"
+            " ORDER BY date_ms DESC, seq DESC",
+            (account_id, category, _now() - CODE_MS),
+        ).fetchall()
+        names = (parseaddr(row["sender"]) for row in rows[:20])
+        found.append({
+            "id": category,
+            "total_count": len(rows),
+            "unread_count": sum(row["unread"] != 0 for row in rows),
+            "senders": list(dict.fromkeys(name or address for name, address in names))[:3],
+            "date": rows[0]["date_iso"] if rows else "",
+        })
+    return found
+
+
 # Messages that left the inbox until a later time.
 _SNOOZED = "folder_id = 'INBOX' AND due_ms > ?"
 
@@ -1092,6 +1193,7 @@ def cmd_folders(args: list[str]) -> dict:
             (_now(), options.account),
         ).fetchall()
         rows = [dict(row) for row in rows if row["id"] != "Outbox" or row["total_count"]]
+        aside = _aside(conn, options.account)
         snoozed = conn.execute(
             f"SELECT COUNT(*) FROM messages WHERE account_id = ? AND {_SNOOZED}", (options.account, _now())
         ).fetchone()[0]
@@ -1109,6 +1211,7 @@ def cmd_folders(args: list[str]) -> dict:
                 "special_use": json.loads(row["special_use"]),
                 "total_count": int(row["total_count"]),
                 "unread_count": int(row["unread_count"]),
+                **({"categories": aside} if row["id"] == "INBOX" else {}),
             }
             for row in rows
         ],
@@ -1123,6 +1226,7 @@ def cmd_list(args: list[str]) -> dict:
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--unread", action="store_true")
     parser.add_argument("--starred", action="store_true")
+    parser.add_argument("--category", choices=sorting.CATEGORIES)
     options = parser.parse_args(args)
     if not 1 <= options.max_results <= 500 or options.offset < 0:
         raise ValueError("max-results must be between 1 and 500")
@@ -1146,6 +1250,12 @@ def cmd_list(args: list[str]) -> dict:
         sql += " AND unread != 0"
     if options.starred:
         sql += " AND starred != 0"
+    if options.category == "personal":
+        sql += f" AND {_IN_VIEW}"
+        params.append(_now() - CODE_MS)
+    elif options.category:
+        sql += f" AND {_ASIDE}"
+        params += [options.category, _now() - CODE_MS]
     sql += f" ORDER BY {order} LIMIT ? OFFSET ?"
     with _mailbox_ro() as conn:
         _account_row_or_raise(conn, options.account)
@@ -1199,6 +1309,26 @@ def contacts() -> list[dict]:
             person["name"] = person["name"] or name
             person["count"] += 5 if sent else 1
     return sorted(found.values(), key=lambda person: -person["count"])[:500]
+
+
+def sort_sender(reference: str, category: str) -> None:
+    """Put all mail of a message's sender into one category, also what comes later."""
+    if category not in sorting.CATEGORIES:
+        raise ValueError("unknown category")
+    account_id, folder_id, rfc_id = decode_message_id(reference)
+    with _mailbox_rw() as conn:
+        address = _sender_address(_row(conn, account_id, folder_id, rfc_id)["sender"])
+        conn.execute("INSERT OR REPLACE INTO sorted_senders VALUES (?, ?)", (address, category))
+        for row in conn.execute("SELECT seq, sender FROM messages WHERE instr(lower(sender), ?)", (address,)).fetchall():
+            if _sender_address(row["sender"]) == address:
+                conn.execute("UPDATE messages SET category = ? WHERE seq = ?", (category, row["seq"]))
+
+
+def settle(reference: str) -> None:
+    """Note that a message needs no reply."""
+    account_id, folder_id, rfc_id = decode_message_id(reference)
+    with _mailbox_rw() as conn:
+        conn.execute("UPDATE messages SET settled = 1 WHERE seq = ?", (_row(conn, account_id, folder_id, rfc_id)["seq"],))
 
 
 def widget_unread() -> dict:
@@ -2763,17 +2893,15 @@ def _announce(account_id: str) -> tuple[int, str | None]:
             published += 1
         except (OSError, RuntimeError, ValueError, kernel.KernelDenied, kernel.KernelUnavailable) as error:
             problem = str(error)
+    def sender(message: dict) -> str:
+        return next((name or address for name, address in getaddresses([message["from"]])), "") or localized("New message")
+
+    notes = [(localized("Code {code}", code=message["code"]), sender(message)) for message in arrived if message["code"]]
+    arrived = [message for message in arrived if not message["code"]]
     if len(arrived) > 3:
-        notes = [(localized("{count} new messages", count=len(arrived)), arrived[-1]["subject"])]
+        notes.append((localized("{count} new messages", count=len(arrived)), arrived[-1]["subject"]))
     else:
-        notes = [
-            (
-                next((name or address for name, address in getaddresses([message["from"]])), "")
-                or localized("New message"),
-                f"{message['subject']}\n{message['snippet'][:120]}".strip(),
-            )
-            for message in arrived
-        ]
+        notes += [(sender(message), f"{message['subject']}\n{message['snippet'][:120]}".strip()) for message in arrived]
     for title, text in notes:
         if not _notify(title, text):
             break

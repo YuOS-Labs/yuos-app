@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 from concurrent.futures import ThreadPoolExecutor
-from html import escape
+from html import escape, unescape
 from html.parser import HTMLParser
 import ipaddress
 import re
@@ -67,6 +67,132 @@ def to_text(html: str) -> str:
 def from_text(text: str) -> str:
     """Plain text as HTML with its line breaks."""
     return "<div>" + "<br>".join(escape(line) for line in text.splitlines()) + "</div>"
+
+
+_TOKEN = re.compile(
+    r"<!--.*?-->|<(style|script|title|template|svg)\b.*?</\1\s*>|<(?:[^<>\"']|\"[^\"]*\"|'[^']*')*>", re.IGNORECASE | re.DOTALL
+)
+_TAG = re.compile(r"<(/?)([a-z][a-z0-9]*)", re.IGNORECASE)
+# Tags inside a sentence. Every other tag ends it.
+_INLINE = {
+    "a", "abbr", "b", "bdi", "cite", "code", "del", "em", "font", "i", "ins", "label", "mark", "q", "s", "small", "span",
+    "strike", "strong", "sub", "sup", "time", "tt", "u", "wbr",
+}
+
+
+class Sentences:
+    """The texts of an HTML message, to put other words into the same layout.
+
+    A text is a run of words between two blocks. Tags within it stand as ``<1>``
+    and ``</1>``, so a translation can put them where they belong.
+    """
+
+    def __init__(self, html: str) -> None:
+        # Strings to keep, and numbers of texts between them.
+        self._parts: list[str | int] = []
+        self.texts: list[str] = []
+        self._own: list[str] = []
+        self._tags: list[dict[str, str]] = []
+        run: list[tuple[str, str]] = []
+        at = 0
+        for token in _TOKEN.finditer(html):
+            run.append(("", html[at:token.start()]))
+            at = token.end()
+            tag = _TAG.match(token[0])
+            if tag and tag[2].lower() in _INLINE:
+                run.append((tag[1] + tag[2].lower(), token[0]))
+            else:
+                self._close(run)
+                run = []
+                self._parts.append(token[0])
+        run.append(("", html[at:]))
+        self._close(run)
+
+    def _close(self, run: list[tuple[str, str]]) -> None:
+        run = [item for item in run if item[1]]
+        partner: dict[int, int] = {}
+        opened: list[int] = []
+        for index, (tag, _) in enumerate(run):
+            if tag.startswith("/"):
+                if opened and run[opened[-1]][0] == tag[1:]:
+                    partner[index] = opened.pop()
+                    partner[partner[index]] = index
+            elif tag and tag != "wbr":
+                opened.append(index)
+        # Tags around all of the words stay outside the text.
+        first, last = 0, len(run) - 1
+        while first <= last:
+            for index in (first, last):
+                tag, content = run[index]
+                if index not in partner and (tag or not unescape(content).strip()):
+                    break
+            else:
+                if partner.get(first) != last:
+                    break
+                first, last = first + 1, last - 1
+                continue
+            first, last = (first + 1, last) if index == first else (first, last - 1)
+        inner = run[first:last + 1]
+        if not re.search(r"[^\W\d_]", "".join(unescape(content) for tag, content in inner if not tag)):
+            first, last, inner = len(run), len(run), []
+        self._parts += [content for _, content in run[:first]]
+        if inner:
+            tags, text = {}, ""
+            for index, (tag, content) in enumerate(inner, first):
+                if tag:
+                    number = min(index, partner.get(index, index)) - first + 1
+                    mark = f"</{number}>" if tag.startswith("/") else f"<{number}>"
+                    tags[mark] = content
+                    text += mark
+                else:
+                    text += re.sub(r"\s+", " ", unescape(content))
+            self._parts.append(len(self.texts))
+            self.texts.append(text.strip())
+            self._own.append("".join(content for _, content in inner))
+            self._tags.append(tags)
+        self._parts += [content for _, content in run[last + 1:]]
+
+    def _filled(self, index: int, text: str) -> str:
+        tags = self._tags[index]
+        pieces = re.split(r"(</?\d+>)", text)
+        marks = pieces[1::2]
+        html = "".join(tags.get(piece, "") if at % 2 else escape(piece, quote=False) for at, piece in enumerate(pieces))
+        if sorted(marks) == sorted(tags) and _nested(marks):
+            return html
+        # The tags came back in disorder. Without them the words still read well.
+        return "".join(escape(piece, quote=False) for piece in pieces[::2])
+
+    def replaced(self, texts: dict[int, str]) -> str:
+        """The message with some of its texts exchanged."""
+        return "".join(
+            part if isinstance(part, str) else self._filled(part, texts[part]) if part in texts else self._own[part]
+            for part in self._parts
+        )
+
+
+def _nested(marks: list[str]) -> bool:
+    """Whether what opens last closes first."""
+    opened: list[str] = []
+    for mark in marks:
+        if not mark.startswith("</"):
+            opened.append(mark[1:])
+        elif not opened or opened.pop() != mark[2:]:
+            return False
+    return not opened
+
+
+_QUOTE = re.compile(
+    r"<(?:div|blockquote|table|hr|p)\b[^<>]{0,2000}?(?:gmail_quote|gmail_extra|yahoo_quoted|moz-cite-prefix|OutlookMessageHeader|protonmail_quote"
+    r"|divRplyFwdMsg|appendonsend|stopSpelling|isReplyContent|isForwardContent|ntes-mailmaster-quote|type=[\"']?cite)"
+    r"|<(?:div|p)\b[^<>]{0,2000}>(?:\s|&nbsp;|<[^<>]{0,500}>){0,40}-{4,}(?:\s|&nbsp;)*(?:原始邮件|Original(?: Message)?|回复的原邮件|转发邮件信息)(?:\s|&nbsp;)*-{4,}",
+    re.IGNORECASE,
+)
+
+
+def quote_at(html: str) -> int | None:
+    """Where the message starts to repeat the one it answers. Nothing when it answers below the quote."""
+    found = _QUOTE.search(html)
+    return found.start() if found and to_text(html[:found.start()]) else None
 
 
 def fragment(html: str) -> str:
