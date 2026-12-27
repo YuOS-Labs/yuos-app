@@ -1850,7 +1850,7 @@ def next_due() -> int | None:
 
 
 def _notify(title: str, text: str, code: str = "") -> bool:
-    # Yu OS before 20261227.02 has no Copy button.
+    # Yu OS before 20261227.03 has no Copy button.
     button = {"copy": code} if code and "copy" in inspect.signature(app.notify).parameters else {}
     try:
         app.notify(title, text, **button)
