@@ -1444,6 +1444,8 @@ privacy-recent = Remember recently used files
 privacy-clear-recent = Clear recent files
 privacy-clear-thumbnails = Clear thumbnail cache
 privacy-cleared = Cleared.
+privacy-crash-reports = Send crash reports
+privacy-crash-reports-description = Shares where a program failed, its version and the computer model publicly on GitHub. Never your files, passwords or name.
 privacy-check-in = Count this computer
 privacy-check-in-description = Tells Yu OS every week and month that this computer is in use. It sends no name or ID.
 
