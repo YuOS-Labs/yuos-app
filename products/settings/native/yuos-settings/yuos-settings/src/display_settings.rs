@@ -63,6 +63,14 @@ async fn hypr_ipc(request: String) -> std::io::Result<String> {
     .map_err(std::io::Error::other)?
 }
 
+/// The display in use.
+pub async fn focused_display() -> Option<String> {
+    let raw = hypr_ipc("j/monitors".to_string()).await.ok()?;
+    let monitors: Vec<serde_json::Value> = serde_json::from_str(&raw).ok()?;
+    let focused = monitors.iter().find(|monitor| monitor["focused"] == true)?;
+    focused["name"].as_str().map(str::to_owned)
+}
+
 /// Reads the outputs from Hyprland over its IPC socket (`j/monitors all`).
 pub async fn list() -> Result<cosmic_randr_shell::List, String> {
     let raw = hypr_ipc("j/monitors all".to_string())
@@ -473,6 +481,55 @@ fn write_shell_wallpaper_state(
     Ok(())
 }
 
+/// How the pictures that stand for a plain color are named.
+const COLOR_WALLPAPER: &str = "yuos-solid-";
+
+/// Asks the desktop shell, which keeps a picture for each display.
+async fn shell_wallpaper(arguments: &[&str]) -> Option<String> {
+    let output =
+        tokio::process::Command::new("/usr/lib/yuos/system-desktop/bin/yuos-desktop-shell")
+            .env_remove("YUOS_APP_GUI")
+            .args([
+                "ipc",
+                "-p",
+                "/usr/lib/yuos/system-desktop/resources/usr/share/yuos-desktop-shell/shell.qml",
+                "call",
+                "wallpaper",
+            ])
+            .args(arguments)
+            .output()
+            .await
+            .ok()?;
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+}
+
+/// The picture on a display, or `None` for a plain color.
+pub async fn wallpaper_on(display: &str) -> Option<PathBuf> {
+    let path = PathBuf::from(shell_wallpaper(&["getForDisplay", display]).await?);
+    let color = path
+        .file_name()?
+        .to_string_lossy()
+        .starts_with(COLOR_WALLPAPER);
+    (path.is_absolute() && !color).then_some(path)
+}
+
+/// Shows a picture on one display. An older shell only has one for the whole desktop, in `path.txt`.
+async fn show_wallpaper(
+    home: &std::path::Path,
+    display: Option<&str>,
+    picture: &std::path::Path,
+) -> std::io::Result<()> {
+    let picture = picture.to_string_lossy();
+    if let Some(display) = display {
+        let answer = shell_wallpaper(&["setForDisplay", display, &picture]).await;
+        if answer.as_deref() == Some("true") {
+            return Ok(());
+        }
+    }
+    write_shell_wallpaper_state(home, "path.txt", &format!("{picture}\n"))
+}
+
+/// Imports a picture and shows it on the display in use.
 pub fn set_wallpaper_file(path: &std::path::Path) -> color_eyre::Result<()> {
     use cosmic::cosmic_config::{ConfigGet, ConfigSet};
     use std::hash::{DefaultHasher, Hash, Hasher};
@@ -522,7 +579,13 @@ pub fn set_wallpaper_file(path: &std::path::Path) -> color_eyre::Result<()> {
     );
     background.set("all", entry)?;
     background.set("same-on-all", true)?;
-    write_shell_wallpaper_state(&home, "path.txt", &format!("{}\n", saved.display()))?;
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    runtime.block_on(async {
+        let display = focused_display().await;
+        show_wallpaper(&home, display.as_deref(), &saved).await
+    })?;
     Ok(())
 }
 
@@ -544,7 +607,10 @@ fn shell_wallpaper_path(home: &std::path::Path, selected_path: &std::path::Path)
     }
 }
 
-pub async fn sync_wallpaper_path(selected_path: PathBuf) -> std::io::Result<()> {
+pub async fn sync_wallpaper_path(
+    selected_path: PathBuf,
+    display: Option<String>,
+) -> std::io::Result<()> {
     let home = owner_home().ok_or_else(|| {
         std::io::Error::new(
             std::io::ErrorKind::NotFound,
@@ -552,17 +618,17 @@ pub async fn sync_wallpaper_path(selected_path: PathBuf) -> std::io::Result<()> 
         )
     })?;
     let target_in_shell = shell_wallpaper_path(&home, &selected_path);
-    if selected_path.is_file() && selected_path != target_in_shell {
+    // The default picture is the system's own file: already in place, and only root can write it.
+    if selected_path.is_file()
+        && selected_path != target_in_shell
+        && target_in_shell.starts_with(&home)
+    {
         if let Some(parent) = target_in_shell.parent() {
             std::fs::create_dir_all(parent)?;
         }
         std::fs::copy(&selected_path, &target_in_shell)?;
     }
-    write_shell_wallpaper_state(
-        &home,
-        "path.txt",
-        &format!("{}\n", target_in_shell.to_string_lossy()),
-    )
+    show_wallpaper(&home, display.as_deref(), &target_in_shell).await
 }
 
 /// Video wallpaper playback shared with the desktop shell: sound and per-video clip ranges in seconds.
@@ -606,7 +672,10 @@ impl VideoWallpaper {
     }
 }
 
-pub async fn sync_wallpaper_color(color: &yuos_settings_wallpaper::Color) {
+pub async fn sync_wallpaper_color(
+    color: &yuos_settings_wallpaper::Color,
+    display: Option<String>,
+) {
     let Some(home) = owner_home() else {
         return;
     };
@@ -628,17 +697,15 @@ pub async fn sync_wallpaper_color(color: &yuos_settings_wallpaper::Color) {
             ]
         }
     };
+    let [r, g, b] = rgb;
     let target_in_shell = home
-        .join(".local/share/yuos/apps/desktop-shell/desktop-shell/wallpapers/yuos-solid-wall.png");
+        .join(".local/share/yuos/apps/desktop-shell/desktop-shell/wallpapers")
+        .join(format!("{COLOR_WALLPAPER}{r:02x}{g:02x}{b:02x}.png"));
     if let Some(parent) = target_in_shell.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
     write_gradient_wallpaper(&target_in_shell, rgb, rgb, rgb);
-    if let Err(error) = write_shell_wallpaper_state(
-        &home,
-        "path.txt",
-        &format!("{}\n", target_in_shell.to_string_lossy()),
-    ) {
+    if let Err(error) = show_wallpaper(&home, display.as_deref(), &target_in_shell).await {
         tracing::error!(%error, "could not apply wallpaper color");
     }
 }

@@ -12,6 +12,7 @@ sys.path[:0] = [
 ]
 
 import ai_helpers  # noqa: E402
+import home  # noqa: E402
 import main  # noqa: E402
 import transport  # noqa: E402
 import worker  # noqa: E402
@@ -54,6 +55,22 @@ def _answer(request: dict) -> dict:
         return _tool(request["name"], request["input"])
     if action == "operation":
         return main.run(request["name"], request["arguments"])
+    if action == "message":
+        return main.message(request["id"])
+    if action == "overview":
+        return home.overview(request["accounts"])
+    if action == "briefing":
+        return home.briefing(request["accounts"], request["language"], make=request["make"])
+    if action == "finish_todo":
+        return home.finish_todo(request["accounts"], request["mail"], request["title"])
+    if action == "translated":
+        return home.translated(request["id"], request["language"])
+    if action == "sort_sender":
+        main.sort_sender(request["id"], request["category"])
+        return {}
+    if action == "settle":
+        main.settle(request["id"])
+        return {}
     if action == "contacts":
         return {"contacts": main.contacts()}
     if action == "system_accounts":

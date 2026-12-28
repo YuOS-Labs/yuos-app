@@ -1661,6 +1661,7 @@ impl SettingsApp {
         route!(power::battery::Battery);
         route!(system::lock_screen::LockScreen, desktop::widgets::Widgets);
         route!(accessibility::motion::Motion, accessibility::text_size::TextSize);
+        route!(applications::app_lock::AppLock);
         route!(sound::system_sounds::SystemSounds);
         route!(system::backup::Backup);
         route!(system::sharing::Sharing);

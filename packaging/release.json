@@ -161,8 +161,7 @@
     ],
     "terminal": [
       "bash",
-      "nodejs (>= 22)",
-      "ripgrep"
+      "openssh-client"
     ],
     "voice-memos": [
       "pipewire-bin"

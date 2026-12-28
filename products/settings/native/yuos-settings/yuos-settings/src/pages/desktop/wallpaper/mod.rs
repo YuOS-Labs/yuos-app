@@ -73,6 +73,7 @@ struct OutputName(String);
 pub struct InitUpdate {
     service_config: wallpaper::Config,
     displays: HashMap<String, (String, (u32, u32))>,
+    focused: Option<String>,
 }
 
 /// Messages for the wallpaper view.
@@ -118,8 +119,6 @@ pub enum Message {
     Output(segmented_button::Entity),
     /// Changes the rotation frequency of wallpaper images in slideshow mode.
     RotationFrequency(usize),
-    /// If set, all outputs will use the same wallpaper.
-    SameWallpaper(bool),
     /// Selects an background option from the list of selections in the view.
     Select(DefaultKey),
     /// Changes the slideshow parameter.
@@ -179,11 +178,6 @@ pub struct Page {
     /// Whether to show the tab_bar or not.
     show_tab_bar: bool,
 
-    /// The display that is currently being configured.
-    ///
-    /// If set to `None`, all displays will have the same wallpaper.
-    active_output: Option<String>,
-
     /// Configuration parameters used by the cosmic-bg service.
     wallpaper_service_config: wallpaper::Config,
 
@@ -218,9 +212,6 @@ pub struct Page {
 
     /// Stores custom colors, custom images, and all image data for every wallpaper.
     selection: Context,
-
-    /// When set, applys a config update after images are loaded.
-    update_config: Option<(usize, HashMap<String, (String, (u32, u32))>)>,
 
     /// Open video trim dialog.
     trim: Option<trim::Trim>,
@@ -273,11 +264,22 @@ impl page::Page<crate::pages::Message> for Page {
                     displays.insert(output.name, (output.model, output.physical));
                 }
             }
-            let (service_config, displays) = wallpaper::config(&context, displays).await;
+            let (mut service_config, displays) = wallpaper::config(&context, displays).await;
+            service_config.same_on_all = false;
+            for name in displays.keys() {
+                if let Some(path) = crate::display_settings::wallpaper_on(name).await {
+                    let source = Source::Path(path);
+                    match service_config.entry_mut(name) {
+                        Some(entry) => entry.source = source,
+                        None => service_config.backgrounds.push(Entry::new(name.clone(), source)),
+                    }
+                }
+            }
 
             crate::pages::Message::DesktopWallpaper(Message::Init(Box::new(InitUpdate {
                 service_config,
                 displays,
+                focused: crate::display_settings::focused_display().await,
             })))
         })
         .abortable();
@@ -363,7 +365,6 @@ impl Default for Page {
             on_enter_handle: None,
             context_view: None,
             show_tab_bar: false,
-            active_output: None,
             cached_display_handle: None,
             categories: {
                 let mut categories = dropdown::multi::model();
@@ -431,7 +432,6 @@ impl Default for Page {
                 .unwrap_or(0),
             selected_rotation,
             selection: Context::default(),
-            update_config: None,
             trim: None,
             video: crate::display_settings::VideoWallpaper::load(),
             select_after_add: None,
@@ -557,14 +557,18 @@ impl Page {
         ));
     }
 
+    /// The display being set up.
     fn config_output(&self) -> Option<&str> {
-        if self.wallpaper_service_config.same_on_all {
-            Some("all")
-        } else {
-            self.outputs
-                .active_data::<OutputName>()
-                .map(|name| name.0.as_str())
-        }
+        self.outputs
+            .active_data::<OutputName>()
+            .map(|name| name.0.as_str())
+    }
+
+    /// What that display shows.
+    fn active_entry(&self) -> &Entry {
+        self.config_output()
+            .and_then(|output| self.wallpaper_service_config.entry(output))
+            .unwrap_or(&self.wallpaper_service_config.default_background)
     }
 
     /// Applies the current settings to cosmic-bg.
@@ -572,18 +576,6 @@ impl Page {
         let Some(output) = self.config_output().map(String::from) else {
             return;
         };
-
-        if self.wallpaper_service_config.same_on_all {
-            self.wallpaper_service_config.backgrounds.clear();
-            self.wallpaper_service_config.outputs.clear();
-        } else if let Some(pos) = self
-            .wallpaper_service_config
-            .backgrounds
-            .iter()
-            .position(|entry| entry.output == output)
-        {
-            let _removed = self.wallpaper_service_config.backgrounds.swap_remove(pos);
-        }
 
         let entry = match self.selection.active {
             Choice::Slideshow => {
@@ -606,6 +598,9 @@ impl Page {
 
             Choice::Color(ref color) => Entry::new(output, wallpaper::Source::Color(color.clone())),
         };
+        self.wallpaper_service_config
+            .backgrounds
+            .retain(|old| old.output != entry.output);
 
         if let Ok(helper) = crate::owner_config::Config::new(cosmic_bg_config::NAME, 1)
             && let Err(error) =
@@ -661,11 +656,17 @@ impl Page {
             .map(|(id, _)| id)
     }
 
-    /// Updates configuration from the wallpaper service.
-    fn wallpaper_service_config_update(&mut self, displays: HashMap<String, (String, (u32, u32))>) {
-        let mut first = None;
+    /// Lists the displays and shows the one in use.
+    fn wallpaper_service_config_update(
+        &mut self,
+        displays: HashMap<String, (String, (u32, u32))>,
+        focused: Option<&str>,
+    ) {
+        let mut displays: Vec<_> = displays.into_iter().collect();
+        displays.sort();
+        let mut active = None;
         for (name, (model, _physical)) in displays {
-            let is_internal = "eDP-1" == name;
+            let in_use = focused == Some(name.as_str());
 
             let entity = self
                 .outputs
@@ -673,12 +674,12 @@ impl Page {
                 .text(crate::utils::display_name(&name, &model))
                 .data(OutputName(name));
 
-            if is_internal || first.is_none() {
-                first = Some(entity.id());
+            if in_use || active.is_none() {
+                active = Some(entity.id());
             }
         }
 
-        if let Some(id) = first {
+        if let Some(id) = active {
             self.outputs.activate(id);
         }
 
@@ -687,32 +688,28 @@ impl Page {
 
     /// Apply the selection for the active output.
     fn apply_active_selection(&mut self) {
-        if self.wallpaper_service_config.same_on_all
-            || self.wallpaper_service_config.backgrounds.is_empty()
-        {
-            let entry = self.wallpaper_service_config.default_background.clone();
+        let entry = self.active_entry().clone();
+        self.selection.active = Choice::default();
+        self.select_wallpaper_entry(&entry);
+    }
+
+    /// `selection.active` is empty until the picture of the display is loaded, and after
+    /// `change_folder`, which creates a fresh context.
+    fn restore_selection(&mut self) {
+        let missing = match self.selection.active {
+            Choice::Wallpaper(key) => !self.selection.paths.contains_key(key),
+            Choice::Color(ref color) => !self.selection.custom_colors.contains(color),
+            Choice::Slideshow => false,
+        };
+        if !missing {
+            return;
+        }
+        let entry = self.active_entry().clone();
+        if let Source::Color(ref color) = entry.source {
+            self.selection.add_custom_color(color.clone());
+            self.selection.active = Choice::Color(color.clone());
+        } else {
             self.select_wallpaper_entry(&entry);
-        } else if let Some(OutputName(output)) = self.outputs.active_data() {
-            let mut wallpapers = Vec::new();
-
-            std::mem::swap(
-                &mut self.wallpaper_service_config.backgrounds,
-                &mut wallpapers,
-            );
-
-            for wallpaper in &wallpapers {
-                if wallpaper.output == *output {
-                    self.active_output = Some(output.clone());
-                    self.select_wallpaper_entry(wallpaper);
-
-                    break;
-                }
-            }
-
-            std::mem::swap(
-                &mut self.wallpaper_service_config.backgrounds,
-                &mut wallpapers,
-            );
         }
     }
 
@@ -761,11 +758,6 @@ impl Page {
     /// Changes the output being configured
     pub fn change_output(&mut self, entity: segmented_button::Entity) {
         self.outputs.activate(entity);
-
-        if let Some(name) = self.outputs.data::<OutputName>(entity) {
-            self.active_output = Some(name.0.clone());
-        }
-
         self.apply_active_selection();
         self.cache_display_image();
     }
@@ -866,11 +858,11 @@ impl Page {
                             self.cached_display_handle = None;
                             self.selection.replace_active_custom(color.clone());
                             self.config_apply();
-                            let color_clone = color.clone();
+                            let display = self.config_output().map(str::to_owned);
                             return Task::batch(vec![
                                 ret,
                                 cosmic::Task::future(async move {
-                                    crate::display_settings::sync_wallpaper_color(&color_clone)
+                                    crate::display_settings::sync_wallpaper_color(&color, display)
                                         .await;
                                     crate::app::Message::None
                                 }),
@@ -925,16 +917,8 @@ impl Page {
                     }
                 }
 
-                // If an update was queued, apply it after all custom images have been added.
-                if let Some((mut remaining, displays)) = self.update_config.take() {
-                    remaining -= 1;
-                    if remaining == 0 {
-                        self.wallpaper_service_config_update(displays);
-                        self.config_apply();
-                    } else {
-                        self.update_config = Some((remaining, displays));
-                    }
-                }
+                self.restore_selection();
+                return Task::none();
             }
 
             Message::ImageAddDialog => {
@@ -968,8 +952,9 @@ impl Page {
                 self.selection.active = Choice::Color(color.clone());
                 self.cached_display_handle = None;
                 self.config_apply();
+                let display = self.config_output().map(str::to_owned);
                 return cosmic::Task::future(async move {
-                    crate::display_settings::sync_wallpaper_color(&color).await;
+                    crate::display_settings::sync_wallpaper_color(&color, display).await;
                     crate::app::Message::None
                 });
             }
@@ -1013,11 +998,6 @@ impl Page {
                 }
             }
 
-            Message::SameWallpaper(value) => {
-                self.wallpaper_service_config.same_on_all = value;
-                self.wallpaper_service_config.backgrounds.clear();
-            }
-
             Message::Select(id) if self.lock_screen() => {
                 if let Some(path) = self.selection.paths.get(id).cloned() {
                     self.select_lock_wallpaper(Some(path));
@@ -1029,8 +1009,11 @@ impl Page {
                 self.cache_display_image();
                 self.config_apply();
                 if let Some(path) = self.selection.paths.get(id).cloned() {
+                    let display = self.config_output().map(str::to_owned);
                     return cosmic::Task::future(async move {
-                        if let Err(error) = crate::display_settings::sync_wallpaper_path(path).await {
+                        if let Err(error) =
+                            crate::display_settings::sync_wallpaper_path(path, display).await
+                        {
                             tracing::error!(%error, "could not apply selected wallpaper");
                         }
                         crate::app::Message::None
@@ -1212,34 +1195,7 @@ impl Page {
                         ),
                     );
 
-                    // `selection.active` is usually empty because `change_folder` creates a fresh context.
-                    // This leads to blank previews in certain conditions when the program is restarted.
-                    let fix_active = match self.selection.active {
-                        Choice::Wallpaper(key) if !self.selection.paths.contains_key(key) => true,
-                        Choice::Color(ref color)
-                            if !self.selection.custom_colors.contains(color) =>
-                        {
-                            true
-                        }
-                        _ => false,
-                    };
-                    if fix_active {
-                        self.selection.active =
-                            match self.wallpaper_service_config.default_background.source {
-                                Source::Path(ref path) if !path.is_dir() => self
-                                    .selection
-                                    .paths
-                                    .iter()
-                                    .find(|(_key, listed)| is_same_picture(listed, path))
-                                    .map(|(key, _)| Choice::Wallpaper(key))
-                                    .unwrap_or_default(),
-                                Source::Path(_) => Choice::Slideshow,
-                                Source::Color(ref color) => {
-                                    self.selection.add_custom_color(color.clone());
-                                    Choice::Color(color.clone())
-                                }
-                            }
-                    }
+                    self.restore_selection();
                 }
                 WallpaperEvent::Loaded => self.cache_display_image(),
                 WallpaperEvent::Error(error) => {
@@ -1267,16 +1223,7 @@ impl Page {
                     }
                 }
 
-                // These will need to be loaded before applying the service config.
-                let custom_images = self.config.custom_images().len();
-
-                if custom_images == 0 {
-                    self.wallpaper_service_config_update(update.displays);
-                    self.config_apply();
-                } else {
-                    // Make note of how many images are to be loaded, with the display update for the service config.
-                    self.update_config = Some((custom_images, update.displays));
-                }
+                self.wallpaper_service_config_update(update.displays, update.focused.as_deref());
 
                 // Load preview images concurrently for each custom image stored in the on-disk config.
                 return cosmic::task::batch(
@@ -1313,6 +1260,9 @@ impl Page {
     fn select_wallpaper_entry(&mut self, entry: &wallpaper::Entry) {
         match entry.source {
             wallpaper::Source::Path(ref path) => {
+                if self.categories.selected == Some(Category::Colors) {
+                    self.categories.selected = Some(Category::Wallpapers);
+                }
                 if path.is_dir() {
                     self.selection.active = Choice::Slideshow;
                     self.cache_display_image();
@@ -1465,7 +1415,6 @@ impl Context {
 #[allow(clippy::too_many_lines)]
 pub fn settings() -> Section<crate::pages::Message> {
     crate::slab!(descriptions {
-        same_label = fl!("wallpaper", "same");
         follow_label = fl!("wallpaper", "follow");
         fit_label = fl!("wallpaper", "fit");
         transition_label = fl!("wallpaper-transition");
@@ -1537,7 +1486,7 @@ pub fn settings() -> Section<crate::pages::Message> {
                         ))
                         .into(),
                 );
-            } else if page.show_tab_bar && !page.wallpaper_service_config.same_on_all {
+            } else if page.show_tab_bar {
                 let element = crate::widget::segmented_model(&page.outputs, Message::Output)
                     .apply(cosmic::widget::container)
                     .center_x(Length::Fill);
@@ -1557,10 +1506,6 @@ pub fn settings() -> Section<crate::pages::Message> {
             if !lock_screen {
                 children.push({
                     let mut column = crate::widget::yuos_list_column()
-                        .add(settings::item::builder(&descriptions[same_label]).toggler(
-                            page.wallpaper_service_config.same_on_all,
-                            Message::SameWallpaper,
-                        ))
                         .add(settings::item(&descriptions[fit_label], wallpaper_fit))
                         .add(settings::item(
                             &descriptions[transition_label],

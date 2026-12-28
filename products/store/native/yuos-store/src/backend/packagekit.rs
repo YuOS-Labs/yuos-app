@@ -413,15 +413,28 @@ impl Backend for Packagekit {
             log::warn!("failed to list desktop entries in {:?}: {}", path, err);
             Vec::new()
         });
-        let installed_entry = desktop_files
-            .iter()
-            .find_map(|file| std::fs::read_to_string(file).ok());
+        let mut entries: Vec<_> = desktop_files
+            .into_iter()
+            .map(|file| {
+                let contents = std::fs::read_to_string(&file).ok();
+                (file, contents)
+            })
+            .collect();
+        // A package can ship helper entries beside its App (WeChat's WeChatAppEx); the App comes first.
+        entries.sort_by_key(|(_, contents)| {
+            contents.as_deref().is_some_and(|contents| {
+                ["NoDisplay", "Hidden"]
+                    .iter()
+                    .any(|key| desktop_entry_value(contents, key) == Some("true"))
+            })
+        });
+        let installed_entry = entries.iter().find_map(|(_, contents)| contents.as_ref());
         for package in packages.iter_mut() {
             let info = Arc::make_mut(&mut package.info);
             info.package_paths.push(path.to_string());
-            info.desktop_ids = desktop_files
+            info.desktop_ids = entries
                 .iter()
-                .filter_map(|file| file.rsplit('/').next().map(str::to_string))
+                .filter_map(|(file, _)| file.rsplit('/').next().map(str::to_string))
                 .collect();
             if let Some(entry) = &installed_entry {
                 if let Some(name) = desktop_entry_value(entry, "Name") {
