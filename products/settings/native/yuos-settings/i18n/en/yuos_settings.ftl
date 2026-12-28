@@ -1009,8 +1009,9 @@ installed-apps-loading = Loading apps…
 installed-apps-uninstall = Uninstall
 installed-apps-uninstalling = Uninstalling…
 installed-apps-confirm = Uninstall { $name }?
-installed-apps-confirm-body = { $name } and its files will be removed from this computer.
-installed-apps-also = This also removes: { $names }
+installed-apps-confirm-body = This removes { $name }. Your documents and app data are kept.
+installed-apps-also = These apps will also be removed: { $names }
+installed-apps-cannot-uninstall = Can't uninstall
 installed-apps-failed = Could not uninstall { $name }: { $reason }
 
 app-lock = App Lock
