@@ -59,7 +59,7 @@ pub struct DesktopApp {
 #[derive(Clone, Debug)]
 pub enum Message {
     Loaded(Vec<Row>),
-    Uninstall(usize),
+    Uninstall(Row),
     Confirm,
     Cancel,
     Removed(String, Result<(), String>),
@@ -80,7 +80,8 @@ impl From<Message> for crate::pages::Message {
 pub struct Page {
     entity: page::Entity,
     apps: Option<Vec<Row>>,
-    confirm: Option<usize>,
+    /// The row as it was chosen. The list can be reloaded while the dialog is open.
+    confirm: Option<Row>,
     busy: Option<String>,
     error: Option<String>,
 }
@@ -109,7 +110,7 @@ impl page::Page<crate::pages::Message> for Page {
     }
 
     fn dialog(&self) -> Option<crate::pages::Element<'_>> {
-        let app = self.apps.as_ref()?.get(self.confirm?)?;
+        let app = self.confirm.as_ref()?;
         let mut body = fl!("installed-apps-confirm-body", name = app.name.as_str());
         if !app.also.is_empty() {
             body.push_str("\n\n");
@@ -135,21 +136,18 @@ impl Page {
     pub fn update(&mut self, message: Message) -> Task<crate::Message> {
         match message {
             Message::Loaded(apps) => self.apps = Some(apps),
-            Message::Uninstall(index) => {
-                self.confirm = Some(index);
+            Message::Uninstall(app) => {
+                self.confirm = Some(app);
                 self.error = None;
                 return cosmic::task::message(crate::app::Message::Page(self.entity));
             }
             Message::Cancel => self.confirm = None,
             Message::Confirm => {
-                let Some(app) = self.confirm.take().and_then(|index| self.apps.as_ref()?.get(index).cloned()) else {
-                    return Task::none();
-                };
-                let Row {
+                let Some(Row {
                     name,
                     target: Some(target),
                     ..
-                } = app
+                }) = self.confirm.take()
                 else {
                     return Task::none();
                 };
@@ -219,7 +217,7 @@ fn list() -> Section<crate::pages::Message> {
                     .into();
             };
             let mut section = crate::widget::yuos_section();
-            for (index, app) in apps.iter().enumerate() {
+            for app in apps {
                 let mut label = widget::column::with_capacity(2)
                     .spacing(2)
                     .push(text::body(app.name.as_str()));
@@ -245,7 +243,7 @@ fn list() -> Section<crate::pages::Message> {
                 } else if app.removable() {
                     row = row.push(
                         crate::widget::standard_button(fl!("installed-apps-uninstall"))
-                            .on_press_maybe(page.busy.is_none().then(|| Message::Uninstall(index).into())),
+                            .on_press_maybe(page.busy.is_none().then(|| Message::Uninstall(app.clone()).into())),
                     );
                 }
                 section = section.add(row);

@@ -155,7 +155,7 @@ fn target(launchers: &[Launcher], index: usize) -> Option<String> {
 }
 
 /// The rows to show, in the order to show them: one per visible launcher,
-/// then one for each Yu OS App whose package has no launcher of its own.
+/// then one for each Yu OS App whose package has no launcher at all.
 pub fn rows(launchers: &[Launcher], apps: &[YuApp]) -> Vec<Row> {
     let mut entries: Vec<Entry<'_>> = Vec::with_capacity(launchers.len());
     for launcher in launchers {
@@ -181,8 +181,17 @@ pub fn rows(launchers: &[Launcher], apps: &[YuApp]) -> Vec<Row> {
         });
     }
     // A Yu OS App whose package already stands behind a row gets no row of its
-    // own; it is named where an uninstall would take it.
-    let managed: HashSet<String> = rows.iter().filter_map(|row| row.target.clone()).collect();
+    // own; it is named where an uninstall would take it. Neither does one whose
+    // package has a launcher that is not shown: hiding it was a choice.
+    let managed: HashSet<String> = rows
+        .iter()
+        .filter_map(|row| row.target.clone())
+        .chain(
+            launchers
+                .iter()
+                .filter_map(|launcher| launcher.package.clone()),
+        )
+        .collect();
     let mut covered: Vec<&YuApp> = Vec::new();
     for app in apps {
         if managed.contains(&app.package) {

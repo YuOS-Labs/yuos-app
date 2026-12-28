@@ -567,3 +567,12 @@ fn an_empty_request_asks_nothing() {
     assert!(answers.is_empty());
     assert!(removable(&[]).is_empty());
 }
+
+#[test]
+fn a_path_has_an_owner_only_if_one_package_owns_it() {
+    assert_eq!(sole_owner("editor"), Some("editor"));
+    assert_eq!(sole_owner("libc6:amd64, libc6:i386"), Some("libc6"));
+    assert_eq!(sole_owner("editor, viewer"), None);
+    assert_eq!(sole_owner("diversion by dash from"), None);
+    assert_eq!(sole_owner(""), None);
+}

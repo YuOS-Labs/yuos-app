@@ -39,7 +39,21 @@ fn snapshot_receipts() -> Vec<(String, String, Vec<PathBuf>)> {
         .collect()
 }
 
+/// The package in the list `dpkg-query -S` prints before a path, without its architecture.
+/// A path that several packages own has no single one to manage.
+fn sole_owner(packages: &str) -> Option<&str> {
+    if packages.starts_with("diversion") {
+        return None;
+    }
+    let mut names = packages
+        .split(", ")
+        .map(|package| package.split(':').next().unwrap_or_default().trim());
+    let first = names.next().filter(|name| !name.is_empty())?;
+    names.all(|name| name == first).then_some(first)
+}
+
 /// Package that installed each of `paths` (snapshot-installed Yu Apps or Debian packages).
+/// A path without an entry has no known owner, or more than one.
 pub fn owners(paths: &[PathBuf]) -> HashMap<PathBuf, String> {
     let mut map: HashMap<PathBuf, String> = Command::new("dpkg-query")
         .arg("-S")
@@ -51,9 +65,7 @@ pub fn owners(paths: &[PathBuf]) -> HashMap<PathBuf, String> {
                 .lines()
                 .filter_map(|line| {
                     let (packages, path) = line.split_once(": ")?;
-                    let package = packages.split(", ").next()?.split(':').next()?.trim();
-                    (!package.is_empty() && !packages.starts_with("diversion"))
-                        .then(|| (PathBuf::from(path), package.to_string()))
+                    Some((PathBuf::from(path), sole_owner(packages)?.to_string()))
                 })
                 .collect()
         })

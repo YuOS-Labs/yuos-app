@@ -280,3 +280,15 @@ fn each_refusal_has_its_own_sentence() {
         assert_eq!(row.removable(), sentence.is_none());
     }
 }
+
+#[test]
+fn hidden_yu_app_does_not_come_back_from_its_manifest() {
+    let mut hidden = desktop("notes.desktop", "", 0, None);
+    hidden.hidden = true;
+    let system = desktop("notes.desktop", "Notes", 1, Some("yuos-app-notes"));
+    let apps = [yu_app("notes", "Notes", "yuos-app-notes")];
+    assert!(rows(&[hidden, system.clone()], &apps).is_empty());
+    let mut quiet = system;
+    quiet.no_display = true;
+    assert!(rows(&[quiet], &apps).is_empty());
+}
