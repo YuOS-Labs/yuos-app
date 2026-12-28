@@ -7,7 +7,7 @@ mod visibility;
 
 use std::collections::HashMap;
 
-use rows::{Answer, Blocked, Launcher, Reason, YuApp, block, rows};
+use rows::{Answer, Launcher, YuApp, block, rows};
 use visibility::Scope;
 
 fn launcher(id: &str, name: &str, scope: Scope, rank: usize, package: Option<&str>) -> Launcher {
@@ -44,13 +44,6 @@ fn yu_app(id: &str, name: &str, package: &str) -> YuApp {
         id: id.to_string(),
         name: name.to_string(),
         package: package.to_string(),
-    }
-}
-
-fn refused(reason: Reason, required_by: &[&str]) -> Answer {
-    Answer::No {
-        reason,
-        required_by: required_by.iter().map(|name| name.to_string()).collect(),
     }
 }
 
@@ -224,60 +217,33 @@ fn unknown_owner_offers_no_uninstall() {
     block(&mut listed, &HashMap::new());
     let row = &listed[0];
     assert_eq!(row.target, None);
-    assert_eq!(row.blocked, None);
+    assert!(!row.blocked);
     assert!(!row.removable());
 }
 
 #[test]
-fn unanswered_target_is_unconfirmed() {
+fn unanswered_target_cannot_be_uninstalled() {
     let app = desktop("yes.desktop", "Yes", 0, Some("yes"));
     let mut listed = rows(&[app], &[]);
     block(&mut listed, &HashMap::new());
-    assert_eq!(listed[0].blocked, Some(Blocked::Unconfirmed));
+    assert!(listed[0].blocked);
     assert!(!listed[0].removable());
 }
 
 #[test]
-fn each_refusal_has_its_own_sentence() {
+fn only_a_yes_offers_uninstall() {
     let package = |name: &str| desktop(name, name, 0, Some(name));
-    let mut listed = rows(
-        &[
-            package("yes"),
-            package("component"),
-            package("essential"),
-            package("desktop"),
-            package("browser"),
-            package("unknown"),
-            package("absent"),
-        ],
-        &[],
-    );
+    let mut listed = rows(&[package("yes"), package("no"), package("unanswered")], &[]);
     block(
         &mut listed,
-        &answers(&[
-            ("yes", Answer::Yes),
-            ("component", refused(Reason::Component, &[])),
-            ("essential", refused(Reason::Essential, &[])),
-            ("desktop", refused(Reason::Required, &["desktop"])),
-            ("browser", refused(Reason::Required, &["yuos-app-browser"])),
-            ("unknown", refused(Reason::Unknown, &[])),
-            ("absent", refused(Reason::Absent, &[])),
-        ]),
+        &answers(&[("yes", Answer::Yes), ("no", Answer::No)]),
     );
-    let expected = [
-        ("absent", Some(Blocked::Unconfirmed)),
-        ("browser", Some(Blocked::System)),
-        ("component", Some(Blocked::System)),
-        ("desktop", Some(Blocked::Desktop)),
-        ("essential", Some(Blocked::System)),
-        ("unknown", Some(Blocked::Unconfirmed)),
-        ("yes", None),
-    ];
+    let expected = [("no", true), ("unanswered", true), ("yes", false)];
     assert_eq!(listed.len(), expected.len());
-    for (row, (name, sentence)) in listed.iter().zip(expected) {
+    for (row, (name, blocked)) in listed.iter().zip(expected) {
         assert_eq!(row.target.as_deref(), Some(name));
-        assert_eq!(row.blocked, sentence);
-        assert_eq!(row.removable(), sentence.is_none());
+        assert_eq!(row.blocked, blocked);
+        assert_eq!(row.removable(), !blocked);
     }
 }
 

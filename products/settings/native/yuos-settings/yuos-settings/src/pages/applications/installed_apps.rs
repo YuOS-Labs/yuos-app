@@ -17,7 +17,7 @@ use yuos_settings_page::{self as page, Content, Info, Section};
 use crate::localize::manifest_text;
 use crate::widget::text;
 
-use rows::{Answer, Blocked, Launcher, Row, YuApp};
+use rows::{Answer, Launcher, Row, YuApp};
 use visibility::Scope;
 
 // The broker's answer in the terms the list reads.
@@ -25,25 +25,7 @@ impl From<Removable> for Answer {
     fn from(removable: Removable) -> Self {
         match removable {
             Removable::Yes => Self::Yes,
-            Removable::No {
-                reason,
-                required_by,
-            } => Self::No {
-                reason: reason.into(),
-                required_by,
-            },
-        }
-    }
-}
-
-impl From<yuos_sdk::packages::Reason> for rows::Reason {
-    fn from(reason: yuos_sdk::packages::Reason) -> Self {
-        match reason {
-            yuos_sdk::packages::Reason::Component => Self::Component,
-            yuos_sdk::packages::Reason::Required => Self::Required,
-            yuos_sdk::packages::Reason::Essential => Self::Essential,
-            yuos_sdk::packages::Reason::Unknown => Self::Unknown,
-            yuos_sdk::packages::Reason::Absent => Self::Absent,
+            Removable::No { .. } => Self::No,
         }
     }
 }
@@ -218,19 +200,11 @@ fn list() -> Section<crate::pages::Message> {
             };
             let mut section = crate::widget::yuos_section();
             for app in apps {
-                let mut label = widget::column::with_capacity(2)
-                    .spacing(2)
-                    .push(text::body(app.name.as_str()));
-                if let Some(blocked) = app.blocked {
-                    label = label.push(
-                        text::caption(reason_text(blocked)).class(crate::theme::secondary_text()),
-                    );
-                }
                 let mut row = widget::row::with_capacity(3)
                     .spacing(12)
                     .align_y(Alignment::Center)
                     .push(app_icon(&app.icon, 28))
-                    .push(label.width(Length::Fill));
+                    .push(text::body(app.name.as_str()).width(Length::Fill));
                 if page
                     .busy
                     .as_deref()
@@ -238,6 +212,11 @@ fn list() -> Section<crate::pages::Message> {
                 {
                     row = row.push(
                         text::body(fl!("installed-apps-uninstalling"))
+                            .class(crate::theme::secondary_text()),
+                    );
+                } else if app.blocked {
+                    row = row.push(
+                        text::body(fl!("installed-apps-cannot-uninstall"))
                             .class(crate::theme::secondary_text()),
                     );
                 } else if app.removable() {
@@ -250,15 +229,6 @@ fn list() -> Section<crate::pages::Message> {
             }
             view.push(section).into()
         })
-}
-
-/// The one sentence a row shows where the broker refused an uninstall.
-fn reason_text(blocked: Blocked) -> String {
-    match blocked {
-        Blocked::Desktop => fl!("installed-apps-needed-by-desktop"),
-        Blocked::System => fl!("installed-apps-needed"),
-        Blocked::Unconfirmed => fl!("installed-apps-unconfirmed"),
-    }
 }
 
 const YUOS_APPS: &str = "/usr/lib/yuos/apps";

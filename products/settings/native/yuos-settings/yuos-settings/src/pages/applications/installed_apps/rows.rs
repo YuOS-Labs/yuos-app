@@ -17,30 +17,7 @@ const DESKTOP_PACKAGES: [&str; 2] = ["yuos-desktop", "yuos-desktop-ubuntu"];
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Answer {
     Yes,
-    No {
-        reason: Reason,
-        required_by: Vec<String>,
-    },
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Reason {
-    Component,
-    Required,
-    Essential,
-    Unknown,
-    Absent,
-}
-
-/// Why a row has no Uninstall button. Each is one sentence of its own.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Blocked {
-    /// The desktop component needs the package.
-    Desktop,
-    /// It is a system component, or another part of Yu OS needs it.
-    System,
-    /// The broker could not say.
-    Unconfirmed,
+    No,
 }
 
 /// One launcher as the page read it from disk.
@@ -81,14 +58,15 @@ pub struct Row {
     pub target: Option<String>,
     /// Other apps that an uninstall from this row takes with it.
     pub also: Vec<String>,
-    /// Why the row has no Uninstall button.
-    pub blocked: Option<Blocked>,
+    /// The broker refused, or did not answer: the row says it can't be
+    /// uninstalled in place of the button.
+    pub blocked: bool,
 }
 
 impl Row {
     /// Whether the row offers an Uninstall button.
     pub fn removable(&self) -> bool {
-        self.blocked.is_none() && self.target.is_some()
+        !self.blocked && self.target.is_some()
     }
 }
 
@@ -97,30 +75,6 @@ impl Launcher {
     /// stands in front of it: same scope, same desktop ID, lower rank.
     fn masks(&self, other: &Launcher) -> bool {
         self.scope == other.scope && self.desktop_id == other.desktop_id && self.rank < other.rank
-    }
-}
-
-impl Answer {
-    /// `None` when the package may be removed, otherwise the one reason a row
-    /// shows.
-    fn blocked(&self) -> Option<Blocked> {
-        match self {
-            Answer::Yes => None,
-            Answer::No {
-                reason,
-                required_by,
-            } => Some(reason_of(reason, required_by)),
-        }
-    }
-}
-
-/// The one sentence a row shows for a refusal. `desktop` in `required_by` is
-/// the desktop component.
-fn reason_of(reason: &Reason, required_by: &[String]) -> Blocked {
-    match reason {
-        Reason::Unknown | Reason::Absent => Blocked::Unconfirmed,
-        Reason::Required if required_by.iter().any(|name| name == "desktop") => Blocked::Desktop,
-        _ => Blocked::System,
     }
 }
 
@@ -177,7 +131,7 @@ pub fn rows(launchers: &[Launcher], apps: &[YuApp]) -> Vec<Row> {
             icon: launcher.icon.clone(),
             target: target(launchers, index),
             also: Vec::new(),
-            blocked: None,
+            blocked: false,
         });
     }
     // A Yu OS App whose package already stands behind a row gets no row of its
@@ -203,7 +157,7 @@ pub fn rows(launchers: &[Launcher], apps: &[YuApp]) -> Vec<Row> {
                 icon: "application-x-executable".to_string(),
                 target: Some(app.package.clone()),
                 also: Vec::new(),
-                blocked: None,
+                blocked: false,
             });
         }
     }
@@ -239,16 +193,13 @@ pub fn rows(launchers: &[Launcher], apps: &[YuApp]) -> Vec<Row> {
     rows
 }
 
-/// Records why each row the broker refused has no Uninstall button. A target
-/// the broker did not answer about counts as unconfirmed.
+/// Marks each row the broker refused. A target the broker did not answer
+/// about counts as refused.
 pub fn block(rows: &mut [Row], answers: &HashMap<String, Answer>) {
     for row in rows {
-        row.blocked = match row.target.as_deref() {
-            None => None,
-            Some(target) => match answers.get(target) {
-                Some(answer) => answer.blocked(),
-                None => Some(Blocked::Unconfirmed),
-            },
-        };
+        row.blocked = row
+            .target
+            .as_deref()
+            .is_some_and(|target| answers.get(target) != Some(&Answer::Yes));
     }
 }

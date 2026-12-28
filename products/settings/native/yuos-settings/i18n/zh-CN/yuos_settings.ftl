@@ -1000,9 +1000,7 @@ installed-apps-uninstalling = 正在卸载…
 installed-apps-confirm = 要卸载“{ $name }”吗？
 installed-apps-confirm-body = 将移除“{ $name }”。你的文稿和 App 数据会保留。
 installed-apps-also = 以下 App 也会移除：{ $names }
-installed-apps-needed-by-desktop = Yu OS 桌面需要此 App，因此不能卸载。
-installed-apps-needed = Yu OS 需要此 App，因此不能卸载。
-installed-apps-unconfirmed = 暂时无法确认能否卸载此 App。
+installed-apps-cannot-uninstall = 不能卸载
 installed-apps-failed = 无法卸载“{ $name }”：{ $reason }
 
 app-lock = App 锁
