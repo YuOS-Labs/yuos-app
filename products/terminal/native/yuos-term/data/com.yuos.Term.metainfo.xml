@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.yuos.Term</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <project_group>Yu OS</project_group>
+  <developer_name>Yu OS</developer_name>
+  <url type="homepage">https://github.com/YuOS-Labs/yuos-app/tree/main/products/terminal</url>
+  <url type="bugtracker">https://github.com/YuOS-Labs/yuos-app/issues</url>
+  <name>Terminal</name>
+  <summary>Terminal emulator for Yu OS</summary>
+  <description>
+    <p>Terminal emulator for Yu OS</p>
+    <p xml:lang="zh_CN">Yu OS 的终端模拟器</p>
+  </description>
+  <keywords>
+    <keyword>Command</keyword>
+    <keyword>Shell</keyword>
+    <keyword>Terminal</keyword>
+    <keyword>CLI</keyword>
+  </keywords>
+  <launchable type="desktop-id">com.yuos.Term.desktop</launchable>
+  <icon type="stock">com.yuos.Term</icon>
+  <provides>
+    <id>com.yuos.Application</id>
+    <binaries>
+      <binary>yuos-term</binary>
+    </binaries>
+  </provides>
+</component>

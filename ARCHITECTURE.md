@@ -357,10 +357,9 @@ App entrypoint or transaction identity. Native UI ref reads/data cleanup use
 OS policy and snapshots; fixed Store activation uses its existing proc.spawn
 grant. Interactive Flatpak/PackageKit backends and human policies are unchanged;
 their catalogs/data are not consolidated with MCP by this source relocation.
-Terminal uses
-the shared toolkit with its original file-chooser and renderer graph. Native MCP
+Terminal is ATerm, built from a pinned commit of its own repository. Native MCP
 embeds the canonical Terminal command library for bounded run/PATH lookup;
-native launch and UI snapshots go through controlled OS services, not Apps.
+native launch goes through controlled OS services, not Apps.
 Terminal PTYs and the `exec.*` MCP tools retain separate process flows under
 the single `yuos-term` identity; caller metadata never substitutes the worker's
 authenticated broker session.

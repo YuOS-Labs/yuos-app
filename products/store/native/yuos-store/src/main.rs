@@ -324,7 +324,7 @@ pub enum Message {
     MaybeExit,
     #[cfg(feature = "notify")]
     Notification(Arc<Mutex<notify_rust::NotificationHandle>>),
-    OpenDesktopId(String),
+    OpenDesktopId(Vec<String>),
     OpenYuApp(String),
     PackageIntentPoll,
     Operation(OperationKind, BackendName, AppId, Arc<AppInfo>),
@@ -539,7 +539,7 @@ impl App {
     }
 
     #[cfg(feature = "desktop")]
-    fn open_desktop_id(&self, desktop_id: String) {
+    fn open_desktop_id(&self, desktop_ids: Vec<String>) {
         #[derive(Debug, Clone, Copy)]
         pub enum GpuPreference {
             Default,
@@ -560,7 +560,6 @@ impl App {
         }
 
         tokio::task::spawn_blocking(move || {
-            let desktop_id = desktop_id.strip_suffix(".desktop").unwrap_or(&desktop_id);
             let locales = localize::desktop_languages();
             let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
             let paths = fde::default_paths().chain([
@@ -573,8 +572,16 @@ impl App {
                 .filter_map(Result::ok)
                 .collect::<Vec<_>>();
 
-            let appid = fde::unicase::Ascii::new(desktop_id);
-            if let Some(desktop_entry) = fde::find_app_by_id(&desktop_entries, appid) {
+            // A package can install helper entries (NoDisplay) next to its App; open the App.
+            let found: Vec<_> = desktop_ids
+                .iter()
+                .filter_map(|id| {
+                    let id = id.strip_suffix(".desktop").unwrap_or(id);
+                    fde::find_app_by_id(&desktop_entries, fde::unicase::Ascii::new(id))
+                })
+                .collect();
+            let shown = found.iter().find(|entry| !entry.no_display() && !entry.hidden());
+            if let Some(desktop_entry) = shown.or(found.first()) {
                 if let Some(exec) = desktop_entry.exec().map(String::from) {
                     let appid = desktop_entry.appid.clone();
                     let gpu_pref = if desktop_entry.prefers_non_default_gpu() {

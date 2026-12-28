@@ -6657,7 +6657,10 @@ impl Application for App {
                                         .into_values()
                                         .next()
                                         .ok_or_else(|| fl!("uninstall-app-unknown"))?;
-                                    if yuos_sdk::packages::removable(&[package.clone()]).is_empty() {
+                                    let answer =
+                                        yuos_sdk::packages::removable(&[package.clone()])
+                                            .remove(&package);
+                                    if answer != Some(yuos_sdk::packages::Removable::Yes) {
                                         return Err(fl!("uninstall-app-protected"));
                                     }
                                     yuos_sdk::packages::remove(&[package])

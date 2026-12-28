@@ -17,6 +17,7 @@ use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
 
 use crate::pages;
+use crate::pages::applications::installed_apps::app_icon;
 use crate::shell_config;
 use crate::widget::text;
 
@@ -37,6 +38,13 @@ pub enum Row {
         label: String,
         value: bool,
         set: Arc<dyn Fn(bool) -> Result<(), String> + Send + Sync>,
+    },
+    /// An App with its icon and a switch, which can't be changed without `set`.
+    App {
+        icon: String,
+        label: String,
+        value: bool,
+        set: Option<Arc<dyn Fn(bool) -> Result<(), String> + Send + Sync>>,
     },
     Choice {
         label: String,
@@ -236,7 +244,7 @@ impl<S: Spec> Page<S> {
     pub fn update(&mut self, message: Message) -> Task<pages::Message> {
         let run: Run = match message {
             Message::Toggle(index, value) => match self.rows.get(index) {
-                Some(Row::Toggle { set, .. }) => {
+                Some(Row::Toggle { set, .. } | Row::App { set: Some(set), .. }) => {
                     let set = set.clone();
                     Arc::new(move || set(value).map(|()| String::new()))
                 }
@@ -355,6 +363,16 @@ impl<S: Spec> Page<S> {
                 Row::Toggle { label, value, .. } => group.add(
                     item(label).toggler(*value, move |value| Message::Toggle(index, value)),
                 ),
+                Row::App {
+                    icon,
+                    label,
+                    value,
+                    set,
+                } => group.add(item(label).icon(app_icon(icon, 28)).toggler_maybe(
+                    *value,
+                    set.is_some()
+                        .then_some(move |value| Message::Toggle(index, value)),
+                )),
                 Row::Choice {
                     label,
                     options,

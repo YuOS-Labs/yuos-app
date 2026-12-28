@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import lzma
 import os
 from pathlib import Path
 import re
@@ -274,6 +275,29 @@ def native_payload(root, entry):
     return scan_native_payload(root, entry["package"], host, binary_root, resource_roots)
 
 
+def strip(path):
+    """Strip an ELF file but keep its function names, compressed as MiniDebugInfo.
+
+    systemd-coredump reads them, so a crash record says where the program failed.
+    """
+    def symbols(*options):
+        listing = run(["nm", "--format=posix", "--defined-only", *options, path]).stdout.decode()
+        return re.findall(r"^(\S+) ([A-Za-z]) ", listing, re.MULTILINE)
+
+    exported = {name for name, _ in symbols("--dynamic")}
+    functions = {name for name, kind in symbols() if kind in "Tt"} - exported
+    with tempfile.TemporaryDirectory() as work:
+        keep, debug, names, section = (Path(work) / name for name in ("keep", "debug", "names", "section"))
+        if functions:
+            keep.write_text("\n".join(sorted(functions)) + "\n")
+            run(["objcopy", "--only-keep-debug", path, debug])
+            run(["objcopy", "--strip-all", f"--keep-symbols={keep}", debug, names])
+            section.write_bytes(lzma.compress(names.read_bytes()))
+        run(["strip", "--strip-unneeded", path])
+        if functions:
+            run(["objcopy", f"--add-section=.gnu_debugdata={section}", path])
+
+
 def scan_native_payload(root, package, architecture, binary_root, resource_roots):
     primary_candidates = [
         path for path in sorted(binary_root.rglob("*"))
@@ -284,7 +308,7 @@ def scan_native_payload(root, package, architecture, binary_root, resource_roots
 
     def process_primary(path):
         native_apps.validate_elf(path, architecture)
-        run(["strip", "--strip-unneeded", path])
+        strip(path)
         return path
 
     resource_candidates = []
@@ -297,7 +321,7 @@ def scan_native_payload(root, package, architecture, binary_root, resource_roots
                     resource_candidates.append(path)
 
     def process_resource_elf(path):
-        run(["strip", "--strip-unneeded", path])
+        strip(path)
         shlibs = []
         for line in run(["objdump", "-p", path]).stdout.decode().splitlines():
             soname = re.fullmatch(r"\s+SONAME\s+([a-zA-Z0-9_+-]+)\.so\.(\d+(?:\.\d+)*)", line)

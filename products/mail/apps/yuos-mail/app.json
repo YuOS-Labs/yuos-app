@@ -481,6 +481,21 @@
           "required": false,
           "default": false,
           "binding": "flag"
+        },
+        {
+          "name": "category",
+          "kind": "name",
+          "label": {
+            "en": "Only this kind of inbox mail: personal is what the inbox shows, notice comes from machines, newsletter from lists",
+            "zh-CN": "只列出收件箱中的这类邮件：personal 是收件箱主列表，notice 是系统通知，newsletter 是订阅"
+          },
+          "required": false,
+          "choices": [
+            "personal",
+            "notice",
+            "newsletter"
+          ],
+          "binding": "flag"
         }
       ],
       "effects": [
@@ -2509,6 +2524,20 @@
             },
             "required": false,
             "default": false
+          },
+          {
+            "name": "category",
+            "kind": "name",
+            "label": {
+              "en": "Only this kind of inbox mail: personal is what the inbox shows, notice comes from machines, newsletter from lists",
+              "zh-CN": "只列出收件箱中的这类邮件：personal 是收件箱主列表，notice 是系统通知，newsletter 是订阅"
+            },
+            "required": false,
+            "choices": [
+              "personal",
+              "notice",
+              "newsletter"
+            ]
           }
         ],
         "effects": [

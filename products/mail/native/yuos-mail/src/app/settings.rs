@@ -1,26 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Settings of an account: identity, rules for arriving mail, and PGP keys.
+//! Settings: how the window behaves, the accounts, rules for arriving mail, and PGP keys.
 
 use super::view::{
-    avatar, bare_field, folder_icon, folder_label, label, menu, menu_item, one_line, scroll_within,
-    segments, strong,
+    avatar, bare_field, folder_icon, folder_label, label, menu, menu_item, one_line, overlay,
+    scroll, segments, strong,
 };
 use super::{MailApp, Menu, Message};
 use crate::backend::{self, Account, Folder, Key, Rule};
+use crate::prefs::Prefs;
 use crate::{fl, glass, icons};
 use cosmic::app::Task;
 use cosmic::iced::alignment::Horizontal;
-use cosmic::iced::widget::{Column, Row, column, container, row, text_editor};
+use cosmic::iced::widget::{Column, Row, column, container, row, stack, text_editor};
 use cosmic::iced::{Alignment, Length};
-use cosmic::widget::button;
 use cosmic::widget::popover::{Position, popover};
+use cosmic::widget::{Id, button, toggler};
 use cosmic::{Element, action, theme};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
     #[default]
     General,
+    Accounts,
+    /// One of the accounts.
+    Account,
     Rules,
     Keys,
 }
@@ -50,8 +54,13 @@ pub struct AccountForm {
 
 #[derive(Clone, Debug)]
 pub enum Change {
+    Start,
+    /// Show an account.
     Open(String),
+    /// Work on the rules or keys of another account.
+    Choose(String),
     Show(Tab),
+    Prefs(Prefs),
     Name(String),
     Signature(text_editor::Action),
     Alias(String),
@@ -125,33 +134,62 @@ impl AccountForm {
 
 impl MailApp {
     pub(super) fn change_settings(&mut self, change: Change) -> Task<Message> {
-        if let Change::Open(id) = change {
-            self.menu = None;
-            let Some(account) = self.account(&id).cloned() else {
-                return Task::none();
-            };
-            self.account_form = Some(AccountForm {
-                name: account.name.clone(),
-                signature: text_editor::Content::with_text(&account.signature),
-                aliases: account.aliases.clone(),
-                account,
-                ..AccountForm::default()
-            });
-            return Task::batch([
-                ask(backend::folders(id.clone()), Change::Folders),
-                ask(backend::rules(id), Change::Rules),
-                ask(backend::keys(), Change::Keys),
-            ]);
+        match change {
+            Change::Start => {
+                let first = self.own_accounts().next().map(|account| account.id.clone());
+                return self.open_settings(first, Tab::General);
+            }
+            Change::Open(id) => return self.open_settings(Some(id), Tab::Account),
+            Change::Choose(id) => {
+                let tab = self.account_form.as_ref().map(|form| form.tab);
+                return self.open_settings(Some(id), tab.unwrap_or_default());
+            }
+            Change::Prefs(prefs) => {
+                let sorted = prefs.aside != self.prefs.aside;
+                self.prefs = prefs;
+                self.prefs.save();
+                return if sorted {
+                    self.reload_folders()
+                } else {
+                    Task::none()
+                };
+            }
+            change => self.change_form(change),
         }
+    }
+
+    fn open_settings(&mut self, account: Option<String>, tab: Tab) -> Task<Message> {
+        self.menu = None;
+        let Some(account) = account.and_then(|id| self.account(&id).cloned()) else {
+            return Task::none();
+        };
+        let id = account.id.clone();
+        self.account_form = Some(AccountForm {
+            tab,
+            name: account.name.clone(),
+            signature: text_editor::Content::with_text(&account.signature),
+            aliases: account.aliases.clone(),
+            account,
+            ..AccountForm::default()
+        });
+        Task::batch([
+            ask(backend::folders(id.clone()), Change::Folders),
+            ask(backend::rules(id), Change::Rules),
+            ask(backend::keys(), Change::Keys),
+        ])
+    }
+
+    fn change_form(&mut self, change: Change) -> Task<Message> {
         let only_account = self.accounts.len() == 1;
         let Some(form) = &mut self.account_form else {
             return Task::none();
         };
         let id = form.account.id.clone();
         match change {
-            Change::Open(_) => {}
+            Change::Start | Change::Open(_) | Change::Choose(_) | Change::Prefs(_) => {}
             Change::Show(tab) => {
                 form.tab = tab;
+                form.removing = false;
                 form.error = None;
             }
             Change::Name(name) => form.name = name,
@@ -186,7 +224,11 @@ impl MailApp {
             }
             Change::Saved(result) => {
                 if form.settle(result).is_some() {
-                    self.account_form = None;
+                    form.tab = Tab::Accounts;
+                    form.password.clear();
+                    if form.removing {
+                        self.account_form = None;
+                    }
                     return self.reload_accounts(None);
                 }
             }
@@ -272,33 +314,216 @@ impl MailApp {
         Task::none()
     }
 
-    pub(super) fn account_settings<'a>(&'a self, form: &'a AccountForm) -> Element<'a, Message> {
+    pub(super) fn settings_window<'a>(&'a self, form: &'a AccountForm) -> Element<'a, Message> {
+        let place = |icon: &'static [u8], name: String, tab: Tab| {
+            let here = form.tab == tab || (form.tab == Tab::Account && tab == Tab::Accounts);
+            button::custom(
+                row![
+                    icons::line(icon, 16).class(glass::muted_icon()),
+                    one_line(label(name, 13.5))
+                ]
+                .spacing(10)
+                .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .padding([7, 10])
+            .class(glass::item(here))
+            .on_press(settings(Change::Show(tab)))
+        };
+        let places = column![
+            container(strong(fl!("settings"), 15.0)).padding([4, 10, 12, 10]),
+            place(icons::SETTINGS, fl!("tab-general"), Tab::General),
+            place(icons::PERSON, fl!("tab-accounts"), Tab::Accounts),
+            place(icons::FILTER, fl!("tab-rules"), Tab::Rules),
+            place(icons::KEY, fl!("tab-keys"), Tab::Keys),
+        ]
+        .spacing(2);
+
         let page = match form.tab {
-            Tab::General => general(form),
+            Tab::General => self.general(),
+            Tab::Accounts => self.account_list(),
+            Tab::Account => account(form),
             Tab::Rules => self.rules(form),
             Tab::Keys => keys(form),
         };
-        let tab = |tab: Tab| settings(Change::Show(tab));
-        let mut content = column![
-            container(avatar(&form.account.name, &form.account.email, 56.0)).center_x(Length::Fill),
-            centered(form.account.email.clone(), 14.0),
-            container(segments(
-                vec![
-                    (fl!("tab-general"), tab(Tab::General)),
-                    (fl!("tab-rules"), tab(Tab::Rules)),
-                    (fl!("tab-keys"), tab(Tab::Keys)),
-                ],
-                form.tab as usize,
-            ))
-            .center_x(Length::Fill),
-            // The same height on every tab, so the tabs stay under the pointer.
-            container(scroll_within(page, 400.0)).height(Length::Fixed(400.0)),
-        ]
-        .spacing(14);
+        let mut content = Column::new().spacing(14);
+        if matches!(form.tab, Tab::Rules | Tab::Keys) {
+            content = content.push_maybe(self.account_choice(form));
+        }
+        content = content.push(page);
         if let Some(error) = &form.error {
             content = content.push(centered(error.clone(), 13.0).class(glass::danger()));
         }
-        self.dialog(content.into())
+        let close = container(
+            button::custom(icons::line(icons::CLOSE, 16))
+                .padding(7)
+                .class(glass::ghost(false))
+                .on_press(Message::CloseDialog),
+        )
+        .width(Length::Fill)
+        .align_x(Horizontal::Right)
+        .padding(12);
+        overlay(
+            container(row![
+                container(places)
+                    .width(Length::Fixed(176.0))
+                    .padding([18, 10]),
+                glass::v_hairline(),
+                stack![
+                    container(scroll(
+                        Id::new("settings"),
+                        container(content).padding([52, 36, 28, 36]),
+                    ))
+                    .width(Length::Fill)
+                    .height(Length::Fill),
+                    close,
+                ],
+            ])
+            .max_width(680.0)
+            .max_height(500.0)
+            .class(theme::Container::custom(glass::dialog)),
+            Message::CloseDialog,
+        )
+    }
+
+    /// How the window behaves.
+    fn general(&self) -> Column<'_, Message, cosmic::Theme> {
+        let prefs = self.prefs;
+        let set = |prefs: Prefs| settings(Change::Prefs(prefs));
+        let choice = |name: String, control: Element<'static, Message>| -> Element<'_, Message> {
+            row![label(name, 13.5).width(Length::Fill), control]
+                .spacing(16)
+                .padding([0, 12, 0, 16])
+                .height(Length::Fixed(48.0))
+                .align_y(Alignment::Center)
+                .into()
+        };
+        let times = [0, 5, 10, 30];
+        column![group([
+            choice(
+                fl!("opens-with"),
+                segments(
+                    vec![
+                        (
+                            fl!("home"),
+                            set(Prefs {
+                                home: true,
+                                ..prefs
+                            })
+                        ),
+                        (
+                            fl!("folder-inbox"),
+                            set(Prefs {
+                                home: false,
+                                ..prefs
+                            })
+                        ),
+                    ],
+                    usize::from(!prefs.home),
+                ),
+            ),
+            choice(
+                fl!("auto-briefing"),
+                toggler(prefs.briefing)
+                    .on_toggle(move |briefing| set(Prefs { briefing, ..prefs }))
+                    .into(),
+            ),
+            choice(
+                fl!("aside-mail"),
+                toggler(prefs.aside)
+                    .on_toggle(move |aside| set(Prefs { aside, ..prefs }))
+                    .into(),
+            ),
+            choice(
+                fl!("undo-send"),
+                segments(
+                    times
+                        .iter()
+                        .map(|&seconds: &i64| {
+                            let name = if seconds == 0 {
+                                fl!("off")
+                            } else {
+                                fl!("seconds", count = seconds)
+                            };
+                            (
+                                name,
+                                set(Prefs {
+                                    regret: seconds,
+                                    ..prefs
+                                }),
+                            )
+                        })
+                        .collect(),
+                    times
+                        .iter()
+                        .position(|seconds| *seconds == prefs.regret)
+                        .unwrap_or(2),
+                ),
+            ),
+        ])]
+    }
+
+    fn account_list(&self) -> Column<'_, Message, cosmic::Theme> {
+        let accounts = self.own_accounts().map(|account| {
+            button::custom(
+                row![
+                    avatar(&account.name, &account.email, 32.0),
+                    column![
+                        one_line(strong(account.name.as_str(), 13.5)),
+                        one_line(label(account.email.as_str(), 12.5).class(glass::muted())),
+                    ]
+                    .width(Length::Fill),
+                    icons::line(icons::CHEVRON_RIGHT, 15).class(glass::faint_icon()),
+                ]
+                .spacing(12)
+                .align_y(Alignment::Center),
+            )
+            .width(Length::Fill)
+            .padding([10, 12, 10, 16])
+            .class(glass::item(false))
+            .on_press(settings(Change::Open(account.id.clone())))
+            .into()
+        });
+        column![
+            group(accounts),
+            wide(fl!("add-account"), Some(Message::OpenAddAccount)),
+        ]
+        .spacing(14)
+    }
+
+    /// Whose rules or keys these are, when there is more than one account.
+    fn account_choice<'a>(&'a self, form: &'a AccountForm) -> Option<Element<'a, Message>> {
+        if self.own_accounts().count() < 2 {
+            return None;
+        }
+        let open = self.menu == Some(Menu::SettingsAccount);
+        let anchor = popover(
+            button::custom(
+                row![
+                    avatar(&form.account.name, &form.account.email, 22.0),
+                    label(form.account.email.as_str(), 13.5),
+                    icons::line(icons::CHEVRON_DOWN, 14).class(glass::faint_icon()),
+                ]
+                .spacing(8)
+                .align_y(Alignment::Center),
+            )
+            .padding([5, 8])
+            .class(glass::item(open))
+            .on_press(Message::ToggleMenu(Menu::SettingsAccount)),
+        )
+        .position(Position::Bottom)
+        .on_close(Message::CloseMenus);
+        if !open {
+            return Some(anchor.into());
+        }
+        let items = self.own_accounts().fold(Column::new(), |items, account| {
+            items.push(menu_item(
+                None,
+                account.email.clone(),
+                settings(Change::Choose(account.id.clone())),
+            ))
+        });
+        Some(anchor.popup(menu(items, 264.0)).into())
     }
 
     fn rules<'a>(&'a self, form: &'a AccountForm) -> Column<'a, Message, cosmic::Theme> {
@@ -447,7 +672,8 @@ fn wide<'a>(name: String, message: Option<Message>) -> Element<'a, Message> {
         .into()
 }
 
-fn general(form: &AccountForm) -> Column<'_, Message, cosmic::Theme> {
+/// One account: who writes, and the ways to sign in or leave.
+fn account(form: &AccountForm) -> Column<'_, Message, cosmic::Theme> {
     let mut identity: Vec<Element<'_, Message>> = vec![
         bare_field(fl!("display-name"), &form.name)
             .on_input(|text| settings(Change::Name(text)))
@@ -482,6 +708,15 @@ fn general(form: &AccountForm) -> Column<'_, Message, cosmic::Theme> {
             .on_submit(|_| settings(Change::AddAlias))
             .into()]);
     column![
+        row![
+            button::custom(icons::line(icons::BACK, 16))
+                .padding(7)
+                .class(glass::ghost(false))
+                .on_press(settings(Change::Show(Tab::Accounts))),
+            one_line(strong(form.account.email.as_str(), 14.0)),
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
         group(identity),
         group(aliases),
         wide(fl!("save"), (!form.busy).then_some(settings(Change::Save))),

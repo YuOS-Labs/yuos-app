@@ -98,5 +98,7 @@
   "this message offers no way to unsubscribe": "这封邮件没有提供退订方式。",
   "this sender cannot be blocked": "无法屏蔽此发件人。",
   "{address} already has a PGP key": "{address} 已有 PGP 密钥。",
-  "{address} is not an address of this account": "{address} 不是此账户的地址。"
+  "{address} is not an address of this account": "{address} 不是此账户的地址。",
+  "Code {code}": "验证码 {code}",
+  "The AI answer was not complete. Try again.": "AI 的回答不完整，请重试。"
 }

@@ -292,15 +292,14 @@ impl App {
         } else if busy {
             // The unresolved request's status below is the only action
         } else if is_installed {
-            //TODO: what if there are multiple desktop IDs?
-            if let Some(desktop_id) = selected_info.desktop_ids.first() {
+            if !selected_info.desktop_ids.is_empty() {
                 if selected_info.provides.contains(&applet_provide) {
                     buttons.push(
                         crate::glass::pill_button(fl!("place-on-desktop"), primary, Some(Message::DialogPage(DialogPage::Place(selected_id.clone())))),
                     );
                 } else {
                     buttons.push(
-                        crate::glass::pill_button(fl!("open"), primary, Some(Message::OpenDesktopId(desktop_id.clone()))),
+                        crate::glass::pill_button(fl!("open"), primary, Some(Message::OpenDesktopId(selected_info.desktop_ids.clone()))),
                     );
                 }
             }
@@ -457,7 +456,9 @@ impl App {
             );
         }
         if self.is_installed(result.backend_name, &result.id, &result.info) {
-            let desktop_id = result.info.desktop_ids.first()?;
+            if result.info.desktop_ids.is_empty() {
+                return None;
+            }
             let applet = result
                 .info
                 .provides
@@ -472,7 +473,7 @@ impl App {
                 crate::glass::pill_button(
                     fl!("open"),
                     Pill::Accent,
-                    Some(Message::OpenDesktopId(desktop_id.clone())),
+                    Some(Message::OpenDesktopId(result.info.desktop_ids.clone())),
                 )
             })
         } else {
@@ -610,11 +611,11 @@ impl App {
                             .info
                             .desktop_ids
                             .first()
-                            .map(|desktop_id| {
+                            .map(|_| {
                                 crate::glass::pill_button(
                                     fl!("open"),
                                     Pill::Accent,
-                                    Some(Message::OpenDesktopId(desktop_id.clone())),
+                                    Some(Message::OpenDesktopId(result.info.desktop_ids.clone())),
                                 )
                             })
                             .into_iter()
