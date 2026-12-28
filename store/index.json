@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-11T07:40:12Z",
-  "generation": "1798443612",
-  "issued_at": "2026-12-28T07:40:12Z",
+  "expires_at": "2027-01-11T16:54:43Z",
+  "generation": "1798476883",
+  "issued_at": "2026-12-28T16:54:43Z",
   "packages": [
     {
       "apps": [
@@ -3958,26 +3958,6 @@
       "sha256": "41bc0292fed64bacfe483b913bcaf9395336e9ee6bc7adecc9c0820941b8a8ca",
       "size": 46756,
       "version": "0.1.0.dev2026120209"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-mail",
-      "sha256": "10019fdb0ff3964c3116db12feebc13441dc7d1238d95affa260f40ff33bdc18",
-      "size": 13964440,
-      "version": "0.1.0.dev2026122704"
-    },
-    {
-      "apps": [
-        "yuos-mail"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-mail",
-      "sha256": "ab22887c4137456bcb81657fac3ad1bd2dabfc17e664c535145e5a9aadb5afe0",
-      "size": 12543520,
-      "version": "0.1.0.dev2026122704"
     },
     {
       "apps": [
