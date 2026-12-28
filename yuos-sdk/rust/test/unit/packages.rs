@@ -573,6 +573,32 @@ fn a_path_has_an_owner_only_if_one_package_owns_it() {
     assert_eq!(sole_owner("editor"), Some("editor"));
     assert_eq!(sole_owner("libc6:amd64, libc6:i386"), Some("libc6"));
     assert_eq!(sole_owner("editor, viewer"), None);
-    assert_eq!(sole_owner("diversion by dash from"), None);
     assert_eq!(sole_owner(""), None);
+}
+
+#[test]
+fn a_receipt_does_not_settle_a_path_several_packages_own() {
+    let path = |name: &str| PathBuf::from(format!("/usr/local/share/applications/{name}"));
+    let paths = [
+        path("one.desktop"),
+        path("shared.desktop"),
+        path("app.desktop"),
+    ];
+    let listing = "editor: /usr/local/share/applications/one.desktop
+diversion by dash from: /usr/local/share/applications/app.desktop
+editor, viewer: /usr/local/share/applications/shared.desktop
+";
+    let owners = resolve_owners(&paths, listing, || {
+        vec![(
+            "demo".into(),
+            "yuos-app-demo".into(),
+            vec![path("shared.desktop"), path("app.desktop")],
+        )]
+    });
+    assert_eq!(owners.get(&paths[0]).map(String::as_str), Some("editor"));
+    assert_eq!(owners.get(&paths[1]), None);
+    assert_eq!(
+        owners.get(&paths[2]).map(String::as_str),
+        Some("yuos-app-demo")
+    );
 }

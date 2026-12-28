@@ -42,9 +42,6 @@ fn snapshot_receipts() -> Vec<(String, String, Vec<PathBuf>)> {
 /// The package in the list `dpkg-query -S` prints before a path, without its architecture.
 /// A path that several packages own has no single one to manage.
 fn sole_owner(packages: &str) -> Option<&str> {
-    if packages.starts_with("diversion") {
-        return None;
-    }
     let mut names = packages
         .split(", ")
         .map(|package| package.split(':').next().unwrap_or_default().trim());
@@ -55,38 +52,52 @@ fn sole_owner(packages: &str) -> Option<&str> {
 /// Package that installed each of `paths` (snapshot-installed Yu Apps or Debian packages).
 /// A path without an entry has no known owner, or more than one.
 pub fn owners(paths: &[PathBuf]) -> HashMap<PathBuf, String> {
-    let mut map: HashMap<PathBuf, String> = Command::new("dpkg-query")
+    let listing = Command::new("dpkg-query")
         .arg("-S")
         .args(paths)
         .output()
-        .ok()
-        .map(|output| {
-            String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .filter_map(|line| {
-                    let (packages, path) = line.split_once(": ")?;
-                    Some((PathBuf::from(path), sole_owner(packages)?.to_string()))
-                })
-                .collect()
-        })
+        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
         .unwrap_or_default();
+    resolve_owners(paths, &listing, snapshot_receipts)
+}
 
-    if map.len() < paths.len() {
-        let receipts = snapshot_receipts();
+/// Snapshot receipts only answer for paths that dpkg does not list at all.
+fn resolve_owners(
+    paths: &[PathBuf],
+    listing: &str,
+    receipts: impl FnOnce() -> Vec<(String, String, Vec<PathBuf>)>,
+) -> HashMap<PathBuf, String> {
+    let mut found: HashMap<PathBuf, Option<String>> = listing
+        .lines()
+        .filter(|line| !line.starts_with("diversion"))
+        .filter_map(|line| {
+            let (packages, path) = line.split_once(": ")?;
+            Some((
+                PathBuf::from(path),
+                sole_owner(packages).map(str::to_string),
+            ))
+        })
+        .collect();
+
+    if paths.iter().any(|path| !found.contains_key(path)) {
+        let receipts = receipts();
         for path in paths {
-            if map.contains_key(path) {
+            if found.contains_key(path) {
                 continue;
             }
             for (app_id, package, synced) in &receipts {
                 let app_root = PathBuf::from("/usr/lib/yuos/apps").join(app_id);
-                if path == &app_root || path.starts_with(&app_root) || synced.contains(path) {
-                    map.insert(path.clone(), package.clone());
+                if path.starts_with(&app_root) || synced.contains(path) {
+                    found.insert(path.clone(), Some(package.clone()));
                     break;
                 }
             }
         }
     }
-    map
+    found
+        .into_iter()
+        .filter_map(|(path, owner)| Some((path, owner?)))
+        .collect()
 }
 
 /// Why a package cannot be removed; this answer is only for display and the
