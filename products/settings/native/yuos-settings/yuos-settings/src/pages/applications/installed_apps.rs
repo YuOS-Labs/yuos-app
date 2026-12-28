@@ -344,9 +344,8 @@ fn load() -> Vec<Row> {
         for entry in freedesktop_desktop_entry::Iter::new(std::iter::once(dir.clone()))
             .entries(Some(&locales))
         {
-            let Some(name) = entry.name(&locales) else {
-                continue;
-            };
+            // A file that only hides an app often has no name. It still counts, unshown.
+            let name = entry.name(&locales);
             paths.push(entry.path.clone());
             launchers.push(Launcher {
                 desktop_id: entry.appid.clone(),
@@ -354,8 +353,8 @@ fn load() -> Vec<Row> {
                 rank,
                 hidden: entry.hidden(),
                 no_display: entry.no_display(),
-                launchable: entry.exec().is_some(),
-                name: name.into_owned(),
+                launchable: name.is_some() && entry.exec().is_some(),
+                name: name.map(|name| name.into_owned()).unwrap_or_default(),
                 icon: entry
                     .icon()
                     .unwrap_or("application-x-executable")
