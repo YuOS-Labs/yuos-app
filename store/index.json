@@ -2500,19 +2500,19 @@
       "app_version": "0.3.0",
       "architecture": "amd64",
       "artifact": {
-        "file": "yuos-app-snapshot-71f2a4da66465a9cbfb6fcaf9cfe85a091f6178a39e60f4e148d3364526755ce.tar.gz",
+        "file": "yuos-app-snapshot-3112ff3325aa3692fb7058c975145649c834272604cb9f1021f773f0790fa402.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "71f2a4da66465a9cbfb6fcaf9cfe85a091f6178a39e60f4e148d3364526755ce",
-        "size": 21224291
+        "sha256": "3112ff3325aa3692fb7058c975145649c834272604cb9f1021f773f0790fa402",
+        "size": 21225459
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "10019fdb0ff3964c3116db12feebc13441dc7d1238d95affa260f40ff33bdc18"
+        "package_sha256": "2e19feed1ada9da8a3498ffe45d67a9f2d026722265d2f428aa4301b87ff2915"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0NDOEZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41MiIgc3RvcC1jb2xvcj0iIzFFODhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDVDRkUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JvZHkiIHgxPSIxMjgiIHkxPSI3NCIgeDI9IjEyOCIgeTI9IjE4NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUFGM0ZGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ5bV9mbGFwIiB4MT0iMTI4IiB5MT0iNzQiIHgyPSIxMjgiIHkyPSIxNDIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y1RjlGRiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0ieW1fZW52X2NsaXAiPgogICAgICA8cmVjdCB4PSI1MCIgeT0iNzQiIHdpZHRoPSIxNTYiIGhlaWdodD0iMTEwIiByeD0iMTgiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIHJ4PSI1MiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS41IiB5PSIyNS41IiB3aWR0aD0iMjA1IiBoZWlnaHQ9IjIwNSIgcng9IjUwLjUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuMjIiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxyZWN0IHg9IjUwIiB5PSI3OCIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxMTAiIHJ4PSIxOCIgZmlsbD0iIzAwMzU5OSIgb3BhY2l0eT0iMC4yMiIvPgogIDxnIGNsaXAtcGF0aD0idXJsKCN5bV9lbnZfY2xpcCkiPgogICAgPHJlY3QgeD0iNTAiIHk9Ijc0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjExMCIgcng9IjE4IiBmaWxsPSJ1cmwoI3ltX2JvZHkpIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBIMTQ4TDIwNiAxODRINTBaIiBmaWxsPSIjRENFQkZGIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBNMjA2IDE4NEwxNDggMTMwIiBzdHJva2U9IiNCREQ3RkEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJNNDggNzlMMTIxIDE0MkMxMjUgMTQ1LjUgMTMxIDE0NS41IDEzNSAxNDJMMjA4IDc5Vjc0SDQ4Vjc5WiIgZmlsbD0iIzBBNENDMiIgb3BhY2l0eT0iMC4xNCIvPgogICAgPHBhdGggZD0iTTQ4IDc0TDEyMSAxMzZDMTI1IDEzOS40IDEzMSAxMzkuNCAxMzUgMTM2TDIwOCA3NEg0OFoiIGZpbGw9InVybCgjeW1fZmxhcCkiLz4KICAgIDxwYXRoIGQ9Ik01MiA3NkwxMjEgMTM0LjhDMTI1IDEzOC4yIDEzMSAxMzguMiAxMzUgMTM0LjhMMjA0IDc2IiBzdHJva2U9IiNDNkRGRkMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8L2c+Cjwvc3ZnPgo=",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMkIyRDM2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEyMTMxOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ieW1fbGV0dGVyIiB4MT0iMTI4IiB5MT0iNjAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0M5Q0VEQiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTc2IDI0SDE4MEMyMDguNyAyNCAyMzIgNDcuMyAyMzIgNzZWMTgwQzIzMiAyMDguNyAyMDguNyAyMzIgMTgwIDIzMkg3NkM0Ny4zIDIzMiAyNCAyMDguNyAyNCAxODBWNzZDMjQgNDcuMyA0Ny4zIDI0IDc2IDI0WiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS4yNSIgeT0iMjUuMjUiIHdpZHRoPSIyMDUuNSIgaGVpZ2h0PSIyMDUuNSIgcng9IjUwLjc1IiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS1vcGFjaXR5PSIwLjE2IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxwYXRoIGQ9Ik01Ny41IDk3QzY5IDY5LjUgOTYuMyA1MC41IDEyOCA1MC41QzE1OS43IDUwLjUgMTg3IDY5LjUgMTk4LjUgOTdMMTM4LjUgMTM3LjVDMTMyLjIgMTQxLjggMTIzLjggMTQxLjggMTE3LjUgMTM3LjVaIiBmaWxsPSJ1cmwoI3ltX2xldHRlcikiLz4KICA8cGF0aCBkPSJNNTEuOCAxMTQuNUwxMDcuNSAxNTJDMTE5LjkgMTYwLjMgMTM2LjEgMTYwLjMgMTQ4LjUgMTUyTDIwNC4yIDExNC41QzIwNSAxMTguOSAyMDUuNSAxMjMuNCAyMDUuNSAxMjhDMjA1LjUgMTcwLjggMTcwLjggMjA1LjUgMTI4IDIwNS41Qzg1LjIgMjA1LjUgNTAuNSAxNzAuOCA1MC41IDEyOEM1MC41IDEyMy40IDUxIDExOC45IDUxLjggMTE0LjVaIiBmaWxsPSJ1cmwoI3ltX2xldHRlcikiLz4KPC9zdmc+Cg==",
         "name": "Email",
         "source_kind": "product",
         "source_name": "mail"
@@ -2523,13 +2523,13 @@
         "size": 121794
       },
       "provenance": {
-        "content_digest": "sha256:50c0d4ddf0f5b66a3b19eb9ba60bb2d7495481d11bf6d1fc8c2653581fad6ffc",
+        "content_digest": "sha256:b0e4f00b1bab07d58a032f6ff6eb68ac97b8a558cfb8a74707fb7eb41c2b4526",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "dfdf952ba95230b6af7cfe6aec84e32ba8d257f376efa5991ba936aeaad14bec"
+        "sha256": "988a23dd0dcaa09a8e69d9bbd671e521e174bb983b7eb7bb4bd133da15834ab1"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026122704",
-      "release_version": "0.1.0.dev2026122704",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026122802",
+      "release_version": "0.1.0.dev2026122802",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -2541,19 +2541,19 @@
       "app_version": "0.3.0",
       "architecture": "arm64",
       "artifact": {
-        "file": "yuos-app-snapshot-f5540579264e68363986b384284d61aa296d93a97556f8c4f36326da872c9b50.tar.gz",
+        "file": "yuos-app-snapshot-ab11598d790984e7f7243896cc9a86874f6f24276785977dfc926d206a3563c3.tar.gz",
         "media_type": "application/gzip",
-        "sha256": "f5540579264e68363986b384284d61aa296d93a97556f8c4f36326da872c9b50",
-        "size": 20053645
+        "sha256": "ab11598d790984e7f7243896cc9a86874f6f24276785977dfc926d206a3563c3",
+        "size": 20054404
       },
       "delivery": {
         "kind": "apt",
-        "package_sha256": "ab22887c4137456bcb81657fac3ad1bd2dabfc17e664c535145e5a9aadb5afe0"
+        "package_sha256": "8036352fca4cd45c7e80ea01fc8fd42c7ae9f186461531d52b145163188479ba"
       },
       "display": {
         "description": "Read, search, compose, and organize email in the native Yu OS Email client.",
         "desktop": true,
-        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjM0NDOEZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMC41MiIgc3RvcC1jb2xvcj0iIzFFODhGRiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMwMDVDRkUiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JvZHkiIHgxPSIxMjgiIHkxPSI3NCIgeDI9IjEyOCIgeTI9IjE4NCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNGRkZGRkYiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjRUFGM0ZGIi8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJ5bV9mbGFwIiB4MT0iMTI4IiB5MT0iNzQiIHgyPSIxMjgiIHkyPSIxNDIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0Y1RjlGRiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxjbGlwUGF0aCBpZD0ieW1fZW52X2NsaXAiPgogICAgICA8cmVjdCB4PSI1MCIgeT0iNzQiIHdpZHRoPSIxNTYiIGhlaWdodD0iMTEwIiByeD0iMTgiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxyZWN0IHg9IjI0IiB5PSIyNCIgd2lkdGg9IjIwOCIgaGVpZ2h0PSIyMDgiIHJ4PSI1MiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS41IiB5PSIyNS41IiB3aWR0aD0iMjA1IiBoZWlnaHQ9IjIwNSIgcng9IjUwLjUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLW9wYWNpdHk9IjAuMjIiIHN0cm9rZS13aWR0aD0iMyIvPgogIDxyZWN0IHg9IjUwIiB5PSI3OCIgd2lkdGg9IjE1NiIgaGVpZ2h0PSIxMTAiIHJ4PSIxOCIgZmlsbD0iIzAwMzU5OSIgb3BhY2l0eT0iMC4yMiIvPgogIDxnIGNsaXAtcGF0aD0idXJsKCN5bV9lbnZfY2xpcCkiPgogICAgPHJlY3QgeD0iNTAiIHk9Ijc0IiB3aWR0aD0iMTU2IiBoZWlnaHQ9IjExMCIgcng9IjE4IiBmaWxsPSJ1cmwoI3ltX2JvZHkpIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBIMTQ4TDIwNiAxODRINTBaIiBmaWxsPSIjRENFQkZGIi8+CiAgICA8cGF0aCBkPSJNNTAgMTg0TDEwOCAxMzBNMjA2IDE4NEwxNDggMTMwIiBzdHJva2U9IiNCREQ3RkEiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgICA8cGF0aCBkPSJNNDggNzlMMTIxIDE0MkMxMjUgMTQ1LjUgMTMxIDE0NS41IDEzNSAxNDJMMjA4IDc5Vjc0SDQ4Vjc5WiIgZmlsbD0iIzBBNENDMiIgb3BhY2l0eT0iMC4xNCIvPgogICAgPHBhdGggZD0iTTQ4IDc0TDEyMSAxMzZDMTI1IDEzOS40IDEzMSAxMzkuNCAxMzUgMTM2TDIwOCA3NEg0OFoiIGZpbGw9InVybCgjeW1fZmxhcCkiLz4KICAgIDxwYXRoIGQ9Ik01MiA3NkwxMjEgMTM0LjhDMTI1IDEzOC4yIDEzMSAxMzguMiAxMzUgMTM0LjhMMjA0IDc2IiBzdHJva2U9IiNDNkRGRkMiIHN0cm9rZS13aWR0aD0iMi41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICA8L2c+Cjwvc3ZnPgo=",
+        "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiIgZmlsbD0ibm9uZSI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9InltX2JnIiB4MT0iMTI4IiB5MT0iMjQiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjMkIyRDM2Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEyMTMxOCIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0ieW1fbGV0dGVyIiB4MT0iMTI4IiB5MT0iNjAiIHgyPSIxMjgiIHkyPSIyMzIiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjRkZGRkZGIi8+CiAgICAgIDxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0M5Q0VEQiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTc2IDI0SDE4MEMyMDguNyAyNCAyMzIgNDcuMyAyMzIgNzZWMTgwQzIzMiAyMDguNyAyMDguNyAyMzIgMTgwIDIzMkg3NkM0Ny4zIDIzMiAyNCAyMDguNyAyNCAxODBWNzZDMjQgNDcuMyA0Ny4zIDI0IDc2IDI0WiIgZmlsbD0idXJsKCN5bV9iZykiLz4KICA8cmVjdCB4PSIyNS4yNSIgeT0iMjUuMjUiIHdpZHRoPSIyMDUuNSIgaGVpZ2h0PSIyMDUuNSIgcng9IjUwLjc1IiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS1vcGFjaXR5PSIwLjE2IiBzdHJva2Utd2lkdGg9IjIuNSIvPgogIDxwYXRoIGQ9Ik01Ny41IDk3QzY5IDY5LjUgOTYuMyA1MC41IDEyOCA1MC41QzE1OS43IDUwLjUgMTg3IDY5LjUgMTk4LjUgOTdMMTM4LjUgMTM3LjVDMTMyLjIgMTQxLjggMTIzLjggMTQxLjggMTE3LjUgMTM3LjVaIiBmaWxsPSJ1cmwoI3ltX2xldHRlcikiLz4KICA8cGF0aCBkPSJNNTEuOCAxMTQuNUwxMDcuNSAxNTJDMTE5LjkgMTYwLjMgMTM2LjEgMTYwLjMgMTQ4LjUgMTUyTDIwNC4yIDExNC41QzIwNSAxMTguOSAyMDUuNSAxMjMuNCAyMDUuNSAxMjhDMjA1LjUgMTcwLjggMTcwLjggMjA1LjUgMTI4IDIwNS41Qzg1LjIgMjA1LjUgNTAuNSAxNzAuOCA1MC41IDEyOEM1MC41IDEyMy40IDUxIDExOC45IDUxLjggMTE0LjVaIiBmaWxsPSJ1cmwoI3ltX2xldHRlcikiLz4KPC9zdmc+Cg==",
         "name": "Email",
         "source_kind": "product",
         "source_name": "mail"
@@ -2564,13 +2564,13 @@
         "size": 121794
       },
       "provenance": {
-        "content_digest": "sha256:e701521146b52a13c1fa2d7cbfa12c041363884a43317163f4ad0ae1f77e59bd",
+        "content_digest": "sha256:8c94235a353284abf8629afa3629f88d42c91fc8d2265239a61c38159fb2c34f",
         "path": ".provenance.json",
         "publisher_key_id": "sha256:446530c9189e8aff4a5db3871f3ac8ed82b2f06e1c0423c4bfb28babd81f5ed1",
-        "sha256": "088776da5e621e94c774feead4853a21fc33f8528861f5ee89967bf338da8182"
+        "sha256": "b1e282274536c8701d79eae67f5635d57157bb4394461ad300b9cac3b7306d1c"
       },
-      "release_tag": "yuos-app-mail-v0.1.0.dev2026122704",
-      "release_version": "0.1.0.dev2026122704",
+      "release_tag": "yuos-app-mail-v0.1.0.dev2026122802",
+      "release_version": "0.1.0.dev2026122802",
       "web_ui": {
         "entry": "web/index.html",
         "path": "web-ui.json",
@@ -3520,9 +3520,9 @@
       "release_version": "0.1.0.dev2026122503"
     }
   ],
-  "expires_at": "2027-01-11T06:45:29Z",
-  "generation": "1798440329",
-  "issued_at": "2026-12-28T06:45:29Z",
+  "expires_at": "2027-01-11T07:40:12Z",
+  "generation": "1798443612",
+  "issued_at": "2026-12-28T07:40:12Z",
   "packages": [
     {
       "apps": [
@@ -3981,6 +3981,26 @@
     },
     {
       "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "amd64",
+      "package": "yuos-app-mail",
+      "sha256": "2e19feed1ada9da8a3498ffe45d67a9f2d026722265d2f428aa4301b87ff2915",
+      "size": 13965344,
+      "version": "0.1.0.dev2026122802"
+    },
+    {
+      "apps": [
+        "yuos-mail"
+      ],
+      "architecture": "arm64",
+      "package": "yuos-app-mail",
+      "sha256": "8036352fca4cd45c7e80ea01fc8fd42c7ae9f186461531d52b145163188479ba",
+      "size": 12542996,
+      "version": "0.1.0.dev2026122802"
+    },
+    {
+      "apps": [
         "config-editor",
         "systemd"
       ],
@@ -4196,26 +4216,6 @@
       "sha256": "2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa",
       "size": 43896,
       "version": "0.1.0.dev2026120105"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "amd64",
-      "package": "yuos-app-settings",
-      "sha256": "f68d868cffa1326a04c773890b08257ca4cef0aad9d808752cadbaa25cc1c750",
-      "size": 13492376,
-      "version": "0.1.0.dev2026122702"
-    },
-    {
-      "apps": [
-        "yuos-settings"
-      ],
-      "architecture": "arm64",
-      "package": "yuos-app-settings",
-      "sha256": "6b8cefc02e7cfc71445764e35af3bd7f49f5dba597a6545aa53ca275844f5c55",
-      "size": 12086272,
-      "version": "0.1.0.dev2026122702"
     },
     {
       "apps": [

@@ -614,6 +614,28 @@ Size: 13964440
 SHA256: 10019fdb0ff3964c3116db12feebc13441dc7d1238d95affa260f40ff33bdc18
 SHA512: ec60d396c1e54774c80d1b4b73a14644fd4b30e7a84cae53042929ab5afe612156d3ca89d0460c6460429133943e8465c0eb0bfc75cc782b03e5c28e0fb838c1
 
+Package: yuos-app-mail
+Version: 0.1.0.dev2026122802
+Architecture: amd64
+Depends: gnupg, libc6 (>= 2.39), libfontconfig1 (>= 2.12.6), libgcc-s1 (>= 4.2), libxkbcommon0 (>= 0.5.0), python3 (>= 3.11), yuos-core (>= 1:0.1.0+r20261223.05)
+Description: Yu OS Applications - mail (unified)
+ Independently updated application payload; authority remains in Yu OS.
+ Installed App identities, grants and user data remain separate.
+Homepage: https://github.com/YuOS-Labs/yuos-app
+Maintainer: Yu OS Applications <noreply@github.com>
+Priority: optional
+Section: misc
+X-YuOS-App-Ids: yuos-mail
+X-YuOS-Product: mail
+X-YuOS-Runtime-ABI: 1
+X-YuOS-Source-Kind: product
+X-YuOS-Source-Revision: 820bb1a13133eff894a89c7579a97dc9c16cb82b
+X-YuOS-Variant: unified
+Filename: pool/main/yuos-app-mail/yuos-app-mail_0.1.0.dev2026122802_amd64.deb
+Size: 13965344
+SHA256: 2e19feed1ada9da8a3498ffe45d67a9f2d026722265d2f428aa4301b87ff2915
+SHA512: f859250d06ddf84ad14e7bf3a81a06f0f262215da7e8533bbf194ecd05cc5382eba154c8025df17a68aba2b8b80d7607403cba43883566a9882fc5926b864c89
+
 Package: yuos-app-maintenance
 Version: 0.1.0.dev2026122503
 Architecture: all
@@ -899,28 +921,6 @@ Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026120105_all.
 Size: 43896
 SHA256: 2588417c04b45c8570f5b70bc6aed1569e92c7dbb67d4e50318a8802f68fcbfa
 SHA512: d9d0a7921e86ccd548421193e53f4da1002fd92720828380419309cda1f123a6949f0d250b5ee181d9aaa3b40ad1eda10548c1b361a03231eb17f32b4b173dbc
-
-Package: yuos-app-settings
-Version: 0.1.0.dev2026122702
-Architecture: amd64
-Depends: libc6 (>= 2.39), libgcc-s1 (>= 4.2), libglib2.0-0t64 (>= 2.54.0), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.0.0), libpipewire-0.3-0t64 (>= 0.3.1), libudev1 (>= 183), libxkbcommon0 (>= 1.0.0), python3 (>= 3.11), xkb-data, yuos-core (>= 1:0.1.0+r20261223.05)
-Description: Yu OS Applications - settings (unified)
- Independently updated application payload; authority remains in Yu OS.
- Installed App identities, grants and user data remain separate.
-Homepage: https://github.com/YuOS-Labs/yuos-app
-Maintainer: Yu OS Applications <noreply@github.com>
-Priority: optional
-Section: misc
-X-YuOS-App-Ids: yuos-settings
-X-YuOS-Product: settings
-X-YuOS-Runtime-ABI: 1
-X-YuOS-Source-Kind: product
-X-YuOS-Source-Revision: 5906612b78312823999374f16e5bad70668e32a8
-X-YuOS-Variant: unified
-Filename: pool/main/yuos-app-settings/yuos-app-settings_0.1.0.dev2026122702_amd64.deb
-Size: 13492376
-SHA256: f68d868cffa1326a04c773890b08257ca4cef0aad9d808752cadbaa25cc1c750
-SHA512: 57bceb5c9146c785b962da829b6007ed9009cc869248fa7f0955c97d33fe1c4591a0daafba31429c34865618a6ce31e950b5485af24080cc5268c5edbbcfdd29
 
 Package: yuos-app-settings
 Version: 0.1.0.dev2026122801
