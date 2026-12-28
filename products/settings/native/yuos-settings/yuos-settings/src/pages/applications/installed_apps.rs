@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use cosmic::iced::{Alignment, Length};
-use cosmic::widget::{button, icon};
+use cosmic::widget::icon;
 use cosmic::{Apply, Element, Task, widget};
 use slotmap::{Key, SlotMap};
 use yuos_sdk::packages::Removable;
