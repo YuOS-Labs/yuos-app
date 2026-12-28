@@ -1,25 +1,51 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-use std::collections::{BTreeMap, HashMap};
+mod rows;
+mod visibility;
+
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{button, icon};
 use cosmic::{Apply, Element, Task, widget};
 use slotmap::{Key, SlotMap};
+use yuos_sdk::packages::Removable;
 use yuos_settings_page::section::Entity;
 use yuos_settings_page::{self as page, Content, Info, Section};
 
 use crate::localize::manifest_text;
 use crate::widget::text;
 
-#[derive(Clone, Debug)]
-pub struct App {
-    name: String,
-    icon: String,
-    package: String,
-    also: Vec<String>,
-    removable: bool,
+use rows::{Answer, Blocked, Launcher, Row, YuApp};
+use visibility::Scope;
+
+// The broker's answer in the terms the list reads.
+impl From<Removable> for Answer {
+    fn from(removable: Removable) -> Self {
+        match removable {
+            Removable::Yes => Self::Yes,
+            Removable::No {
+                reason,
+                required_by,
+            } => Self::No {
+                reason: reason.into(),
+                required_by,
+            },
+        }
+    }
+}
+
+impl From<yuos_sdk::packages::Reason> for rows::Reason {
+    fn from(reason: yuos_sdk::packages::Reason) -> Self {
+        match reason {
+            yuos_sdk::packages::Reason::Component => Self::Component,
+            yuos_sdk::packages::Reason::Required => Self::Required,
+            yuos_sdk::packages::Reason::Essential => Self::Essential,
+            yuos_sdk::packages::Reason::Unknown => Self::Unknown,
+            yuos_sdk::packages::Reason::Absent => Self::Absent,
+        }
+    }
 }
 
 /// A Yu OS App that has a window.
@@ -32,7 +58,7 @@ pub struct DesktopApp {
 
 #[derive(Clone, Debug)]
 pub enum Message {
-    Loaded(Vec<App>),
+    Loaded(Vec<Row>),
     Uninstall(usize),
     Confirm,
     Cancel,
@@ -53,7 +79,7 @@ impl From<Message> for crate::pages::Message {
 
 pub struct Page {
     entity: page::Entity,
-    apps: Option<Vec<App>>,
+    apps: Option<Vec<Row>>,
     confirm: Option<usize>,
     busy: Option<String>,
     error: Option<String>,
@@ -119,16 +145,23 @@ impl Page {
                 let Some(app) = self.confirm.take().and_then(|index| self.apps.as_ref()?.get(index).cloned()) else {
                     return Task::none();
                 };
-                self.busy = Some(app.package.clone());
+                let Row {
+                    name,
+                    target: Some(target),
+                    ..
+                } = app
+                else {
+                    return Task::none();
+                };
+                self.busy = Some(target.clone());
                 return Task::future(async move {
-                    let package = app.package.clone();
-                    let result = tokio::task::spawn_blocking(move || match package.strip_prefix("flatpak:") {
+                    let result = tokio::task::spawn_blocking(move || match target.strip_prefix("flatpak:") {
                         Some(target) => uninstall_flatpak(target),
-                        None => yuos_sdk::packages::remove(&[package]),
+                        None => yuos_sdk::packages::remove(&[target]),
                     })
                         .await
                         .unwrap_or_else(|error| Err(error.to_string()));
-                    crate::app::Message::from(Message::Removed(app.name, result))
+                    crate::app::Message::from(Message::Removed(name, result))
                 });
             }
             Message::Removed(name, result) => {
@@ -187,17 +220,29 @@ fn list() -> Section<crate::pages::Message> {
             };
             let mut section = crate::widget::yuos_section();
             for (index, app) in apps.iter().enumerate() {
+                let mut label = widget::column::with_capacity(2)
+                    .spacing(2)
+                    .push(text::body(app.name.as_str()));
+                if let Some(blocked) = app.blocked {
+                    label = label.push(
+                        text::caption(reason_text(blocked)).class(crate::theme::secondary_text()),
+                    );
+                }
                 let mut row = widget::row::with_capacity(3)
                     .spacing(12)
                     .align_y(Alignment::Center)
                     .push(app_icon(&app.icon, 28))
-                    .push(text::body(app.name.as_str()).width(Length::Fill));
-                if page.busy.as_deref() == Some(app.package.as_str()) {
+                    .push(label.width(Length::Fill));
+                if page
+                    .busy
+                    .as_deref()
+                    .is_some_and(|busy| Some(busy) == app.target.as_deref())
+                {
                     row = row.push(
                         text::body(fl!("installed-apps-uninstalling"))
                             .class(crate::theme::secondary_text()),
                     );
-                } else if app.removable {
+                } else if app.removable() {
                     row = row.push(
                         crate::widget::standard_button(fl!("installed-apps-uninstall"))
                             .on_press_maybe(page.busy.is_none().then(|| Message::Uninstall(index).into())),
@@ -207,6 +252,15 @@ fn list() -> Section<crate::pages::Message> {
             }
             view.push(section).into()
         })
+}
+
+/// The one sentence a row shows where the broker refused an uninstall.
+fn reason_text(blocked: Blocked) -> String {
+    match blocked {
+        Blocked::Desktop => fl!("installed-apps-needed-by-desktop"),
+        Blocked::System => fl!("installed-apps-needed"),
+        Blocked::Unconfirmed => fl!("installed-apps-unconfirmed"),
+    }
 }
 
 const YUOS_APPS: &str = "/usr/lib/yuos/apps";
@@ -258,9 +312,9 @@ pub fn desktop_apps() -> Vec<DesktopApp> {
     apps
 }
 
-/// Every installed app, with or without a window, grouped by the package that
-/// installed it.
-fn load() -> Vec<App> {
+/// Every installed app: one row per launcher, and a row for each Yu OS App
+/// whose package has no launcher of its own.
+fn load() -> Vec<Row> {
     let locales = crate::localize::desktop_languages();
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     let flatpak_dirs = [
@@ -273,54 +327,86 @@ fn load() -> Vec<App> {
             dirs.push(dir.clone());
         }
     }
-    let mut flatpak: HashMap<PathBuf, String> = HashMap::new();
-    let mut found: Vec<(PathBuf, String, String, String)> = Vec::new();
-    for entry in freedesktop_desktop_entry::Iter::new(dirs.into_iter()).entries(Some(&locales)) {
-        if entry.no_display() || entry.hidden() || entry.exec().is_none() {
-            continue;
+    let installed = yuos_apps();
+    let mut launchers: Vec<Launcher> = Vec::new();
+    // Each directory is read on its own, in lookup order: a Hidden file or a
+    // desktop override must reach `visible` ahead of everything it covers.
+    let mut paths: Vec<PathBuf> = Vec::new();
+    for (rank, dir) in dirs.iter().enumerate() {
+        let flatpak = flatpak_dirs
+            .iter()
+            .find(|(_, export)| dir.starts_with(export));
+        let scope = match flatpak {
+            Some(("user", _)) => Scope::FlatpakUser,
+            Some(_) => Scope::FlatpakSystem,
+            None => Scope::Desktop,
+        };
+        for entry in freedesktop_desktop_entry::Iter::new(std::iter::once(dir.clone()))
+            .entries(Some(&locales))
+        {
+            let Some(name) = entry.name(&locales) else {
+                continue;
+            };
+            paths.push(entry.path.clone());
+            launchers.push(Launcher {
+                desktop_id: entry.appid.clone(),
+                scope,
+                rank,
+                hidden: entry.hidden(),
+                no_display: entry.no_display(),
+                launchable: entry.exec().is_some(),
+                name: name.into_owned(),
+                icon: entry
+                    .icon()
+                    .unwrap_or("application-x-executable")
+                    .to_string(),
+                package: None,
+                flatpak: flatpak.map(|(kind, _)| {
+                    let id = entry.desktop_entry("X-Flatpak").unwrap_or(&entry.appid);
+                    format!("flatpak:{kind}:{id}")
+                }),
+            });
         }
-        let Some(name) = entry.name(&locales) else { continue };
-        let icon = entry.icon().unwrap_or("application-x-executable").to_string();
-        if let Some((scope, _)) = flatpak_dirs.iter().find(|(_, dir)| entry.path.starts_with(dir)) {
-            let id = entry.desktop_entry("X-Flatpak").unwrap_or(&entry.appid);
-            flatpak.insert(entry.path.clone(), format!("flatpak:{scope}:{id}"));
-        }
-        found.push((entry.path.clone(), entry.appid.clone(), name.into_owned(), icon));
     }
-    let desktop = found.len();
-    for (dir, manifest) in yuos_apps() {
-        let (id, name) = id_and_name(&dir, &manifest);
-        found.push((dir, id, name, "application-x-executable".into()));
+    // One lookup for every launcher and every Yu OS App folder.
+    paths.extend(installed.iter().map(|(dir, _)| dir.clone()));
+    let owners = yuos_sdk::packages::owners(&paths);
+    for (launcher, path) in launchers.iter_mut().zip(&paths) {
+        launcher.package = owners.get(path).cloned();
     }
+    let yu_apps: Vec<YuApp> = installed
+        .iter()
+        .filter_map(|(dir, manifest)| {
+            let package = owners.get(dir)?;
+            let (id, name) = id_and_name(dir, manifest);
+            Some(YuApp {
+                id,
+                name,
+                package: package.clone(),
+            })
+        })
+        .collect();
 
-    let packaged: Vec<PathBuf> = found.iter().map(|app| app.0.clone()).filter(|path| !flatpak.contains_key(path)).collect();
-    let mut owners = yuos_sdk::packages::owners(&packaged);
-    owners.extend(flatpak.clone());
-    let mut by_package: BTreeMap<String, Vec<(String, String, String)>> = BTreeMap::new();
-    for (index, (path, id, name, icon)) in found.into_iter().enumerate() {
-        let Some(package) = owners.get(&path) else { continue };
-        let group = by_package.entry(package.clone()).or_default();
-        // Yu Apps without a window only stand in for packages with no launcher.
-        if index >= desktop && !group.is_empty() {
-            continue;
-        }
-        if !group.iter().any(|(_, existing, _)| *existing == name) {
-            group.push((id, name, icon));
-        }
+    let mut apps = rows::rows(&launchers, &yu_apps);
+    let mut packages: Vec<String> = apps
+        .iter()
+        .filter_map(|row| row.target.clone())
+        .filter(|target| !target.starts_with("flatpak:"))
+        .collect();
+    packages.sort();
+    packages.dedup();
+    let mut answers: HashMap<String, Answer> = yuos_sdk::packages::removable(&packages)
+        .into_iter()
+        .map(|(package, removable)| (package, removable.into()))
+        .collect();
+    // A Flatpak deployment is removed with `flatpak uninstall`, never by the
+    // package broker, so its rows offer that as before.
+    for target in launchers
+        .iter()
+        .filter_map(|launcher| launcher.flatpak.clone())
+    {
+        answers.insert(target, Answer::Yes);
     }
-    let packages: Vec<String> = by_package.keys().filter(|package| !package.starts_with("flatpak:")).cloned().collect();
-    let mut removable = yuos_sdk::packages::removable(&packages);
-    removable.extend(flatpak.into_values());
-    let mut apps: Vec<App> = by_package.into_iter().map(|(package, mut group)| {
-        group.sort_by_key(|(id, ..)| id.len());
-        let (_, name, icon) = group.remove(0);
-        App {
-            name, icon,
-            removable: removable.contains(&package),
-            also: group.into_iter().map(|(_, name, _)| name).collect(),
-            package,
-        }
-    }).collect();
-    apps.sort_by_key(|app| app.name.to_lowercase());
+    rows::block(&mut apps, &answers);
     apps
 }

@@ -1010,8 +1010,11 @@ installed-apps-loading = Loading apps…
 installed-apps-uninstall = Uninstall
 installed-apps-uninstalling = Uninstalling…
 installed-apps-confirm = Uninstall { $name }?
-installed-apps-confirm-body = { $name } and its files will be removed from this computer.
-installed-apps-also = This also removes: { $names }
+installed-apps-confirm-body = This removes { $name }. Your documents and app data are kept.
+installed-apps-also = These apps will also be removed: { $names }
+installed-apps-needed-by-desktop = Yu OS Desktop needs this app, so it can't be uninstalled.
+installed-apps-needed = Yu OS needs this app, so it can't be uninstalled.
+installed-apps-unconfirmed = Can't confirm whether this app can be uninstalled.
 installed-apps-failed = Could not uninstall { $name }: { $reason }
 
 startup-apps = Startup applications
