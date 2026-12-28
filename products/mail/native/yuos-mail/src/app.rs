@@ -1,30 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+mod chat;
 mod compose;
+mod home;
 mod later;
 mod settings;
 mod view;
 
 use crate::backend::{
-    self, Account, AiAction, AiProgress, Contact, EVERY, Folder, FullMessage, Key as PgpKey,
-    MessageSummary, Moved, Proposal, Query, Queued, STARRED, SystemAccounts,
+    self, Account, Contact, EVERY, Folder, FullMessage, HOME, Key as PgpKey, MessageSummary, Moved,
+    Query, Queued, STARRED, SystemAccounts, Translation,
 };
 use crate::page::{Images, Page, Pictures};
-use crate::{fl, service, time, writing};
+use crate::panes::{Divider, GAP, Panes};
+use crate::prefs::Prefs;
+use crate::{fl, localize, service, time, writing};
 use compose::ComposeState;
 use cosmic::app::{Core, CosmicFlags, Task};
 use cosmic::iced::keyboard::key::Named;
 use cosmic::iced::keyboard::{Event as KeyEvent, Key, Modifiers};
 use cosmic::iced::widget::scrollable;
-use cosmic::iced::{Event, Subscription, event, window};
+use cosmic::iced::{Event, Subscription, clipboard, event, mouse, touch, window};
 use cosmic::widget::text_input;
 use cosmic::{Application, ApplicationExt, Element, action};
+use std::collections::HashMap;
 use std::time::{Duration, SystemTime};
 
 /// Messages shown at first, and added each time the list reaches its end.
 const PAGE: usize = 50;
-/// Seconds in which the owner can take a letter back.
-const REGRET: i64 = 10;
 
 pub struct Flags {
     /// What the window opens with: a message, `mailto:` or an App link.
@@ -97,27 +100,20 @@ struct AddAccountState {
     error: Option<String>,
 }
 
-/// Yu AI's work on the open message.
-#[derive(Debug)]
-struct Assistant {
-    action: AiAction,
-    text: String,
-    running: bool,
-}
-
-/// A question about the owner's mail, asked from the search field.
-#[derive(Debug)]
-struct Question {
-    text: String,
-    answer: String,
-    sources: Vec<MessageSummary>,
-    running: bool,
+/// The open message in another language.
+#[derive(Debug, Default)]
+enum Translated {
+    #[default]
+    No,
+    Running,
+    Shown(Translation),
+    /// It is here, but the owner went back to the original.
+    Hidden(Translation),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Menu {
     Accounts,
-    Assistant,
     More,
     Senders,
     Later,
@@ -126,6 +122,7 @@ pub enum Menu {
     SendLater,
     Folder,
     RuleFolder,
+    SettingsAccount,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +160,11 @@ pub enum Message {
     WindowToggleMaximize,
     WindowClose,
     Rescaled(f32),
+    FoldSidebar,
+    DividerPressed(Divider),
+    DividerReleased,
+    DividerReset(Divider),
+    PointerMoved(f32),
     Escape,
     Shortcut(char),
     ToggleMenu(Menu),
@@ -185,6 +187,8 @@ pub enum Message {
     SignIn(Provider),
     AccountConnected(Result<String, String>),
     Settings(settings::Change),
+    Home(home::Change),
+    Chat(chat::Change),
 
     FoldersLoaded(Result<Vec<Folder>, String>),
     FolderSelected(String),
@@ -203,10 +207,8 @@ pub enum Message {
     MessagesLoaded(u64, Result<Vec<MessageSummary>, String>),
     ReachedEnd,
     OlderLoaded(Result<(), String>),
-    AskMailbox,
-    EvidenceFound(u64, Result<Vec<MessageSummary>, String>),
-    MailboxAnswer(u64, AiProgress),
-    CloseAnswer,
+    ReadAll,
+    Copy(String),
 
     RowPressed(String),
     /// The pointer came to an avatar, or left it.
@@ -219,14 +221,22 @@ pub enum Message {
     DeletePicked,
     Later(later::Change),
     MessageSelected(String),
-    MessageLoaded(Result<FullMessage, String>),
+    /// The message with an id. After a move it comes with another one.
+    MessageLoaded(String, Result<FullMessage, String>),
     LinkedMessageLoaded(Result<FullMessage, String>),
     CloseReader,
     ShowImages,
     ImagesLoaded(String, Result<Images, String>),
+    /// Fold a message of the conversation, or unfold it.
+    FoldMessage(String),
+    ShowQuote(String),
+    Translate,
+    TranslationMade(String, Result<Translation, String>),
+    SortSender(&'static str),
     OpenLink(String),
-    OpenAttachment(String),
-    SaveAttachment(String, String),
+    /// A message, one of its attachments, and for saving its name.
+    OpenAttachment(String, String),
+    SaveAttachment(String, String, String),
     AttachmentSaved(Result<bool, String>),
     ToggleStar,
     MarkUnread,
@@ -249,20 +259,14 @@ pub enum Message {
     Changed(Result<(), String>),
     AnswerInvitation(&'static str),
     InvitationAnswered(Result<(), String>),
-    AddProposal(Proposal),
     AddTask,
     AddToWorkspace,
-    AskYu,
     Handed(Result<Option<String>, String>),
-    RunAi(AiAction),
-    Ai(u64, AiProgress),
-    CloseAssistant,
 
     Compose,
     Reply {
         all: bool,
     },
-    ReplyWith(String),
     Forward,
     EditDraft,
     SendDraft,
@@ -284,29 +288,40 @@ pub struct MailApp {
     /// Neither this computer nor the service has older messages.
     exhausted: bool,
     loading_older: bool,
+    /// How many messages the folder had before older ones were asked for.
+    older_from: Option<u64>,
     /// Messages chosen for one action together.
     picked: Vec<String>,
     pointed: Option<String>,
     modifiers: Modifiers,
     selected_id: Option<String>,
     selected: Option<FullMessage>,
-    page: Option<Page>,
+    /// The HTML of the open conversation, by message.
+    pages: HashMap<String, Page>,
     images_shown: bool,
+    /// Messages of the conversation that show one line, and those that show what they quote.
+    folded: Vec<String>,
+    quoting: Vec<String>,
+    translated: Translated,
     unread_only: bool,
     search: String,
     searched_everywhere: bool,
-    question: Option<Question>,
     syncing: bool,
     loading_accounts: bool,
     loading_messages: bool,
     menu: Option<Menu>,
     width: f32,
+    panes: Panes,
+    prefs: Prefs,
+    home: home::Home,
+    chat: chat::Chat,
+    /// The divider under the owner's hand, and how far beside it they took hold.
+    dragging: Option<(Divider, Option<f32>)>,
     scale: f32,
     notice: Option<String>,
     /// How long the notice has been up, in ticks.
     notice_age: u8,
     undo: Option<Undo>,
-    assistant: Option<Assistant>,
     add_account: Option<AddAccountState>,
     account_form: Option<settings::AccountForm>,
     folder_form: Option<FolderForm>,
@@ -353,9 +368,32 @@ fn load_images(message: &FullMessage, remote: bool) -> Task<Message> {
     )
 }
 
+/// The first `count` characters, or all of a text.
+fn until(text: &str, count: Option<usize>) -> String {
+    match count {
+        Some(count) => text
+            .chars()
+            .take(count)
+            .collect::<String>()
+            .trim_end()
+            .into(),
+        None => text.to_string(),
+    }
+}
+
+/// Whether a text is not in the language the owner uses Mail in.
+fn foreign(text: &str) -> bool {
+    let letters = text.chars().filter(|c| c.is_alphabetic());
+    let (chinese, all) = letters.take(2000).fold((0, 0), |(chinese, all), c| {
+        let han = ('\u{4e00}'..='\u{9fff}').contains(&c);
+        (chinese + usize::from(han), all + 1)
+    });
+    all > 12 && (chinese * 4 > all) != localize::language().starts_with("zh")
+}
+
 fn load_message(id: String) -> Task<Message> {
-    Task::perform(backend::message(id), |result| {
-        action::app(Message::MessageLoaded(result))
+    Task::perform(backend::message(id.clone()), move |result| {
+        action::app(Message::MessageLoaded(id, result))
     })
 }
 
@@ -425,25 +463,83 @@ impl MailApp {
     }
 
     fn open_message(&mut self, message: FullMessage) -> Task<Message> {
-        let has_page = !message.html.trim().is_empty();
-        self.page = has_page.then(|| Page::new(&message.html, Images::default()));
+        self.pages.clear();
+        self.folded.clear();
+        self.quoting.clear();
+        self.translated = Translated::No;
         self.images_shown = message.images_allowed;
-        let images = if has_page
-            && (message.attachments.iter().any(|file| file.inline)
-                || (message.images_allowed && message.remote_images > 0))
-        {
-            load_images(&message, message.images_allowed)
-        } else {
-            Task::none()
-        };
-        let read = if message.summary.unread {
-            self.mark(&message, "read")
-        } else {
-            Task::none()
-        };
+        let alone = message.conversation.is_empty();
+        let mut tasks = vec![scroll_to_top(view::reader_id())];
+        for part in std::iter::once(&message).chain(&message.conversation) {
+            if part.html.trim().is_empty() {
+                continue;
+            }
+            // The messages it repeats are right below.
+            let html = until(&part.html, part.quote.html.filter(|_| !alone));
+            self.pages
+                .insert(part.summary.id.clone(), Page::new(&html, Images::default()));
+            if part.attachments.iter().any(|file| file.inline)
+                || (part.images_allowed && part.remote_images > 0)
+            {
+                tasks.push(load_images(part, part.images_allowed));
+            }
+        }
+        let unread: Vec<_> = std::iter::once(&message)
+            .chain(&message.conversation)
+            .filter(|part| part.summary.unread)
+            .map(|part| part.summary.clone())
+            .collect();
         self.selected_id = Some(message.summary.id.clone());
         self.selected = Some(message);
-        Task::batch([images, read, scroll_to_top(view::reader_id())])
+        if !unread.is_empty() {
+            tasks.push(self.mark_several(unread, "read"));
+        }
+        Task::batch(tasks)
+    }
+
+    /// A message of the open conversation.
+    fn part(&self, id: &str) -> Option<&FullMessage> {
+        let open = self.selected.as_ref()?;
+        std::iter::once(open)
+            .chain(&open.conversation)
+            .find(|part| part.summary.id == id)
+    }
+
+    /// Show the message in its own words, or in those of the translation.
+    fn redraw(&mut self) {
+        let Some(open) = &self.selected else {
+            return;
+        };
+        let (html, quote) = match &self.translated {
+            Translated::Shown(translation) => (&translation.html, translation.quote.html),
+            _ => (&open.html, open.quote.html),
+        };
+        let hidden = !open.conversation.is_empty() && !self.quoting.contains(&open.summary.id);
+        let html = until(html, quote.filter(|_| hidden));
+        if let Some(page) = self.pages.get_mut(&open.summary.id) {
+            *page = page.with_html(&html);
+        }
+    }
+
+    /// Change a flag of messages here at once and store it.
+    fn mark_several(
+        &mut self,
+        messages: Vec<MessageSummary>,
+        state: &'static str,
+    ) -> Task<Message> {
+        let changed = |id: &str| messages.iter().any(|message| message.id == id);
+        let open = self.selected.iter_mut().flat_map(|open| {
+            std::iter::once(&mut open.summary)
+                .chain(open.conversation.iter_mut().map(|part| &mut part.summary))
+        });
+        for item in self.messages.iter_mut().chain(open) {
+            if changed(&item.id) {
+                flag(item, state);
+            }
+        }
+        Task::perform(backend::mark_all(messages, state), |result| {
+            action::app(Message::Marked(result))
+        })
     }
 
     /// Change a flag here at once and store it.
@@ -463,8 +559,7 @@ impl MailApp {
     fn close_reader(&mut self) {
         self.selected_id = None;
         self.selected = None;
-        self.page = None;
-        self.assistant = None;
+        self.pages.clear();
         self.menu = None;
         self.sure = false;
     }
@@ -591,12 +686,30 @@ impl MailApp {
         };
         self.messages.remove(at);
         match self.messages.get(at) {
-            Some(next) if self.width >= view::SPLIT_WIDTH => {
+            Some(next) if self.panes.split(self.room()) => {
                 let id = next.id.clone();
                 self.update(Message::MessageSelected(id))
             }
             _ => Task::none(),
         }
+    }
+
+    /// The width of Yu's pane while it stands beside the mail.
+    fn chat_beside(&self) -> Option<f32> {
+        let alone = self.at_home() && self.selected_id.is_none();
+        self.panes
+            .chat(self.width)
+            .filter(|_| self.chat.open && !alone)
+    }
+
+    /// The width that Yu's pane leaves to the rest of the window.
+    fn room(&self) -> f32 {
+        self.width - self.chat_beside().map_or(0.0, |chat| chat + GAP)
+    }
+
+    fn fold(&mut self, folded: bool) {
+        self.panes.folded = folded;
+        self.panes.save();
     }
 
     fn step(&mut self, forward: bool) -> Task<Message> {
@@ -639,12 +752,18 @@ impl MailApp {
         };
         self.listing += 1;
         let listing = self.listing;
+        if self.at_home() {
+            return Task::perform(backend::overview(account), move |result| {
+                action::app(Message::Home(home::Change::Loaded(listing, result)))
+            });
+        }
         let query = Query {
             account,
             folder: self.active_folder.clone(),
             unread: self.unread_only,
             search: self.search.clone(),
             remote: self.searched_everywhere,
+            focused: self.prefs.aside,
             limit: self.limit,
         };
         Task::perform(backend::messages(query), move |result| {
@@ -658,7 +777,7 @@ impl MailApp {
         self.exhausted = false;
         self.loading_older = false;
         self.searched_everywhere = false;
-        self.question = None;
+        self.older_from = None;
         self.picked.clear();
         self.sure = false;
         Task::batch([scroll_to_top(view::list_id()), self.reload_messages()])
@@ -687,19 +806,14 @@ impl MailApp {
         }
     }
 
-    fn assist(&mut self, action: AiAction) -> Task<Message> {
-        let Some(message) = &self.selected else {
-            return Task::none();
+    /// The folder of the service behind the list in view, and how many messages it has.
+    fn behind(&self) -> (String, u64) {
+        let folder = match backend::aside(&self.active_folder) {
+            Some(_) => "INBOX",
+            None => self.active_folder.as_str(),
         };
-        self.ai_run += 1;
-        let run = self.ai_run;
-        let progress = backend::assist(action, message);
-        self.assistant = Some(Assistant {
-            action,
-            text: String::new(),
-            running: true,
-        });
-        Task::run(progress, move |part| action::app(Message::Ai(run, part)))
+        let known = self.folders.iter().find(|item| item.id == folder);
+        (folder.into(), known.map_or(0, |item| item.total_count))
     }
 }
 
@@ -722,6 +836,7 @@ impl Application for MailApp {
         core.window.content_container = false;
         core.window.show_window_menu = false;
 
+        let prefs = Prefs::load();
         let mut app = Self {
             core,
             accounts: Vec::new(),
@@ -729,32 +844,39 @@ impl Application for MailApp {
             system: SystemAccounts::default(),
             contacts: Vec::new(),
             folders: Vec::new(),
-            active_folder: "INBOX".into(),
+            active_folder: if prefs.home { HOME } else { "INBOX" }.into(),
             messages: Vec::new(),
             limit: PAGE,
             exhausted: false,
             loading_older: false,
+            older_from: None,
             picked: Vec::new(),
             pointed: None,
             modifiers: Modifiers::default(),
             selected_id: None,
             selected: None,
-            page: None,
+            pages: HashMap::new(),
             images_shown: false,
+            folded: Vec::new(),
+            quoting: Vec::new(),
+            translated: Translated::No,
             unread_only: false,
             search: String::new(),
             searched_everywhere: false,
-            question: None,
             syncing: false,
             loading_accounts: true,
             loading_messages: true,
             menu: None,
             width: 1080.0,
+            panes: Panes::load(),
+            prefs,
+            home: home::Home::default(),
+            chat: chat::Chat::default(),
+            dragging: None,
             scale: 1.0,
             notice: None,
             notice_age: 0,
             undo: None,
-            assistant: None,
             add_account: None,
             account_form: None,
             folder_form: None,
@@ -821,6 +943,34 @@ impl Application for MailApp {
                 }
             }
             Message::Rescaled(scale) => self.scale = scale,
+            Message::FoldSidebar => {
+                if self.compose.is_none() {
+                    self.fold(!self.panes.folded);
+                }
+            }
+            Message::DividerPressed(divider) => self.dragging = Some((divider, None)),
+            Message::DividerReleased => {
+                if self.dragging.take().is_some() {
+                    self.panes.save();
+                }
+            }
+            Message::DividerReset(divider) => {
+                self.panes.reset(divider);
+                self.panes.save();
+            }
+            Message::PointerMoved(x) => {
+                let (window, room) = (self.width, self.room());
+                if let Some((divider, grip)) = &mut self.dragging {
+                    let width = if *divider == Divider::Chat {
+                        window
+                    } else {
+                        room
+                    };
+                    let at = self.panes.at(*divider, width);
+                    let grip = *grip.get_or_insert(x - at);
+                    self.panes.pull(*divider, x - grip, width);
+                }
+            }
             Message::ToggleMenu(menu) => {
                 self.menu = (self.menu != Some(menu)).then_some(menu);
             }
@@ -860,6 +1010,12 @@ impl Application for MailApp {
                     return self.update(Message::CloseDialog);
                 } else if !self.picked.is_empty() {
                     self.picked.clear();
+                } else if self.selected_id.is_none() && self.chat.open {
+                    self.chat.open = false;
+                } else if self.selected_id.is_none()
+                    && backend::aside(&self.active_folder).is_some()
+                {
+                    return self.update(Message::FolderSelected("INBOX".into()));
                 } else {
                     self.close_reader();
                 }
@@ -886,7 +1042,10 @@ impl Application for MailApp {
                         None => Task::none(),
                     },
                     'c' => self.update(Message::Compose),
-                    '/' => text_input::focus(view::search_id()),
+                    '/' => {
+                        self.fold(false);
+                        text_input::focus(view::search_id())
+                    }
                     'j' => self.step(true),
                     'k' => self.step(false),
                     'r' if open => self.update(Message::Reply { all: false }),
@@ -902,7 +1061,7 @@ impl Application for MailApp {
             Message::Tick => {
                 self.notice_age = self.notice_age.saturating_add(1);
                 let ticks = match &self.undo {
-                    Some(Undo::Letter(..)) => REGRET / 2 - 1,
+                    Some(Undo::Letter(..)) => self.prefs.regret.max(5) / 2 - 1,
                     _ => 3,
                 };
                 if i64::from(self.notice_age) > ticks {
@@ -968,7 +1127,11 @@ impl Application for MailApp {
             Message::ContactsLoaded(result) => self.contacts = result.unwrap_or_default(),
             Message::AccountSelected(id) => {
                 self.active_account = Some(id);
-                self.active_folder = "INBOX".into();
+                if self.active_folder == HOME {
+                    self.home = home::Home::default();
+                } else {
+                    self.active_folder = "INBOX".into();
+                }
                 self.search.clear();
                 self.menu = None;
                 self.messages.clear();
@@ -986,8 +1149,11 @@ impl Application for MailApp {
                 ]);
             }
             Message::CloseDialog => {
+                // Adding an account leads back to the settings it was opened from.
+                if self.add_account.take().is_none() {
+                    self.account_form = None;
+                }
                 self.add_account = self.accounts.is_empty().then(AddAccountState::default);
-                self.account_form = None;
             }
             Message::AddFieldChanged(field, value) => {
                 if let Some(state) = &mut self.add_account {
@@ -1083,6 +1249,8 @@ impl Application for MailApp {
                 }
             }
             Message::Settings(change) => return self.change_settings(change),
+            Message::Home(change) => return self.change_home(change),
+            Message::Chat(change) => return self.change_chat(change),
 
             Message::FoldersLoaded(Ok(mut folders)) => {
                 let after_inbox = folders
@@ -1096,13 +1264,24 @@ impl Application for MailApp {
                         ..Folder::default()
                     },
                 );
+                folders.insert(
+                    0,
+                    Folder {
+                        id: HOME.into(),
+                        name: fl!("home"),
+                        ..Folder::default()
+                    },
+                );
                 self.folders = folders;
-                if !self
-                    .folders
-                    .iter()
-                    .any(|folder| folder.id == self.active_folder)
+                let known = |folder: &Folder| folder.id == self.active_folder;
+                if backend::aside(&self.active_folder).is_none() && !self.folders.iter().any(known)
                 {
                     self.active_folder = "INBOX".into();
+                }
+                if !self.loading_older
+                    && let Some(before) = self.older_from.take()
+                {
+                    self.exhausted = self.behind().1 <= before;
                 }
                 self.changed_at = mailbox_changed_at();
                 return self.reload_messages();
@@ -1236,10 +1415,6 @@ impl Application for MailApp {
                 if self.searched_everywhere {
                     self.syncing = false;
                 }
-                if self.loading_older {
-                    self.loading_older = false;
-                    self.exhausted = messages.len() <= self.messages.len();
-                }
                 self.messages = messages;
                 let listed = &self.messages;
                 self.picked
@@ -1266,69 +1441,31 @@ impl Application for MailApp {
                 let Some(account) = self.active_account.clone() else {
                     return Task::none();
                 };
+                let (folder, count) = self.behind();
                 self.loading_older = true;
-                return Task::perform(
-                    backend::sync(account, Some(self.active_folder.clone())),
-                    |result| action::app(Message::OlderLoaded(result)),
-                );
+                self.older_from = Some(count);
+                return Task::perform(backend::sync(account, Some(folder)), |result| {
+                    action::app(Message::OlderLoaded(result))
+                });
             }
             Message::OlderLoaded(result) => {
-                self.exhausted = result.is_err();
+                self.loading_older = false;
+                if result.is_err() {
+                    self.older_from = None;
+                    self.exhausted = true;
+                }
                 self.limit += PAGE;
-                return self.reload_messages();
+                return self.reload_folders();
             }
-            Message::AskMailbox => {
-                let (Some(account), true) = (self.active_account.clone(), self.searching()) else {
-                    return Task::none();
-                };
-                self.ai_run += 1;
-                let run = self.ai_run;
-                let text = self.search.trim().to_string();
-                self.question = Some(Question {
-                    text: text.clone(),
-                    answer: String::new(),
-                    sources: Vec::new(),
-                    running: true,
-                });
-                return Task::perform(backend::evidence(account, text), move |result| {
-                    action::app(Message::EvidenceFound(run, result))
-                });
+            Message::ReadAll => {
+                let unread = self.messages.iter().filter(|message| message.unread);
+                let unread = unread.cloned().collect();
+                return self.mark_several(unread, "read");
             }
-            Message::EvidenceFound(run, _) | Message::MailboxAnswer(run, _)
-                if run != self.ai_run => {}
-            Message::EvidenceFound(run, Ok(found)) => {
-                if let Some(question) = &mut self.question {
-                    question.sources = found.clone();
-                    return cosmic::iced::Task::future(backend::answer(
-                        question.text.clone(),
-                        found,
-                    ))
-                    .then(move |answer| {
-                        Task::run(answer, move |part| {
-                            action::app(Message::MailboxAnswer(run, part))
-                        })
-                    });
-                }
+            Message::Copy(text) => {
+                self.tell(fl!("copied"));
+                return clipboard::write(text);
             }
-            Message::EvidenceFound(_, Err(error)) => {
-                if let Some(question) = &mut self.question {
-                    question.running = false;
-                    question.answer = error;
-                }
-            }
-            Message::MailboxAnswer(_, progress) => {
-                if let Some(question) = &mut self.question {
-                    match progress {
-                        AiProgress::Text(text) => question.answer = text,
-                        AiProgress::Done => question.running = false,
-                        AiProgress::Failed(error) => {
-                            question.running = false;
-                            question.answer = error;
-                        }
-                    }
-                }
-            }
-            Message::CloseAnswer => self.question = None,
 
             Message::RowPressed(id) => {
                 if self.modifiers.shift() {
@@ -1358,14 +1495,7 @@ impl Application for MailApp {
             Message::MarkPicked(state) => {
                 let messages = self.picked_messages();
                 self.picked.clear();
-                for item in &mut self.messages {
-                    if messages.iter().any(|picked| picked.id == item.id) {
-                        flag(item, state);
-                    }
-                }
-                return Task::perform(backend::mark_all(messages, state), |result| {
-                    action::app(Message::Marked(result))
-                });
+                return self.mark_several(messages, state);
             }
             Message::MovePicked(folder) => {
                 let messages = self.picked_messages();
@@ -1380,16 +1510,14 @@ impl Application for MailApp {
             Message::MessageSelected(id) => {
                 self.selected_id = Some(id.clone());
                 self.pointed = None;
-                self.assistant = None;
                 self.menu = None;
+                // Without room beside the mail, Yu's pane would cover it.
+                self.chat.open &= self.chat_beside().is_some();
                 return load_message(id);
             }
-            Message::MessageLoaded(Ok(message)) => {
-                if self.selected_id.as_ref() == Some(&message.summary.id) {
-                    return self.open_message(message);
-                }
-            }
-            Message::MessageLoaded(Err(error)) => {
+            Message::MessageLoaded(id, _) if self.selected_id.as_ref() != Some(&id) => {}
+            Message::MessageLoaded(_, Ok(message)) => return self.open_message(message),
+            Message::MessageLoaded(_, Err(error)) => {
                 self.tell(error);
                 self.close_reader();
             }
@@ -1404,17 +1532,75 @@ impl Application for MailApp {
             Message::CloseReader => self.close_reader(),
             Message::ShowImages => {
                 self.images_shown = true;
-                if let Some(message) = &self.selected {
-                    return load_images(message, true);
-                }
+                let open = self.selected.iter();
+                let parts = open.flat_map(|open| std::iter::once(open).chain(&open.conversation));
+                return Task::batch(
+                    parts
+                        .filter(|part| part.remote_images > 0)
+                        .map(|part| load_images(part, true)),
+                );
             }
-            Message::ImagesLoaded(id, _) if self.selected_id.as_ref() != Some(&id) => {}
-            Message::ImagesLoaded(_, Ok(images)) => {
-                if let Some(message) = &self.selected {
-                    self.page = Some(Page::new(&message.html, images));
+            Message::ImagesLoaded(id, Ok(images)) => {
+                if let Some(page) = self.pages.get_mut(&id) {
+                    *page = page.with_images(images);
                 }
             }
             Message::ImagesLoaded(_, Err(error)) => self.tell(error),
+            Message::FoldMessage(id) => match self.folded.iter().position(|item| *item == id) {
+                Some(at) => drop(self.folded.remove(at)),
+                None => self.folded.push(id),
+            },
+            Message::ShowQuote(id) => {
+                if let Some(html) = self.part(&id).map(|part| part.html.clone())
+                    && let Some(page) = self.pages.get_mut(&id)
+                {
+                    *page = page.with_html(&html);
+                }
+                self.quoting.push(id);
+                // The open message may show its translation.
+                self.redraw();
+            }
+            Message::Translate => {
+                match std::mem::take(&mut self.translated) {
+                    Translated::Shown(translation) => {
+                        self.translated = Translated::Hidden(translation);
+                    }
+                    Translated::Hidden(translation) => {
+                        self.translated = Translated::Shown(translation);
+                    }
+                    Translated::Running => self.translated = Translated::Running,
+                    Translated::No => {
+                        let Some(open) = &self.selected else {
+                            return Task::none();
+                        };
+                        let id = open.summary.id.clone();
+                        self.translated = Translated::Running;
+                        return Task::perform(backend::translated(id.clone()), move |result| {
+                            action::app(Message::TranslationMade(id.clone(), result))
+                        });
+                    }
+                }
+                self.redraw();
+            }
+            Message::TranslationMade(id, _) if self.selected_id.as_ref() != Some(&id) => {}
+            Message::TranslationMade(_, Ok(translation)) => {
+                self.translated = Translated::Shown(translation);
+                self.redraw();
+            }
+            Message::TranslationMade(_, Err(error)) => {
+                self.translated = Translated::No;
+                self.tell(error);
+            }
+            Message::SortSender(category) => {
+                self.menu = None;
+                if let Some(open) = &mut self.selected {
+                    open.summary.category = category.into();
+                    return Task::perform(
+                        backend::sort_sender(open.summary.id.clone(), category),
+                        |result| action::app(Message::Changed(result)),
+                    );
+                }
+            }
             Message::OpenLink(link) => {
                 if link.starts_with("mailto:") {
                     return self.open_link(&link);
@@ -1425,8 +1611,8 @@ impl Application for MailApp {
                     self.tell(error.to_string());
                 }
             }
-            Message::OpenAttachment(id) => {
-                let Some(message) = &self.selected else {
+            Message::OpenAttachment(part, id) => {
+                let Some(message) = self.part(&part) else {
                     return Task::none();
                 };
                 let Some(file) = message.attachments.iter().find(|file| file.id == id) else {
@@ -1443,7 +1629,7 @@ impl Application for MailApp {
                 }
                 if view::runs(&file.name) {
                     let name = file.name.clone();
-                    return self.update(Message::SaveAttachment(id, name));
+                    return self.update(Message::SaveAttachment(part, id, name));
                 }
                 return Task::perform(
                     backend::open_attachment(
@@ -1455,8 +1641,8 @@ impl Application for MailApp {
                     |result| action::app(Message::Handed(result.map(|()| None))),
                 );
             }
-            Message::SaveAttachment(attachment, name) => {
-                if let Some(message) = &self.selected {
+            Message::SaveAttachment(part, attachment, name) => {
+                if let Some(message) = self.part(&part) {
                     let summary = &message.summary;
                     return Task::perform(
                         backend::save_attachment(
@@ -1570,8 +1756,8 @@ impl Application for MailApp {
                 self.menu = None;
                 if let Some(message) = &self.selected {
                     let pictures = self
-                        .page
-                        .as_ref()
+                        .pages
+                        .get(&message.summary.id)
                         .map_or_else(Pictures::default, Page::pictures);
                     return Task::perform(
                         backend::print(
@@ -1653,12 +1839,6 @@ impl Application for MailApp {
                     return load_message(id);
                 }
             }
-            Message::AddProposal(proposal) => {
-                self.assistant = None;
-                return Task::perform(backend::add_proposal(proposal), |result| {
-                    action::app(Message::Handed(result.map(|()| Some(fl!("event-added")))))
-                });
-            }
             Message::AddTask => {
                 self.menu = None;
                 if let Some(message) = self.selected.clone() {
@@ -1675,44 +1855,15 @@ impl Application for MailApp {
                     });
                 }
             }
-            Message::AskYu => {
-                self.menu = None;
-                if let Some(message) = self.selected.clone() {
-                    return Task::perform(backend::ask_yu(message), |result| {
-                        action::app(Message::Handed(result.map(|()| None)))
-                    });
-                }
-            }
             Message::Handed(Ok(notice)) => {
                 if let Some(notice) = notice {
                     self.tell(notice);
                 }
             }
             Message::Handed(Err(error)) => self.tell(error),
-            Message::RunAi(action) => {
-                self.menu = None;
-                return self.assist(action);
-            }
-            Message::Ai(run, _) if run != self.ai_run => {}
-            Message::Ai(_, progress) => {
-                if let Some(assistant) = &mut self.assistant {
-                    match progress {
-                        AiProgress::Text(text) => assistant.text = text,
-                        AiProgress::Done => assistant.running = false,
-                        AiProgress::Failed(error) => {
-                            assistant.running = false;
-                            // An error is prose, whatever the task was.
-                            assistant.action = AiAction::Summarize;
-                            assistant.text = error;
-                        }
-                    }
-                }
-            }
-            Message::CloseAssistant => self.assistant = None,
 
             Message::Compose => return self.compose_to(writing::MailTo::default()),
             Message::Reply { all } => return self.reply(all, ""),
-            Message::ReplyWith(text) => return self.reply(false, &text),
             Message::Forward => return self.forward(),
             Message::EditDraft => return self.edit_draft(),
             Message::SendDraft => {
@@ -1722,7 +1873,7 @@ impl Application for MailApp {
                         backend::send_draft(
                             summary.account.clone(),
                             summary.id.clone(),
-                            time::seconds_from_now(REGRET),
+                            time::seconds_from_now(self.prefs.regret),
                         ),
                         |result| action::app(Message::DraftSent(result)),
                     );
@@ -1730,7 +1881,9 @@ impl Application for MailApp {
             }
             Message::DraftSent(Ok(queued)) => {
                 self.tell(fl!("sent"));
-                self.undo = Some(Undo::Letter(queued, None));
+                if self.prefs.regret > 0 {
+                    self.undo = Some(Undo::Letter(queued, None));
+                }
                 self.close_reader();
                 return self.reload_folders();
             }
@@ -1765,6 +1918,8 @@ impl Application for MailApp {
                     "a" => Some(Message::PickAll),
                     "p" => Some(Message::Print),
                     "z" => Some(Message::Undo),
+                    "b" => Some(Message::FoldSidebar),
+                    "j" => Some(Message::Chat(chat::Change::Toggle)),
                     _ => None,
                 },
                 Key::Character(text) if !modifiers.alt() && !modifiers.logo() => {
@@ -1776,6 +1931,21 @@ impl Application for MailApp {
         });
         // Mail also changes in the background and at the Agent's hands.
         let changes = cosmic::iced::time::every(Duration::from_secs(2)).map(|_| Message::Tick);
-        Subscription::batch([events, changes])
+        if self.dragging.is_none() {
+            return Subscription::batch([events, changes]);
+        }
+        // A drag goes on wherever the pointer is, also outside the window.
+        let drag = event::listen_with(|event, _status, _id| match event {
+            Event::Mouse(mouse::Event::CursorMoved { position })
+            | Event::Touch(touch::Event::FingerMoved { position, .. }) => {
+                Some(Message::PointerMoved(position.x))
+            }
+            Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
+            | Event::Touch(touch::Event::FingerLifted { .. } | touch::Event::FingerLost { .. }) => {
+                Some(Message::DividerReleased)
+            }
+            _ => None,
+        });
+        Subscription::batch([events, changes, drag])
     }
 }

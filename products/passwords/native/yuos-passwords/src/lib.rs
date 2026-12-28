@@ -1,7 +1,8 @@
-//! The owner's keyring: logins of websites, what Apps keep there, and SSH keys.
+//! The owner's passwords of websites and Apps, kept in the keyring, and SSH keys.
 //!
 //! The logins are the browser's own (`yuos-passwords-host` in Yu OS), so one that is added here is
-//! filled in there. Yu never gets to see a password: its tools only open the window.
+//! filled in there. Yu never gets to see a password: its tools only open the window, and Yu OS shows
+//! that after the owner's sign-in password (`X-YuOS-Locked` in the desktop entry).
 
 use std::{collections::HashMap, fs, path::PathBuf, process::Command};
 
@@ -84,17 +85,24 @@ fn items(keyring: &SecretService) -> Result<Value> {
         for item in own.get_all_items().map_err(text)? {
             let about = item.get_attributes().map_err(text)?;
             let get = |name: &str| about.get(name).cloned().unwrap_or_default();
-            let site = get("application") == BROWSER && !get("origin").is_empty();
+            // Only what the owner typed in. What Apps make for themselves, such as a sign-in token or
+            // the key to their own files, is of no use to the owner, and deleting it signs them out.
+            let (name, user, app) = match (get("application").as_str(), get("xdg:schema").as_str()) {
+                (BROWSER, _) => {
+                    let host = Url::parse(&get("origin")).ok().and_then(|site| Some(site.host_str()?.trim_start_matches("www.").to_owned()));
+                    (host.unwrap_or_default(), get("username"), "")
+                }
+                ("com.yuos.Term", _) => (get("identifier"), String::new(), "Terminal"),
+                (_, "org.gnome.keyring.NetworkPassword") => (get("server"), get("user"), "Files"),
+                _ => continue,
+            };
+            let site = app.is_empty();
             let password = if site { secret(&item).unwrap_or_default() } else { String::new() };
             if site {
                 *used.entry(password.clone()).or_default() += 1;
             }
-            let label = item.get_label().map_err(text)?;
-            let host = Url::parse(&get("origin")).ok().and_then(|site| Some(site.host_str()?.trim_start_matches("www.").to_owned()));
             found.push((password.clone(), json!({
-                "id": item.item_path.as_str(), "site": site, "name": host.filter(|_| site).unwrap_or(label), "origin": get("origin"),
-                "user": if site { get("username") } else { [get("username"), get("user"), get("account")].into_iter().find(|own| !own.is_empty()).unwrap_or_default() },
-                "app": if site { String::new() } else { [get("application"), get("service"), get("xdg:schema")].into_iter().find(|own| !own.is_empty()).unwrap_or_default() },
+                "id": item.item_path.as_str(), "site": site, "name": name, "origin": get("origin"), "user": user, "app": app,
                 "changed": item.get_modified().map_err(text)?, "weak": site && strength(&password) < 2,
             })));
         }

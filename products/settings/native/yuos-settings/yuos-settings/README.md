@@ -15,6 +15,6 @@ OS-owned.
 Settings runs as the logged-in user and talks to the standard services
 directly, like upstream COSMIC Settings: NetworkManager, BlueZ, PipeWire,
 AccountsService, systemd-timedated/localed/hostnamed/logind, UPower,
-power-profiles-daemon, PackageKit and Hyprland (`hyprctl`). polkit authorizes
+power-profiles-daemon and Hyprland (`hyprctl`). polkit authorizes
 privileged changes. Only Yu OS's own settings (Agent, AI budget, App
-permissions and the automatic update policy) go through `/usr/local/bin/yu`.
+permissions and system updates) go through `/usr/local/bin/yu`.

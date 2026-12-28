@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Sign-in via Yu OS boot login (`yuos-desktop-login`) and system updates through PackageKit.
+//! Sign-in via Yu OS boot login (`yuos-desktop-login`) and system updates: the Yu OS update
+//! service checks and downloads signed updates, which install at the next restart before sign-in.
 
 use crate::widget::text;
 use cosmic::Task;
@@ -9,20 +10,9 @@ use futures::StreamExt;
 use futures::channel::mpsc::UnboundedSender;
 use slotmap::SlotMap;
 use yuos_settings_page::{self as page, Section, section};
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::pages;
 
-const PACKAGEKIT: &str = "org.freedesktop.PackageKit";
-const PACKAGEKIT_PATH: &str = "/org/freedesktop/PackageKit";
-/// PackageKit filter `none`.
-const FILTER_NONE: u64 = 1 << 1;
-/// PackageKit transaction flag `only-trusted`.
-const ONLY_TRUSTED: u64 = 1 << 1;
-/// PackageKit error `not-authorized`.
-const NOT_AUTHORIZED: u32 = 48;
-/// PackageKit statuses after downloading: install, update, cleanup, test commit, commit.
-const INSTALLING: [u32; 5] = [9, 10, 11, 15, 16];
 /// Debian's marker for installed updates that take effect after a restart.
 const REBOOT_REQUIRED: &str = "/run/reboot-required";
 
@@ -32,11 +22,11 @@ pub enum Action {
     EnableAutomaticLogin,
     DisableAutomaticLogin,
     CheckUpdates,
-    InstallUpdates,
+    DownloadUpdates,
     RestartForUpdates,
     RollbackUpdates,
     RestartForRollback,
-    CancelRollback,
+    CancelInstall,
     EnableAutomaticUpdates,
     DisableAutomaticUpdates,
     EnableAutomaticRestart,
@@ -47,11 +37,13 @@ pub enum Action {
 pub struct State {
     current_user: String,
     automatic_login_user: Option<String>,
-    /// PackageKit package IDs with available updates; `None` until checked.
-    updates: Option<Vec<String>>,
-    /// Automatic updates downloaded an update that installs at the next restart.
+    /// Yu OS packages with their new versions; `None` until checked.
+    updates: Option<Vec<(String, String)>>,
+    /// A downloaded update installs at the next restart, before sign-in.
     prepared: bool,
-    /// Installed updates finish at the next restart.
+    /// Why the last check, download or installation failed.
+    failure: Option<String>,
+    /// Packages installed by other means finish at the next restart.
     restart_required: bool,
     rollback_ready: bool,
     rollback_versions: Vec<(String, String)>,
@@ -63,13 +55,15 @@ pub struct State {
 pub enum Message {
     Run(Action),
     Loaded(u64, Result<State, String>),
-    Progress(u64, Progress),
+    Progress(u64, Job),
 }
 
+/// What the update service is doing.
 #[derive(Clone, Copy, Debug)]
-pub enum Progress {
-    Percent(u32),
-    Installing,
+pub enum Job {
+    Checking,
+    /// The percent downloaded.
+    Downloading(u32),
 }
 
 #[derive(Clone, Debug, Default)]
@@ -79,109 +73,12 @@ pub struct MachinePage<const LOGIN: bool> {
     error: Option<String>,
     busy: bool,
     revision: u64,
-    /// The running action and its PackageKit progress, when known.
-    activity: Option<Action>,
-    progress: Option<u32>,
-    installing: bool,
+    job: Option<Job>,
     version: Option<String>,
 }
 
 pub type SignInPage = MachinePage<true>;
 pub type UpdatesPage = MachinePage<false>;
-
-enum Event {
-    Signal(zbus::Message),
-    Percent(u32),
-    Status(u32),
-}
-
-/// Runs one PackageKit transaction and returns the package IDs it reported,
-/// sending the transaction's progress as it changes.
-async fn packagekit<B>(
-    conn: &zbus::Connection,
-    method: &str,
-    body: &B,
-    progress: &UnboundedSender<Progress>,
-) -> Result<Vec<String>, String>
-where
-    B: serde::Serialize + zbus::zvariant::DynamicType,
-{
-    let root = zbus::Proxy::new(conn, PACKAGEKIT, PACKAGEKIT_PATH, PACKAGEKIT)
-        .await
-        .map_err(|why| why.to_string())?;
-    let path: OwnedObjectPath = root
-        .call("CreateTransaction", &())
-        .await
-        .map_err(|why| why.to_string())?;
-    let transaction = zbus::Proxy::new(
-        conn,
-        PACKAGEKIT,
-        path,
-        "org.freedesktop.PackageKit.Transaction",
-    )
-    .await
-    .map_err(|why| why.to_string())?;
-    transaction
-        .call::<_, _, ()>("SetHints", &(vec!["interactive=true"],))
-        .await
-        .map_err(|why| why.to_string())?;
-    let signals = transaction
-        .receive_all_signals()
-        .await
-        .map_err(|why| why.to_string())?
-        .map(Event::Signal);
-    let percentages = transaction
-        .receive_property_changed::<u32>("Percentage")
-        .await
-        .filter_map(|change| async move { change.get().await.ok() })
-        .map(Event::Percent);
-    let statuses = transaction
-        .receive_property_changed::<u32>("Status")
-        .await
-        .filter_map(|change| async move { change.get().await.ok() })
-        .map(Event::Status);
-    let mut events = std::pin::pin!(futures::stream::select(
-        signals,
-        futures::stream::select(percentages, statuses),
-    ));
-    transaction
-        .call_method(method, body)
-        .await
-        .map_err(|why| why.to_string())?;
-    let mut packages = Vec::new();
-    let mut error = None;
-    while let Some(event) = events.next().await {
-        let signal = match event {
-            // PackageKit reports 101 while the percentage is unknown.
-            Event::Percent(percent) if percent <= 100 => {
-                let _ = progress.unbounded_send(Progress::Percent(percent));
-                continue;
-            }
-            Event::Status(status) if INSTALLING.contains(&status) => {
-                let _ = progress.unbounded_send(Progress::Installing);
-                continue;
-            }
-            Event::Percent(_) | Event::Status(_) => continue,
-            Event::Signal(signal) => signal,
-        };
-        let header = signal.header();
-        match header.member().map(|member| member.as_str()) {
-            Some("Package") => {
-                let (_, id, _): (u32, String, String) =
-                    signal.body().deserialize().map_err(|why| why.to_string())?;
-                packages.push(id);
-            }
-            Some("ErrorCode") => {
-                let (code, details): (u32, String) =
-                    signal.body().deserialize().map_err(|why| why.to_string())?;
-                error = Some(if code == NOT_AUTHORIZED { String::new() } else { details });
-            }
-            Some("Finished") => break,
-            _ => {}
-        }
-    }
-    error.map_or(Ok(packages), Err)
-}
 
 /// Calls Yu OS machine settings (`yuos-desktop-login` and automatic update policy).
 pub async fn system_settings(action: &str) -> Result<serde_json::Value, String> {
@@ -195,12 +92,34 @@ pub async fn system_settings(action: &str) -> Result<serde_json::Value, String> 
     .map_err(|why| if why.is_denied() { String::new() } else { why.to_string() })
 }
 
+/// Waits for the update service to finish, reporting what it does meanwhile.
+async fn finish(
+    mut policy: serde_json::Value,
+    progress: &UnboundedSender<Job>,
+) -> Result<serde_json::Value, String> {
+    while policy["updates"]["busy"] == true {
+        let job = match policy["updates"]["phase"].as_str() {
+            Some("checking") => Some(Job::Checking),
+            Some("downloading") => Some(Job::Downloading(
+                policy["updates"]["progress"].as_u64().unwrap_or(0) as u32,
+            )),
+            _ => None,
+        };
+        if let Some(job) = job {
+            let _ = progress.unbounded_send(job);
+        }
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        policy = system_settings("status").await?;
+    }
+    Ok(policy)
+}
+
 /// Runs `action` and reads the new state. The error is empty when no valid
 /// password was entered: nothing changed, and there is nothing to report.
 async fn request<const LOGIN: bool>(
     action: Action,
     mut state: State,
-    progress: UnboundedSender<Progress>,
+    progress: UnboundedSender<Job>,
 ) -> Result<State, String> {
     if LOGIN {
         let action_name = match action {
@@ -217,31 +136,18 @@ async fn request<const LOGIN: bool>(
         return Ok(state);
     }
 
-    let conn = zbus::Connection::system()
-        .await
-        .map_err(|why| why.to_string())?;
     let mut policy = None;
     match action {
         Action::Status | Action::EnableAutomaticLogin | Action::DisableAutomaticLogin => {}
-        Action::CheckUpdates => {
-            packagekit(&conn, "RefreshCache", &(false,), &progress).await?;
-            state.updates =
-                Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
-        }
-        Action::InstallUpdates => {
-            let ids = state.updates.clone().unwrap_or_default();
-            packagekit(&conn, "UpdatePackages", &(ONLY_TRUSTED, ids), &progress).await?;
-            if state.prepared {
-                // The prepared update is older than what is now installed.
-                policy = Some(system_settings("cancel-updates").await?);
-            }
-            state.updates =
-                Some(packagekit(&conn, "GetUpdates", &(FILTER_NONE,), &progress).await?);
-        }
+        Action::CheckUpdates => policy = Some(system_settings("check-updates").await?),
+        Action::DownloadUpdates => policy = Some(system_settings("prepare-updates").await?),
         Action::RestartForUpdates if state.prepared => {
             system_settings("restart-for-updates").await?;
         }
         Action::RestartForUpdates => {
+            let conn = zbus::Connection::system()
+                .await
+                .map_err(|why| why.to_string())?;
             zbus::Proxy::new(
                 &conn,
                 "org.freedesktop.login1",
@@ -271,7 +177,7 @@ async fn request<const LOGIN: bool>(
         Action::RollbackUpdates => {
             policy = Some(system_settings("rollback-updates").await?)
         }
-        Action::CancelRollback => {
+        Action::CancelInstall => {
             policy = Some(system_settings("cancel-updates").await?)
         }
         Action::RestartForRollback => {
@@ -280,16 +186,42 @@ async fn request<const LOGIN: bool>(
     }
 
     state.restart_required = std::path::Path::new(REBOOT_REQUIRED).exists();
-    let policy = match policy {
+    let mut policy = match policy {
         Some(policy) => policy,
         None => system_settings("status").await?,
     };
-    state.automatic_updates = policy["updates"]["automatic_updates"] == true;
-    state.automatic_restart = policy["updates"]["automatic_restart"] == true;
-    let ready = policy["updates"]["ready"] == true;
-    state.rollback_ready = ready && policy["updates"]["rollback_pending"] == true;
+    if matches!(
+        action,
+        Action::Status | Action::CheckUpdates | Action::DownloadUpdates
+    ) {
+        policy = finish(policy, &progress).await?;
+    }
+    let updates = &policy["updates"];
+    state.automatic_updates = updates["automatic_updates"] == true;
+    state.automatic_restart = updates["automatic_restart"] == true;
+    let ready = updates["ready"] == true;
+    state.rollback_ready = ready && updates["rollback_pending"] == true;
     state.prepared = ready && !state.rollback_ready;
-    state.rollback_versions = policy["updates"]["rollback"]["packages"]
+    let phase = updates["phase"].as_str().unwrap_or_default();
+    // Once downloaded, an update is no longer one that is available.
+    state.updates = matches!(phase, "available" | "up-to-date" | "ready" | "installed").then(|| {
+        updates["packages"]
+            .as_array()
+            .filter(|_| !ready)
+            .into_iter()
+            .flatten()
+            .filter_map(|item| {
+                Some((
+                    item["package"].as_str()?.to_owned(),
+                    item["version"].as_str()?.to_owned(),
+                ))
+            })
+            .collect()
+    });
+    state.failure = matches!(phase, "failed" | "install-failed")
+        .then(|| updates["error"].as_str().unwrap_or_default().to_owned())
+        .filter(|error| !error.is_empty());
+    state.rollback_versions = updates["rollback"]["packages"]
         .as_object()
         .map(|map| {
             map.iter()
@@ -344,9 +276,11 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
     fn start(&mut self, action: Action) -> Task<pages::Message> {
         self.busy = true;
         self.error = None;
-        self.activity = Some(action);
-        self.progress = None;
-        self.installing = false;
+        self.job = match action {
+            Action::CheckUpdates => Some(Job::Checking),
+            Action::DownloadUpdates => Some(Job::Downloading(0)),
+            _ => None,
+        };
         self.revision += 1;
         let revision = self.revision;
         let state = self.state.clone();
@@ -367,18 +301,25 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             Message::Run(action) if !self.busy => return self.start(action),
             Message::Loaded(revision, result) if revision == self.revision => {
                 self.busy = false;
+                self.job = None;
                 match result {
                     Ok(state) => {
+                        self.error = state.failure.clone();
                         self.state = state;
                         self.loaded = true;
                     }
                     Err(error) => self.error = (!error.is_empty()).then_some(error),
                 }
             }
-            Message::Progress(revision, progress) if revision == self.revision => match progress {
-                Progress::Percent(percent) => self.progress = Some(percent),
-                Progress::Installing => self.installing = true,
-            },
+            Message::Progress(revision, job) if revision == self.revision => {
+                // The bar only grows.
+                self.job = Some(match (self.job, job) {
+                    (Some(Job::Downloading(before)), Job::Downloading(now)) => {
+                        Job::Downloading(before.max(now))
+                    }
+                    (_, job) => job,
+                });
+            }
             _ => {}
         }
         Task::none()
@@ -434,47 +375,47 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
         let enabled = !self.busy;
         let pending = state.updates.as_ref().is_some_and(|updates| !updates.is_empty());
         let restart = state.prepared || state.restart_required;
-        let new_version = state.updates.iter().flatten().find_map(|id| {
-            let mut fields = id.split(';');
-            let version = (fields.next() == Some("yuos-base")).then(|| fields.next())??;
-            Some(version.split_once(':').map_or(version, |(_, version)| version))
+        let new_version = state.updates.iter().flatten().find_map(|(package, version)| {
+            (package == "yuos-base")
+                .then(|| version.split_once(':').map_or(version.as_str(), |(_, version)| version))
         });
 
-        let status = match self.activity {
-            _ if !self.busy => None,
-            Some(Action::CheckUpdates) => Some(fl!("yuos-update-checking")),
-            Some(Action::InstallUpdates) if self.installing => Some(fl!("yuos-update-installing")),
-            Some(Action::InstallUpdates) => Some(fl!("yuos-update-downloading")),
-            _ => Some(fl!("yuos-settings-working")),
-        }
-        .unwrap_or_else(|| {
-            if let Some(version) = new_version {
-                fl!("yuos-update-new-available", version = version)
-            } else if pending {
-                fl!("yuos-update-available")
-            } else if state.prepared {
-                fl!("yuos-update-ready")
-            } else if state.restart_required {
-                fl!("yuos-update-restart-required")
-            } else if state.updates.is_some() {
-                fl!("yuos-update-current")
-            } else {
-                fl!("yuos-update-unchecked")
+        let status = match self.job {
+            Some(Job::Checking) => fl!("yuos-update-checking"),
+            Some(Job::Downloading(_)) => fl!("yuos-update-downloading"),
+            None if self.busy => fl!("yuos-settings-working"),
+            None => {
+                if let Some(version) = new_version {
+                    fl!("yuos-update-new-available", version = version)
+                } else if pending {
+                    fl!("yuos-update-available")
+                } else if state.prepared {
+                    fl!("yuos-update-ready")
+                } else if state.restart_required {
+                    fl!("yuos-update-restart-required")
+                } else if state.updates.is_some() {
+                    fl!("yuos-update-current")
+                } else {
+                    fl!("yuos-update-unchecked")
+                }
             }
-        });
+        };
 
         let title = match &self.version {
             Some(version) => format!("Yu OS {version}"),
             None => "Yu OS".to_owned(),
         };
-        let progress = self.progress.filter(|_| self.busy).map(|percent| {
-            container(cosmic::widget::meter(
-                percent as f32 / 100.0,
-                20,
-                crate::theme::meter,
-            ))
-            .padding([8, 0, 0, 0])
-        });
+        let progress = match self.job {
+            Some(Job::Downloading(percent)) => Some(
+                container(cosmic::widget::meter(
+                    percent as f32 / 100.0,
+                    1,
+                    crate::theme::meter,
+                ))
+                .padding([8, 0, 0, 0]),
+            ),
+            _ => None,
+        };
         let info = column::with_capacity(5)
             .spacing(2)
             .width(Length::Fill)
@@ -485,23 +426,33 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
             }))
             .push_maybe(progress);
         let check = || self.button(fl!("yuos-update-check"), Action::CheckUpdates, true);
-        let install = || self.prominent(fl!("yuos-update-install"), Action::InstallUpdates);
+        let download = || self.prominent(fl!("yuos-update-download"), Action::DownloadUpdates);
         let restart_label = fl!("yuos-update-restart");
-        let actions = if self.busy {
-            Vec::new()
+        let actions: Vec<cosmic::Element<'_, Message>> = if self.busy {
+            match self.job {
+                Some(Job::Checking) => {
+                    vec![cosmic::widget::indeterminate_circular().size(24.0).into()]
+                }
+                _ => Vec::new(),
+            }
         } else if !self.loaded {
             vec![self.button(fl!("yuos-settings-refresh"), Action::Status, true)]
+        } else if state.prepared {
+            vec![
+                self.button(fl!("cancel"), Action::CancelInstall, true),
+                self.prominent(fl!("yuos-update-restart-install"), Action::RestartForUpdates),
+            ]
         } else {
-            match (restart, pending) {
+            match (state.restart_required, pending) {
                 (true, true) => vec![
                     self.button(restart_label, Action::RestartForUpdates, true),
-                    install(),
+                    download(),
                 ],
                 (true, false) => vec![
                     check(),
                     self.prominent(restart_label, Action::RestartForUpdates),
                 ],
-                (false, true) => vec![install()],
+                (false, true) => vec![download()],
                 (false, false) => vec![check()],
             }
         };
@@ -565,7 +516,7 @@ impl<const LOGIN: bool> MachinePage<LOGIN> {
                         .control(
                             row::with_capacity(2)
                                 .spacing(8)
-                                .push(self.button(fl!("cancel"), Action::CancelRollback, enabled))
+                                .push(self.button(fl!("cancel"), Action::CancelInstall, enabled))
                                 .push(self.button(
                                     fl!("yuos-update-rollback-restart"),
                                     Action::RestartForRollback,

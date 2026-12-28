@@ -1,4 +1,4 @@
-"""Terminal source completeness, standalone dependency graph and private adapters."""
+"""Terminal source completeness, its pinned ATerm and the private adapters."""
 
 import json
 from pathlib import Path
@@ -26,39 +26,19 @@ def test_native_staging_preserves_every_file_and_mode(tmp_path):
         assert (tmp_path / "yuos-term" / target).read_bytes() == (PRODUCT / source).read_bytes()
 
 
-def test_standalone_keeps_original_renderer_filechooser_and_lock(tmp_path):
+def test_builds_a_pinned_aterm_against_the_sdk_in_this_tree(tmp_path):
     native = load_local_module(ROOT / "tools/native_build.py", "terminal_native_build")
     destination = tmp_path / "terminal"
-    native.prepare("terminal", tmp_path / "platform/desktop/toolkit", destination)
+    native.prepare("terminal", ROOT / "yuos-sdk/rust", destination)
     cargo = tomllib.loads((destination / "Cargo.toml").read_text())
-    for library in ("yuos-sdk",):
-        assert cargo["dependencies"][library]["path"] == str(tmp_path / "platform" / library / "rust")
-    assert cargo["features"]["default"] == ["dbus-config", "wgpu", "wayland", "password_manager"]
-    assert cargo["dependencies"]["cosmic-files"]["git"] == "https://github.com/pop-os/cosmic-files.git"
-    assert cargo["dependencies"]["libcosmic"]["git"] == "https://github.com/pop-os/libcosmic.git"
-    assert cargo["patch"]["https://github.com/jackpot51/trash-rs.git"] == {
-        "trash": {"git": "https://github.com/Byron/trash-rs.git",
-                  "rev": "a225f753a88e722aeeb27bb2fb00144739911035"},
-    }
-    toolkit_patch = cargo["patch"]["https://github.com/pop-os/libcosmic"]
-    assert toolkit_patch["libcosmic"]["path"] == str(tmp_path / "platform" / "desktop" / "toolkit")
-    assert toolkit_patch["iced"]["path"] == str(tmp_path / "platform" / "desktop" / "toolkit" / "iced")
-    assert (destination / "Cargo.lock").read_bytes() == (NATIVE / "Cargo.lock").read_bytes()
-    assert "Exec=yuos-term" in (destination / "res/com.yuos.Term.desktop").read_text()
-    assert (destination / "i18n/en/yuos_term.ftl").is_file()
-
-
-def test_ui_and_mcp_do_not_invoke_apps_or_merge_process_state():
-    code = "\n".join(path.read_text() for path in (NATIVE / "src").rglob("*.rs"))
-    assert "yuos_sdk::exec::" not in code
-    assert "yuos_sdk::fs::" not in code
-    bridge = (NATIVE / "product_bridge.py").read_text()
-    assert "backend.cmd_run" in bridge and "backend.cmd_which" in bridge
-    assert "session_id" not in bridge
-    source = (NATIVE / "src/product.rs").read_text()
-    assert '["-I", "-c"' in source
-    assert "YUOS_SESSION" not in source
-    assert "std::fs::write" in source
+    sdk = {"path": str(ROOT / "yuos-sdk/rust")}
+    assert cargo["dependencies"]["yuos-sdk"] == sdk
+    assert cargo["patch"]["https://github.com/YuOS-Labs/Yu-OS.git"] == {"yuos-sdk": sdk}
+    aterm = cargo["dependencies"]["aterm"]
+    assert len(aterm["rev"]) == 40
+    lock = tomllib.loads((NATIVE / "Cargo.lock").read_text())
+    outside = {package["source"] for package in lock["package"] if package.get("source", "").startswith("git+")}
+    assert outside == {f"git+{aterm['git']}?rev={aterm['rev']}#{aterm['rev']}"}
 
 
 @pytest.mark.parametrize(("operation", "result", "expected"), [

@@ -50,6 +50,30 @@ pub const FOLDER: &[u8] = line_icon!(
 pub const COMPOSE: &[u8] = line_icon!(
     r#"<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.38 2.63a2.12 2.12 0 0 1 3 3l-9.02 9.01a2 2 0 0 1-.85.5l-2.87.84a.5.5 0 0 1-.62-.62l.84-2.87a2 2 0 0 1 .5-.85z"/>"#
 );
+pub const SIDEBAR: &[u8] =
+    line_icon!(r#"<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>"#);
+pub const PANEL: &[u8] =
+    line_icon!(r#"<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>"#);
+pub const HOME: &[u8] = line_icon!(
+    r#"<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>"#
+);
+pub const COPY: &[u8] = line_icon!(
+    r#"<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>"#
+);
+pub const TRANSLATE: &[u8] = line_icon!(
+    r#"<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>"#
+);
+pub const FILTER: &[u8] =
+    line_icon!(r#"<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>"#);
+pub const PERSON: &[u8] = line_icon!(
+    r#"<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>"#
+);
+pub const BELL: &[u8] = line_icon!(
+    r#"<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>"#
+);
+pub const NEWS: &[u8] = line_icon!(
+    r#"<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><rect width="8" height="4" x="10" y="6" rx="1"/>"#
+);
 pub const SEARCH: &[u8] =
     line_icon!(r#"<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.6-4.6"/>"#);
 pub const REFRESH: &[u8] = line_icon!(

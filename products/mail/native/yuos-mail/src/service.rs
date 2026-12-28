@@ -2,6 +2,8 @@
 
 //! The mail engine: a Python program installed next to this one.
 
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::io::Write;
 use std::os::unix::process::CommandExt;
@@ -33,6 +35,23 @@ pub fn data_dir() -> PathBuf {
     PathBuf::from(home)
         .join(".local/share/yuos/apps")
         .join(APP_ID)
+}
+
+/// What the window remembers under a name, or the usual when it has nothing yet.
+pub fn kept<T: DeserializeOwned + Default>(name: &str) -> T {
+    std::fs::read(data_dir().join(name))
+        .ok()
+        .and_then(|text| serde_json::from_slice(&text).ok())
+        .unwrap_or_default()
+}
+
+pub fn keep<T: Serialize>(name: &str, value: &T) {
+    let saved = serde_json::to_vec(value)
+        .map_err(std::io::Error::from)
+        .and_then(|text| std::fs::write(data_dir().join(name), text));
+    if let Err(error) = saved {
+        eprintln!("yuos-mail: {name} was not saved: {error}");
+    }
 }
 
 /// A new private place for a file that another App opens. Earlier ones go after a day.

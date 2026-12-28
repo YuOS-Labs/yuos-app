@@ -1,5 +1,7 @@
 app-title = Email
 search = Search
+show-sidebar = Show sidebar
+hide-sidebar = Hide sidebar
 add-account = Add Account
 unknown-sender = Unknown
 no-subject = (No subject)
@@ -11,10 +13,6 @@ folder-archive = Archive
 folder-trash = Trash
 
 compose = Compose
-summarize = Summarize
-smart-reply = Smart Reply
-translate-en = Translate EN
-translate-zh = Translate 中文
 thinking = Thinking…
 edit-draft = Edit Draft
 send = Send
@@ -46,7 +44,6 @@ error-account-fields = Enter email, app password, and server addresses.
 error-backend-data = Email backend returned invalid data: { $error }
 
 reply-all = Reply all
-triage = Triage
 all-inboxes = All inboxes
 save-attachment = Save email attachment
 attachment-saved = Attachment saved.
@@ -114,11 +111,8 @@ delete-forever = Delete forever
 add-to-workspace = Add to Workspace
 add-task = Add to Tasks
 task-added = Added to Tasks.
-find-event = Find event
-no-event = This message has no event with a date.
 add-to-calendar = Add to Calendar
 event-added = Added to Calendar.
-ask-yu = Ask Yu…
 ask-mailbox = Ask Yu: { $question }
 accept = Accept
 maybe = Maybe
@@ -205,3 +199,48 @@ month = { $month ->
      [11] November
     *[12] December
 } { $year }
+
+home = Home
+settings = Settings
+home-date = { $weekday }, { $date }
+weekday-names = Monday Tuesday Wednesday Thursday Friday Saturday Sunday
+home-todos = Events and to-dos
+home-waiting = Waiting for your reply
+home-new = New mail
+home-unread = See all { $count } unread
+home-quiet = Nothing needs you right now
+briefing-making = Reading your recent mail…
+briefing-again = Write it again
+no-reply = No reply needed
+dismiss = Dismiss
+added = Added.
+answer-invitation = Answer
+notices = Notices
+newsletters = Newsletters
+personal = Personal
+sort-sender = Put this sender in
+read-all = Mark all as read
+copy = Copy
+copied = Copied.
+translate = Translate
+show-original = Show original
+translating = Translating…
+new-chat = New conversation
+ask-mail = Ask about your mail
+ask-message = Ask about it, or have Yu write a reply
+open = Open
+messages = { $count ->
+     [one] { $count } message
+    *[other] { $count } messages
+}
+looking-inbox = Looking at your inbox…
+looking-for = Looking for “{ $words }”…
+reading = Reading “{ $subject }”…
+tab-accounts = Accounts
+opens-with = Open with
+auto-briefing = Write a briefing when there is new mail
+aside-mail = Show notices and newsletters as one line
+undo-send = Undo sending
+off = Off
+seconds = { $count } s
+open-chat = Open the conversation

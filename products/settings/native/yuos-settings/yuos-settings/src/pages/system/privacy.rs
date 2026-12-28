@@ -127,6 +127,9 @@ pub enum Message {
     ToggleRecent(bool),
     ClearRecent,
     ClearThumbnails,
+    SwitchLoaded(Switch, Option<bool>),
+    ToggleSwitch(Switch, bool),
+    SwitchSaved(Switch, Result<bool, String>),
 }
 
 #[derive(Default)]
@@ -138,6 +141,54 @@ pub struct Page {
     error: Option<String>,
     status: Option<String>,
     remember_recent: bool,
+    /// By `Switch`. `None` while loading, and on a Yu OS without it.
+    switches: [Option<bool>; 2],
+}
+
+/// What `yuosd` tells the project.
+#[derive(Clone, Copy, Debug)]
+pub enum Switch {
+    CrashReports,
+    CheckIn,
+}
+
+impl Switch {
+    const ALL: [Self; 2] = [Self::CrashReports, Self::CheckIn];
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::CrashReports => "crash-reports",
+            Self::CheckIn => "check-in",
+        }
+    }
+
+    fn title(self) -> String {
+        match self {
+            Self::CrashReports => fl!("privacy-crash-reports"),
+            Self::CheckIn => fl!("privacy-check-in"),
+        }
+    }
+
+    fn description(self) -> String {
+        match self {
+            Self::CrashReports => fl!("privacy-crash-reports-description"),
+            Self::CheckIn => fl!("privacy-check-in-description"),
+        }
+    }
+
+    async fn status(self) -> Result<bool, String> {
+        self.request(format!("{}-status", self.name())).await
+    }
+
+    async fn set(self, on: bool) -> Result<bool, String> {
+        let verb = if on { "enable" } else { "disable" };
+        self.request(format!("{verb}-{}", self.name())).await
+    }
+
+    async fn request(self, action: String) -> Result<bool, String> {
+        let value = super::machine::system_settings(&action).await?;
+        serde_json::from_value(value["enabled"].clone()).map_err(|why| why.to_string())
+    }
 }
 
 fn read_remember_recent() -> bool {
@@ -290,9 +341,15 @@ impl Page {
         self.error = None;
         self.remember_recent = read_remember_recent();
         let epoch = self.epoch;
-        Task::future(async move {
+        let mut tasks = vec![Task::future(async move {
             pages::Message::Privacy(Message::Loaded(epoch, load_all_entries().await))
-        })
+        })];
+        tasks.extend(Switch::ALL.map(|switch| {
+            Task::future(async move {
+                pages::Message::Privacy(Message::SwitchLoaded(switch, switch.status().await.ok()))
+            })
+        }));
+        Task::batch(tasks)
     }
 
     pub fn update(&mut self, message: Message) -> Task<pages::Message> {
@@ -357,6 +414,20 @@ impl Page {
                     }
                     Err(err) => self.error = Some(err.to_string()),
                 }
+            }
+            Message::SwitchLoaded(switch, on) => self.switches[switch as usize] = on,
+            Message::ToggleSwitch(switch, on) => {
+                self.switches[switch as usize] = Some(on);
+                self.error = None;
+                return Task::future(async move {
+                    pages::Message::Privacy(Message::SwitchSaved(switch, switch.set(on).await))
+                });
+            }
+            Message::SwitchSaved(switch, Ok(on)) => self.switches[switch as usize] = Some(on),
+            Message::SwitchSaved(switch, Err(err)) => {
+                let shown = &mut self.switches[switch as usize];
+                *shown = shown.map(|on| !on);
+                self.error = Some(err).filter(|err| !err.is_empty());
             }
             _ => {}
         }
@@ -447,10 +518,28 @@ impl Page {
                 ),
             );
 
-        column::with_capacity(3)
+        let mut switches: Option<crate::widget::SettingsSection<'_, Message>> = None;
+        for switch in Switch::ALL {
+            if let Some(on) = self.switches[switch as usize] {
+                let section = switches.unwrap_or_else(crate::widget::yuos_section);
+                switches = Some(
+                    section.add(
+                        settings::item::builder(switch.title())
+                            .description(switch.description())
+                            .control(
+                                toggler(on)
+                                    .on_toggle(move |on| Message::ToggleSwitch(switch, on)),
+                            ),
+                    ),
+                );
+            }
+        }
+
+        column::with_capacity(4)
             .spacing(22)
             .push(perms_section)
             .push(history_section)
+            .push_maybe(switches)
             .push_maybe(note)
             .into()
     }
