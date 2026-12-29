@@ -1,15 +1,15 @@
 use crate::fl;
 use crate::mime_icon::mime_for_path;
-use crate::operation::{Controller, OpReader, OperationError, OperationErrorType, sync_to_disk};
+use crate::operation::{Controller, OpReader, OperationError, OperationErrorType};
 use cosmic::iced::futures;
 use jiff::Zoned;
 use jiff::civil::DateTime;
 use jiff::tz::TimeZone;
-use std::collections::HashSet;
-use std::ffi::OsString;
+use std::collections::BTreeMap;
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;
 use std::time::SystemTime;
@@ -229,47 +229,200 @@ fn unpack(command: &mut Command, controller: &Controller) -> Result<(), Operatio
     ))
 }
 
-// From https://docs.rs/zip/latest/zip/read/struct.ZipArchive.html#method.extract, with cancellation and progress added
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ZipTarget {
+    Ancestor,
+    NewDirectory,
+    Directory,
+    NewFile,
+}
+
+// Descend one component at a time and keep the output directory pinned.
+struct ZipDir {
+    file: fs::File,
+    #[cfg(not(unix))]
+    path: PathBuf,
+    #[cfg(not(unix))]
+    parents: Vec<fs::File>,
+}
+
+#[cfg(unix)]
+impl ZipDir {
+    fn start(path: &Path) -> io::Result<Self> {
+        let file = fs::File::open(if path.is_absolute() { "/" } else { "." })?;
+        Ok(Self { file })
+    }
+
+    fn open_child(&self, name: &OsStr, target: ZipTarget) -> io::Result<fs::File> {
+        use std::ffi::CString;
+        use std::os::fd::{AsRawFd, FromRawFd};
+        use std::os::unix::ffi::OsStrExt;
+
+        let name = CString::new(name.as_bytes())?;
+        if target == ZipTarget::NewDirectory {
+            // SAFETY: both the parent handle and the component are live for mkdirat.
+            if unsafe { libc::mkdirat(self.file.as_raw_fd(), name.as_ptr(), 0o700) } < 0 {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        let flags = match target {
+            ZipTarget::NewFile => libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL,
+            #[cfg(target_os = "linux")]
+            ZipTarget::Ancestor => libc::O_PATH | libc::O_DIRECTORY,
+            _ => libc::O_RDONLY | libc::O_DIRECTORY,
+        };
+        let flags = flags | libc::O_NOFOLLOW | libc::O_CLOEXEC;
+        // SAFETY: the directory and NUL-terminated component live through the call.
+        let fd = unsafe { libc::openat(self.file.as_raw_fd(), name.as_ptr(), flags, 0o600u32) };
+        if fd < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        // SAFETY: openat returned a new descriptor owned by this File.
+        Ok(unsafe { fs::File::from_raw_fd(fd) })
+    }
+}
+
+#[cfg(not(unix))]
+impl ZipDir {
+    fn start(path: &Path) -> io::Result<Self> {
+        let path = path
+            .ancestors()
+            .last()
+            .filter(|base| !base.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        Ok(Self {
+            file: Self::open_dir(path, false)?,
+            path: path.to_owned(),
+            parents: Vec::new(),
+        })
+    }
+
+    fn open_dir(path: &Path, writable: bool) -> io::Result<fs::File> {
+        let mut options = fs::File::options();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x02000000;
+            const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x00200000;
+            const FILE_READ_ATTRIBUTES: u32 = 0x80;
+            const FILE_WRITE_ATTRIBUTES: u32 = 0x100;
+            // Deny write/delete sharing while descendants are in use.
+            let write = if writable { FILE_WRITE_ATTRIBUTES } else { 0 };
+            options
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+                .share_mode(1)
+                .access_mode(FILE_READ_ATTRIBUTES | write);
+        }
+        let file = options.open(path)?;
+        let metadata = file.metadata()?;
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+            if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+        }
+        if !metadata.is_dir() || fs::symlink_metadata(path)?.is_symlink() {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        Ok(file)
+    }
+
+    fn open_child(&self, name: &OsStr, target: ZipTarget) -> io::Result<fs::File> {
+        #[cfg(windows)]
+        if name.as_encoded_bytes().contains(&b':')
+            || name.as_encoded_bytes().ends_with(b" ")
+            || name.as_encoded_bytes().ends_with(b".")
+        {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let path = self.path.join(name);
+        match target {
+            ZipTarget::NewFile => return fs::File::create_new(path),
+            ZipTarget::NewDirectory => fs::create_dir(&path)?,
+            _ => {}
+        }
+        Self::open_dir(&path, target != ZipTarget::Ancestor)
+    }
+}
+
+impl ZipDir {
+    fn descend(&mut self, name: &OsStr, target: ZipTarget) -> io::Result<()> {
+        let child = self.open_child(name, target)?;
+        #[cfg(not(unix))]
+        {
+            self.path.push(name);
+            self.parents.push(std::mem::replace(&mut self.file, child));
+        }
+        #[cfg(unix)]
+        {
+            self.file = child;
+        }
+        Ok(())
+    }
+
+    fn create_root(path: &Path) -> io::Result<Self> {
+        let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+        let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
+        let mut dir = Self::start(parent)?;
+        for component in parent.components() {
+            match component {
+                Component::Normal(name) => dir.descend(name, ZipTarget::Ancestor)?,
+                Component::ParentDir => return Err(io::ErrorKind::InvalidInput.into()),
+                _ => {}
+            }
+        }
+        // The operation selected a fresh directory. Never merge with an existing tree.
+        dir.descend(name, ZipTarget::NewDirectory)?;
+        Ok(dir)
+    }
+
+    fn walk(&self, path: &Path, mut target: impl FnMut(&Path) -> ZipTarget) -> io::Result<Self> {
+        let mut dir = Self {
+            file: self.file.try_clone()?,
+            #[cfg(not(unix))]
+            path: self.path.clone(),
+            #[cfg(not(unix))]
+            parents: Vec::new(),
+        };
+        let mut relative = PathBuf::new();
+        for component in path.components() {
+            let Component::Normal(name) = component else {
+                return Err(io::ErrorKind::InvalidInput.into());
+            };
+            relative.push(name);
+            dir.descend(name, target(&relative))?;
+        }
+        Ok(dir)
+    }
+}
+
+fn finish_zip_entry(file: &fs::File, mode: u32, modified: Option<SystemTime>) -> io::Result<()> {
+    if let Some(modified) = modified {
+        file.set_modified(modified)?;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(mode & 0o755))?;
+    }
+    let _ = file.sync_all();
+    Ok(())
+}
+
+// Adapted from https://docs.rs/zip/latest/zip/read/struct.ZipArchive.html#method.extract
 fn zip_extract<R: io::Read + io::Seek, P: AsRef<Path>>(
     archive: &mut zip::ZipArchive<R>,
     directory: P,
     password: Option<&str>,
     controller: Controller,
 ) -> zip::result::ZipResult<()> {
-    use std::fs;
-    use zip::result::ZipError;
-
-    fn make_writable_dir_all<T: AsRef<Path>>(
-        outpath: T,
-        target_dirs: &mut HashSet<PathBuf>,
-    ) -> Result<(), ZipError> {
-        let path = outpath.as_ref();
-        if !path.exists() {
-            fs::create_dir_all(path)?;
-        }
-        if !target_dirs.contains(path) {
-            target_dirs.insert(path.to_path_buf());
-        }
-
-        #[cfg(unix)]
-        {
-            // Dirs must be writable until all normal files are extracted
-            use std::os::unix::fs::PermissionsExt;
-            fs::set_permissions(
-                path,
-                fs::Permissions::from_mode(0o700 | fs::metadata(path)?.permissions().mode()),
-            )?;
-        }
-        Ok(())
-    }
-
+    let root = ZipDir::create_root(directory.as_ref())?;
     let mut buffer = vec![0; 4 * 1024 * 1024];
     let total_files = archive.len();
-    let mut written_files = Vec::with_capacity(total_files);
-    let mut target_dirs = HashSet::new();
-    #[cfg(unix)]
-    let mut files_by_unix_mode = Vec::with_capacity(total_files);
-    let mut files_by_last_modified = Vec::with_capacity(total_files);
+    let mut directories = BTreeMap::from([(PathBuf::new(), (0o700, None))]);
 
     for i in 0..total_files {
         futures::executor::block_on(async {
@@ -286,75 +439,52 @@ fn zip_extract<R: io::Read + io::Seek, P: AsRef<Path>>(
             Some(pwd) => archive.by_index_decrypt(i, pwd.as_bytes()),
         }?;
 
-        let filepath = file
-            .enclosed_name()
-            .ok_or(ZipError::InvalidArchive("Invalid file path".into()))?;
-
-        let outpath = directory.as_ref().join(filepath);
-
-        if let Some(last_modified) = file.last_modified() {
-            files_by_last_modified.push((outpath.clone(), last_modified));
+        let is_dir = file.is_dir();
+        let mode = file
+            .unix_mode()
+            .unwrap_or(if is_dir { 0o700 } else { 0o600 });
+        let kind = mode & 0o170000;
+        // Some archives store permissions without Unix type bits.
+        let expected = if is_dir { 0o040000 } else { 0o100000 };
+        if file.is_symlink() || (kind != 0 && kind != expected) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                fl!("error-open-writing", path = file.name().to_owned()),
+            )
+            .into());
         }
 
-        if file.is_dir() {
-            make_writable_dir_all(&outpath, &mut target_dirs)?;
+        let invalid_path = || {
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                fl!("name-invalid", filename = file.name().to_owned()),
+            )
+        };
+        let filepath = file.enclosed_name().ok_or_else(invalid_path)?;
+        let relative = filepath.strip_prefix(".").unwrap_or(&filepath);
 
-            #[cfg(unix)]
-            if let Some(mode) = file.unix_mode() {
-                files_by_unix_mode.push((outpath, mode));
+        let modified = file.last_modified().and_then(zip_date_time_to_system_time);
+        let parent = if is_dir {
+            relative
+        } else {
+            relative.parent().ok_or_else(invalid_path)?
+        };
+        let dir = root.walk(parent, |path| {
+            if directories.contains_key(path) {
+                ZipTarget::Directory
+            } else {
+                directories.insert(path.to_owned(), (0o700, None));
+                ZipTarget::NewDirectory
             }
-            continue;
-        }
-
-        if let Some(parent) = outpath.parent() {
-            make_writable_dir_all(parent, &mut target_dirs)?;
-        }
-
-        if file.is_symlink() && (cfg!(unix) || cfg!(windows)) {
-            let mut target = Vec::with_capacity(file.size() as usize);
-            file.read_to_end(&mut target)?;
-            // File no longer needed, drop to allow reading target on windows
-            drop(file);
-
-            #[cfg(unix)]
-            {
-                use std::os::unix::ffi::OsStringExt;
-                let target = OsString::from_vec(target);
-                std::os::unix::fs::symlink(&target, outpath.as_path())?;
-            }
-            #[cfg(windows)]
-            {
-                let Ok(target) = String::from_utf8(target) else {
-                    return Err(ZipError::InvalidArchive(
-                        "Invalid UTF-8 as symlink target".into(),
-                    ));
-                };
-                let target_is_dir_from_archive = match password {
-                    None => archive.by_name(&target),
-                    Some(pwd) => archive.by_name_decrypt(&target, pwd.as_bytes()),
-                }
-                .map_or(false, |x| x.is_dir());
-                let target_path = directory.as_ref().join(OsString::from(target.to_string()));
-                let target_is_dir = if target_is_dir_from_archive {
-                    true
-                } else if let Ok(meta) = std::fs::metadata(&target_path) {
-                    meta.is_dir()
-                } else {
-                    false
-                };
-                if target_is_dir {
-                    std::os::windows::fs::symlink_dir(target_path, outpath.as_path())?;
-                } else {
-                    std::os::windows::fs::symlink_file(target_path, outpath.as_path())?;
-                }
-            }
-
-            written_files.push(outpath);
+        })?;
+        if is_dir {
+            directories.insert(relative.to_owned(), (mode, modified));
             continue;
         }
 
         let total = file.size();
-        let mut outfile = fs::File::create(&outpath)?;
+        let name = relative.file_name().ok_or_else(invalid_path)?;
+        let mut outfile = dir.open_child(name, ZipTarget::NewFile)?;
         let mut current = 0;
         loop {
             futures::executor::block_on(async {
@@ -378,37 +508,14 @@ fn zip_extract<R: io::Read + io::Seek, P: AsRef<Path>>(
             }
         }
 
-        // Check for real permissions, which we'll set in a second pass
-        #[cfg(unix)]
-        if let Some(mode) = file.unix_mode() {
-            files_by_unix_mode.push((outpath.clone(), mode));
-        }
-
-        written_files.push(outpath);
-    }
-    #[cfg(unix)]
-    {
-        use std::cmp::Reverse;
-        use std::os::unix::fs::PermissionsExt;
-
-        if files_by_unix_mode.len() > 1 {
-            // Ensure we update children's permissions before making a parent unwritable
-            files_by_unix_mode.sort_by_key(|(path, _)| Reverse(path.components().count()));
-        }
-        for (path, mode) in files_by_unix_mode {
-            fs::set_permissions(&path, fs::Permissions::from_mode(mode))?;
-        }
+        finish_zip_entry(&outfile, mode, modified)?;
     }
 
-    for (path, last_modified) in files_by_last_modified {
-        if let Some(modified) = zip_date_time_to_system_time(last_modified) {
-            let file_time = filetime::FileTime::from_system_time(modified);
-            filetime::set_file_mtime(&path, file_time)?;
-        }
+    // A path sorts before its descendants. Finish children while parents are still writable.
+    for (path, (mode, modified)) in directories.into_iter().rev() {
+        let dir = root.walk(&path, |_| ZipTarget::Directory)?;
+        finish_zip_entry(&dir.file, mode, modified)?;
     }
-
-    // Flush files to disk
-    futures::executor::block_on(async { sync_to_disk(written_files, target_dirs).await });
 
     Ok(())
 }
