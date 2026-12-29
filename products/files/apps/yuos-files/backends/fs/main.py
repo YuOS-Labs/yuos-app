@@ -43,6 +43,23 @@ def _abs(path: str) -> str:
     return safe_realpath(path)
 
 
+def _entry(path: str, *, existing: bool = False) -> str:
+    """Name a directory entry: resolve the parent only, never a leaf symlink."""
+    _text(path, "path")
+    if "\0" in path:
+        raise ValueError("path must not contain NUL")
+    trimmed = path.rstrip(os.sep + (os.altsep or ""))
+    parent, name = os.path.split(trimmed)
+    if name in ("", os.curdir, os.pardir):
+        # "/", ".", "dir/.." and the like would otherwise act on a parent.
+        raise ValueError(f"path must name a file or directory entry: {path}")
+    entry = os.path.join(safe_realpath(parent or os.curdir), name)
+    # A trailing separator asks for a directory; a link there stays untouched.
+    if existing and trimmed != path and not file_stat.S_ISDIR(os.lstat(entry).st_mode):
+        raise NotADirectoryError(f"not a directory: {path}")
+    return entry
+
+
 def _integer(value: int, name: str, minimum: int = 0) -> None:
     if type(value) is not int or value < minimum:
         raise ValueError(f"{name} must be an integer >= {minimum}")
@@ -226,7 +243,7 @@ def write_bytes(path: str, content: str, *, session_id: str | None = None) -> di
 
 
 def rm(path: str, *, session_id: str | None = None) -> dict:
-    path = _abs(path)
+    path = _entry(path, existing=True)
     pass
     st = os.lstat(path)
     _snapshot(path, "rm", session_id)
@@ -360,7 +377,7 @@ def recent(n: int = 10) -> dict:
 
 
 def rename(src: str, dst: str, *, session_id: str | None = None) -> dict:
-    src, dst = _abs(src), _abs(dst)
+    src, dst = _entry(src, existing=True), _entry(dst)
     if src != dst and os.path.commonpath([src, dst]) == src:
         raise ValueError("rename destination must not be inside the source")
     pass
