@@ -16,7 +16,9 @@ Auth modes (mutually exclusive; checked in order):
      and the public default server never receives the stored token.
   4. None (anonymous, only works on public topics)
 
-Requests that carry ``Authorization`` do not follow redirects.
+Requests that carry ``Authorization`` do not follow redirects. Failures
+report only the HTTP status or a fixed message, never the remote error
+body or exception text, so credentials cannot surface in errors.
 
 Body is sent as ``text/plain; charset=utf-8`` so it works against
 both ntfy.sh and self-hosted ntfy servers without going through
@@ -38,10 +40,12 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
 from yuos_sdk import credentials
+from yuos_sdk.i18n import localized
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -117,7 +121,7 @@ ALLOWED_PRIORITIES = {"min", "low", "default", "high", "max", "urgent"}
 _DEFAULT_PORTS = {"https": 443, "http": 80}
 _SERVER_PATTERN = re.compile(
     r"(https?)://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::([0-9]{1,5}))?"
-    r"((?:/[A-Za-z0-9._~-]+)*)/*",
+    r"((?:/(?:[A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+)*)/*",
     re.ASCII,
 )
 _BOUND_TOPIC_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}", re.ASCII)
@@ -159,8 +163,9 @@ def _normalize_server(server: str | None) -> tuple[str, str, int, str] | None:
     """Return a strict ``(scheme, host, port, path)`` identity, or ``None``.
 
     Anything that is not a plain ``http(s)://host[:port][/path]`` URL
-    (userinfo, query, fragment, dot segments, escapes, trailing-dot or
-    non-ASCII hosts) has no identity and therefore never matches.
+    (userinfo, query, fragment, dot segments, trailing-dot or non-ASCII
+    hosts) has no identity and therefore never matches. Path segments
+    may use any RFC 3986 path character and are compared exactly.
     """
     if not isinstance(server, str):
         return None
@@ -174,7 +179,7 @@ def _normalize_server(server: str | None) -> tuple[str, str, int, str] | None:
     port = int(port_text) if port_text else _DEFAULT_PORTS[scheme]
     if not 1 <= port <= 65535:
         return None
-    if any(segment in {".", ".."} for segment in path.split("/")):
+    if any(urllib.parse.unquote(segment) in {".", ".."} for segment in path.split("/")):
         return None
     return scheme, host, port, path
 
@@ -198,12 +203,6 @@ def _stored_token_allowed(resolved_server: str, resolved_topic: str) -> bool:
 
 def _valid_header_value(value: str) -> bool:
     return all(" " <= ch <= "~" for ch in value)
-
-
-def _scrub(text: str, secrets) -> str:
-    for secret in sorted({s for s in secrets if s}, key=len, reverse=True):
-        text = text.replace(secret, "[redacted]")
-    return text
 
 
 def _resolve_auth_header(
@@ -285,14 +284,13 @@ def _send(
             not explicit and _stored_token_allowed(resolved_server, resolved_topic)
         ),
     )
-    secrets: list[str] = []
     if auth:
         if not _valid_header_value(auth):
-            return {"ok": False, "error": "invalid authorization value"}
+            return {
+                "ok": False,
+                "error": localized("The authorization value is not valid."),
+            }
         headers["Authorization"] = auth
-        secrets = [auth, auth.partition(" ")[2]]
-        if explicit:
-            secrets += [str(bearer or "").strip(), str(basic or "")]
 
     url = f"{resolved_server}/{resolved_topic}"
     try:
@@ -319,24 +317,24 @@ def _send(
             "result": data,
         }
     except urllib.error.HTTPError as e:
-        try:
-            err_body = e.read().decode("utf-8", errors="replace")
-        except Exception:
-            err_body = str(e)
+        # The remote body and exception text are untrusted and may echo
+        # request credentials, so only the status code is reported.
+        code = e.code
+        e.close()
         return {
             "ok": False,
             "platform": PLATFORM,
             "server": resolved_server,
             "topic": resolved_topic,
-            "error": _scrub(f"HTTP {e.code}: {err_body}", secrets),
+            "error": localized("The ntfy server answered with HTTP {code}.", code=code),
         }
-    except urllib.error.URLError as e:
+    except urllib.error.URLError:
         return {
             "ok": False,
             "platform": PLATFORM,
             "server": resolved_server,
             "topic": resolved_topic,
-            "error": _scrub(f"URL error: {e.reason}", secrets),
+            "error": localized("Could not reach the ntfy server."),
         }
     except Exception as e:
         denial = getattr(e, "denial", None)
@@ -349,7 +347,14 @@ def _send(
                 "error": "permission denied",
                 "denial": denial,
             }
-        raise
+        # Never re-raise: the exception text could carry request details.
+        return {
+            "ok": False,
+            "platform": PLATFORM,
+            "server": resolved_server,
+            "topic": resolved_topic,
+            "error": localized("Could not send the ntfy message."),
+        }
 
 
 def _status(server: str | None = None) -> dict:
