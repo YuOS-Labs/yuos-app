@@ -240,19 +240,6 @@ def _backup(rules: list[dict] | None = None) -> str:
     return token
 
 
-def _refresh_target(monitor: dict, size: tuple, rate: float) -> float:
-    """The advertised rate of this size nearest to the requested one."""
-    rates = [
-        float(mode[3])
-        for mode in (
-            _SIZE.fullmatch(str(label).removesuffix("Hz"))
-            for label in monitor.get("availableModes") or []
-        )
-        if mode and mode[3] and (int(mode[1]), int(mode[2])) == size
-    ]
-    return min(rates, key=lambda advertised: abs(advertised - rate), default=rate)
-
-
 def _scale_target(scale: float, width: int, height: int) -> float:
     """The scale Hyprland settles on: the nearest 1/120 step that divides the
     mode evenly, as `clean_scale` of the Settings window works it out."""
@@ -277,10 +264,10 @@ def _taken(rule: dict, monitor: dict, monitors: list[dict]) -> bool:
     if mode:
         if (int(mode[1]), int(mode[2])) != size:
             return False
-        if mode[3]:
-            target = _refresh_target(monitor, size, float(mode[3]))
-            if abs(target - float(monitor["refreshRate"])) > READ_TOLERANCE:
-                return False
+        # The rate asked for is the measured one the product records, or its
+        # two-decimal label; it is never swapped for another advertised mode.
+        if mode[3] and abs(float(mode[3]) - float(monitor["refreshRate"])) > READ_TOLERANCE:
+            return False
     scale = rule.get("scale", "auto")
     if scale != "auto":
         target = _scale_target(float(scale), *size)
