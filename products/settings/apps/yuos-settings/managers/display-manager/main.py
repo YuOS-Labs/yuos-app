@@ -29,11 +29,15 @@ FIELDS = ("output", "disabled", "mode", "position", "scale", "transform", "vrr",
 MAX_LAYOUT_BYTES = 64 * 1024
 MAX_RULES = 32
 CONFIRM_SECONDS = 3.0
+# Hyprland picks the nearest mode and snaps the scale to a clean fraction, and
+# reports both rounded, so a read-back may differ from the request by this much.
+REFRESH_TOLERANCE = 0.5
+SCALE_TOLERANCE = 0.05
 _NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MODE = re.compile(
     r"preferred|highres|highrr|maxwidth|[0-9]{1,5}x[0-9]{1,5}(@[0-9]{1,4}(\.[0-9]{1,6})?)?"
 )
-_SIZE = re.compile(r"([0-9]+)x([0-9]+)")
+_SIZE = re.compile(r"([0-9]+)x([0-9]+)(?:@([0-9.]+))?")
 _POSITION = re.compile(r"-?[0-9]{1,6}x-?[0-9]{1,6}|auto(-(left|right|up|down))?")
 _SCALE = re.compile(r"auto|[0-9]{1,2}(\.[0-9]{1,20})?")
 _TOKEN = re.compile(r"[0-9a-f]{32}")
@@ -237,21 +241,27 @@ def _backup(rules: list[dict] | None = None) -> str:
     return token
 
 
-def _taken(rule: dict, actual: dict) -> bool:
-    """Whether an output shows what a rule asked for.
-
-    Refresh rate, scale and adaptive sync are left out: Hyprland snaps them
-    to what the panel supports, so the reported value may fairly differ.
-    """
-    if rule.get("disabled", actual["disabled"]) != actual["disabled"]:
+def _taken(rule: dict, monitor: dict, monitors: list[dict]) -> bool:
+    """Whether an output shows every explicit setting a rule asked for."""
+    actual = _rule(monitor, monitors)
+    if rule.get("disabled", False) != actual["disabled"]:
         return False
-    if rule.get("disabled"):
-        return True
     if actual["disabled"]:
+        return True
+    mode = _SIZE.fullmatch(rule.get("mode", ""))
+    if mode:
+        if (int(mode[1]), int(mode[2])) != (int(monitor["width"]), int(monitor["height"])):
+            return False
+        if mode[3] and abs(float(mode[3]) - float(monitor["refreshRate"])) > REFRESH_TOLERANCE:
+            return False
+    scale = rule.get("scale", "auto")
+    if scale != "auto" and abs(float(scale) - float(monitor["scale"])) > SCALE_TOLERANCE:
         return False
-    size = _SIZE.match(rule.get("mode", ""))
-    if size and size.groups() != getattr(_SIZE.match(actual["mode"]), "groups", tuple)():
-        return False
+    # Hyprland reports whether adaptive sync is on, which only tells the
+    # always-off and always-on settings apart.
+    if rule.get("vrr") in (0, 1) and isinstance(monitor["vrr"], bool):
+        if bool(rule["vrr"]) != monitor["vrr"]:
+            return False
     mirror = rule.get("mirror", actual["mirror"])
     if mirror != actual["mirror"]:
         return False
@@ -264,17 +274,16 @@ def _taken(rule: dict, actual: dict) -> bool:
 def _commit(rules: list[dict], backlights: dict) -> None:
     """Apply a checked batch and wait until the system shows it."""
     if rules:
-        present = {rule["output"] for rule in _current_rules()}
-        # A rule for an unplugged output is only stored, so nothing can show it.
-        wanted = {rule["output"]: rule for rule in rules if rule["output"] in present}
+        wanted = {rule["output"]: rule for rule in rules}
         _eval("\n".join(_render(rule) for rule in rules))
         # IPC answers before the compositor commits its next frame.
         deadline = time.monotonic() + CONFIRM_SECONDS
         while True:
-            actual = {rule["output"]: rule for rule in _current_rules()}
+            monitors = _outputs()
+            shown = {monitor["name"]: monitor for monitor in monitors}
             late = [
                 name for name, rule in wanted.items()
-                if name not in actual or not _taken(rule, actual[name])
+                if name not in shown or not _taken(rule, shown[name], monitors)
             ]
             if not late:
                 break
@@ -289,6 +298,21 @@ def _commit(rules: list[dict], backlights: dict) -> None:
     for backlight, value in backlights.items():
         if actual.get(backlight) != value:
             raise RuntimeError(f"backlight {backlight} did not take the requested brightness")
+
+
+def _previous(rules: list[dict]) -> list[dict]:
+    """The current rules, once every output the batch names is connected.
+
+    Hyprland would keep a rule for an absent output until it is plugged in,
+    where no read-back can confirm it and no recorded state can undo it.
+    """
+    previous = _current_rules()
+    connected = {rule["output"] for rule in previous}
+    for rule in rules:
+        for name in (rule["output"], rule.get("mirror")):
+            if name and name not in connected:
+                raise ValueError(f"output {name} is not connected")
+    return previous
 
 
 def _transact(rules: list[dict], backlights: dict, previous: list[dict]) -> None:
@@ -310,7 +334,7 @@ def _transact(rules: list[dict], backlights: dict, previous: list[dict]) -> None
 
 
 def _apply(rules: list[dict]) -> dict:
-    previous = _current_rules()
+    previous = _previous(rules)
     token = _backup(previous)
     _transact(rules, {}, previous)
     return {"applied": [_render(rule) for rule in rules], "backup_token": token}
@@ -425,6 +449,7 @@ def restore(backup_token: str, confirm: bool) -> dict:
     ):
         raise ValueError("malformed display backup")
     rules = _parse_rules(state["rules"])
+    previous = _previous(rules)
     limits = {item["name"]: item["max_brightness"] for item in _backlights()}
     for backlight, value in state["backlights"].items():
         if not isinstance(backlight, str) or not _NAME.fullmatch(backlight) or type(value) is not int:
@@ -433,5 +458,5 @@ def restore(backup_token: str, confirm: bool) -> dict:
             raise ValueError(f"backlight {backlight} of the backup is not present")
         if not 0 <= value <= limits[backlight]:
             raise ValueError(f"brightness of {backlight} in the backup is out of range")
-    _transact(rules, state["backlights"], _current_rules())
+    _transact(rules, state["backlights"], previous)
     return {"restored": backup_token, "applied": [_render(rule) for rule in rules]}
