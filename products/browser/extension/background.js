@@ -31,22 +31,33 @@ let stableTimer = null;
 let seenRoundTrip = false;
 let paused = true;
 let browserStateGeneration = 0;
+const pendingActions = new Map();
 
-chrome.tabs.onActivated.addListener(() => {
+chrome.tabs.onActivated.addListener(({ windowId }) => {
   browserStateGeneration++;
+  for (const request of pendingActions.values()) {
+    // Creating the approved new tab activates it before grouping finishes.
+    if (request.started && request.action === "open_tab") continue;
+    if (request.args.windowId === windowId) request.invalidate();
+  }
 });
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === "loading") {
     browserStateGeneration++;
+    invalidateTabActions(tabId, "navigation");
   }
+  if (changeInfo.groupId !== undefined) invalidateTabActions(tabId, "group_tabs");
 });
 chrome.tabs.onRemoved.addListener((tabId) => {
   browserStateGeneration++;
+  invalidateTabActions(tabId);
   chrome.storage.session.remove([`pwTyped:${tabId}`, `pwPending:${tabId}`]).catch(() => {});
 });
-chrome.tabs.onReplaced.addListener(() => {
+chrome.tabs.onReplaced.addListener((_addedId, removedId) => {
   browserStateGeneration++;
+  invalidateTabActions(removedId);
 });
+chrome.tabs.onDetached.addListener(invalidateTabActions);
 
 function setState(s) {
   const badge = { idle: "", acting: "•", paused: "-", error: "!" }[s] ?? "";
@@ -390,8 +401,9 @@ const HANDLERS = {
 };
 
 async function sendToContent(tabId, message) {
+  let response;
   try {
-    const response = await chrome.tabs.sendMessage(
+    response = await chrome.tabs.sendMessage(
       tabId,
       {
         yuos_agent: true,
@@ -399,8 +411,6 @@ async function sendToContent(tabId, message) {
       },
       { frameId: 0 }
     );
-    if (response && response.error) throw new Error(response.error);
-    return response && response.result !== undefined ? response.result : response;
   } catch (e) {
     if (
       e &&
@@ -413,6 +423,10 @@ async function sendToContent(tabId, message) {
     }
     throw e;
   }
+  if (response?.cancelled) throw new CancelledAction();
+  if (message.reviewed && !response) throw new Error("No response from the target page");
+  if (response?.error) throw new Error(response.error);
+  return response && response.result !== undefined ? response.result : response;
 }
 
 function sleep(ms) {
@@ -481,7 +495,7 @@ function characterKey(char) {
   return null;
 }
 
-async function dispatchKey(tabId, key, modifiers = 0, text) {
+async function dispatchKey(send, key, modifiers = 0, text) {
   const spec = KEY_NAMES[String(key).toLowerCase()];
   let event;
   let unmodifiedText = text;
@@ -503,13 +517,13 @@ async function dispatchKey(tabId, key, modifiers = 0, text) {
   } else {
     throw new Error(`unsupported keyboard key: ${key}`);
   }
-  await chrome.debugger.sendCommand({ tabId }, "Input.dispatchKeyEvent", {
+  await send("Input.dispatchKeyEvent", {
     type: "keyDown",
     ...event,
     modifiers,
     ...(text ? { text, unmodifiedText } : {}),
   });
-  await chrome.debugger.sendCommand({ tabId }, "Input.dispatchKeyEvent", {
+  await send("Input.dispatchKeyEvent", {
     type: "keyUp",
     ...event,
     modifiers,
@@ -517,23 +531,34 @@ async function dispatchKey(tabId, key, modifiers = 0, text) {
   await sleep(5);
 }
 
-async function pressWithKeyboard(tabId, key) {
-  let attached = false;
+async function useKeyboard(request, content, prepared) {
+  const { action, args } = request;
+  const tabId = args.tab_id;
+  request.check();
+  await chrome.debugger.attach({ tabId }, "1.3");
   try {
-    await chrome.debugger.attach({ tabId }, "1.3");
-    attached = true;
-    await dispatchKey(tabId, key);
-  } finally {
-    if (attached) await chrome.debugger.detach({ tabId });
-  }
-}
-
-async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor = false } = {}) {
-  let attached = false;
-  try {
-    await chrome.debugger.attach({ tabId }, "1.3");
-    attached = true;
-    const send = (method, params = {}) => chrome.debugger.sendCommand({ tabId }, method, params);
+    // CDP input follows focus, including between characters of the same fill.
+    const send = async (method, params) => {
+      // Enter can submit and Tab can move focus on keydown. The press was
+      // delivered; never release it on a different document or control.
+      const release = action === "press_key" && params.type === "keyUp"
+        && ["Enter", "Tab", "Escape"].includes(params.key);
+      let focused;
+      try {
+        focused = await content("checkFocus");
+        request.check();
+      } catch (error) {
+        if (release && request.navigated && !paused && error instanceof CancelledAction) return;
+        throw error;
+      }
+      if (!focused) {
+        if (release) return;
+        throw new CancelledAction();
+      }
+      return chrome.debugger.sendCommand({ tabId }, method, params);
+    };
+    if (action === "press_key") return await dispatchKey(send, args.key);
+    const { single_line: singleLine, code_editor: codeEditor } = prepared;
     await send("Input.dispatchKeyEvent", {
       type: "keyDown", key: "a", code: "KeyA", windowsVirtualKeyCode: 65,
       modifiers: 2, commands: ["selectAll"],
@@ -542,7 +567,7 @@ async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor =
       type: "keyUp", key: "a", code: "KeyA", windowsVirtualKeyCode: 65, modifiers: 2,
     });
 
-    const text = String(value ?? "").replace(/\r\n?/g, "\n");
+    const text = String(args.value ?? "").replace(/\r\n?/g, "\n");
     const closing = [];
     let previousWasNewline = false;
     for (let i = 0; i < text.length; i++) {
@@ -550,8 +575,8 @@ async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor =
       if (char === "\n") {
         const nextIsAutoClosingDelimiter = codeEditor && closing.at(-1) === text[i + 1];
         if (!singleLine && !nextIsAutoClosingDelimiter) {
-          if (codeEditor) await dispatchKey(tabId, "Escape");
-          await dispatchKey(tabId, "Enter");
+          if (codeEditor) await dispatchKey(send, "Escape");
+          await dispatchKey(send, "Enter");
           if (codeEditor) {
             await send("Input.dispatchKeyEvent", {
               type: "keyDown", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 8,
@@ -559,7 +584,7 @@ async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor =
             await send("Input.dispatchKeyEvent", {
               type: "keyUp", key: "Home", code: "Home", windowsVirtualKeyCode: 36, modifiers: 8,
             });
-            await dispatchKey(tabId, "Delete");
+            await dispatchKey(send, "Delete");
           }
         }
         previousWasNewline = true;
@@ -571,20 +596,20 @@ async function typeWithKeyboard(tabId, value, { singleLine = false, codeEditor =
       }
       const pairs = { "(": ")", "[": "]", "{": "}", "\"": "\"", "'": "'" };
       if (codeEditor && closing.at(-1) === char) {
-        if (previousWasNewline) await dispatchKey(tabId, "ArrowDown");
-        await dispatchKey(tabId, "End");
+        if (previousWasNewline) await dispatchKey(send, "ArrowDown");
+        await dispatchKey(send, "End");
         closing.pop();
         previousWasNewline = false;
         continue;
       }
       if (!characterKey(char)) throw new Error(`unsupported keyboard character: ${char}`);
-      await dispatchKey(tabId, char);
+      await dispatchKey(send, char);
       if (codeEditor && pairs[char]) closing.push(pairs[char]);
       previousWasNewline = false;
     }
     return { filled: true };
   } finally {
-    if (attached) await chrome.debugger.detach({ tabId });
+    await chrome.debugger.detach({ tabId });
   }
 }
 
@@ -650,7 +675,123 @@ async function tabContext(tab, withElements) {
   return context;
 }
 
-async function handleInternalBrowserAction(action, args = {}) {
+// A pending action belongs to one side-panel document. Only the worker keeps
+// the original arguments and full URLs; neither is accepted from a decision.
+const PANEL_DOM_ACTIONS = ["click_element", "fill_input", "press_key", "select_option"];
+const REVIEW_TIMEOUT_MS = 60_000;
+
+function invalidateTabActions(tabId, change) {
+  for (const request of pendingActions.values()) {
+    if (!request.ids.includes(tabId) || (request.started && request.action === change)) continue;
+    request.navigated = change === "navigation";
+    request.invalidate();
+  }
+}
+
+class CancelledAction extends Error {
+  constructor() {
+    super("Browser action cancelled. Do not retry.");
+  }
+}
+
+async function actionTabs({ ids, args }) {
+  const tabs = await Promise.all(ids.map((id) => chrome.tabs.get(id)));
+  if (tabs.some((tab) => tab.incognito || tab.windowId !== args.windowId)) {
+    throw new Error("tabs must be in the current non-private window");
+  }
+  if (tabs.some((tab) => tab.pendingUrl)) throw new Error("target tab is navigating");
+  if (Number.isInteger(args.group_id)) {
+    const group = await chrome.tabGroups.get(args.group_id);
+    if (group.windowId !== args.windowId) throw new Error("tab group is outside the current browser window");
+  }
+  return tabs;
+}
+
+function displayOrigin(url) {
+  try { return canonicalOrigin(url).origin; } catch { return ""; }
+}
+
+async function prepareAction(panel, requestId, action, args) {
+  const multiple = action === "group_tabs" || action === "ungroup_tabs";
+  const ids = multiple ? [...new Set(args.tab_ids)] : action === "open_tab" ? [] : [args.tab_id];
+  if (!Number.isInteger(args.windowId) || !ids.every(Number.isInteger) || (multiple && !ids.length)) {
+    throw new Error("a valid window and tab target are required");
+  }
+  const request = {
+    requestId, action, args, ids, expires: Date.now() + REVIEW_TIMEOUT_MS,
+    dispose() {
+      clearTimeout(request.timer);
+      if (pendingActions.get(panel) === request) pendingActions.delete(panel);
+    },
+    invalidate() {
+      request.dispose();
+      if (!request.executing) chrome.runtime.sendMessage({ cancelledAction: requestId }).catch(() => {});
+    },
+    check() {
+      if (paused || pendingActions.get(panel) !== request || (!request.started && Date.now() >= request.expires)) {
+        throw new CancelledAction();
+      }
+    },
+  };
+  pendingActions.get(panel)?.invalidate();
+  pendingActions.set(panel, request);
+  request.timer = setTimeout(request.invalidate, REVIEW_TIMEOUT_MS);
+  await accessReady;
+  request.check();
+  const tabs = await actionTabs(request);
+  let destination;
+  if (action === "navigate_tab" || action === "open_tab") {
+    const raw = String(args.url || "").trim();
+    if (!raw) throw new Error("url is required");
+    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    destination = canonicalOrigin(url.href).origin;
+    args.url = url.href;
+  } else if (PANEL_DOM_ACTIONS.includes(action)) {
+    const [tab] = tabs;
+    request.element = await sendToContent(tab.id, {
+      kind: "reviewAction", action, target: args.target, option: args.option,
+      input_mode: args.input_mode, key: args.key,
+      expected_origin: originScope(tab.url), expected_url: tab.url,
+    });
+    if (!request.element?.ref) throw new Error("could not resolve the target element");
+    destination = displayOrigin(request.element.destination);
+  }
+  request.check();
+  request.tabs = tabs;
+  return { tabs: tabs.map(({ id, url }) => ({ id, origin: displayOrigin(url) })), destination, groupId: args.group_id };
+}
+
+async function handleInternalBrowserAction({ browserAction: action, args = {}, requestId, decision }, panel) {
+  if (["get_context", "read_tab", "read_page", "wait", "scroll_page"].includes(action)) {
+    return handlePanelRead(action, args);
+  }
+  if (!panel || !requestId) throw new CancelledAction();
+  if (decision === "prepare") return prepareAction(panel, requestId, action, args);
+  const request = pendingActions.get(panel);
+  if (!request || request.action !== action || request.requestId !== requestId) throw new CancelledAction();
+  if (decision === "cancel") {
+    request.dispose();
+    return;
+  }
+  if (decision !== "allow" || request.executing || !request.tabs) throw new CancelledAction();
+  // Consume the decision before the first await. Replays cannot start another execution.
+  request.executing = true;
+  try {
+    const [contexts, tabs] = await Promise.all([
+      chrome.runtime.getContexts({ documentIds: [panel] }), actionTabs(request),
+    ]).catch(() => { throw new CancelledAction(); });
+    if (!contexts.length || tabs.some((tab, i) => tab.url !== request.tabs[i].url
+      || tab.groupId !== request.tabs[i].groupId)) throw new CancelledAction();
+    request.check();
+    clearTimeout(request.timer);
+    request.started = true;
+    return await executePanelAction(request);
+  } finally {
+    request.dispose();
+  }
+}
+
+async function handlePanelRead(action, args) {
   const windowId = args.windowId;
   const activeTab = Number.isInteger(Number(args.tab_id)) && args.tab_id !== undefined
     ? await chrome.tabs.get(Number(args.tab_id)).catch(() => null)
@@ -661,7 +802,7 @@ async function handleInternalBrowserAction(action, args = {}) {
     throw new Error("tab is outside the current browser window");
   }
 
-  if (action === "get_context") {
+  if (action === "get_context" || action === "read_page") {
     const targetWindowId = activeTab?.windowId ?? windowId;
     const allTabs = (await chrome.tabs.query(targetWindowId !== undefined ? { windowId: targetWindowId } : {}))
       .filter((t) => !t.incognito)
@@ -686,13 +827,26 @@ async function handleInternalBrowserAction(action, args = {}) {
     return tabContext(target, false);
   }
 
+  if (action === "wait") {
+    await sleep(Math.min(Math.max(Number(args.seconds) || 1, 0), 10) * 1000);
+    return { waited: true };
+  }
+
+  if (action === "scroll_page" && activeTab?.url) {
+    return sendToContent(activeTab.id, {
+      kind: "scroll",
+      direction: args.direction || "down",
+      expected_origin: originScope(activeTab.url),
+    });
+  }
+  throw new Error("no active web page tab");
+}
+
+async function executePanelAction(request) {
+  const { action, args, tabs: [activeTab] } = request;
+  const { windowId } = args;
   if (action === "group_tabs") {
-    const tabIds = [...new Set((args.tab_ids || []).map(Number).filter(Number.isInteger))];
-    if (!tabIds.length) throw new Error("at least one tab_id is required");
-    const targetTabs = await Promise.all(tabIds.map((id) => chrome.tabs.get(id)));
-    if (targetTabs.some((tab) => tab.incognito || (windowId !== undefined && tab.windowId !== windowId))) {
-      throw new Error("tabs must be in the current non-private window");
-    }
+    const tabIds = request.ids;
     const groupId = await chrome.tabs.group({ tabIds });
     const title = String(args.title || "").trim();
     const update = {};
@@ -700,63 +854,49 @@ async function handleInternalBrowserAction(action, args = {}) {
     if (["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"].includes(args.color)) {
       update.color = args.color;
     }
-    if (Object.keys(update).length) await chrome.tabGroups.update(groupId, update);
+    if (Object.keys(update).length) {
+      request.check();
+      await chrome.tabGroups.update(groupId, update);
+    }
     return { group_id: groupId, tab_ids: tabIds, title: title || "" };
   }
 
   if (action === "ungroup_tabs") {
-    const tabIds = [...new Set((args.tab_ids || []).map(Number).filter(Number.isInteger))];
-    if (!tabIds.length) throw new Error("at least one tab_id is required");
-    const targetTabs = await Promise.all(tabIds.map((id) => chrome.tabs.get(id)));
-    if (targetTabs.some((tab) => tab.incognito || (windowId !== undefined && tab.windowId !== windowId))) {
-      throw new Error("tabs must be in the current non-private window");
-    }
+    const tabIds = request.ids;
     await chrome.tabs.ungroup(tabIds);
     return { tab_ids: tabIds, ungrouped: true };
   }
 
   if (action === "navigate_tab") {
-    let url = String(args.url || "").trim();
-    if (!url) throw new Error("url is required");
-    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
-    const targetId = activeTab?.id;
-    if (!targetId) {
-      const created = await chrome.tabs.create({ url, active: true });
-      await waitForLoad(created.id);
-      return { navigated: created.id, url };
-    }
+    const url = args.url;
+    const targetId = activeTab.id;
     await chrome.tabs.update(targetId, { url });
     await waitForLoad(targetId);
     return { navigated: targetId, url };
   }
 
   if (action === "open_tab") {
-    let url = String(args.url || "").trim();
-    if (!url) throw new Error("url is required");
-    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+    const url = args.url;
     const created = await chrome.tabs.create({ url, active: true, windowId });
-    if (Number.isInteger(args.group_id)) await chrome.tabs.group({ tabIds: [created.id], groupId: args.group_id });
+    if (Number.isInteger(args.group_id)) {
+      request.check();
+      await chrome.tabs.group({ tabIds: [created.id], groupId: args.group_id });
+    }
     await waitForLoad(created.id);
     return { opened_tab_id: created.id, url };
   }
 
   if (action === "switch_tab") {
-    const tabId = Number(args.tab_id);
-    const target = await chrome.tabs.get(tabId);
-    await chrome.windows.update(target.windowId, { focused: true });
-    await chrome.tabs.update(tabId, { active: true });
-    return { switched_to: tabId, title: target.title || "", url: target.url || "" };
+    await chrome.windows.update(windowId, { focused: true });
+    request.check();
+    await chrome.tabs.update(activeTab.id, { active: true });
+    return { switched_to: activeTab.id, title: activeTab.title || "", url: activeTab.url || "" };
   }
 
   if (action === "close_tab") {
-    const tabId = Number(args.tab_id);
+    const tabId = activeTab.id;
     await chrome.tabs.remove(tabId);
     return { closed_tab_id: tabId };
-  }
-
-  if (action === "wait") {
-    await sleep(Math.min(Math.max(Number(args.seconds) || 1, 0), 10) * 1000);
-    return { waited: true };
   }
 
   if (!activeTab?.id || !activeTab.url) {
@@ -769,78 +909,47 @@ async function handleInternalBrowserAction(action, args = {}) {
     return { went_back: true };
   }
   const expected = originScope(activeTab.url);
+  const content = (kind, fields) => {
+    request.check();
+    return sendToContent(activeTab.id, {
+      kind, action, target: args.target, reviewed: request.element, ...fields,
+      input_mode: args.input_mode, key: args.key,
+      expected_origin: expected, expected_url: activeTab.url,
+    }).catch((error) => {
+      request.check();
+      throw error;
+    });
+  };
 
   if (action === "click_element") {
-    const res = await sendToContent(activeTab.id, {
-      kind: "smartClick",
-      target: args.target,
-      expected_origin: expected,
-    });
+    const res = await content("smartClick");
     await waitForLoad(activeTab.id);
     return res;
   }
 
   if (action === "press_key") {
     if (args.input_mode === "keyboard") {
-      await sendToContent(activeTab.id, {
-        kind: "prepareKey",
-        target: args.target,
-        expected_origin: expected,
-      });
-      await pressWithKeyboard(activeTab.id, args.key);
+      const prepared = await content("prepareKey");
+      await useKeyboard(request, content, prepared);
       await waitForLoad(activeTab.id);
       return { pressed: String(args.key || "Enter"), trusted: true };
     }
-    const res = await sendToContent(activeTab.id, {
-      kind: "pressKey",
-      key: args.key,
-      target: args.target,
-      expected_origin: expected,
-    });
+    const res = await content("pressKey");
     await waitForLoad(activeTab.id);
     return res;
   }
 
   if (action === "select_option") {
-    return sendToContent(activeTab.id, {
-      kind: "selectOption",
-      target: args.target,
-      option: args.option,
-      expected_origin: expected,
-    });
+    return content("selectOption", { option: args.option });
   }
 
   if (action === "fill_input") {
     if (args.input_mode === "keyboard") {
-      const prepared = await sendToContent(activeTab.id, {
-        kind: "prepareFill",
-        target: args.target,
-        expected_origin: expected,
-      });
-      const result = await typeWithKeyboard(activeTab.id, args.value, {
-        singleLine: prepared.single_line,
-        codeEditor: prepared.code_editor,
-      });
+      const prepared = await content("prepareFill");
+      const result = await useKeyboard(request, content, prepared);
       return { ...result, target: prepared.target };
     }
-    return sendToContent(activeTab.id, {
-      kind: "smartFill",
-      target: args.target,
-      value: args.value,
-      expected_origin: expected,
-    });
-  }
-
-  if (action === "scroll_page") {
-    return sendToContent(activeTab.id, {
-      kind: "scroll",
-      direction: args.direction || "down",
-      expected_origin: expected,
-    });
-  }
-
-  if (action === "read_page") {
-    return handleInternalBrowserAction("get_context", { windowId, tab_id: args.tab_id });
+    return content("smartFill", { value: args.value });
   }
 
   throw new Error(`unknown browser action: ${action}`);
@@ -984,9 +1093,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (sender.url !== chrome.runtime.getURL("popup.html")) return false;
   if (msg?.browserAction) {
-    handleInternalBrowserAction(msg.browserAction, msg.args || {})
+    handleInternalBrowserAction(msg, sender.documentId)
       .then((result) => sendResponse({ ok: true, result }))
-      .catch((err) => sendResponse({ ok: false, error: err?.message || String(err) }));
+      .catch((err) => sendResponse({ ok: false, cancelled: err instanceof CancelledAction, error: err?.message || String(err) }));
     return true;
   }
   if (msg?.browserAccess !== "pause" && msg?.browserAccess !== "resume") {
@@ -1002,6 +1111,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 function setBrowserAccess(value) {
   paused = value;
   if (paused) {
+    for (const request of pendingActions.values()) request.invalidate();
     const connection = port;
     port = null;
     connection?.disconnect();

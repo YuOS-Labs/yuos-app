@@ -452,6 +452,123 @@
     return { el, needle };
   }
 
+  function resolveClickTarget(target) {
+    const needle = String(target || "").trim();
+    if (!needle) throw new Error("click target is required");
+    let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
+    if (!el) {
+      try { el = document.querySelector(needle); } catch (_) { el = null; }
+    }
+    if (!el) {
+      const lower = needle.toLowerCase();
+      const candidates = document.querySelectorAll(
+        "a, button, [role='button'], [role='link'], input[type='submit'], input[type='button'], summary"
+      );
+      for (const node of candidates) {
+        if (!visible(node)) continue;
+        const label = (explicitAccessibleName(node) || safeRenderedText(node, 160)).toLowerCase();
+        if (label === lower || (label && label.includes(lower))) {
+          el = node;
+          break;
+        }
+      }
+    }
+    if (!el) throw new Error(`element not found: ${needle}`);
+    return { el };
+  }
+
+  function resolveSelection(target, option) {
+    const needle = String(target || "").trim();
+    let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
+    if (!el) {
+      try { el = document.querySelector(needle); } catch (_) { el = null; }
+    }
+    if (!el) {
+      const lower = needle.toLowerCase();
+      el = [...document.querySelectorAll("select")].find((node) => [
+        explicitAccessibleName(node), node.getAttribute("name"), node.getAttribute("id"),
+      ].filter(Boolean).join(" ").toLowerCase().includes(lower));
+    }
+    if (!el || el.tagName !== "SELECT") throw new Error(`select element not found: ${needle}`);
+    const want = String(option ?? "").trim().toLowerCase();
+    const opt = [...el.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want)
+      || [...el.options].find((o) => o.text.toLowerCase().includes(want));
+    if (!opt) throw new Error(`option not found: ${option}`);
+    return { el, opt };
+  }
+
+  function resolveKeyTarget(target) {
+    const needle = String(target || "").trim();
+    let el = document.activeElement || document.body;
+    if (needle) {
+      el = needle.startsWith("doc#") ? resolveRef(needle) : null;
+      if (!el) {
+        try { el = document.querySelector(needle); } catch (_) { el = null; }
+      }
+      if (!el) throw new Error(`element not found: ${needle}`);
+    }
+    return { el, needle };
+  }
+
+  function requireSafeInput(el, action, key) {
+    if (!isSecretField(el)) return;
+    if (action === "fill_input") throw new Error("refusing to fill a secret/password field automatically");
+    // Allow a confirmed submission or navigation without entering or editing a secret.
+    const navigationKey = /^(enter|return|esc(ape)?|tab|home|end|page(up|down)|(arrow)?(up|down|left|right))$/i;
+    if (typeof key !== "string" || !navigationKey.test(key.trim())) {
+      throw new Error("refusing to type or edit text in a sensitive field");
+    }
+  }
+
+  // Resolve without focusing, scrolling, typing or clicking during review.
+  function panelTarget({ action, target, option, key, input_mode }) {
+    const needle = String(target || "").trim();
+    if (needle.startsWith("doc#") && !resolveRef(needle)) throw new Error("stale element");
+    if (action === "click_element") return resolveClickTarget(target);
+    if (action === "select_option") return resolveSelection(target, option);
+    if (action !== "press_key" && action !== "fill_input") throw new Error("unknown page action");
+    const { el } = action === "fill_input" ? resolveFillTarget(target) : resolveKeyTarget(target);
+    if (!el || el instanceof HTMLIFrameElement) throw new Error("no top-frame input target");
+    requireSafeInput(el, action, key);
+    const editor = input_mode === "keyboard" ? el.closest(".monaco-editor") : null;
+    if (editor && action === "fill_input" && !el.matches("input, textarea") && !el.isContentEditable) {
+      // Monaco renders its text separately from the control that receives keys.
+      // Bind the unique control in this editor before asking for confirmation.
+      const inputs = [...editor.querySelectorAll(
+        "textarea.inputarea, .native-edit-context, [contenteditable='true'][role='textbox']"
+      )].filter((input) => input.closest(".monaco-editor") === editor);
+      if (inputs.length !== 1) throw new Error("could not identify a unique keyboard input for this editor");
+      requireSafeInput(inputs[0], action, key);
+      return { el: inputs[0], source: el, editor, needle };
+    }
+    return { el, editor, needle };
+  }
+
+  function destination(el, action) {
+    if (action !== "click_element" && action !== "press_key") return "";
+    const control = el.closest("button, input, select, textarea") || el;
+    return el.closest("a[href]")?.href
+      || (control.hasAttribute("formaction") ? control.formAction : control.form?.action) || "";
+  }
+
+  function matchesOptionalRef(ref, el) {
+    return ref ? Boolean(el && resolveRef(ref) === el) : !el;
+  }
+
+  // An element ref includes a per-document nonce. Re-resolve the original
+  // selector/focus too, so replacements cannot inherit the user's decision.
+  function checkedTarget(msg) {
+    const { el, opt, needle, source, editor } = panelTarget(msg);
+    const approved = msg.reviewed;
+    if (resolveRef(approved.ref) !== el || destination(el, msg.action) !== approved.destination
+      || !matchesOptionalRef(approved.sourceRef, source)
+      || !matchesOptionalRef(approved.editorRef, editor)
+      || (opt && (resolveRef(approved.optionRef) !== opt || opt.value !== approved.optionValue))) {
+      throw new Error("target changed");
+    }
+    return { el, opt, needle };
+  }
+
   // Where the page last saw a real mouse. The desktop compares it with where it moved the
   // Agent's mouse to, which tells exactly where the page is inside the browser window.
   let mouse = null;
@@ -575,36 +692,31 @@
       };
     },
 
-    smartClick({ target }) {
-      const needle = String(target || "").trim();
-      if (!needle) throw new Error("click target is required");
-      let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
-      if (!el) {
-        try { el = document.querySelector(needle); } catch (_) { el = null; }
-      }
-      if (!el) {
-        const lower = needle.toLowerCase();
-        const candidates = document.querySelectorAll(
-          "a, button, [role='button'], [role='link'], input[type='submit'], input[type='button'], summary"
-        );
-        for (const node of candidates) {
-          if (!visible(node)) continue;
-          const label = (explicitAccessibleName(node) || safeRenderedText(node, 160)).toLowerCase();
-          if (label === lower || (label && label.includes(lower))) {
-            el = node;
-            break;
-          }
-        }
-      }
-      if (!el) throw new Error(`element not found: ${needle}`);
+    reviewAction(msg) {
+      const { el, opt, source, editor } = panelTarget(msg);
+      return {
+        ref: makeRef(el), destination: destination(el, msg.action),
+        sourceRef: source && makeRef(source), editorRef: editor && makeRef(editor),
+        optionRef: opt && makeRef(opt), optionValue: opt?.value,
+      };
+    },
+
+    checkFocus({ reviewed, action, key }) {
+      const el = resolveRef(reviewed.ref);
+      if (!el || el !== document.activeElement || destination(el, action) !== reviewed.destination) return false;
+      if (!matchesOptionalRef(reviewed.editorRef, el.closest(".monaco-editor"))) return false;
+      requireSafeInput(el, action, key);
+      return true;
+    },
+
+    smartClick({ el }) {
       el.scrollIntoView({ behavior: "instant", block: "center" });
       if (typeof el.click === "function") el.click();
       else el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       return { clicked: true, tag: (el.tagName || "").toLowerCase(), text: safeRenderedText(el, 120) };
     },
 
-    prepareFill({ target }) {
-      const { el, needle } = resolveFillTarget(target);
+    prepareFill({ el, needle }) {
       if (isSecretField(el)) {
         throw new Error("refusing to fill a secret/password field automatically");
       }
@@ -614,6 +726,7 @@
       }
       el.scrollIntoView({ behavior: "instant", block: "center" });
       el.focus();
+      if (document.activeElement !== el) throw new Error("input did not accept keyboard focus");
       return {
         prepared: true,
         target: needle,
@@ -622,8 +735,7 @@
       };
     },
 
-    smartFill({ target, value }) {
-      const { el, needle } = resolveFillTarget(target);
+    smartFill({ el, needle, value }) {
       if (isSecretField(el)) {
         throw new Error("refusing to fill a secret/password field automatically");
       }
@@ -670,7 +782,10 @@
       return { filled: true, target: needle };
     },
 
-    pressKey({ target, key }) {
+    pressKey(msg) {
+      const { key, reviewed } = msg;
+      // The native dom.press path still supplies its own origin-checked target.
+      const { el, needle } = reviewed ? msg : resolveKeyTarget(msg.target);
       const raw = String(key || "Enter").trim();
       const SPECIAL = {
         up: ["ArrowUp", "ArrowUp", 38], arrowup: ["ArrowUp", "ArrowUp", 38],
@@ -694,59 +809,29 @@
         else if (/[0-9]/.test(raw)) { code = `Digit${raw}`; keyCode = raw.charCodeAt(0); }
         else { keyCode = raw.charCodeAt(0); }
       }
-      let el = document.activeElement || document.body;
-      const needle = String(target || "").trim();
-      if (needle) {
-        el = needle.startsWith("doc#") ? resolveRef(needle) : null;
-        if (!el) {
-          try { el = document.querySelector(needle); } catch (_) { el = null; }
-        }
-        if (!el) throw new Error(`element not found: ${needle}`);
-        el.focus?.();
-      }
+      if (needle) el.focus?.();
       const init = { key: name, code, keyCode, which: keyCode, bubbles: true, cancelable: true };
       const down = el.dispatchEvent(new KeyboardEvent("keydown", init));
       el.dispatchEvent(new KeyboardEvent("keypress", init));
       el.dispatchEvent(new KeyboardEvent("keyup", init));
       if (name === "Enter" && down && el.form) {
+        if (reviewed && (!el.isConnected || destination(el, "press_key") !== reviewed.destination)) {
+          throw new Error("submission target changed");
+        }
         if (typeof el.form.requestSubmit === "function") el.form.requestSubmit();
         else el.form.submit();
       }
       return { pressed: name, tag: (el.tagName || "").toLowerCase() };
     },
 
-    prepareKey({ target }) {
-      const needle = String(target || "").trim();
-      let el = document.activeElement || document.body;
-      if (needle) {
-        el = needle.startsWith("doc#") ? resolveRef(needle) : null;
-        if (!el) {
-          try { el = document.querySelector(needle); } catch (_) { el = null; }
-        }
-        if (!el) throw new Error(`element not found: ${needle}`);
-        el.focus?.();
-      }
+    prepareKey({ el, needle }) {
+      if (needle) el.focus?.();
+      if (document.activeElement !== el) throw new Error("key target did not accept keyboard focus");
       return { focused: true, tag: (el.tagName || "").toLowerCase() };
     },
 
-    selectOption({ target, option }) {
-      const needle = String(target || "").trim();
-      let el = needle.startsWith("doc#") ? resolveRef(needle) : null;
-      if (!el) {
-        try { el = document.querySelector(needle); } catch (_) { el = null; }
-      }
-      if (!el) {
-        const lower = needle.toLowerCase();
-        el = [...document.querySelectorAll("select")].find((node) => [
-          explicitAccessibleName(node), node.getAttribute("name"), node.getAttribute("id"),
-        ].filter(Boolean).join(" ").toLowerCase().includes(lower));
-      }
-      if (!el || el.tagName !== "SELECT") throw new Error(`select element not found: ${needle}`);
-      const want = String(option ?? "").trim().toLowerCase();
-      const opt = [...el.options].find((o) => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want)
-        || [...el.options].find((o) => o.text.toLowerCase().includes(want));
-      if (!opt) throw new Error(`option not found: ${option}`);
-      el.value = opt.value;
+    selectOption({ el, opt }) {
+      el.selectedIndex = opt.index;
       el.dispatchEvent(new Event("input", { bubbles: true }));
       el.dispatchEvent(new Event("change", { bubbles: true }));
       return { selected: opt.value, text: opt.text.trim() };
@@ -771,6 +856,13 @@
     }
     try {
       requireExpectedOrigin(msg.expected_origin);
+      if (msg.expected_url !== undefined && msg.expected_url !== location.href) throw new Error("page changed");
+      if (msg.reviewed && msg.kind !== "checkFocus") Object.assign(msg, checkedTarget(msg));
+    } catch (e) {
+      sendResponse(msg.reviewed ? { cancelled: true } : { error: e.message });
+      return false;
+    }
+    try {
       const result = handler(msg);
       sendResponse({ result });
     } catch (e) {
