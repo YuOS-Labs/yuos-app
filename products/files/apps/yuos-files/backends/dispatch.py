@@ -12,12 +12,19 @@ _HERE = Path(__file__).resolve().parent
 
 def _changed(fs_main, result, path, operation, call_id, entry=None):
     from yuos_sdk import events
-    from yuos_sdk.objects import format_reference
+    from yuos_sdk.objects import ObjectRefError, format_reference
 
     # An entry operation reports the entry it acted on; resolving that path
     # again would follow a leaf symlink to its target.
     path = result[entry] if entry else fs_main._abs(path)
-    reference = format_reference({"app_id": "yuos-files", "object_type": "file", "object_id": path})
+    try:
+        reference = format_reference({"app_id": "yuos-files", "object_type": "file", "object_id": path})
+    except ObjectRefError as error:
+        if not entry:
+            raise
+        # The entry operation already succeeded; an entry that cannot be named
+        # by a reference gets no event or artifact rather than a failed call.
+        return {**result, "reference_error": str(error), "effects_not_repeated": True, "artifacts": []}
     key = "file-" + hashlib.sha256(
         json.dumps({"operation": operation, "object": reference, "call": call_id}, sort_keys=True).encode()
     ).hexdigest()
