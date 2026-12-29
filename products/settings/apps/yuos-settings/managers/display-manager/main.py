@@ -29,15 +29,14 @@ FIELDS = ("output", "disabled", "mode", "position", "scale", "transform", "vrr",
 MAX_LAYOUT_BYTES = 64 * 1024
 MAX_RULES = 32
 CONFIRM_SECONDS = 3.0
-# Hyprland picks the nearest mode and snaps the scale to a clean fraction, and
-# reports both rounded, so a read-back may differ from the request by this much.
-REFRESH_TOLERANCE = 0.5
-SCALE_TOLERANCE = 0.05
+# Mode labels and the reported scale carry two decimal places, so a setting
+# that was taken still reads back up to half a hundredth away from its target.
+READ_TOLERANCE = 0.006
 _NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MODE = re.compile(
     r"preferred|highres|highrr|maxwidth|[0-9]{1,5}x[0-9]{1,5}(@[0-9]{1,4}(\.[0-9]{1,6})?)?"
 )
-_SIZE = re.compile(r"([0-9]+)x([0-9]+)(?:@([0-9.]+))?")
+_SIZE = re.compile(r"([0-9]+)x([0-9]+)(?:@([0-9]+(?:\.[0-9]+)?))?")
 _POSITION = re.compile(r"-?[0-9]{1,6}x-?[0-9]{1,6}|auto(-(left|right|up|down))?")
 _SCALE = re.compile(r"auto|[0-9]{1,2}(\.[0-9]{1,20})?")
 _TOKEN = re.compile(r"[0-9a-f]{32}")
@@ -241,6 +240,31 @@ def _backup(rules: list[dict] | None = None) -> str:
     return token
 
 
+def _refresh_target(monitor: dict, size: tuple, rate: float) -> float:
+    """The advertised rate of this size nearest to the requested one."""
+    rates = [
+        float(mode[3])
+        for mode in (
+            _SIZE.fullmatch(str(label).removesuffix("Hz"))
+            for label in monitor.get("availableModes") or []
+        )
+        if mode and mode[3] and (int(mode[1]), int(mode[2])) == size
+    ]
+    return min(rates, key=lambda advertised: abs(advertised - rate), default=rate)
+
+
+def _scale_target(scale: float, width: int, height: int) -> float:
+    """The scale Hyprland settles on: the nearest 1/120 step that divides the
+    mode evenly, as `clean_scale` of the Settings window works it out."""
+    if not width or not height:
+        return scale
+    base = round(scale * 120)
+    for steps in [base] + [base + sign * i for i in range(1, 90) for sign in (1, -1)]:
+        if steps > 0 and (width * 120) % steps == 0 and (height * 120) % steps == 0:
+            return steps / 120
+    return scale
+
+
 def _taken(rule: dict, monitor: dict, monitors: list[dict]) -> bool:
     """Whether an output shows every explicit setting a rule asked for."""
     actual = _rule(monitor, monitors)
@@ -249,14 +273,19 @@ def _taken(rule: dict, monitor: dict, monitors: list[dict]) -> bool:
     if actual["disabled"]:
         return True
     mode = _SIZE.fullmatch(rule.get("mode", ""))
+    size = (int(monitor["width"]), int(monitor["height"]))
     if mode:
-        if (int(mode[1]), int(mode[2])) != (int(monitor["width"]), int(monitor["height"])):
+        if (int(mode[1]), int(mode[2])) != size:
             return False
-        if mode[3] and abs(float(mode[3]) - float(monitor["refreshRate"])) > REFRESH_TOLERANCE:
-            return False
+        if mode[3]:
+            target = _refresh_target(monitor, size, float(mode[3]))
+            if abs(target - float(monitor["refreshRate"])) > READ_TOLERANCE:
+                return False
     scale = rule.get("scale", "auto")
-    if scale != "auto" and abs(float(scale) - float(monitor["scale"])) > SCALE_TOLERANCE:
-        return False
+    if scale != "auto":
+        target = _scale_target(float(scale), *size)
+        if abs(target - float(monitor["scale"])) > READ_TOLERANCE:
+            return False
     # Hyprland reports whether adaptive sync is on, which only tells the
     # always-off and always-on settings apart.
     if rule.get("vrr") in (0, 1) and isinstance(monitor["vrr"], bool):
@@ -316,17 +345,36 @@ def _previous(rules: list[dict]) -> list[dict]:
 
 
 def _transact(rules: list[dict], backlights: dict, previous: list[dict]) -> None:
-    """Apply a checked batch, or put the previous state back and say which."""
+    """Apply a checked batch, or put the previous state back and say how far."""
     lights = {name: value for name, value in _brightness().items() if name in backlights}
+    # Hyprland reports only whether adaptive sync is on, not the policy behind
+    # it. Where the batch sets it, going back can only return that on or off.
+    synced = sorted({rule["output"] for rule in rules if "vrr" in rule})
+    was_on = {monitor["name"]: monitor["vrr"] for monitor in _monitors()} if synced else {}
     try:
         _commit(rules, backlights)
     except Exception as error:
+        back = [
+            {**rule, "vrr": int(was_on[rule["output"]])}
+            if rule["output"] in synced
+            and "vrr" not in rule
+            and not rule["disabled"]
+            and isinstance(was_on.get(rule["output"]), bool)
+            else rule
+            for rule in previous
+        ]
         try:
-            _commit(previous, lights)
+            _commit(back, lights)
         except Exception as revert:
             raise RuntimeError(
                 f"display change failed ({error}) and the previous state "
                 f"could not be restored ({revert})"
+            ) from error
+        if synced:
+            raise RuntimeError(
+                f"display change failed ({error}); the previous state was restored, "
+                f"except that the adaptive sync policy of {', '.join(synced)} is not "
+                "known and was at most set back to on or off as it was"
             ) from error
         raise RuntimeError(
             f"display change failed, the previous state was restored: {error}"
