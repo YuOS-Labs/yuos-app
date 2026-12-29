@@ -164,6 +164,7 @@
     .step-list { display: grid; gap: 6px; margin: 6px 0 0 6px; padding-left: 14px; border-left: 1px solid var(--line); }
     .step { display: flex; gap: 8px; }
     .step::before { content: "•"; width: 12px; flex: none; text-align: center; }
+    .step[data-state="confirming"]::before { content: "?"; color: var(--warning); font-weight: 600; }
     .step[data-state="running"]::before { content: "◌"; color: var(--accent); animation: spin 1s linear infinite; }
     .step[data-state="ok"]::before { content: "✓"; color: var(--ok); }
     .step[data-state="error"]::before { content: "✕"; color: var(--warning); }

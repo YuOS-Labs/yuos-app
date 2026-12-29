@@ -584,19 +584,23 @@ async function confirmedAction(action, args) {
       chrome.runtime.sendMessage({ browserAction: action, args, requestId, decision: "prepare" }),
       new Promise((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true })),
     ]);
-    if (!preview?.ok || !current()) throw new ActionCancelled();
+    if (!current() || preview?.cancelled) throw new ActionCancelled();
+    if (!preview?.ok) throw new Error(preview?.error || "Could not prepare browser action");
     const allowed = await confirmAction(stepLabel(action, args), preview.result, signal);
     if (!allowed || !current()) throw new ActionCancelled();
     clearTimeout(timeout);
     owner.message.steps.at(-1).state = "running";
     saveChat();
+    renderLast();
     // The worker holds the exact arguments. A decision never supplies new ones.
     const response = await chrome.runtime.sendMessage({ browserAction: action, requestId, decision: "allow" });
-    if (!response || response.cancelled) throw new ActionCancelled();
+    if (response?.cancelled) throw new ActionCancelled();
     return response;
-  } catch {
+  } catch (error) {
+    const invalidated = !current();
     cancel();
-    throw new ActionCancelled();
+    if (invalidated) throw new ActionCancelled();
+    throw error;
   } finally {
     clearTimeout(timeout);
     controller.abort();

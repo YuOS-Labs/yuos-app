@@ -44,7 +44,7 @@ chrome.tabs.onActivated.addListener(({ windowId }) => {
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === "loading") {
     browserStateGeneration++;
-    invalidateTabActions(tabId);
+    invalidateTabActions(tabId, "navigation");
   }
   if (changeInfo.groupId !== undefined) invalidateTabActions(tabId, "group_tabs");
 });
@@ -412,7 +412,6 @@ async function sendToContent(tabId, message) {
       { frameId: 0 }
     );
   } catch (e) {
-    if (message.reviewed) throw new CancelledAction();
     if (
       e &&
       typeof e.message === "string" &&
@@ -424,7 +423,8 @@ async function sendToContent(tabId, message) {
     }
     throw e;
   }
-  if (response?.cancelled || (message.reviewed && !response)) throw new CancelledAction();
+  if (response?.cancelled) throw new CancelledAction();
+  if (message.reviewed && !response) throw new Error("No response from the target page");
   if (response?.error) throw new Error(response.error);
   return response && response.result !== undefined ? response.result : response;
 }
@@ -539,8 +539,22 @@ async function useKeyboard(request, content, prepared) {
   try {
     // CDP input follows focus, including between characters of the same fill.
     const send = async (method, params) => {
-      if (!await content("checkFocus")) throw new CancelledAction();
-      request.check();
+      // Enter can submit and Tab can move focus on keydown. The press was
+      // delivered; never release it on a different document or control.
+      const release = action === "press_key" && params.type === "keyUp"
+        && ["Enter", "Tab", "Escape"].includes(params.key);
+      let focused;
+      try {
+        focused = await content("checkFocus");
+        request.check();
+      } catch (error) {
+        if (release && request.navigated && !paused && error instanceof CancelledAction) return;
+        throw error;
+      }
+      if (!focused) {
+        if (release) return;
+        throw new CancelledAction();
+      }
       return chrome.debugger.sendCommand({ tabId }, method, params);
     };
     if (action === "press_key") return await dispatchKey(send, args.key);
@@ -666,10 +680,11 @@ async function tabContext(tab, withElements) {
 const PANEL_DOM_ACTIONS = ["click_element", "fill_input", "press_key", "select_option"];
 const REVIEW_TIMEOUT_MS = 60_000;
 
-function invalidateTabActions(tabId, ownChange) {
+function invalidateTabActions(tabId, change) {
   for (const request of pendingActions.values()) {
-    if (request.started && request.action === ownChange) continue;
-    if (request.ids.includes(tabId)) request.invalidate();
+    if (!request.ids.includes(tabId) || (request.started && request.action === change)) continue;
+    request.navigated = change === "navigation";
+    request.invalidate();
   }
 }
 
@@ -681,12 +696,13 @@ class CancelledAction extends Error {
 
 async function actionTabs({ ids, args }) {
   const tabs = await Promise.all(ids.map((id) => chrome.tabs.get(id)));
-  if (tabs.some((tab) => tab.incognito || tab.windowId !== args.windowId || tab.pendingUrl)) {
-    throw new CancelledAction();
+  if (tabs.some((tab) => tab.incognito || tab.windowId !== args.windowId)) {
+    throw new Error("tabs must be in the current non-private window");
   }
+  if (tabs.some((tab) => tab.pendingUrl)) throw new Error("target tab is navigating");
   if (Number.isInteger(args.group_id)) {
     const group = await chrome.tabGroups.get(args.group_id);
-    if (group.windowId !== args.windowId) throw new CancelledAction();
+    if (group.windowId !== args.windowId) throw new Error("tab group is outside the current browser window");
   }
   return tabs;
 }
@@ -699,7 +715,7 @@ async function prepareAction(panel, requestId, action, args) {
   const multiple = action === "group_tabs" || action === "ungroup_tabs";
   const ids = multiple ? [...new Set(args.tab_ids)] : action === "open_tab" ? [] : [args.tab_id];
   if (!Number.isInteger(args.windowId) || !ids.every(Number.isInteger) || (multiple && !ids.length)) {
-    throw new CancelledAction();
+    throw new Error("a valid window and tab target are required");
   }
   const request = {
     requestId, action, args, ids, expires: Date.now() + REVIEW_TIMEOUT_MS,
@@ -726,7 +742,7 @@ async function prepareAction(panel, requestId, action, args) {
   let destination;
   if (action === "navigate_tab" || action === "open_tab") {
     const raw = String(args.url || "").trim();
-    if (!raw) throw new CancelledAction();
+    if (!raw) throw new Error("url is required");
     const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
     destination = canonicalOrigin(url.href).origin;
     args.url = url.href;
@@ -734,9 +750,10 @@ async function prepareAction(panel, requestId, action, args) {
     const [tab] = tabs;
     request.element = await sendToContent(tab.id, {
       kind: "reviewAction", action, target: args.target, option: args.option,
+      input_mode: args.input_mode, key: args.key,
       expected_origin: originScope(tab.url), expected_url: tab.url,
     });
-    if (!request.element?.ref) throw new CancelledAction();
+    if (!request.element?.ref) throw new Error("could not resolve the target element");
     destination = displayOrigin(request.element.destination);
   }
   request.check();
@@ -896,7 +913,11 @@ async function executePanelAction(request) {
     request.check();
     return sendToContent(activeTab.id, {
       kind, action, target: args.target, reviewed: request.element, ...fields,
+      input_mode: args.input_mode, key: args.key,
       expected_origin: expected, expected_url: activeTab.url,
+    }).catch((error) => {
+      request.check();
+      throw error;
     });
   };
 
@@ -913,7 +934,7 @@ async function executePanelAction(request) {
       await waitForLoad(activeTab.id);
       return { pressed: String(args.key || "Enter"), trusted: true };
     }
-    const res = await content("pressKey", { key: args.key });
+    const res = await content("pressKey");
     await waitForLoad(activeTab.id);
     return res;
   }
