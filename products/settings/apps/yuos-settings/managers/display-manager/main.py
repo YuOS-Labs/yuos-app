@@ -4,6 +4,7 @@ import json
 import math
 import re
 import subprocess
+import time
 import uuid
 from pathlib import Path
 
@@ -27,10 +28,12 @@ BACKLIGHTS = Path("/sys/class/backlight")
 FIELDS = ("output", "disabled", "mode", "position", "scale", "transform", "vrr", "mirror")
 MAX_LAYOUT_BYTES = 64 * 1024
 MAX_RULES = 32
+CONFIRM_SECONDS = 3.0
 _NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 _MODE = re.compile(
     r"preferred|highres|highrr|maxwidth|[0-9]{1,5}x[0-9]{1,5}(@[0-9]{1,4}(\.[0-9]{1,6})?)?"
 )
+_SIZE = re.compile(r"([0-9]+)x([0-9]+)")
 _POSITION = re.compile(r"-?[0-9]{1,6}x-?[0-9]{1,6}|auto(-(left|right|up|down))?")
 _SCALE = re.compile(r"auto|[0-9]{1,2}(\.[0-9]{1,20})?")
 _TOKEN = re.compile(r"[0-9a-f]{32}")
@@ -144,8 +147,8 @@ def _parse_rule(line: str) -> dict:
     return fields
 
 
-def _parse_rules(lines: list) -> list[str]:
-    """Parse and check every line, then render the whole batch from the template.
+def _parse_rules(lines: list) -> list[dict]:
+    """Parse and check every line of the batch into monitor rule fields.
 
     Blank lines and `--` line comments are skipped. Anything else that is not
     a well-formed monitor rule rejects the whole batch.
@@ -163,14 +166,27 @@ def _parse_rules(lines: list) -> list[str]:
             continue
         if any(char != "\t" and (ord(char) < 32 or ord(char) == 127) for char in line):
             raise ValueError("malformed hl.monitor(...) rule")
-        rules.append(_render(_fields(_parse_rule(line))))
+        rules.append(_fields(_parse_rule(line)))
         if len(rules) > MAX_RULES:
             raise ValueError("too many monitor rules")
     return rules
 
 
-def _rule(monitor: dict, monitors: list[dict]) -> str:
-    """Render one Hyprland-Lua `hl.monitor` call, as the Settings window does."""
+def _outputs() -> list[dict]:
+    """Monitors with the mode's own width and height.
+
+    Hyprland reports the size of a quarter-turned output already swapped;
+    the Settings window swaps it back before writing a mode, and so do we.
+    """
+    return [
+        {**monitor, "width": monitor["height"], "height": monitor["width"]}
+        if int(monitor["transform"]) % 2 else monitor
+        for monitor in _monitors()
+    ]
+
+
+def _rule(monitor: dict, monitors: list[dict]) -> dict:
+    """The fields of one `hl.monitor` call, as the Settings window writes them."""
     fields = {"output": monitor["name"], "disabled": bool(monitor["disabled"])}
     if not monitor["disabled"]:
         fields["mode"] = (
@@ -185,7 +201,7 @@ def _rule(monitor: dict, monitors: list[dict]) -> str:
             fields["vrr"] = monitor["vrr"]
         names = {str(item["id"]): item["name"] for item in monitors}
         fields["mirror"] = names.get(str(monitor.get("mirrorOf", "none")), "")
-    return _render(_fields(fields))
+    return _fields(fields)
 
 
 def _eval(script: str) -> None:
@@ -202,35 +218,102 @@ def _set_brightness(backlight: str, value: int) -> None:
     )
 
 
-def _current_rules() -> list[str]:
-    monitors = _monitors()
+def _current_rules() -> list[dict]:
+    monitors = _outputs()
     return [_rule(monitor, monitors) for monitor in monitors]
 
 
-def _backup(rules: list[str] | None = None) -> str:
+def _brightness() -> dict:
+    return {item["name"]: item["brightness"] for item in _backlights()}
+
+
+def _backup(rules: list[dict] | None = None) -> str:
     token = uuid.uuid4().hex
     state = {
-        "rules": _current_rules() if rules is None else rules,
-        "backlights": {item["name"]: item["brightness"] for item in _backlights()},
+        "rules": [_render(rule) for rule in (_current_rules() if rules is None else rules)],
+        "backlights": _brightness(),
     }
     (data_dir() / f"display-{token}.json").write_text(json.dumps(state))
     return token
 
 
-def _apply(rules: list[str]) -> dict:
+def _taken(rule: dict, actual: dict) -> bool:
+    """Whether an output shows what a rule asked for.
+
+    Refresh rate, scale and adaptive sync are left out: Hyprland snaps them
+    to what the panel supports, so the reported value may fairly differ.
+    """
+    if rule.get("disabled", actual["disabled"]) != actual["disabled"]:
+        return False
+    if rule.get("disabled"):
+        return True
+    if actual["disabled"]:
+        return False
+    size = _SIZE.match(rule.get("mode", ""))
+    if size and size.groups() != getattr(_SIZE.match(actual["mode"]), "groups", tuple)():
+        return False
+    mirror = rule.get("mirror", actual["mirror"])
+    if mirror != actual["mirror"]:
+        return False
+    if not mirror and not rule.get("position", "auto").startswith("auto"):
+        if rule["position"] != actual["position"]:
+            return False
+    return rule.get("transform", actual["transform"]) == actual["transform"]
+
+
+def _commit(rules: list[dict], backlights: dict) -> None:
+    """Apply a checked batch and wait until the system shows it."""
+    if rules:
+        present = {rule["output"] for rule in _current_rules()}
+        # A rule for an unplugged output is only stored, so nothing can show it.
+        wanted = {rule["output"]: rule for rule in rules if rule["output"] in present}
+        _eval("\n".join(_render(rule) for rule in rules))
+        # IPC answers before the compositor commits its next frame.
+        deadline = time.monotonic() + CONFIRM_SECONDS
+        while True:
+            actual = {rule["output"]: rule for rule in _current_rules()}
+            late = [
+                name for name, rule in wanted.items()
+                if name not in actual or not _taken(rule, actual[name])
+            ]
+            if not late:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f"output {late[0]} did not take the requested settings")
+            time.sleep(0.05)
+    actual = _brightness()
+    for backlight, value in backlights.items():
+        if actual.get(backlight) != value:
+            _set_brightness(backlight, value)
+    actual = _brightness()
+    for backlight, value in backlights.items():
+        if actual.get(backlight) != value:
+            raise RuntimeError(f"backlight {backlight} did not take the requested brightness")
+
+
+def _transact(rules: list[dict], backlights: dict, previous: list[dict]) -> None:
+    """Apply a checked batch, or put the previous state back and say which."""
+    lights = {name: value for name, value in _brightness().items() if name in backlights}
+    try:
+        _commit(rules, backlights)
+    except Exception as error:
+        try:
+            _commit(previous, lights)
+        except Exception as revert:
+            raise RuntimeError(
+                f"display change failed ({error}) and the previous state "
+                f"could not be restored ({revert})"
+            ) from error
+        raise RuntimeError(
+            f"display change failed, the previous state was restored: {error}"
+        ) from error
+
+
+def _apply(rules: list[dict]) -> dict:
     previous = _current_rules()
     token = _backup(previous)
-    try:
-        _eval("\n".join(rules))
-    except Exception:
-        # Hyprland may have taken the first rules of the batch: put the
-        # recorded state back so a failed change is not left half applied.
-        try:
-            _eval("\n".join(previous))
-        except Exception:
-            pass
-        raise
-    return {"applied": rules, "backup_token": token}
+    _transact(rules, {}, previous)
+    return {"applied": [_render(rule) for rule in rules], "backup_token": token}
 
 
 def _monitor(monitors: list[dict], name: str) -> dict:
@@ -241,7 +324,7 @@ def _monitor(monitors: list[dict], name: str) -> dict:
 
 
 def _change(output: str, **changes) -> dict:
-    monitors = _monitors()
+    monitors = _outputs()
     return _apply([_rule({**_monitor(monitors, output), **changes}, monitors)])
 
 
@@ -342,11 +425,13 @@ def restore(backup_token: str, confirm: bool) -> dict:
     ):
         raise ValueError("malformed display backup")
     rules = _parse_rules(state["rules"])
+    limits = {item["name"]: item["max_brightness"] for item in _backlights()}
     for backlight, value in state["backlights"].items():
-        if not _NAME.fullmatch(backlight) or type(value) is not int or value < 0:
+        if not isinstance(backlight, str) or not _NAME.fullmatch(backlight) or type(value) is not int:
             raise ValueError("malformed display backup")
-    if rules:
-        _eval("\n".join(rules))
-    for backlight, value in state["backlights"].items():
-        _set_brightness(backlight, value)
-    return {"restored": backup_token, "applied": rules}
+        if backlight not in limits:
+            raise ValueError(f"backlight {backlight} of the backup is not present")
+        if not 0 <= value <= limits[backlight]:
+            raise ValueError(f"brightness of {backlight} in the backup is out of range")
+    _transact(rules, state["backlights"], _current_rules())
+    return {"restored": backup_token, "applied": [_render(rule) for rule in rules]}
