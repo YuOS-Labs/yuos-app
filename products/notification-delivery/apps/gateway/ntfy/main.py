@@ -7,10 +7,18 @@ that ntfy understands (``Title``, ``Priority``, ``Tags``,
 
 Auth modes (mutually exclusive; checked in order):
 
-  1. ``--bearer <token>`` or ``ntfy_token`` credential / env
-     ``YUOS_NTFY_TOKEN``  → ``Authorization: Bearer <token>``
+  1. ``--bearer <token>`` → ``Authorization: Bearer <token>``
   2. ``--basic <user:pass>`` → ``Authorization: Basic <base64>``
-  3. None (anonymous, only works on public topics)
+  3. Stored ``ntfy_token`` credential / env ``YUOS_NTFY_TOKEN``, only when
+     the send target strictly matches the trusted configured server
+     (``YUOS_NTFY_SERVER`` env or ``ntfy_server`` credential). The
+     per-call ``server`` argument never counts as that configuration,
+     and the public default server never receives the stored token.
+  4. None (anonymous, only works on public topics)
+
+Requests that carry ``Authorization`` do not follow redirects. Failures
+report only the HTTP status or a fixed message, never the remote error
+body or exception text, so credentials cannot surface in errors.
 
 Body is sent as ``text/plain; charset=utf-8`` so it works against
 both ntfy.sh and self-hosted ntfy servers without going through
@@ -29,16 +37,32 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 
 from yuos_sdk import credentials
+from yuos_sdk.i18n import localized
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect so credentials stay with the first target."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def _http_request(method: str, url: str, *, headers=None, body=None, timeout: float = 20.0):
     req = urllib.request.Request(url, data=body, headers=dict(headers or {}), method=method)
+    if any(str(name).lower() == "authorization" for name in req.headers):
+        # urllib would otherwise replay Authorization at the redirect target.
+        # A refused redirect surfaces as the 3xx HTTPError itself.
+        opener = urllib.request.build_opener(_NoRedirectHandler)
+        with opener.open(req, timeout=timeout) as resp:
+            return resp.status, dict(resp.headers), resp.read()
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.status, dict(resp.headers), resp.read()
 
@@ -94,6 +118,13 @@ USER_AGENT = "YuOSNtfy/0.1.0"
 DEFAULT_SERVER = "https://ntfy.sh"
 SOFT_LEN = 4000
 ALLOWED_PRIORITIES = {"min", "low", "default", "high", "max", "urgent"}
+_DEFAULT_PORTS = {"https": 443, "http": 80}
+_SERVER_PATTERN = re.compile(
+    r"(https?)://([A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::([0-9]{1,5}))?"
+    r"((?:/(?:[A-Za-z0-9._~!$&'()*+,;=:@-]|%[0-9A-Fa-f]{2})+)*)/*",
+    re.ASCII,
+)
+_BOUND_TOPIC_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}", re.ASCII)
 
 
 def _load_credential(name: str) -> tuple[str | None, str | None]:
@@ -128,11 +159,57 @@ def _resolve_server(server: str | None) -> str:
     return s
 
 
+def _normalize_server(server: str | None) -> tuple[str, str, int, str] | None:
+    """Return a strict ``(scheme, host, port, path)`` identity, or ``None``.
+
+    Anything that is not a plain ``http(s)://host[:port][/path]`` URL
+    (userinfo, query, fragment, dot segments, trailing-dot or non-ASCII
+    hosts) has no identity and therefore never matches. Path segments
+    may use any RFC 3986 path character and are compared exactly.
+    """
+    if not isinstance(server, str):
+        return None
+    match = _SERVER_PATTERN.fullmatch(server.strip())
+    if match is None:
+        return None
+    scheme, host, port_text, path = match.groups()
+    host = host.lower()
+    if host.startswith(".") or host.endswith(".") or ".." in host:
+        return None
+    port = int(port_text) if port_text else _DEFAULT_PORTS[scheme]
+    if not 1 <= port <= 65535:
+        return None
+    if any(urllib.parse.unquote(segment) in {".", ".."} for segment in path.split("/")):
+        return None
+    return scheme, host, port, path
+
+
+def _stored_token_allowed(resolved_server: str, resolved_topic: str) -> bool:
+    """Whether the stored token is bound to this exact send target.
+
+    The binding comes only from trusted configuration, never from the
+    server supplied with the current call.
+    """
+    target = _normalize_server(resolved_server)
+    if target is None or target == _normalize_server(DEFAULT_SERVER):
+        return False
+    if _BOUND_TOPIC_PATTERN.fullmatch(resolved_topic) is None:
+        return False
+    configured = _normalize_server(
+        _env_or_credential("YUOS_NTFY_SERVER", "ntfy_server")
+    )
+    return configured is not None and configured == target
+
+
+def _valid_header_value(value: str) -> bool:
+    return all(" " <= ch <= "~" for ch in value)
+
+
 def _resolve_auth_header(
     bearer: str | None,
     basic: str | None,
     *,
-    allow_stored_token: bool = True,
+    allow_stored_token: bool = False,
 ) -> str | None:
     if bearer and bearer.strip():
         return f"Bearer {bearer.strip()}"
@@ -199,12 +276,20 @@ def _send(
         headers["Click"] = str(click).strip()
     if markdown:
         headers["Markdown"] = "yes"
+    explicit = bool((bearer and bearer.strip()) or (basic and basic.strip()))
     auth = _resolve_auth_header(
         bearer,
         basic,
-        allow_stored_token=resolved_server != DEFAULT_SERVER,
+        allow_stored_token=(
+            not explicit and _stored_token_allowed(resolved_server, resolved_topic)
+        ),
     )
     if auth:
+        if not _valid_header_value(auth):
+            return {
+                "ok": False,
+                "error": localized("The authorization value is not valid."),
+            }
         headers["Authorization"] = auth
 
     url = f"{resolved_server}/{resolved_topic}"
@@ -232,24 +317,24 @@ def _send(
             "result": data,
         }
     except urllib.error.HTTPError as e:
-        try:
-            err_body = e.read().decode("utf-8", errors="replace")
-        except Exception:
-            err_body = str(e)
+        # The remote body and exception text are untrusted and may echo
+        # request credentials, so only the status code is reported.
+        code = e.code
+        e.close()
         return {
             "ok": False,
             "platform": PLATFORM,
             "server": resolved_server,
             "topic": resolved_topic,
-            "error": f"HTTP {e.code}: {err_body}",
+            "error": localized("The ntfy server answered with HTTP {code}.", code=code),
         }
-    except urllib.error.URLError as e:
+    except urllib.error.URLError:
         return {
             "ok": False,
             "platform": PLATFORM,
             "server": resolved_server,
             "topic": resolved_topic,
-            "error": f"URL error: {e.reason}",
+            "error": localized("Could not reach the ntfy server."),
         }
     except Exception as e:
         denial = getattr(e, "denial", None)
@@ -262,7 +347,14 @@ def _send(
                 "error": "permission denied",
                 "denial": denial,
             }
-        raise
+        # Never re-raise: the exception text could carry request details.
+        return {
+            "ok": False,
+            "platform": PLATFORM,
+            "server": resolved_server,
+            "topic": resolved_topic,
+            "error": localized("Could not send the ntfy message."),
+        }
 
 
 def _status(server: str | None = None) -> dict:
