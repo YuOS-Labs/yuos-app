@@ -239,6 +239,63 @@ def _append_mutation_record(
         os.close(fd)
 
 
+def _read_leaf_nofollow(abs_path: str) -> bytes:
+    """Read ``abs_path`` without following a symlink at the leaf.
+
+    The caller classified the path with ``lstat`` earlier. Should a link
+    replace the file in between, the open fails and the mirror reports an
+    error instead of copying the link target into the durable session.
+    """
+    fd = os.open(abs_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    with os.fdopen(fd, "rb") as f:
+        return f.read()
+
+
+def _manual_link_mutation(
+    session_id: str,
+    op: str,
+    abs_path: str,
+    kind: str,
+    *,
+    link: bool,
+    trash_seq: Optional[str],
+    peer: Optional[str],
+    role: Optional[str],
+) -> dict:
+    """Build the ``opaque`` record for an operation that touches a symlink.
+
+    The durable protocol has no inverse that recreates a link, so these
+    records are never replayed. They only tell the reviewer what happened
+    and where the local trash snapshot of the link lives.
+    """
+    if link:
+        verb = f"fs.{op}.symlink"
+        hint = (
+            "symlink leaf; the link itself (not its target) was snapshotted "
+            "to trash; not undone automatically, restore manually"
+        )
+    else:
+        verb = f"fs.{op}.symlink-peer"
+        hint = (
+            "other path of a two-path operation on a symlink; not undone "
+            "automatically, review together with the peer and check trash"
+        )
+    forward = {"path": abs_path}
+    if peer is not None:
+        forward["peer"] = peer
+    if role is not None:
+        forward["role"] = role
+    inverse = {
+        "hint": hint,
+        "manual": True,
+        "snapshot_kind": kind,
+        "trash_session": session_id,
+    }
+    if trash_seq is not None:
+        inverse["trash_seq"] = trash_seq
+    return {"kind": "opaque", "verb": verb, "forward": forward, "inverse": inverse}
+
+
 def _mirror_to_durable_session(
     session_id: str,
     op: str,
@@ -246,11 +303,21 @@ def _mirror_to_durable_session(
     kind: str,
     *,
     runtime: Optional[str] = None,
+    link: bool = False,
+    manual: bool = False,
+    trash_seq: Optional[str] = None,
+    peer: Optional[str] = None,
+    role: Optional[str] = None,
 ) -> None:
     """If ``session_id`` points at a durable session, append the
     matching ``Mutation::{FsWrite,FsDelete}`` record (and its inverse
     blob, if needed) so session rollback can replay it via the Rust
     rollback engine.
+
+    ``link`` says the leaf of ``abs_path`` is a symlink. Such a leaf is
+    never opened and no byte-restoring record is written for it: the
+    record is ``opaque`` and needs manual handling. ``manual`` forces the
+    same for the other path of a two-path operation on a symlink.
 
     Best-effort: any IO failure is swallowed with a warning printed to
     stderr. The trash-dir snapshot remains the authoritative undo path
@@ -262,13 +329,25 @@ def _mirror_to_durable_session(
         return
 
     try:
-        if op in ("write", "rename", "move", "copy"):
+        if link or manual:
+            mutation = _manual_link_mutation(
+                session_id,
+                op,
+                abs_path,
+                kind,
+                link=link,
+                trash_seq=trash_seq,
+                peer=peer,
+                role=role,
+            )
+        elif op in ("write", "rename", "move", "copy"):
             # The gated app is about to write `abs_path`. Snapshot the
             # current bytes (if the path existed and is a file) into
             # the inverse store, then record FsWrite.
             if kind == "file":
-                with open(abs_path, "rb") as f:
-                    blob_id = _write_inverse_blob(session_dir, f.read())
+                blob_id = _write_inverse_blob(
+                    session_dir, _read_leaf_nofollow(abs_path)
+                )
                 mutation = {
                     "kind": "fs-write",
                     "path": abs_path,
@@ -293,8 +372,9 @@ def _mirror_to_durable_session(
                 }
         elif op == "rm":
             if kind == "file":
-                with open(abs_path, "rb") as f:
-                    blob_id = _write_inverse_blob(session_dir, f.read())
+                blob_id = _write_inverse_blob(
+                    session_dir, _read_leaf_nofollow(abs_path)
+                )
                 mutation = {
                     "kind": "fs-delete",
                     "path": abs_path,
@@ -357,30 +437,24 @@ def _mirror_to_durable_session(
 # ---------------------------------------------------------------------------
 
 
-def snapshot(path: str, op: str, *, session_id: Optional[str] = None) -> Optional[str]:
-    """Snapshot ``path`` before a mutation. Returns the seq directory
-    that was created, or ``None`` if snapshotting was skipped (no
-    session context, snapshotting disabled, etc.).
-
-    ``op`` is a short label — ``"write"``, ``"rm"``, ``"rename"``,
-    ``"move"``, ``"copy"`` — that gets recorded in ``meta.json`` for
-    audit / undo display purposes.
-
-    When ``path`` does not exist (a fresh ``fs.write`` to a new
-    location, or a ``rename`` whose destination is empty), the
-    snapshot records ``kind = "absent"`` so the undo can delete
-    whatever ends up there.
-    """
+def _active_session(session_id: Optional[str]) -> Optional[str]:
+    """Return the session to snapshot into, or ``None`` when snapshotting
+    is disabled or there is no session context."""
     if os.environ.get("YUOS_SNAPSHOT", "1") in ("0", "off", "false", "no"):
         return None
-    sid = session_id or _session_id()
-    if not sid:
-        return None
+    return session_id or _session_id()
 
+
+def _snapshot_to_trash(path: str, op: str, sid: str) -> Tuple[str, str, str, bool, str]:
+    """Write the local trash snapshot of ``path``. Returns
+    ``(entry_dir, abs_path, kind, link, seq)``; ``link`` says the leaf is
+    a symlink, which ``meta.json`` keeps recording as ``kind = "file"``.
+    """
     sid_dir = trash_dir(sid)
     seq, entry_dir = _allocate_seq_dir(sid_dir)
 
     abs_path = os.path.abspath(path)
+    link = False
     # Classify the snapshot kind without ever following the final
     # symlink: an attacker who plants a symlink at a sensitive
     # absolute path (e.g. /etc/shadow) and then triggers a gated
@@ -398,6 +472,7 @@ def snapshot(path: str, op: str, *, session_id: Optional[str] = None) -> Optiona
     elif stat.S_ISLNK(st.st_mode):
         # Symlink at the leaf: snapshot the link itself.
         kind = "file"
+        link = True
         shutil.copy2(abs_path, os.path.join(entry_dir, "blob"), follow_symlinks=False)
     elif stat.S_ISDIR(st.st_mode):
         kind = "dir"
@@ -419,10 +494,34 @@ def snapshot(path: str, op: str, *, session_id: Optional[str] = None) -> Optiona
     with open(os.path.join(entry_dir, "meta.json"), "w") as f:
         json.dump(meta, f, indent=2)
 
+    return entry_dir, abs_path, kind, link, seq
+
+
+def snapshot(path: str, op: str, *, session_id: Optional[str] = None) -> Optional[str]:
+    """Snapshot ``path`` before a mutation. Returns the seq directory
+    that was created, or ``None`` if snapshotting was skipped (no
+    session context, snapshotting disabled, etc.).
+
+    ``op`` is a short label — ``"write"``, ``"rm"``, ``"rename"``,
+    ``"move"``, ``"copy"`` — that gets recorded in ``meta.json`` for
+    audit / undo display purposes.
+
+    When ``path`` does not exist (a fresh ``fs.write`` to a new
+    location, or a ``rename`` whose destination is empty), the
+    snapshot records ``kind = "absent"`` so the undo can delete
+    whatever ends up there.
+    """
+    sid = _active_session(session_id)
+    if not sid:
+        return None
+
+    entry_dir, abs_path, kind, link, seq = _snapshot_to_trash(path, op, sid)
+
     # Also mirror the snapshot into the durable session log if the sid
     # names one. Best-effort; the trash dir is still authoritative for
-    # local rollback recovery.
-    _mirror_to_durable_session(sid, op, abs_path, kind)
+    # local rollback recovery. A symlink leaf is mirrored as a manual
+    # (opaque) record and is never read through.
+    _mirror_to_durable_session(sid, op, abs_path, kind, link=link, trash_seq=seq)
 
     return entry_dir
 
@@ -432,9 +531,45 @@ def snapshot_pair(src: str, dst: str, op: str, *, session_id: Optional[str] = No
     ``copy``). Records both the source state (so we can put it back
     if the op overwrites the destination on the wrong path) and the
     destination state (so we can revert what we created).
+
+    When either leaf is a symlink and the op is not a ``copy``, both
+    durable records are manual (opaque). Otherwise session rollback would
+    remove the destination automatically while the source link, which it
+    cannot recreate, stayed missing. A ``copy`` leaves its source in
+    place, so each of its paths is still recorded on its own.
     """
-    snapshot(src, op, session_id=session_id)
-    snapshot(dst, op, session_id=session_id)
+    sid = _active_session(session_id)
+    if not sid:
+        return
+
+    # Both trash snapshots come first: the durable record of either path
+    # depends on what the other one turned out to be.
+    _, src_abs, src_kind, src_link, src_seq = _snapshot_to_trash(src, op, sid)
+    _, dst_abs, dst_kind, dst_link, dst_seq = _snapshot_to_trash(dst, op, sid)
+
+    manual = (src_link or dst_link) and op != "copy"
+    _mirror_to_durable_session(
+        sid,
+        op,
+        src_abs,
+        src_kind,
+        link=src_link,
+        manual=manual,
+        trash_seq=src_seq,
+        peer=dst_abs if manual else None,
+        role="source" if manual else None,
+    )
+    _mirror_to_durable_session(
+        sid,
+        op,
+        dst_abs,
+        dst_kind,
+        link=dst_link,
+        manual=manual,
+        trash_seq=dst_seq,
+        peer=src_abs if manual else None,
+        role="destination" if manual else None,
+    )
 
 
 # ---------------------------------------------------------------------------

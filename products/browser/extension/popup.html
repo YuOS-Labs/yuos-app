@@ -164,6 +164,7 @@
     .step-list { display: grid; gap: 6px; margin: 6px 0 0 6px; padding-left: 14px; border-left: 1px solid var(--line); }
     .step { display: flex; gap: 8px; }
     .step::before { content: "•"; width: 12px; flex: none; text-align: center; }
+    .step[data-state="confirming"]::before { content: "?"; color: var(--warning); font-weight: 600; }
     .step[data-state="running"]::before { content: "◌"; color: var(--accent); animation: spin 1s linear infinite; }
     .step[data-state="ok"]::before { content: "✓"; color: var(--ok); }
     .step[data-state="error"]::before { content: "✕"; color: var(--warning); }
@@ -213,6 +214,30 @@
     .tools .icon { width: 28px; height: 28px; }
     .tools svg { width: 16px; height: 16px; }
     .error { color: var(--warning); }
+
+    .approval {
+      width: min(360px, calc(100% - 24px));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    .approval::backdrop { background: rgb(0 0 0 / .4); }
+    .approval h2 { font-size: 16px; }
+    .approval p { margin: 10px 0; }
+    .approval .targets {
+      padding: 10px;
+      background: var(--soft);
+      border-radius: 8px;
+      overflow-wrap: anywhere;
+      white-space: pre-line;
+      max-height: 40dvh;
+      overflow-y: auto;
+    }
+    .approval .choices { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .approval button { background: var(--soft); border-radius: 8px; padding: 6px 12px; }
+    .approval .allow { background: var(--accent); color: var(--accent-ink); }
 
     #history-list { display: grid; gap: 2px; }
     .history-empty { padding: 24px 0; color: var(--muted); text-align: center; }
@@ -401,6 +426,18 @@
       </div>
     </form>
   </footer>
+  <template id="approval">
+    <dialog class="approval" aria-labelledby="approval-heading" aria-describedby="approval-action approval-targets">
+      <h2 id="approval-heading"></h2>
+      <p id="approval-action"></p>
+      <p id="approval-targets" class="targets" dir="ltr"></p>
+      <div class="choices">
+        <button type="button" class="stop"></button>
+        <button type="button" class="deny" autofocus></button>
+        <button type="button" class="allow"></button>
+      </div>
+    </dialog>
+  </template>
   <script src="marked.min.js"></script>
   <script src="popup.js"></script>
 </body>

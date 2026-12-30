@@ -322,3 +322,8 @@ fn wait_for_removal(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/test/unit/packages.rs"));
+}

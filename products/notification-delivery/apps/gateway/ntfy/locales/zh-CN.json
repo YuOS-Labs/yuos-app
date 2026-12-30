@@ -1,0 +1,6 @@
+{
+  "Could not reach the ntfy server.": "无法连接 ntfy 服务器。",
+  "Could not send the ntfy message.": "无法发送 ntfy 消息。",
+  "The authorization value is not valid.": "授权值无效。",
+  "The ntfy server answered with HTTP {code}.": "ntfy 服务器返回了 HTTP {code}。"
+}

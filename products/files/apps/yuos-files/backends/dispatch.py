@@ -10,12 +10,21 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent
 
 
-def _changed(fs_main, result, path, operation, call_id):
+def _changed(fs_main, result, path, operation, call_id, entry=None):
     from yuos_sdk import events
-    from yuos_sdk.objects import format_reference
+    from yuos_sdk.objects import ObjectRefError, format_reference
 
-    path = fs_main._abs(path)
-    reference = format_reference({"app_id": "yuos-files", "object_type": "file", "object_id": path})
+    # An entry operation reports the entry it acted on; resolving that path
+    # again would follow a leaf symlink to its target.
+    path = result[entry] if entry else fs_main._abs(path)
+    try:
+        reference = format_reference({"app_id": "yuos-files", "object_type": "file", "object_id": path})
+    except ObjectRefError as error:
+        if not entry:
+            raise
+        # The entry operation already succeeded; an entry that cannot be named
+        # by a reference gets no event or artifact rather than a failed call.
+        return {**result, "reference_error": str(error), "effects_not_repeated": True, "artifacts": []}
     key = "file-" + hashlib.sha256(
         json.dumps({"operation": operation, "object": reference, "call": call_id}, sort_keys=True).encode()
     ).hexdigest()
@@ -87,7 +96,7 @@ def dispatch(tool: str, args: dict, session_id: str, call_id: str) -> dict:
     if op == "write":
         return {"is_error": False, "value": _changed(fs_main, fs_main.write(args["path"], args["content"], session_id=session_id), args["path"], "write", call_id)}
     if op == "rm":
-        return {"is_error": False, "value": _changed(fs_main, fs_main.rm(args["path"], session_id=session_id), args["path"], "remove", call_id)}
+        return {"is_error": False, "value": _changed(fs_main, fs_main.rm(args["path"], session_id=session_id), args["path"], "remove", call_id, "removed")}
     if op == "mkdir":
         return {"is_error": False, "value": _changed(fs_main, fs_main.mkdir(args["path"], session_id=session_id), args["path"], "mkdir", call_id)}
     if op == "stat":
@@ -101,9 +110,9 @@ def dispatch(tool: str, args: dict, session_id: str, call_id: str) -> dict:
     if op == "recent":
         return {"is_error": False, "value": fs_main.recent(args.get("n", 10))}
     if op == "rename":
-        return {"is_error": False, "value": _changed(fs_main, fs_main.rename(args["src"], args["dst"], session_id=session_id), args["dst"], "rename", call_id)}
+        return {"is_error": False, "value": _changed(fs_main, fs_main.rename(args["src"], args["dst"], session_id=session_id), args["dst"], "rename", call_id, "to")}
     if op == "move":
-        return {"is_error": False, "value": _changed(fs_main, fs_main.move(args["src"], args["dst"], session_id=session_id), args["dst"], "move", call_id)}
+        return {"is_error": False, "value": _changed(fs_main, fs_main.move(args["src"], args["dst"], session_id=session_id), args["dst"], "move", call_id, "to")}
     if op == "copy":
         return {"is_error": False, "value": _changed(fs_main, fs_main.copy(args["src"], args["dst"], session_id=session_id), args["dst"], "copy", call_id)}
     if op == "read_bytes":
