@@ -775,7 +775,13 @@ def test_notification_delivery_stages_only_product_payload(tmp_path):
     for channel in ("ntfy", "pushover", "webhook"):
         source = ROOT / "products/notification-delivery/apps/gateway" / channel
         installed = tmp_path / "usr/lib/yuos/apps" / f"gateway-{channel}"
-        assert {path.name for path in installed.iterdir()} == {"app.json", "main.py", "server.py", "web", "web-ui.json"}
+        expected = {"app.json", "main.py", "server.py", "web", "web-ui.json"}
+        if channel == "ntfy":
+            expected.add("locales")
+            locale = Path("locales/zh-CN.json")
+            assert {path.name for path in (installed / "locales").iterdir()} == {locale.name}
+            assert (installed / locale).read_bytes() == (source / locale).read_bytes()
+        assert {path.name for path in installed.iterdir()} == expected
         for filename in ("app.json", "main.py", "server.py"):
             assert (installed / filename).read_bytes() == (source / filename).read_bytes()
     assert not (tmp_path / "usr/lib/yuos/apps/gateway").exists()
